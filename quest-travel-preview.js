@@ -1,7 +1,7 @@
 // Dev-only: the travelling Team Quest map inside the app's real page (header, hanging board, dock), with a made-up league.
 // No Firebase. /quest-travel-preview.html?light=morning|noon|golden|twilight|night &weather=clear|rain|snow|storm|…
 //   &mine=owls &over=owls:121 &leader=80 &league=Junior B &classes=1 &many=1 &heroes=0 (tools/questLeagueSample.js)
-//   &race=0 (already seen) &race=gain (since the last look) &peek=1 &start=general &month=12
+//   &ahead=1 (Home has prepared it, as in the app) &race=0 (already seen) &race=gain (since the last look) &peek=1 &start=general &month=12
 const { WEATHER, clockFor, league } = await import('./tools/questLeagueSample.js');
 await import('./tab-headers-preview.js');
 const { IDLE_MAP_NOTE } = await import('./features/questArt/mapIcons.mjs');
@@ -25,6 +25,7 @@ function draw({ replay = false, leader = Number(q.get('leader') || 80) } = {}) {
     applySky();
 }
 const seen = (leader) => rememberSeen(viewer, name, league(leader).map((c) => ({ key: String(c.id), stars: c.currentMonthlyStars, up: Boolean(c.portal?.completed), reach: c.portal?.completed ? Math.min(200, Math.max(107, c.progress)) : Math.min(100, c.progress), rank: 1 })));
+if (q.has('ahead')) await (await import('./features/questWorld/travel/travelAhead.js')).prepareTravel().then(async () => { const clock = clockFor(sky.time); applySkyReading(WEATHER[sky.weather] || WEATHER.partly, clock || { now: Date.now() }); await new Promise((r) => { setTimeout(r, 6000); }); }); // the header's own sky has settled long before
 if (q.get('race') === '0') seen(Number(q.get('leader') || 80));
 if (q.get('race') === 'gain') seen(Number(q.get('leader') || 80) * 0.7);
 if (!q.get('race')) { try { localStorage.removeItem('gcq-quest-race-seen'); } catch { /* private mode */ } }

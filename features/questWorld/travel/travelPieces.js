@@ -31,8 +31,14 @@ export function packSheet(width, height) {
     };
 }
 
+const atlases = new Map();
+/** The sheet of a month, made once while the page lives. */
+export function atlasFor(season) {
+    if (!atlases.has(season)) { atlases.clear(); const made = paintAtlas(season); atlases.set(season, made); made.catch(() => atlases.delete(season)); }
+    return atlases.get(season);
+}
 /** Every picture on one sheet: `parts[name]` is where it lies ([u0, v0, u1, v1]) and `shape[name]` its width ÷ height. */
-export async function paintAtlas(season) {
+async function paintAtlas(season) {
     const holder = document.createElement('div');
     holder.innerHTML = PROPS.map((name) => propImg(name)).join('');
     await dressProps(holder, season);
@@ -94,8 +100,10 @@ export function campSpot(relief, progress, taken = []) {
 
 /**
  * A class's camp: its tent, its fire with smoke and sparks, and its heroes round it (travelHeroes.js), some behind the
- * fire and some before it. In the Crystal Sky it stands on a raft of cloud. `c` = { x, y, cloth, show, joy }.
+ * fire and some before it. In the Crystal Sky it stands on a raft of cloud. `c` = { x, y, cloth, show, joy, hail }:
+ * `hail` = seconds since it sent a star up to greet the other camps (−1 = none).
  */
+const HAILS = [[1, 0.8, 0.36], [1, 0.52, 0.66], [0.5, 0.82, 1], [0.62, 1, 0.6], [0.78, 0.62, 1], [1, 0.62, 0.32]];
 export function campDrawer({ view, atlas, look, lite = false, gust }) {
     const { parts, shape } = atlas;
     const put = (name, x, y, depth, w, extra = {}) => parts[name] && view.add({ x, y, depth, w, h: w / shape[name], part: parts[name], ...extra });
@@ -113,6 +121,14 @@ export function campDrawer({ view, atlas, look, lite = false, gust }) {
         // Sparks fly up from the embers, more of them while the class cheers.
         for (let k = 0; k < (lite ? 2 : 5 + Math.round(joy * 9)); k += 1) { const life = mod(t * (0.42 + (k % 3) * 0.09) + k * 0.377 + i * 0.3, 1); glow(fx + Math.sin(t * 2.3 + k * 2.6) * 5 * life + gust(fx, life) * 11 * life, fy - 5 - life * (24 + joy * 26), depth, 1.9, [1, 0.72, 0.28], (1 - life) * 0.95 * c.show); }
         heroes?.(t, c, depth, 'front');
+        if (!(c.hail >= 0) || c.hail > 2.8) return;
+        // A star climbs from the fire, opens over the tent, and its sparks sink back slowly.
+        const star = (x, y, size, colour, a, turn) => view.add({ x, y, depth: depth - 1, w: size, h: size, kind: 5, turn, tint: [...colour, a] });
+        const hue = HAILS[(c.cloth || 0) % HAILS.length]; const climb = Math.min(1, c.hail / 0.75); const top = fy - 66 * (1 - (1 - climb) ** 2); const sway = Math.sin(climb * 5 + i) * 4;
+        if (climb < 1) { glow(fx + sway, top, depth, 15, [1, 0.93, 0.7], 1); star(fx + sway, top, 13, [1, 0.95, 0.7], 1, t * 5); for (let k = 1; k < 7; k += 1) { const back = Math.max(0, climb - k * 0.055); glow(fx + Math.sin(back * 5 + i) * 4, fy - 66 * (1 - (1 - back) ** 2), depth, 9 - k * 0.9, hue, 0.9 * (1 - k / 7)); } return; }
+        const open = (c.hail - 0.75) / 2.05; const wide = 46 * (1 - (1 - open) ** 3); const fade = (1 - open) ** 1.4;
+        glow(fx + sway, top, depth, 30 + wide * 0.9, hue, 0.42 * fade * fade); if (open < 0.16) glow(fx + sway, top, depth, 34, [1, 0.97, 0.86], 1 - open / 0.16);
+        const many = lite ? 9 : 18; for (let k = 0; k < many; k += 1) { const a = (k / many) * Math.PI * 2 + i; const r = wide * (k % 2 ? 1 : 0.62); glow(fx + sway + Math.cos(a) * r, top + Math.sin(a) * r * 0.92 + open * open * 26, depth, k % 2 ? 9 : 7, hue, fade * 0.6); star(fx + sway + Math.cos(a) * r, top + Math.sin(a) * r * 0.92 + open * open * 26, k % 2 ? 10 : 7, k % 3 ? hue : [1, 0.95, 0.76], fade ** 0.6 * (0.8 + 0.2 * Math.sin(t * 17 + k * 2)), a + open * 3); }
     };
 }
 
@@ -157,10 +173,16 @@ const SEA = [[-330, 250, 420, 1, 0], [-250, 470, 460, 3, 0], [-400, 640, 470, 0,
             steps.forEach((s, i) => { const beat = Math.max(0, Math.sin(t * 1.9 - i * 0.55)); glow(s.x, s.y, s.depth, 15, [0.78, 0.72, 1], 0.12 + beat ** 6 * 0.62); });
             // Lanterns stay lit wherever a class has passed.
             posts.forEach((l, i) => { if (l.progress > reached) return; const f = 0.86 + 0.14 * Math.sin(t * 8.3 + i * 2) * Math.sin(t * 5.1 + i); glow(l.x, l.y - 11, l.depth, 6.5, [1, 0.86, 0.5], 0.95 * f); glow(l.x, l.y - 9, l.depth, 26 + night * 16, [1, 0.62, 0.22], (0.26 + night * 0.4) * f); });
+            // Mist stands where the great waterfall meets the river, and the light plays in it.
+            for (let k = 0; k < (lite ? 3 : 7); k += 1) { const life = mod(t * 0.21 + k / (lite ? 3 : 7), 1); put('puff', 920 + Math.sin(k * 2.4) * 22 + gust(920, life) * 9 * life, 424 - life * 30, relief.at(920, 424), 20 + life * 26, { turn: k + life, tint: [0.94, 0.98, 1, Math.sin(life * Math.PI) * (0.4 - night * 0.16)] }); }
+            // Small lights wander along the road that is already won, always onward, towards the class that is furthest.
+            if (reached > 4) for (let k = 0; k < (lite ? 3 : 8); k += 1) { const along = mod(t * 0.026 + k / (lite ? 3 : 8), 1); const at = pointAtProgress(along * Math.min(100, reached)); const y = at.y - 9 - Math.sin(t * 1.7 + k * 2.1) * 4; const a = Math.min(1, along * 12, (1 - along) * 9); const d = relief.at(at.x, at.y); glow(at.x, y, d, 11, [1, 0.8, 0.4], 0.34 * a); glow(at.x, y, d, 3.2, [1, 0.96, 0.78], 0.95 * a); }
             const swim = 846 + Math.sin(t * 0.07) * 92; const back = Math.cos(t * 0.07) < 0;
             [[0, 'swan', 34], [34, 'swan', 31], ...(lite ? [] : [[58, 'cygnet', 19]])].forEach(([behind, name, w], i) => { const x = swim - (back ? -behind : behind); const y = 846 + i * 8 + Math.sin(t * 1.3 + i) * 0.8; put(name, x, y, relief.at(x, y + 8), w, { part: back ? flip(parts[name] || [0, 0, 0, 0]) : parts[name] }); });
             camps.forEach((c, i) => camp(t, c, i, relief.at(c.x, c.y), heroes));
             if (night > 0.4) {
+                // Now and then a star falls behind the mountains.
+                { const life = mod(t, 11) / 0.9; if (life < 1 && look.cover < 0.7) { const k = Math.floor(t / 11); const x = 420 + mod(k * 397, 800) - life * 230; const y = -20 + mod(k * 61, 70) + life * 96; const a = Math.sin(life * Math.PI); glow(x, y, 300, 5, [1, 1, 1], a); for (let j = 1; j < 9; j += 1) glow(x + j * 11, y - j * 4.6, 300, 4.6 - j * 0.45, [0.8, 0.88, 1], a * (1 - j / 9)); } }
                 for (let i = 0; i < (lite ? 10 : 22); i += 1) { const x = 80 + mod(i * 173.7, 1400) + Math.sin(t * 0.31 + i * 2.1) * 34; const y = 560 + mod(i * 97.3, 290) + Math.sin(t * 0.43 + i) * 16; glow(x, y, relief.at(x, y) - 2, 5, [0.85, 1, 0.45], Math.max(0, Math.sin(t * 1.7 + i * 1.9)) ** 2 * 0.95); }
                 for (let i = 0; i < 7; i += 1) { const life = mod(t * 0.018 + i / 7, 1); const x = 330 + i * 21 + life * 230 + Math.sin(t * 0.4 + i) * 9; const y = 610 - life * 560; put('lantern', x, y, 165, 15, { tint: [1.5, 1.4, 1.25, Math.min(1, life * 9) * Math.min(1, (1 - life) * 4)] }); glow(x, y, 165, 23, [1, 0.6, 0.22], 0.42 * Math.min(1, (1 - life) * 4)); }
             } else {

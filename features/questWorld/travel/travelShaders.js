@@ -86,7 +86,7 @@ void main(){ float e=abs(vSide); vec3 c=hue(vAlong); float done=smoothstep(uReac
   // In the bright sky light alone would vanish: there the Way is a band of gold with a pale edge.
   if(vAlong>100.){ float band=smoothstep(.62,.40,e); float rim=smoothstep(1.,.55,e)*.55; vec3 gold=mix(vec3(1.,.70,.16),vec3(1.,.93,.62),exp(-e*e*16.)); gold=mix(gold,vec3(1.),light*.8); vec3 pale=vec3(1.,.97,.90); float on=max(band,rim)*done; float rest=max(rim*.7,dot1*.95)*(1.-done); float k=(on+rest)*uShow; o=vec4(mix(pale,gold,band*done)*k,k); } }`;
 
-/** Everything small that moves: one drawing for all of it. Kinds: 0 a picture, 1 a flag, 2 a glow, 3 a hero's part, 4 confetti, 5 a star, 6 a ring of light. */
+/** Everything small that moves: one drawing for all of it. Kinds: 0 a picture, 1 a flag, 2 a glow, 3 a hero's part, 4 confetti, 5 a star, 6 a ring of light, 7 a flame. */
 export const PIECE_VS = /* glsl */`#version 300 es
 layout(location=0) in vec4 iSpot; layout(location=1) in vec4 iShape; layout(location=2) in vec4 iPart; layout(location=3) in vec4 iTint; layout(location=4) in vec4 iPlane;
 ${LENS} out vec2 vUv; out vec2 vQ; flat out vec4 vTint; flat out float vKind; flat out float vSeed;
@@ -95,12 +95,17 @@ void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vQ=q; vUv=mix(iPart.xy,i
   if(iSpot.z<=0.){ gl_Position=vec4(((iSpot.xy+c)/uFrame.yz*2.-1.)*vec2(1.,-1.),0.,1.); return; }
   float size; vec4 at=seen(there(iSpot.xy,iSpot.z),size); at.xy+=c*size/(uFrame.yz*.5)*vec2(1.,-1.); gl_Position=at; }`;
 export const PIECE_FS = /* glsl */`#version 300 es
-precision highp float; in vec2 vUv; in vec2 vQ; flat in vec4 vTint; flat in float vKind; flat in float vSeed; out vec4 o; uniform sampler2D uAtlas,uHeroes; uniform vec3 uAir; uniform vec2 uGust; uniform float uT,uFlash;
+precision highp float; in vec2 vUv; in vec2 vQ; flat in vec4 vTint; flat in float vKind; flat in float vSeed; out vec4 o; uniform sampler2D uAtlas,uHeroes,uNoise; uniform vec3 uAir; uniform vec2 uGust; uniform float uT,uFlash;
 void main(){
   if(vKind>2.5){
     if(vKind<3.5){ vec4 c=texture(uHeroes,vUv,-.4); o=vec4(c.rgb*vTint.rgb*uAir*(1.+uFlash*.7),c.a)*vTint.a; return; }
     if(vKind<4.5){ vec2 d=abs(vQ-.5); float a=smoothstep(.5,.42,max(d.x,d.y)); o=vec4(vTint.rgb*a,a)*vTint.a; return; }
     if(vKind<5.5){ vec2 d=abs(vQ-.5)*2.; float r=length(d); float ray=exp(-d.x*d.y*46.)*smoothstep(1.,.1,r); float a=(ray+exp(-r*r*14.)*.9)*vTint.a; o=vec4(mix(vTint.rgb,vec3(1.),exp(-r*r*20.))*a,a*vSeed); return; }
+    // A fire: three tongues inside each other, licked upwards by the same rising air; the seed tells two fires apart, the tint its heat.
+    if(vKind>6.5){ float x=(vQ.x-.5)*2.; float y=1.-vQ.y; float s=vSeed*3.7; float r1=texture(uNoise,vec2(x*.13+s,y*.17-uT*.31)).r-.5; float r2=texture(uNoise,vec2(x*.31-s,y*.34-uT*.62)).r-.5; float lick=(r1*1.5+r2*.9)*y*(1.15-.3*y); x+=lick*.95+sin(uT*2.3+s)*.05*y;
+      float body=(1.-pow(y,1.25))*(.34+.66*smoothstep(0.,.24,y))*.78; float tongues=.5+.5*sin(vQ.x*13.+r1*7.+s); float edge=body*(1.-.42*tongues*y)-abs(x);
+      float outer=smoothstep(-.02,.13,edge); float mid=smoothstep(.10,.27,edge-y*.10); float core=smoothstep(.25,.46,edge-y*.24);
+      vec3 c=mix(vec3(.93,.24,.05),vec3(1.,.55,.10),mid); c=mix(c,vec3(1.,.90,.46),core); c=mix(c,vec3(1.,.40,.07),smoothstep(.45,.95,y)*(1.-core)*.6); c*=vTint.rgb; float a=outer*smoothstep(0.,.05,y)*smoothstep(1.,.8,y)*smoothstep(1.,.74,abs(vQ.x-.5)*2.)*vTint.a; o=vec4(c*a,a*mix(.72,.96,mid)); return; }
     float r=length(vQ-.5)*2.; float a=(smoothstep(.16,.0,abs(r-.82))*.8+smoothstep(.82,.2,r)*.10*step(r,.82))*vTint.a; o=vec4(vTint.rgb*a,a*vSeed); return; }
   if(vKind>1.5){ float d=length(vQ-.5)*2.; float a=exp(-d*d*4.5)*smoothstep(1.,.75,d)*vTint.a; o=vec4(vTint.rgb*a,a*max(.12,vSeed)); return; } // a glow's seed: how much it covers what is behind it
   if(vKind>.5){ float x=vQ.x; float ph=x*5.6-uGust.x*5.2+vSeed; float y=vQ.y-.5+sin(ph)*.13*x; float tail=.37-.05*x; float cut=1.-smoothstep(.0,.03,x-(.74+abs(y)*.7)); float a=smoothstep(tail,tail-.05,abs(y))*cut; vec3 c=vTint.rgb*(.88+.26*cos(ph)); o=vec4(c*uAir*a,a)*vTint.a; return; }

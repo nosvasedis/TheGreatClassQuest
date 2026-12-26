@@ -1,5 +1,5 @@
 // features/worldMap.js
-import { canTravel, restTravel } from './questWorld/travel/travelGate.mjs';
+import { canTravel, missTravel } from './questWorld/travel/travelGate.mjs';
 import { travelShellHtml } from './questWorld/travel/travelShell.mjs';
 import { isMapFlying, isMapFull, setMapFull, syncMapStage } from './questWorld/mapStage.js';
 import { cubicBezier, assignStableMapLanes, getRoutePoint } from './questWorld/mapRouteCore.mjs';
@@ -378,6 +378,8 @@ function renderTokenCard(item, _, all) {
         steppedOn: inside ? steppedThroughOn(c) : '',
         canFaceGuardian: Boolean(portal?.guardian?.canTry && c.createdBy?.uid && c.createdBy.uid === state.get('currentUserId'))
     });
+    // The travelling map writes the page beside the campfire from the same words (travel/campPage.mjs).
+    item.model = model;
     return `
         <template data-tag-for="${tokenKey}">${partyTagHtml(model)}</template>
         <template data-card-for="${tokenKey}">${partyBookHtml(model, { many: all.length > 1 })}</template>`;
@@ -590,7 +592,7 @@ function openTravelIn(slot) {
     const root = slot.querySelector('[data-living-quest-map]');
     root.__travel = import('./questWorld/travel/travelMap.js')
         .then(({ mountTravel }) => { root.__stage = mountTravel(root, { memory: mapMemory, story: openPartyStory, fail: () => backToScroll(root) }); return root.__stage; })
-        .catch((error) => { console.warn('The travelling map could not load; the scroll map opens instead.', error); restTravel(); backToScroll(root); return null; });
+        .catch((error) => { console.warn('The travelling map could not load; the scroll map opens instead.', error); missTravel(); backToScroll(root); return null; });
     return root;
 }
 

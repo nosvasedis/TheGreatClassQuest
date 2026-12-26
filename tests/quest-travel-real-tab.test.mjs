@@ -39,7 +39,8 @@ test('the youngest league hears no share of the road, no place and no winner', (
 test('every sound of the journey can be played, is short and never loud', () => {
     for (const name of TRAVEL_SOUNDS) {
         assert.ok(isTravelSound(name), name); const score = travelScore(name);
-        assert.ok(score.seconds <= 5 && score.peak <= 0.2, name);
+        // What goes on at the campfire (its crackle, a song) lasts longer, and is very quiet.
+        assert.ok(score.seconds <= 5 ? score.peak <= 0.2 : score.seconds <= 10 && score.peak <= 0.08 && /^(crackle|camp-)/.test(name), name);
         score.notes.forEach(({ i }) => assert.ok(INSTRUMENTS.has(i), `${name}: ${i}`));
     }
     const { left, right } = renderScore(travelScore('hop'), 22050); let most = 0;

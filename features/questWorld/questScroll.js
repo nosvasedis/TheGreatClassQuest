@@ -302,12 +302,14 @@ export function mountQuestScroll(root) {
         }
     };
 
+    let size = { wide: 0, tall: 0 };
     const draw = (open, show = null) => {
         last = { open, show };
         const { lift = 0, glow = 0, bloom = open >= 1 ? BLOOM_END : 0, ms = -1 } = show || {};
         if (!gl || gl.isContextLost()) return;
-        const wide = canvas.clientWidth;
-        const tall = canvas.clientHeight;
+        // Its size is known from the last change of it: asking the page every frame would lay the whole page out again.
+        if (!size.wide || !size.tall) size = { wide: canvas.clientWidth, tall: canvas.clientHeight };
+        const { wide, tall } = size;
         if (!wide || !tall) return;
         // Weak machines draw it at the page's own size; the rest a little finer.
         const fine = Math.min(root.dataset.fx === 'lite' ? 1 : 1.75, window.devicePixelRatio || 1, 2560 / wide);
@@ -337,7 +339,7 @@ export function mountQuestScroll(root) {
     };
 
     try {
-        gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'low-power' });
+        gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: 'high-performance' });
         if (!gl) throw new Error('WebGL2 is not available');
         prepare();
         delete root.dataset.paper;
@@ -354,7 +356,7 @@ export function mountQuestScroll(root) {
             draw(last.open);
         } catch { plain(); }
     });
-    if (gl && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => draw(last.open, last.show)).observe(canvas);
+    if (gl && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { size = { wide: canvas.clientWidth, tall: canvas.clientHeight }; draw(last.open, last.show); }).observe(canvas);
     root.__questScroll = { draw, opening, ready: layInk };
     draw(root.dataset.scroll === 'open' ? 1 : 0);
     return root.__questScroll;

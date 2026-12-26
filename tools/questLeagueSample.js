@@ -3,6 +3,7 @@
 import { evaluatePortal } from '../features/questRanksCore.mjs';
 import { sealStones } from '../features/sealRoadCore.mjs';
 import { PRESETS } from '../functions/livingHero/catalogue.mjs';
+import { CALLINGS } from '../functions/livingHero/classClothes.mjs';
 import { heroFromPreset } from '../functions/livingHero/recipe.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -51,7 +52,8 @@ const overs = new Map((params.get('over') || '').split(',').filter(Boolean).map(
 const KIDS = ['Anna', 'Nikos', 'Maria', 'Petros', 'Eleni', 'Alexandros', 'Dafne', 'Leo', 'Zoe', 'Orion', 'Iris', 'Kostas', 'Christina', 'Filippos', 'Melina', 'Stathis', 'Ariadne', 'Vasilis', 'Thalia', 'Minas'];
 
 // Most children have made their Living Hero; &heroes=0 shows a school where nobody has yet.
-const heroFor = (party, i) => (params.get('heroes') === '0' || (party * 3 + i) % 4 === 3 ? null : heroFromPreset(PRESETS[(party * 11 + i * 5) % PRESETS.length].id));
+const HOUSES = ['dragon_flame', 'owl_wisdom', 'phoenix_rising', 'grizzly_might'];
+const heroFor = (party, i) => (params.get('heroes') === '0' || (party * 3 + i) % 4 === 3 ? null : { ...heroFromPreset(PRESETS[(party * 11 + i * 5) % PRESETS.length].id), calling: CALLINGS[(party + i) % CALLINGS.length], house: HOUSES[(party + i) % 4] });
 
 // Hero Seals of the class in session, on the road behind it (&seals=0 leaves them out).
 const PRESSED = [['virtue_focus', 0.08], ['steadfast', 0.27], ['virtue_creativity', 0.45], ['wild_early_light', 0.46], ['open_hand', 0.63], ['four_winds', 0.85]];

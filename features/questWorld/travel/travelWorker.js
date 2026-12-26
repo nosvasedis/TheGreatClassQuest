@@ -1,15 +1,30 @@
-/** Paints the wide land for the travelling view away from the page: one job, one picture and its relief. */
+/** Paints away from the page: the wide land for the travelling view with its relief, or the clearing round one class's campfire and the leaves before it. */
 import { createLandRenderer } from '../land/landRenderer.js';
+import { CAMP_EYE, buildCampPlan, campLight } from '../land/campPlan.mjs';
+
+async function paintCamp({ season, realm, cloth, light, soft, width, detail }) {
+    const renderer = createLandRenderer(); const height = Math.round((width * 9) / 16);
+    const layer = (front) => {
+        const canvas = new OffscreenCanvas(width, height);
+        const picture = renderer.renderPlan(buildCampPlan({ season, realm, cloth, front }), { ...CAMP_EYE, light, soft, width, height, detail, shadow: 2048, sprite: true, lights: campLight, sun: { centre: [0, 2, -12], w: 44, h: 30 } });
+        canvas.getContext('2d').drawImage(picture, 0, 0); picture.close?.(); return canvas;
+    };
+    const both = [layer(false), layer(true)]; renderer.destroy();
+    const bitmaps = await Promise.all(both.map((c) => createImageBitmap(c)));
+    self.postMessage({ camp: bitmaps }, bitmaps);
+    self.postMessage({ blobs: await Promise.all(both.map((c) => c.convertToBlob({ type: 'image/webp', quality: 0.9 }))) });
+}
 
 self.onmessage = async ({ data }) => {
     try {
+        if (data.camp) { await paintCamp(data); return; }
         const started = performance.now();
         const renderer = createLandRenderer();
         const height = Math.round((data.width * data.window[3]) / data.window[2]);
         const whole = new OffscreenCanvas(data.width, height);
         const ctx = whole.getContext('2d');
-        const { relief } = renderer.renderTravel(data, ({ picture, x, width, lap }) => {
-            ctx.drawImage(picture, lap, 0, width, height, x, 0, width, height);
+        const { relief } = await renderer.renderTravel(data, ({ picture, x, y, width, height: tall, lap }) => {
+            ctx.drawImage(picture, lap, lap, width, tall, x, y, width, tall);
             picture.close?.();
         });
         renderer.destroy();

@@ -41,14 +41,21 @@ export const SKY_PLACE = Object.freeze({ id: 'sky', bounds: Object.freeze([-20, 
 /** The zoom at which a place just covers the window: "the whole land". */
 export const wholeZoom = ({ width, height }, { bounds } = LAND_PLACE) => Math.max(width / (bounds[2] - bounds[0]), height / (bounds[3] - bounds[1]));
 /** From top to bottom, what must be in sight for the race to be seen whole. */
-const STORY = 735;
+const STORY = 620;
+/** The buttons at the window's foot: the start of the road must not lie behind them, for there every class begins its month. */
+const BAR = 56;
 /**
  * The furthest the camera draws back: until the whole race stands between what hangs over the window's top (`top`
  * pixels) and what covers its foot (`foot`). In a low, wide window the land then floats between banks of cloud.
  */
 export function farZoom(view, place = LAND_PLACE) {
     const covers = wholeZoom(view, place); const { width, height, top = 0, foot = 0 } = view;
-    return Math.min(covers, Math.max((height - top - foot * 0.75) / STORY, width / (PAINTED[2] * 1.32), covers * 0.6));
+    return Math.min(covers, Math.max((height - top - foot - BAR) / STORY, width / (PAINTED[2] * 1.45), covers * 0.6));
+}
+/** Where the camera looks to see the whole of it: the road from its first step to its goal, between the board and the buttons. */
+export function wholeView(view, place = LAND_PLACE) {
+    const zoom = farZoom(view, place); const { top = 0, foot = 0 } = view;
+    return keepInside({ x: 800, y: 440 + (foot + BAR - top) / 2 / zoom, zoom }, view, place);
 }
 /** The three distances, as steps from the whole land. */
 export const DISTANCES = Object.freeze({ whole: 1, travel: 2.35, near: 4.1 });

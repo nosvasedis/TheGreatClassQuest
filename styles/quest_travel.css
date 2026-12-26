@@ -61,6 +61,19 @@
 .tv[data-night='1'] { --tv-glass: linear-gradient(180deg, rgba(78, 70, 142, 0.95), rgba(40, 33, 88, 0.95)); --tv-ink: #fdf6e6; --tv-soft: rgba(255, 255, 255, 0.13); --tv-shade: 0 0 0 1px rgba(214, 200, 255, 0.4), 0 0 0 4px rgba(150, 132, 230, 0.2), 0 10px 26px rgba(12, 6, 40, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.38), inset 0 -10px 16px rgba(120, 96, 220, 0.24); }
 .tv__near, .tv__do, .tv__book-side { --h: 3.5rem; position: absolute; bottom: calc(var(--tv-foot, 0px) + 0.9rem); display: flex; align-items: center; gap: 0.7rem; opacity: 0; translate: 0 130%; transition: opacity 500ms ease, translate 600ms cubic-bezier(0.2, 1.2, 0.4, 1); }
 .tv.is-open :is(.tv__near, .tv__do, .tv__book-side) { opacity: 1; translate: 0 0; }
+/* Coming in: first the land, then the buttons and the classes, one after another. Out of sight they wait. */
+.tv.is-open.is-arriving :is(.tv__parties, .tv__edges, .tv__marks, .tv__seals, .tv-flag) { opacity: 0; transition: none; }
+.tv.is-open.is-arriving :is(.tv__near, .tv__do, .tv__book-side) { opacity: 0; translate: 0 130%; transition: none; pointer-events: none; }
+.tv.is-fresh .tv__near { transition-delay: 110ms; }
+.tv.is-fresh .tv__do { transition-delay: 220ms; }
+.tv.is-fresh .tv__marks { transition-delay: 420ms; }
+.tv:is(.is-arriving, :not(.is-open)) .tv-party__body { scale: 0.3; opacity: 0; transition: none; }
+.tv.is-fresh .tv-party__body { transition: scale 520ms cubic-bezier(0.3, 1.5, 0.5, 1) 160ms, opacity 260ms ease 160ms; }
+.tv.is-fresh .tv-party:nth-child(2) .tv-party__body { transition-delay: 250ms; }
+.tv.is-fresh .tv-party:nth-child(3) .tv-party__body { transition-delay: 340ms; }
+.tv.is-fresh .tv-party:nth-child(4) .tv-party__body { transition-delay: 430ms; }
+.tv.is-fresh .tv-party:nth-child(n + 5) .tv-party__body { transition-delay: 520ms; }
+
 /* The middle of the foot stays free: that is where the classes stand when the whole race is in sight. */
 .tv__near { --pad: 0.3rem; left: 12.6rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; box-sizing: border-box; height: var(--h); padding: var(--pad); border-radius: 99px; background: var(--tv-glass); box-shadow: var(--tv-shade); }
 .tv__do { right: 1.2rem; }
@@ -114,28 +127,52 @@
 .tv-mark { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; cursor: pointer; pointer-events: auto; will-change: transform; contain: layout style; }
 .tv-mark[hidden] { display: none; }
 .tv-mark:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.tv-mark__plate { position: absolute; left: 50%; top: 88%; padding: 0.14em 0.8em 0.2em; translate: -50% 0; color: #4a3b8f; white-space: nowrap; font-size: 0.95rem; font-weight: 600; border-radius: 99px; background: linear-gradient(#ffffffee, #ebe6ffee); box-shadow: 0 2px 8px rgba(40, 25, 90, 0.3); transition: scale 200ms; }
+.tv-mark__plate { position: absolute; left: 50%; top: 88%; padding: 0.14em 0.8em 0.2em; translate: -50% var(--down, 0); color: #4a3b8f; white-space: nowrap; font-size: 0.95rem; font-weight: 600; border-radius: 99px; background: linear-gradient(#ffffffee, #ebe6ffee); box-shadow: 0 2px 8px rgba(40, 25, 90, 0.3); transition: scale 200ms; }
 .tv-mark.is-low .tv-mark__plate { opacity: 0; }
+/* On the land the names belong to the view of the whole race; up close a milestone speaks for itself. While its card is up, the card has the name. */
+.tv-mark--land .tv-mark__plate { color: #4c3a1c; opacity: 0; background: linear-gradient(#fffdf5ee, #f4e6c4ee); transition: opacity 260ms ease, scale 200ms; }
+.tv__marks[data-far='true'] .tv-mark--land:not(.is-low) .tv-mark__plate { opacity: 1; }
+.tv__marks .tv-mark.is-pointed .tv-mark__plate { opacity: 0; }
 .tv-mark__plate small { margin-left: 0.45em; font-size: 0.86em; opacity: 0.8; }
 .tv-mark.is-lit .tv-mark__plate { color: #6a430c; background: linear-gradient(#fff8dd, #ffdf8f); }
 .tv-mark:hover .tv-mark__plate { scale: 1.07; }
 .tv__parties { z-index: 1; }
 .tv__edges, .tv__near, .tv__do, .tv__book-side { z-index: 2; }
 
-.tv-card { position: absolute; left: 0; top: 0; z-index: 4; display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.7rem; box-sizing: border-box; width: 19rem; padding: 0.8rem 0.95rem 0.85rem; color: #55310f; text-align: left; pointer-events: none; border-radius: 1.3rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 10px 28px rgba(45, 22, 4, 0.42), inset 0 1px 0 #fff; animation: tv-rise 180ms ease-out; }
-@keyframes tv-rise { from { opacity: 0; translate: 0 8px; } }
+.tv-card { position: absolute; left: 0; top: 0; z-index: 4; display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.7rem; box-sizing: border-box; width: 17rem; padding: 0.7rem 0.8rem 0.75rem; color: #55310f; text-align: left; pointer-events: none; border-radius: 1.3rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 10px 28px rgba(45, 22, 4, 0.42), inset 0 1px 0 #fff; opacity: 0; visibility: hidden; translate: 0 6px; scale: 0.96; transition: opacity 130ms ease, translate 130ms ease, scale 130ms ease, visibility 0s 130ms; }
+.tv-card.is-up { opacity: 1; visibility: visible; translate: none; scale: none; animation: tv-rise 260ms cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes tv-rise { from { opacity: 0; translate: 0 10px; scale: 0.9; } }
+.tv-card.is-up img { animation: tv-pop 460ms cubic-bezier(0.3, 1.7, 0.5, 1) 40ms backwards; }
+@keyframes tv-pop { from { scale: 0.4; rotate: -12deg; } }
 .tv-card[hidden], .tv-page[hidden] { display: none; }
 .tv-card img { grid-row: span 2; width: 3.4rem; height: 3.4rem; object-fit: contain; }
 .tv-card b { align-self: end; font-size: 1.15rem; line-height: 1.15; }
 .tv-card small { color: #7c5a2e; font-size: 0.88rem; }
-.tv-card p { grid-column: 1 / -1; margin: 0.45rem 0 0.55rem; font-size: 0.95rem; line-height: 1.35; }
-.tv-card__who { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; font-size: 0.95rem; font-weight: 600; border-radius: 0.8rem; background: rgba(214, 160, 70, 0.2); }
+.tv-card__who { grid-column: 1 / -1; margin-top: 0.5rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; font-size: 0.95rem; font-weight: 600; border-radius: 0.8rem; background: rgba(214, 160, 70, 0.2); }
 .tv-card__who svg { flex: none; width: 1.4rem; height: 1.4rem; }
 
-.tv-page { position: absolute; right: 1.1rem; top: calc(var(--tv-top, 0px) + 1rem); bottom: calc(var(--tv-foot, 0px) + 1rem); z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; width: min(23rem, calc(100% - 2.2rem)); padding: 1.1rem 1.2rem 0.8rem; color: #55310f; cursor: default; border-radius: 1.6rem; background: linear-gradient(#fffdf6, #f8e6bb); box-shadow: 0 14px 40px rgba(45, 22, 4, 0.5), inset 0 1px 0 #fff; animation: tv-page 340ms cubic-bezier(0.2, 1, 0.4, 1); touch-action: auto; }
-@keyframes tv-page { from { opacity: 0; translate: 40px 0; } }
+.tv-page { position: absolute; right: 1.1rem; top: calc(var(--tv-top, 0px) + 1rem); bottom: calc(var(--tv-foot, 0px) + 1rem); z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; width: min(23rem, calc(100% - 2.2rem)); padding: 1.1rem 1.2rem 0.8rem; color: #55310f; cursor: default; border-radius: 1.6rem; background: linear-gradient(#fffdf6, #f8e6bb); box-shadow: 0 14px 40px rgba(45, 22, 4, 0.5), inset 0 1px 0 #fff;  touch-action: auto; }
+/* It grows out of the milestone that was pressed, and turning to the next one slides it along the road. */
+.tv-page.is-up { animation: tv-page 420ms cubic-bezier(0.2, 1.12, 0.36, 1); }
+.tv-page[data-way='on'].is-up { animation-name: tv-page-on; }
+.tv-page[data-way='back'].is-up { animation-name: tv-page-back; }
+.tv-page.is-leaving { opacity: 0; scale: 0.94; pointer-events: none; transition: opacity 180ms ease, scale 180ms ease; }
+@keyframes tv-page { from { opacity: 0; scale: 0.12; } 45% { opacity: 1; } }
+@keyframes tv-page-on { from { opacity: 0; translate: 46px 0; } }
+@keyframes tv-page-back { from { opacity: 0; translate: -46px 0; } }
+.tv-page[data-place='sky'] { background: linear-gradient(#fdfbff, #e6defb); }
+.tv-page__art { position: relative; grid-row: span 2; width: 4.4rem; height: 4.4rem; }
+.tv-page__art::before { content: ''; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 208, 96, 0.75), rgba(255, 208, 96, 0) 66%); animation: tv-glow 3.4s ease-in-out infinite alternate; }
+.tv-page[data-place='sky'] .tv-page__art::before { background: radial-gradient(circle, rgba(176, 140, 255, 0.7), rgba(120, 190, 255, 0) 66%); }
+.tv-page__art img { position: relative; animation: tv-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1) 120ms backwards, tv-sway 4.2s ease-in-out 800ms infinite alternate; }
+@keyframes tv-glow { from { opacity: 0.55; scale: 0.9; } to { opacity: 1; scale: 1.08; } }
+@keyframes tv-sway { from { translate: 0 -2px; } to { translate: 0 3px; } }
+.tv-page li { animation: tv-row 380ms cubic-bezier(0.2, 1.2, 0.4, 1) calc(140ms + var(--order, 0) * 55ms) backwards; }
+@keyframes tv-row { from { opacity: 0; translate: 0 12px; } }
+.tv-page li i { animation: tv-fill 900ms cubic-bezier(0.2, 0.9, 0.3, 1) calc(260ms + var(--order, 0) * 55ms) backwards; }
+@keyframes tv-fill { from { background-size: 0 100%, auto; } }
 .tv-page header { display: grid; grid-template-columns: 4.4rem 1fr; column-gap: 0.8rem; padding-right: 2.2rem; }
-.tv-page header img { grid-row: span 2; width: 4.4rem; height: 4.4rem; object-fit: contain; }
+.tv-page header img { width: 4.4rem; height: 4.4rem; object-fit: contain; }
 .tv-page h2 { align-self: end; margin: 0; font-size: 1.45rem; font-weight: 600; line-height: 1.1; outline: 0; }
 .tv-page header small { color: #7c5a2e; font-size: 0.95rem; }
 .tv-page > p { margin: 0.7rem 0 0; font-size: 1.02rem; line-height: 1.4; }
@@ -157,7 +194,7 @@
 .tv-page__close { position: absolute; right: 0.8rem; top: 0.8rem; justify-content: center; width: 2.6rem; padding: 0; }
 .tv-page :is(.tv-page__turn, .tv-page__close):hover { background: linear-gradient(#fff, #ffdf9a); }
 .tv-page button:focus-visible { outline: 3px solid #4f9be8; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .tv-card, .tv-page { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tv-card.is-up, .tv-card.is-up img, .tv-page.is-up, .tv-page li, .tv-page li i, .tv-page__art::before, .tv-page__art img { animation: none; } }
 
 .tv-party[hidden] { display: none; }
 /* Its place in the race, a small coin on its shoulder. */
@@ -244,7 +281,7 @@
     /* A milestone's page keeps its room for the classes: the ways on are arrows beside the door. */
     .tv-page { top: calc(var(--tv-top, 0px) + 0.4rem); bottom: calc(var(--tv-foot, 0px) + 0.4rem); width: min(25rem, calc(100% - 2.2rem)); padding: 0.7rem 0.9rem; }
     .tv-page header { grid-template-columns: 3rem 1fr; }
-    .tv-page header img { width: 3rem; height: 3rem; }
+    .tv-page header :is(img, .tv-page__art) { width: 3rem; height: 3rem; }
     .tv-page > p { margin-top: 0.4rem; font-size: 0.98rem; line-height: 1.3; }
     .tv-page__lists { margin-top: 0.1rem; }
     .tv-page h3 { margin: 0.35rem 0 0.25rem; }

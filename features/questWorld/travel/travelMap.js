@@ -8,6 +8,7 @@
  *   travelView.js    draws            travelPieces.js, travelSky.js   what moves in the land and in the sky
  *   travelHeroes.js  the children     travelRace.js                   the race, on the same clock as its music
  *   travelCards.js   the milestones   travelBook.js                   a party's tag and its Party Book
+ *   campScene.js     a class's campfire close up, where a press on the class leads
  */
 import '../../../styles/quest_world.css';
 import '../../../styles/quest_travel.css';
@@ -34,15 +35,16 @@ import { planJourney } from '../journeyPlan.mjs';
 import { PORTAL, REALM_LANDMARKS, REALM_PLACES, furthestRealm, pointAtProgress } from '../worldGeometry.mjs';
 import { dressProps } from '../worldPainter.js';
 import { mountBook } from './travelBook.js';
-import { DISTANCES, LAND_PLACE, MAX_STEP, PAINTED, SKY_PLACE, WAY_DEPTH, farZoom, flight, keepInside as inside, lens, onScreen, reliefFrom, wholeZoom as wholeOf } from './travelCamera.mjs';
+import { DISTANCES, LAND_PLACE, MAX_STEP, PAINTED, SKY_PLACE, WAY_DEPTH, farZoom, flight, keepInside as inside, lens, onScreen, reliefFrom, wholeView, wholeZoom as wholeOf } from './travelCamera.mjs';
 import { heroNow } from '../../heroForge/heroClothes.js';
+import { mountCamp } from './campScene.js';
 import { mountCards } from './travelCards.js';
 import { createFx } from './travelFx.js';
 import { restTravel } from './travelGate.mjs';
 import { createCampHeroes } from './travelHeroes.js';
 import { easeLook, lookFor } from './travelLook.mjs';
-import { getPainting, keptPainting, widthFor } from './travelPainting.js';
-import { campSpot, paintAtlas, piecesFor } from './travelPieces.js';
+import { getPainting, keptLike, widthFor } from './travelPainting.js';
+import { atlasFor, campSpot, piecesFor } from './travelPieces.js';
 import { gentleStory, skyNews } from './travelMilestones.mjs';
 import { buttonFace } from './travelShell.mjs';
 import { paintSkyAtlas, skyPiecesFor } from './travelSky.js';
@@ -50,12 +52,12 @@ import { travelSound, warmTravelSounds } from './travelSounds.js';
 import { createTravelView } from './travelView.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const PACE = 1.3; const INTO_MS = 2500; const FLY_AT = { full: 3050, lite: 1950 };
+const PACE = 2.05; const INTO_MS = 1650; const FLY_AT = { full: 1900, lite: 1250 };
 /** The way through the Portal: how long, and when its light is all there is to see. */
 const PASS_MS = 2700; const PASS_TURN = 0.64;
 /** Fresh out of the Portal a class stands on the first step of the Way, clear of the clouds at its foot. */
 const SKY_FROM = 107;
-const SLEEP_MS = 4 * 60000;
+const SLEEP_MS = 12 * 60000;
 const LITE_DAY = 'gcq-team-quest-map-slow-day';
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -80,13 +82,13 @@ export function mountTravel(root, { memory, story, fail }) {
     };
     readSky();
     look.gust = [0, 1];
-    const skyChanged = () => { readSky(); void repaint(); wake(); };
+    const skyChanged = () => { readSky(); void repaint(); void camp?.relight(); wake(); };
     on(window, 'gcq:sky-scene', (event) => { if (!clock) { sceneNow = event.detail?.scene || null; skyChanged(); } });
     const skyTimer = setInterval(() => { if (!clock) skyChanged(); }, 60000);
     worldEl.__questScene = { setSky(scene, at = null) { sceneNow = scene; clock = at; skyChanged(); } };
 
     // ── The parties ───────────────────────────────────────────────────────
-    let parties = []; let data = null; let options = {}; let quietNumbers = false;
+    let camp = null; let parties = []; let data = null; let options = {}; let quietNumbers = false;
     const mine = () => parties.find((p) => p.mine) || null;
     const heading = () => mine() || parties.find((p) => p.leader) || parties[0] || null;
     const percent = (p) => `${Math.floor(Math.max(0, p.reach))}%`;
@@ -102,7 +104,7 @@ export function mountTravel(root, { memory, story, fail }) {
             on(p.el, 'pointerenter', (e) => { if (e.pointerType === 'mouse' && !dragging && !race) book.point(p); });
             on(p.el, 'pointerleave', (e) => { if (e.pointerType === 'mouse') book.leave(); });
             on(p.el, 'focus', () => book.focus(p)); on(p.el, 'blur', () => book.leave());
-            on(p.el, 'click', (e) => { e.stopPropagation(); if (moved || race) return; cards.close(); book.press(p, e.detail === 0); });
+            on(p.el, 'click', (e) => { e.stopPropagation(); if (moved || race) return; void visitCamp(p); });
             partyLayer.append(p.el);
             p.edge = document.createElement('button'); p.edge.type = 'button'; p.edge.className = 'tv-edge'; p.edge.hidden = true;
             on(p.edge, 'click', () => { if (!moved) goTo(p, 'travel'); });
@@ -126,7 +128,8 @@ export function mountTravel(root, { memory, story, fail }) {
                 id: String(c.id || ''), name: c.name || 'Class', logo: c.logo || '📚', mine: item.isMine, leader: item.isLeader, rank: item.rankPosition, rim: item.pinTier,
                 pct: item.pct, reach: item.reach, stars: item.liveMonthlyStars, goal: item.goal, up: Boolean(item.inside || item.beyond), sealed: item.pct >= 100 && !item.inside && Boolean(item.portal) && !item.portal.open,
                 at: item.inside || item.beyond ? clamp(Number(item.reach) || 0, SKY_FROM, BEYOND_MAX) : item.pct, lane: item.lane || 0, upLane: 0,
-                cloth: order.indexOf(item) % 6, heroes: (c.heroes || []).map((h) => (h.hero || !h.living ? h : { ...h, hero: heroNow(h.id) })).filter((h) => h.hero)
+                cloth: order.indexOf(item) % 6, heroes: (c.heroes || []).map((h) => (h.hero || !h.living ? h : { ...h, hero: heroNow(h.id) })).filter((h) => h.hero),
+                item, friends: (c.heroes || []).filter((h) => !h.living && !h.hero)
             });
             dressParty(p);
             return p;
@@ -136,7 +139,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const through = parties.filter((p) => p.up); const lanes = beyondLanes(through.map((p) => ({ key: p.key, reach: p.at }))); through.forEach((p) => { p.upLane = lanes.get(p.key) || 0; });
         root.classList.toggle('has-mine', Boolean(mine())); dressPass();
         $('[data-token-cards]').innerHTML = data.cardsHtml;
-        layCamps(); laySeals();
+        layCamps(); laySeals(); camp?.renew(parties);
     }
 
     // ── What the parties stand beside ─────────────────────────────────────
@@ -181,7 +184,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const here = standAt(at); const ahead = standAt(Math.min(inSky() ? 200 : 100, at + (step === 'near' ? 3 : 8))); const k = step === 'near' ? 0.15 : 0.35; const zoom = wholeZoom() * DISTANCES[step];
         return keep({ x: here.x + (ahead.x - here.x) * k, y: here.y + (ahead.y - here.y) * k - (step === 'near' ? 6 : 8) + (inSky() ? (step === 'near' ? 35 : 50) : 0) + lift(zoom), zoom });
     };
-    const wholeLand = () => { const zoom = farZoom(view, place); return keep({ x: 800, y: (inSky() ? 440 : 452) + (view.foot * 0.75 - view.top) / 2 / zoom, zoom }); };
+    const wholeLand = () => wholeView(view, place);
     const flyTo = (to, ms) => { chase = null; const f = flight(camera, to, view); fly = { ...f, ms: ms || f.ms, since: performance.now(), to }; goal = { ...to }; if (calm) { camera = { ...to }; fly = null; } else if (!race && phase === 'open' && Math.abs(Math.log(to.zoom / camera.zoom)) + Math.hypot(to.x - camera.x, to.y - camera.y) / 600 > 0.5) travelSound('fly'); wake(); return wait(calm ? 0 : fly?.ms || 0); };
     const goTo = (p, step) => (placeOf(p) === place ? flyTo(seat(p.at, step)) : pass(placeOf(p), () => seat(p.at, step)));
     const heart = () => { const p = heading(); if (p && placeOf(p) === place) return p.at; const here = parties.filter((one) => placeOf(one) === place).map((one) => one.at); return here.length ? Math.max(...here) : inSky() ? 112 : 84; };
@@ -190,15 +193,17 @@ export function mountTravel(root, { memory, story, fail }) {
 
     // ── Through the Portal ────────────────────────────────────────────────
     let passing = null; let skyReady = null;
+    /** The Crystal Sky's pictures: painted when the land lies open and quiet, or when someone sets out for it. */
+    const skyStands = () => (skyReady ||= hangSky().catch((error) => { skyReady = null; quietly('travelMap sky')(error); }));
     /** Into its light, and out of it on the other side. `seatThere` = where the camera comes to rest. */
     function pass(to, seatThere, { quiet = false } = {}) {
         if (to === place) return passing?.done || Promise.resolve();
         if (passing) return passing.done;
         cards.close(); cards.hide(); book.close(); kidOff(); chase = null;
         const up = to === SKY_PLACE; const rest = seatThere || wholeLand;
-        if (calm) { return Promise.resolve(up ? skyReady : null).then(() => { turnTo(to); camera = rest(); goal = { ...camera }; wake(); }); }
+        if (calm) { return Promise.resolve(up ? skyStands() : null).then(() => { turnTo(to); camera = rest(); goal = { ...camera }; wake(); }); }
         let finish; const done = new Promise((resolve) => { finish = resolve; });
-        passing = { to, up, since: 0, turned: false, rest, finish, done, held: up ? skyReady : null };
+        passing = { to, up, since: 0, turned: false, rest, finish, done, held: up ? skyStands() : null };
         passing.held?.then(() => { if (passing) passing.held = null; });
         root.classList.add('is-passing'); $('[data-sky-go]').disabled = true;
         const far = Math.hypot(camera.x - PORTAL.x, camera.y - PORTAL.y) * camera.zoom > view.width * 0.6 && !inSky();
@@ -232,19 +237,36 @@ export function mountTravel(root, { memory, story, fail }) {
     }
 
     // ── What answers a hand ───────────────────────────────────────────────
-    const cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), visit(mark) {
+    let peekedAt = 0;
+    const cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), quiet: () => quietNumbers, peeked() { if (performance.now() - peekedAt > 500) travelSound('peek'); peekedAt = performance.now(); }, visit(mark) {
         book.close();
-        const there = () => { const zoom = wholeZoom() * mark.near; return keep({ x: mark.x + Math.min(210, view.width * 0.16) / zoom, y: mark.y + lift(zoom) * 0.4, zoom }); };
+        const there = () => { const zoom = wholeZoom() * mark.near; return keep({ x: mark.x + Math.min(210, view.width * 0.16) / zoom, y: mark.y + (mark.look || 0) + lift(zoom) * 0.4, zoom }); };
         const to = mark.place === 'sky' ? SKY_PLACE : LAND_PLACE; travelSound(`mark-${mark.id}`, { wait: to === place ? 0 : 1700 });
         if (to === place) flyTo(there()); else pass(to, there);
     } });
     on(cards.layer, 'click', (e) => { const id = e.target.closest('[data-mark]')?.dataset.mark; if (id && !moved && !race && !options.peeking) cards.open(id); });
     const book = mountBook({ root, story, parties: () => parties, spotOf: (p) => (p.up ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
-        opened(p) { cards.close(); if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { wake(); } });
+        modelOf: (p) => p.item.model, quiet: () => quietNumbers,
+        opened(p, { turn: turned } = {}) { cards.close(); if (camp?.active) { if (turned) void camp.open(p, { withBook: true }); } else if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { if (camp?.docked) camp.showBook(false); wake(); } });
+
+    // ── A class's campfire, close up ──────────────────────────────────────
+    const campSeat = (p) => { if (!p.camp) return seat(p.at, 'near'); const zoom = wholeZoom() * MAX_STEP; return keep({ x: p.camp[0] + 16, y: p.camp[1] - 10 + lift(zoom), zoom }); };
+    camp = mountCamp({ root, look, wake, lite: () => lite, calm: () => calm, quiet: () => quietNumbers, map: { view, season: () => season, light: () => aim, air: () => atlas,
+        spotOf: (p) => { if (!seen || placeOf(p) !== place) return null; const [x, y] = p.camp ? [p.camp[0] + 17, p.camp[1] - 8] : [standAt(p.at).x, standAt(p.at).y]; const s = onScreen(seen, x, y, depthAt(x, y)); return [s.x, s.y]; } },
+        book(p) { if (book.party !== p || !book.pinned) book.show(p, { pin: true }); },
+        left(p) { book.close(); if (!p || over || phase !== 'open') return; if (placeOf(p) !== place) turnTo(placeOf(p)); camera = campSeat(p); goal = { ...camera }; void flyTo(seat(p.at, 'travel'), 1500); if (root.contains(document.activeElement) || document.activeElement === document.body) steps.querySelector('button[data-step="near"]').focus({ preventScroll: true }); } });
+    let visiting = 0;
+    /** Flies to the class's camp, and the clearing opens round its fire. Where that cannot be drawn: up close on the map, as before. */
+    async function visitCamp(p, { withBook = false } = {}) {
+        if (!p || race || phase !== 'open') return; const mineNow = ++visiting; cards.close(); cards.hide(); if (!withBook) book.close(); kidOff();
+        if (camp.active) { void camp.open(p, { withBook }); return; }
+        if (placeOf(p) !== place) { await pass(placeOf(p), () => campSeat(p)); if (mineNow !== visiting || race || phase !== 'open') return; } else void flyTo(campSeat(p), 1500);
+        if (!(await camp.open(p, { withBook })) && mineNow === visiting && !camp.active && phase === 'open' && !race) { void flyTo(seat(p.at, 'near'), 900); if (withBook) book.show(p, { pin: true }); }
+    }
     const stepNow = () => { const k = camera.zoom / wholeZoom(); return k < 1.45 ? 'whole' : k < 3.1 ? 'travel' : 'near'; };
-    on(steps, 'click', (e) => { const step = e.target.closest('[data-step]')?.dataset.step; if (!step || passing || race) return; cards.close(); book.close(); if (step === 'near') goTo(mine() || heading(), step); else flyTo(step === 'whole' ? wholeLand() : seat(heart(), step)); });
+    on(steps, 'click', (e) => { const step = e.target.closest('[data-step]')?.dataset.step; if (!step || passing || race) return; cards.close(); book.close(); if (step === 'near') void visitCamp(mine() || heading()); else flyTo(step === 'whole' ? wholeLand() : seat(heart(), step)); });
     on($('[data-sky-go]'), 'click', () => { if (!race) void pass(inSky() ? LAND_PLACE : SKY_PLACE); });
-    on($('[data-open-book]'), 'click', (e) => { const p = heading(); if (p && !race) { cards.close(); book.show(p, { pin: true }); if (e.detail === 0) book.reach(); } });
+    on($('[data-open-book]'), 'click', (e) => { const p = heading(); if (p && !race) void visitCamp(p, { withBook: true }).then(() => { if (e.detail === 0) book.reach(); }); });
     on($('[data-map-replay]'), 'click', () => { if (race || calm || passing || !parties.some((p) => p.at > 0)) return; void playShow(whatHappened(standings(), null), place.id); });
 
     const spotOf = (e) => { const box = root.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
@@ -252,7 +274,7 @@ export function mountTravel(root, { memory, story, fail }) {
         fly = null; chase = null; const zoom = clamp(goal.zoom * by, farZoom(view, place), wholeZoom() * MAX_STEP); const dx = px - view.width / 2; const dy = py - view.height / 2;
         goal = keep({ x: goal.x + dx / goal.zoom - dx / zoom, y: goal.y + dy / goal.zoom - dy / zoom, zoom }); wake();
     };
-    const canMove = () => phase === 'open' && !passing && !race;
+    const canMove = () => phase === 'open' && !passing && !race && !camp.active;
     const touches = new Map(); let speed = [0, 0]; let last = 0;
     on(root, 'pointerdown', (e) => {
         if (!canMove() || e.button > 0 || e.target.closest('nav, .tv__do, .tv__book-side, .tv-edge, .tv-page, .tq-popover, .tq-wax')) return;
@@ -282,10 +304,11 @@ export function mountTravel(root, { memory, story, fail }) {
     on(root, 'wheel', (e) => {
         if (e.target.closest('.tv-page, .tq-popover')) return;
         if (phase !== 'open') return;
+        if (camp.covers && e.deltaY > 30) { e.preventDefault(); camp.close(); return; }
         e.preventDefault(); if (canMove()) { if (!book.pinned) book.close(); zoomAt(...spotOf(e), Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -160, 160) * 0.0021)); }
     }, { passive: false });
     on(root, 'keydown', (e) => {
-        if (e.key === 'Escape' && book.party) { e.stopPropagation(); e.preventDefault(); book.close({ focus: true }); return; }
+        if (e.key === 'Escape' && (book.party || camp.active)) { e.stopPropagation(); e.preventDefault(); if (book.party) book.close({ focus: !camp.active }); else camp.close(); return; }
         if (!canMove() || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('.tv-page, .tq-popover')) return;
         const push = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
         if (push) { e.preventDefault(); fly = null; goal = keep({ x: goal.x + (push[0] * view.width * 0.22) / goal.zoom, y: goal.y + (push[1] * view.height * 0.22) / goal.zoom, zoom: goal.zoom }); wake(); }
@@ -328,7 +351,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const [px, py] = spotOf(e); const found = heroes?.under(seen, place.id, px, py);
         if (found) { e.stopImmediatePropagation(); greet(found); return; }
         const p = campUnder(px, py);
-        if (p) { e.stopImmediatePropagation(); p.joyUntil = performance.now() + 2600; travelSound('camp'); fx?.burst('cheer', { x: p.camp[0] + 18, y: p.camp[1] - 6, depth: depthAt(...p.camp), place: place.id }); wake(); return; }
+        if (p) { e.stopImmediatePropagation(); p.joyUntil = performance.now() + 2600; travelSound('camp'); void visitCamp(p); return; }
         if (e.target === landEl && !lite && !calm) { const at = under(px, py); fx?.burst('touch', { ...at, depth: depthAt(at.x, at.y), place: place.id, size: 1.6 / Math.max(0.6, camera.zoom) }); }
     }, { capture: true });
     function greet(found) {
@@ -387,7 +410,7 @@ export function mountTravel(root, { memory, story, fail }) {
     on(document, 'keydown', (e) => {
         if (!shown || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
         const key = e.key.toLowerCase(); if (key !== 'f' && !(key === 'escape' && isMapFull())) return;
-        if (book.party || root.classList.contains('has-page') || covered()) return;
+        if (book.party || (camp.active && key === 'escape') || root.classList.contains('has-page') || covered()) return;
         e.preventDefault(); fill(key === 'f' ? !isMapFull() : false);
     });
 
@@ -401,8 +424,8 @@ export function mountTravel(root, { memory, story, fail }) {
     const poseScroll = () => { scrollEl.style.transform = `translate(-50%, -50%) translateY(${((view.top - view.foot * 0.8) * 0.5).toFixed(1)}px)`; };
     function rollShut() {
         motion?.finish(false); motion = null; free = false; chase = null; fly = null; phase = 'rolled'; setScroll('rolled'); scrollEl.style.visibility = ''; landEl.style.clipPath = ''; poseScroll();
-        ['is-awake', 'is-open', 'is-settled', 'is-underway', 'is-unsealing', 'is-blooming', 'is-furling'].forEach((name) => mark(name, false));
-        paper?.draw(0); cord?.tie(); scrollEl.style.setProperty('--tq-open', '0'); cards.close(); cards.hide(); book.close(); kidOff();
+        ['is-awake', 'is-open', 'is-settled', 'is-underway', 'is-unsealing', 'is-blooming', 'is-furling', 'is-arriving', 'is-fresh'].forEach((name) => mark(name, false));
+        paper?.draw(0); cord?.tie(); scrollEl.style.setProperty('--tq-open', '0'); cards.close(); cards.hide(); camp?.shut(); book.close(); kidOff();
     }
     /** Lays the scroll round the land it shows, `open` wide; `grow` = how much bigger than at rest. */
     function layScroll(show, into, ms) {
@@ -429,7 +452,7 @@ export function mountTravel(root, { memory, story, fail }) {
         if (paperMs >= CLOSING.total) { const { finish } = motion; motion = null; rollShut(); finish(true); }
     }
     function opened() {
-        phase = 'open'; setScroll('open'); scrollEl.style.visibility = 'hidden';
+        welcome(); phase = 'open'; setScroll('open'); scrollEl.style.visibility = 'hidden';
         ['is-unsealing', 'is-blooming'].forEach((name) => mark(name, false)); ['is-awake', 'is-open', 'is-settled'].forEach((name) => mark(name, true));
         // The dock may still have been on its way when the window was measured.
         refit(); setTimeout(() => { if (phase === 'open' && !race && !over) refit(); }, 900);
@@ -455,7 +478,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const holdBack = (news) => { hold = news ? { reached: news.kind === 'whole' ? 0 : Math.max(0, ...news.entries.map((e) => e.from)) } : null; root.classList.toggle('is-race-ahead', Boolean(news)); raiseFlag(); };
     async function playShow(news, endView = heading()?.up ? 'sky' : 'land') {
         const { told, plan: course } = plan(news, endView); const mineNow = turn;
-        book.close(); cards.close(); cards.hide(); kidOff(); holdBack(news);
+        camp.shut(); book.close(); cards.close(); cards.hide(); kidOff(); holdBack(news);
         root.classList.add('is-racing', 'is-underway'); parties.forEach((p) => { p.walk = null; });
         let module = null; try { module = await import('./travelRace.js'); } catch (error) { console.warn('The race could not load; the parties stand where they are.', error); }
         if (module && place.id !== course.startView && !over && phase === 'open') await pass(course.startView === 'sky' ? SKY_PLACE : LAND_PLACE);
@@ -510,23 +533,22 @@ export function mountTravel(root, { memory, story, fail }) {
     /** The land for the pages of the Party Book. */
     const keepForBook = (picture) => { const canvas = worldEl.querySelector('canvas'); canvas.width = 1200; canvas.height = 675; const k = picture.width / PAINTED[2]; canvas.getContext('2d').drawImage(picture, -PAINTED[0] * k, -PAINTED[1] * k, 1600 * k, 900 * k, 0, 0, 1200, 675); };
     async function build() {
-        const job = jobFor(); const kept = await keptPainting(job);
-        // A first visit on this device: a smaller picture is ready soon, the fine one follows once the map lies open.
-        const quick = kept ? null : { ...job, width: 2048 };
-        const [painting, sheet] = await Promise.all([kept || getPainting(quick), paintAtlas(season)]);
+        const job = jobFor(); const kept = await keptLike(job);
+        // Whatever lies ready opens the map; else a small picture is painted first. The fine one in the right light comes over it once the map lies open.
+        const quick = kept ? kept.job : { ...job, width: 2048 };
+        const [painting, sheet] = await Promise.all([kept || getPainting(quick), atlasFor(season)]);
         if (over) { painting.picture.close?.(); return; }
         relief = reliefFrom(painting.relief, lite ? 160 : 256); atlas = sheet;
         travel = createTravelView({ canvas: landEl, picture: painting.picture, relief, atlas: atlas.canvas, look, skyWay: { pointAt: beyondPoint, depth: WAY_DEPTH } });
-        keepForBook(painting.picture); painting.picture.close?.(); hung = stampOf(kept ? job : quick);
+        keepForBook(painting.picture); painting.picture.close?.(); hung = stampOf(quick);
         fx = createFx({ view: travel, few: lite ? 0.45 : 1 }); heroes = createCampHeroes({ view: travel, look, lite, calm, changed: () => { if (calm) wake(); } });
         dressPieces(); layCamps();
-        skyReady = hangSky();
-        if (inSky()) await skyReady;
+        if (inSky()) await skyStands();
     }
     const dressPieces = () => { pieces = piecesFor({ view: travel, relief, atlas, look, lite, glass: () => view }); if (skySheet) skyPieces = skyPiecesFor({ view: travel, atlas: skySheet, look, lite, glass: () => view }); };
     async function hangSky(light = aim.light) {
-        const sheet = await paintSkyAtlas(season, light, { lite }); if (over || !travel) return;
-        travel.hangSky(sheet.canvas); skySheet = { parts: sheet.parts, shape: sheet.shape, air: sheet.air, light }; sheet.canvas.width = 1; skyPieces = skyPiecesFor({ view: travel, atlas: skySheet, look, lite, glass: () => view });
+        const sheet = await paintSkyAtlas(season, light, { lite }); if (over || !travel || !(await travel.hangSky(sheet.canvas))) return;
+        skySheet = { parts: sheet.parts, shape: sheet.shape, air: sheet.air, light }; sheet.canvas.width = 1; skyPieces = skyPiecesFor({ view: travel, atlas: skySheet, look, lite, glass: () => view });
     }
     const ensureBuilt = () => { building ||= build().then(() => { built = true; void repaint(); }).catch((error) => { console.warn('The travelling map could not open; the scroll map takes over.', error); if (!over) { restTravel(); fail(error); } throw error; }); return building; };
     /** The light outside is another one now (or the fine picture is still missing): it is painted beside this one and comes over it slowly. */
@@ -535,11 +557,15 @@ export function mountTravel(root, { memory, story, fail }) {
         const job = jobFor(); const stamp = stampOf(job); if (stamp === hung) return;
         const mineNow = ++wanted;
         try {
+            // Painting keeps the graphics card busy: first the scroll opens and the race is run.
+            do await wait(700); while ((phase !== 'open' || race || hold || passing) && !over && mineNow === wanted);
+            if (over || !travel || mineNow !== wanted) return;
             const next = await getPainting(job); if (over || !travel || mineNow !== wanted || stampOf(jobFor()) !== stamp) { next.picture.close?.(); if (!over && mineNow === wanted) void repaint(); return; }
             // Never while the camera flies or a race runs: a picture this size takes the graphics card a moment.
-            while ((race || fly || motion || passing) && !over) await wait(300);
-            if (over || !travel) return;
-            travel.ready(next.picture); keepForBook(next.picture); next.picture.close?.();
+            while ((race || fly || motion || passing || fading) && !over) await wait(300);
+            if (over || !travel || mineNow !== wanted) { next.picture.close?.(); return; }
+            const hangs = await travel.ready(next.picture); if (hangs) keepForBook(next.picture); next.picture.close?.();
+            if (!hangs || over || !travel) return;
             const sameLight = hung.startsWith(`${job.light}|${job.soft}`); hung = stamp; fading = { since: performance.now(), ms: calm ? 0 : sameLight ? 400 : 2600 };
             if (skySheet && skySheet.light !== job.light) skyReady = hangSky(job.light);
             wake();
@@ -547,8 +573,8 @@ export function mountTravel(root, { memory, story, fail }) {
     }
     /** Out of sight for long: the graphics card gets its memory back. The pictures stay in this device's store. */
     function sleep() {
-        if (!built || shown || over) return;
-        cancelAnimationFrame(ticking); ticking = 0; heroes?.destroy(); travel?.destroy(); travel = null; pieces = null; skyPieces = null; skySheet = null; heroes = null; fx = null; relief = null; built = null; building = null; fading = null; hung = ''; seen = null;
+        if (!built || shown || over) return; if (phase !== 'rolled') rollShut();
+        cancelAnimationFrame(ticking); ticking = 0; camp.sleep(); heroes?.destroy(); travel?.destroy(); travel = null; pieces = null; skyPieces = null; skySheet = null; skyReady = null; heroes = null; fx = null; relief = null; built = null; building = null; fading = null; hung = ''; seen = null;
         const fresh = landEl.cloneNode(false); landEl.replaceWith(fresh); landEl = fresh; listenToCanvas();
     }
     let lost = 0;
@@ -563,7 +589,7 @@ export function mountTravel(root, { memory, story, fail }) {
 
     // ── Every frame ───────────────────────────────────────────────────────
     let ticking = 0; let before = 0; let t = 0; let seen = null; let shown = false; let turn = 0; let ownStep = '';
-    let sharp = Math.min(lite ? 1 : 1.5, devicePixelRatio || 1); let frames = []; let gauge = 0; let slow = 0; let flash = 0; let bolt = null; let nextBolt = 0; let coverAt = 0; let isCovered = false;
+    let sharp = Math.min(lite ? 1 : 1.5, devicePixelRatio || 1); let frames = []; let gauge = 0; let slow = 0; let dire = 0; let flash = 0; let bolt = null; let nextBolt = 0; let coverAt = 0; let isCovered = false;
     /** A window lies over the map: it holds still until it is seen again. */
     // Asked of the page itself: a window that is put away may leave its contents behind (the realm windows do).
     const covered = () => {
@@ -581,7 +607,7 @@ export function mountTravel(root, { memory, story, fail }) {
     };
     function arrange(l, busy) {
         const reach = reachedNow(); if (!race) cards.arrange(l, place.id, depthAt, reach, busy, view.foot);
-        const me = mine(); const zoomed = stepNow(); const c = me && standAt(me.at);
+        const me = mine(); const zoomed = stepNow(); const far = String(zoomed === 'whole'); if (cards.layer.dataset.far !== far) cards.layer.dataset.far = far; const c = me && standAt(me.at);
         const step = zoomed === 'near' && (!me || placeOf(me) !== place || Math.hypot(c.x - camera.x, c.y - camera.y) * camera.zoom > view.width * 0.4) ? 'close' : zoomed;
         if (ownStep !== step) { ownStep = step; root.dataset.step = step; steps.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.step === step))); }
         const small = view.height < 520 ? 0.86 : 1; const floor = view.height - Math.max(108, view.foot + 74); const roof = Math.max(56, view.top + 30);
@@ -614,11 +640,16 @@ export function mountTravel(root, { memory, story, fail }) {
         if (now - coverAt > 400) { coverAt = now; isCovered = !race && !motion && covered(); }
         if (isCovered) { before = now; return; }
         const life = fx?.busy || parties.some((p) => p.joy > 0.01 || p.joyUntil > now || p.walk);
-        const busy = Boolean(fly || motion || race || passing || chase || touches.size || Math.abs(goal.x - camera.x) + Math.abs(goal.y - camera.y) > 0.2 || Math.abs(goal.zoom / camera.zoom - 1) > 0.001);
+        const busy = Boolean(fly || motion || race || passing || chase || touches.size || Math.abs(goal.x - camera.x) + Math.abs(goal.y - camera.y) > 0.2 || Math.abs(goal.zoom / camera.zoom - 1) > 0.001 || camp.moving);
         if (lite && !busy && !life && now - before < 30) return;
         const gap = now - before; const dt = Math.min(0.05, Math.max(0.001, gap / 1000)); before = now; if (!calm) t += dt;
         if (easeLook(look, aim, 1 - Math.exp(-dt * 1.1)) < 0.002) easeLook(look, aim, 1);
         look.gust[0] += dt * (0.45 + look.wind * 0.75); look.gust[1] = 0.35 + look.wind * 0.8;
+        // At a campfire the map beneath holds still: only the clearing is drawn.
+        if (camp.covers) {
+            if (fly) { camera = { ...fly.to }; goal = { ...camera }; fly = null; }
+            camp.frame(now, dt, { sharp, gust: look.gust }); if (!camp.covers) return; govern(now, gap, busy); if (calm && !camp.moving) { cancelAnimationFrame(ticking); ticking = 0; } return;
+        }
         race?.frame(now); if (!travel) return; stepWalks(now);
         if (passing) runPass(now);
         const from = camera;
@@ -641,9 +672,10 @@ export function mountTravel(root, { memory, story, fail }) {
             const pose = race?.pose(p.key); const want = hold && !race ? 0 : (race ? race.home(p.key) : !p.walk) ? 1 : 0; p.show += (want - p.show) * Math.min(1, dt * 4); if (Math.abs(want - p.show) < 0.004) p.show = want;
             const joyful = p.joyUntil > now || pose?.star ? 1 : 0; p.joy += (joyful - p.joy) * Math.min(1, dt * 5); if (p.joy < 0.004) p.joy = 0;
         });
+        greetEachOther(now, busy);
         heroes?.near(camera.zoom); if (!race) heroes?.rest(Boolean(fly || motion || passing));
         const reached = reachedNow(); const here = inSky() ? skyPieces : pieces; const gateAt = passing && !passing.turned ? (() => { const g = gateSpot(); const s = onScreen(l, g.x, g.y, g.depth); return [s.x, s.y]; })() : [view.width / 2, view.height / 2];
-        const camps = parties.filter((p) => p.camp && p.show > 0 && placeOf(p) === place).map((p) => ({ key: p.key, place: place.id, x: p.camp[0], y: p.camp[1], cloth: p.cloth, show: p.show, joy: p.joy }));
+        const camps = parties.filter((p) => p.camp && p.show > 0 && placeOf(p) === place).map((p) => ({ key: p.key, place: place.id, x: p.camp[0], y: p.camp[1], cloth: p.cloth, show: p.show, joy: p.joy, hail: p.hailAt ? (now - p.hailAt) / 1000 : -1 }));
         const glowOn = (at) => { const m = cards.lit(); if (m) travel.add({ x: m.x, y: m.y, depth: inSky() ? WAY_DEPTH + 4 : relief.at(m.x, m.y), w: m.rx * 2.7, h: m.ry * 2.7, kind: 2, tint: [1, 0.86, 0.5, (inSky() ? 0.4 : 0.34) + 0.08 * Math.sin(at * 3)], seed: inSky() ? 0.3 : 0 }); };
         travel.draw(l, {
             t, place: place.id, reached, calm, sharp, lite, gust: look.gust, flash, bolt: bolt && age < 0.4 ? [bolt.x, bolt.seed, bolt.foot, Math.max(0, 1 - age * 2.6)] : null, drift,
@@ -657,10 +689,21 @@ export function mountTravel(root, { memory, story, fail }) {
                 race?.pieces?.(travel, t); fx?.draw(place.id, now); if (!calm && !motion && !passing) here?.onGlass(t, { drift });
             }
         });
-        arrange(l, busy); feel();
+        arrange(l, busy); feel(); camp.frame(now, dt, { sharp, gust: look.gust });
         govern(now, gap, busy);
         // Nothing moves by itself for those who asked for stillness: one picture, then rest.
         if (calm && !busy && !life && !fading && easeDone()) { cancelAnimationFrame(ticking); ticking = 0; }
+    }
+    /** Every so often a camp in sight sends up a star, its children cheer, and another camp answers. Silent, and never while something is being looked at. */
+    let nextHail = 0;
+    function greetEachOther(now, busy) {
+        if (calm || race || motion || passing || phase !== 'open' || root.classList.contains('has-page') || book.party) { nextHail = 0; return; }
+        nextHail ||= now + 5000; if (busy || now < nextHail) return;
+        nextHail = now + 13000 + Math.random() * 9000;
+        const near = parties.filter((p) => p.camp && p.show > 0.9 && placeOf(p) === place && p.screen && p.screen.x > 40 && p.screen.x < view.width - 40 && p.screen.y > view.top && p.screen.y < view.height - view.foot);
+        const first = near.find((p) => p.mine) || near[Math.floor(Math.random() * near.length)]; if (!first) return;
+        const others = near.filter((p) => p !== first);
+        [first, others[Math.floor(Math.random() * others.length)]].forEach((p, i) => { if (!p) return; p.hailAt = now + i * 1500; setTimeout(() => { if (!over) { p.joyUntil = performance.now() + 2600; wake(); } }, i * 1500 + 500); });
     }
     const easeDone = () => look.light === aim.light;
     /** The children of a walking class, a few steps behind their badge. */
@@ -671,12 +714,13 @@ export function mountTravel(root, { memory, story, fail }) {
         frames.push(gap); if (now - gauge < 1000) return;
         const mean = frames.reduce((a, g) => a + g, 0) / frames.length; frames = []; gauge = now;
         root.__pace = { fps: Math.round(1000 / mean), sharp, lite }; if (root.hasAttribute('data-hold-pace')) return;
+        // Only a computer that struggles for half a minute on end, in the lightest dress, goes back to the scroll map: not one that was busy for a moment.
+        dire = lite && sharp <= 0.71 && mean > 90 ? dire + 1 : 0; if (dire > 30) { dire = 0; restTravel(); }
         slow = mean > (lite && !busy ? 46 : 24) ? slow + 1 : 0;
         if (slow < 3) return;
         slow = 0;
         if (sharp > 0.7) sharp = Math.max(0.7, sharp - 0.2);
         else if (!lite) { lite = true; root.dataset.fx = 'lite'; scrollEl.dataset.fx = 'lite'; try { localStorage.setItem(LITE_DAY, new Date().toDateString()); } catch { /* private mode */ } if (relief) dressPieces(); fx = createFx({ view: travel, few: 0.45 }); }
-        else if (mean > 90) restTravel();
     }
 
     // ── In sight, and out of it ───────────────────────────────────────────
@@ -690,7 +734,7 @@ export function mountTravel(root, { memory, story, fail }) {
             const start = news ? plan(news, heading()?.up ? 'sky' : 'land').plan.startView : (mine()?.up ? 'sky' : 'land');
             turnTo(start === 'sky' ? SKY_PLACE : LAND_PLACE);
             await Promise.all([ensureBuilt(), inkReady, warmTravelSounds(), news ? import('./travelRace.js').then((m) => Promise.race([m.warmTravelRace(), wait(8000)])).catch(quietly('travelMap race')) : null]);
-            if (inSky()) await skyReady;
+            if (inSky() || news) await skyStands();
             if (news) await Promise.race([heroes?.runnersReady(), wait(3500)]);
             await paper?.ready?.(); await document.fonts?.ready; if (stop()) return;
             root.classList.add('is-art-ready'); await whenCloudOpens(); if (stop() || phase !== 'rolled') return;
@@ -699,16 +743,32 @@ export function mountTravel(root, { memory, story, fail }) {
         })().catch((error) => { if (built) console.warn('travelMap', error); }).finally(() => { coming = null; if (!over && shown && mineNow !== turn && phase === 'rolled') void come(); });
     }
     async function begin(news) {
-        if (news) { const how = await playShow(news); if (how !== 'left') markSeen(); if (over) return; root.classList.add('is-underway'); void repaint(); return; }
-        holdBack(null); root.classList.add('is-underway'); markSeen(); void repaint();
+        if (news) { const how = await playShow(news); if (how !== 'left') markSeen(); if (over) return; root.classList.add('is-underway'); void repaint(); readyNext(); return; }
+        holdBack(null); root.classList.add('is-underway'); markSeen(); void repaint(); readyNext();
     }
-    const watcher = new IntersectionObserver((entries) => {
+    /** Your own class's fire is painted while the map lies open, so a press finds it ready. */
+    let campSoon = 0; const readyCamp = () => { clearTimeout(campSoon); campSoon = setTimeout(() => { if (!over && shown && phase === 'open' && !race && !fly) void camp.warm(mine() || heading()); else if (!over && shown) readyCamp(); }, 2200); };
+    /** What the open map will want next is got ready while nobody waits for it: the sky, then the fire. */
+    const readyNext = () => { setTimeout(() => { if (!over && shown && travel && phase === 'open') void skyStands(); }, 900); readyCamp(); };
+    /** The classes and the buttons come in one after another (styles/quest_travel.css). */
+    let fresh = 0; const welcome = () => { mark('is-fresh', true); clearTimeout(fresh); fresh = setTimeout(() => mark('is-fresh', false), 1700); };
+    /** Out of sight for a while: the map stays open behind the other tabs, and its things wait to come in again. */
+    function stepAside() { passing?.finish(); motion = null; mark('is-fresh', false); camp.shut(); book.close(); cards.close(); cards.hide(); kidOff(); fly = null; mark('is-arriving', true); }
+    /** Seen again soon: no scroll, only the last of the way in, while the classes and the buttons take their places. */
+    async function arrive() {
+        const mineNow = ++arriving; const gone = () => over || !shown || phase !== 'open' || mineNow !== arriving; const news = raceToShow(); holdBack(news);
+        const to = keep(news?.kind === 'whole' ? wholeLand() : seat(clamp(heart(), 0, inSky() ? 200 : 100), 'travel')); camera = calm ? to : { ...to, zoom: Math.max(wholeZoom(), to.zoom * 0.8) }; goal = { ...camera }; wake();
+        if (news) await import('./travelRace.js').then((m) => Promise.race([m.warmTravelRace(), wait(3000)])).catch(quietly('travelMap race'));
+        await whenCloudOpens(); if (gone()) return;
+        welcome(); mark('is-arriving', false); if (!calm) void flyTo(to, 1500); await begin(news);
+    }
+    let arriving = 0; const watcher = new IntersectionObserver((entries) => {
         const entry = entries.at(-1); if (!root.isConnected) { destroy(); return; }
         const now = entry.isIntersecting; clearTimeout(sleeping);
         syncMapStage(now || Boolean(entry.boundingClientRect.width)); nameFill();
         if (!now && !entry.boundingClientRect.width) {
-            shown = false; race?.stop('left'); if (!calm || phase !== 'open') rollShut(); sleeping = setTimeout(sleep, SLEEP_MS);
-        } else if (now && !shown) { shown = true; fit(); wake(); if (!root.classList.contains('is-idle')) void come(); }
+            shown = false; race?.stop('left'); if (phase === 'open' && built) stepAside(); else rollShut(); sleeping = setTimeout(sleep, lite ? SLEEP_MS / 3 : SLEEP_MS);
+        } else if (now && !shown) { shown = true; fit(); if (phase === 'open') void arrive(); else { wake(); if (!root.classList.contains('is-idle')) void come(); } }
     }, { threshold: 0.02 });
     on(document, 'visibilitychange', () => { if (!document.hidden) { race?.resume?.(); wake(); } });
     on(reduced, 'change', () => { calm = reduced.matches; if (calm) race?.stop('seen'); wake(); });
@@ -718,19 +778,19 @@ export function mountTravel(root, { memory, story, fail }) {
         if (!el) { el = document.createElement('p'); el.className = 'tq-idle-note'; root.append(el); } el.innerHTML = note;
     }
     function destroy() {
-        if (over) return; over = true; race?.stop('left'); motion?.finish(false); passing?.finish(); cancelAnimationFrame(ticking); cancelAnimationFrame(fitting); clearInterval(skyTimer); clearTimeout(sleeping); clearTimeout(kidWords);
+        if (over) return; over = true; race?.stop('left'); motion?.finish(false); passing?.finish(); cancelAnimationFrame(ticking); cancelAnimationFrame(fitting); clearInterval(skyTimer); clearTimeout(sleeping); clearTimeout(kidWords); clearTimeout(campSoon); clearTimeout(fresh); camp.destroy();
         listeners.abort(); watcher.disconnect(); sizes.disconnect(); book.destroy(); heroes?.destroy(); travel?.destroy(); travel = null; root.classList.remove('is-awake');
     }
 
     // ── The door ──────────────────────────────────────────────────────────
     const stage = {
-        root, get view() { return place.id; },
+        root, get view() { return place.id; }, get camp() { return camp; },
         /** The general view: the sealed scroll waits with its note, and the land is painted behind it. */
         idle(note) { idleNote(note); mark('is-idle', true); data ||= { items: [], cardsHtml: '', sealsHtml: '' }; fit(); if (phase !== 'rolled' && phase !== 'closing') rollShut(); setTimeout(() => { if (!over && root.classList.contains('is-idle')) ensureBuilt().catch(() => {}); }, 900); },
         /** One render of the tab. Returns what worldMap.js's controller asks of a map. */
-        enter(fresh, { leagueKey = '', replay = false, peeking = false, viewer = null } = {}) {
+        enter(latest, { leagueKey = '', replay = false, peeking = false, viewer = null } = {}) {
             const mineNow = ++turn; const continuing = !replay && Boolean(leagueKey) && memory.leagueKey === leagueKey; const previous = continuing ? new Map(memory.tokens) : new Map(); const wasMine = memory.mineKey; const openBook = continuing ? memory.pinnedKey : null;
-            race?.stop('left'); data = fresh; quietNumbers = leagueKey === 'Pre-Junior'; options = { leagueKey, peeking, viewer };
+            race?.stop('left'); data = latest; quietNumbers = leagueKey === 'Pre-Junior'; options = { leagueKey, peeking, viewer };
             if (!continuing) memory.pinnedKey = null;
             idleNote(''); mark('is-idle', false); mark('is-resealing', false); if (peeking) root.dataset.peek = 'true'; else delete root.dataset.peek;
             const seasonNow = monthLookFor(Date.now()); if (seasonNow !== season) season = seasonNow;
@@ -740,6 +800,8 @@ export function mountTravel(root, { memory, story, fail }) {
             memory.leagueKey = leagueKey || null; memory.tokens = new Map(parties.map((p) => [p.key, { progress: p.pct, stars: p.stars, lane: p.lane, reach: p.reach, up: p.up }]));
             if (replay && phase === 'open' && shown) { void api.rollUp({ quick: true }).then(() => { if (turn === mineNow) void come(); }); }
             else if (replay && phase !== 'rolled') { rollShut(); if (shown) void come(); }
+            else if (phase === 'open' && !shown) { holdBack(raceToShow()); }
+            else if (phase === 'open' && camp.active) { if (openBook) book.renew(openBook); wake(); }
             else if (phase === 'open') {
                 const news = raceToShow();
                 if (news) void playShow(news).then((how) => { if (how !== 'left') markSeen(); });
@@ -753,14 +815,14 @@ export function mountTravel(root, { memory, story, fail }) {
             const live = () => turn === mineNow && !over;
             const api = {
                 root, get view() { return place.id; },
-                showView(next) { const to = next === 'sky' ? SKY_PLACE : LAND_PLACE; race?.stop('seen'); return to === place ? Promise.resolve(false) : Promise.resolve(pass(to)).then(() => true); },
+                showView(next) { const to = next === 'sky' ? SKY_PLACE : LAND_PLACE; race?.stop('seen'); camp.shut(); return to === place ? Promise.resolve(false) : Promise.resolve(pass(to)).then(() => true); },
                 focusClass(classId) {
                     const p = parties.find((one) => one.id === String(classId)); if (!p) return false;
-                    beacon(p); void Promise.resolve(goTo(p, 'near')).then(() => { if (live() && !race) { book.show(p, { pin: true }); p.el.focus({ preventScroll: true }); } }); return true;
+                    beacon(p); if (live() && !race) void visitCamp(p); return true;
                 },
                 /** Out of the land, onto its paper, shut and sealed again. */
                 rollUp({ note = '', quick = false } = {}) {
-                    race?.stop('left'); book.close(); cards.close(); cards.hide(); kidOff(); syncMapStage(false); nameFill(); idleNote(quick ? '' : note); if (!quick) mark('is-idle', true); fit();
+                    race?.stop('left'); camp.shut(); book.close(); cards.close(); cards.hide(); kidOff(); syncMapStage(false); nameFill(); idleNote(quick ? '' : note); if (!quick) mark('is-idle', true); fit();
                     if (phase === 'closing') return motion ? motion.done : Promise.resolve(true);
                     if (calm || !shown || phase === 'rolled' || !travel || document.hidden) { rollShut(); return Promise.resolve(true); }
                     motion?.finish(false); if (passing) { passing.finish(); passing = null; root.classList.remove('is-passing'); }

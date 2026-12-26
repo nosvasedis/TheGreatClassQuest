@@ -13,7 +13,7 @@ import { PORTAL, pointAtProgress } from '../worldGeometry.mjs';
 const MAX_PIECES = 1800;
 const PIECE_FLOATS = 20;
 
-function compile(gl, vs, fs) {
+export function compile(gl, vs, fs) {
     const program = gl.createProgram();
     [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([type, source]) => {
         const shader = gl.createShader(type);
@@ -27,7 +27,7 @@ function compile(gl, vs, fs) {
 }
 
 /** Soft, seamless noise, 128 × 128. */
-function noisePixels(size = 128) {
+export function noisePixels(size = 128) {
     const values = new Float32Array(size * size);
     let seed = 91; const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
     [[8, 0.5], [16, 0.28], [32, 0.15], [64, 0.07]].forEach(([cells, weight]) => {
@@ -57,6 +57,22 @@ export function createTravelView({ canvas, picture, relief, atlas, look, skyWay 
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+        return t;
+    };
+    let gone = false;
+    /** A big picture goes to the graphics card a strip per frame, so that nothing on the page stops for it. Null if the view closed meanwhile. */
+    const inStrips = async (source) => {
+        const { width, height } = source; const rows = Math.max(64, Math.round(640000 / width)); let t = null;
+        for (let y = 0; y < height; y += rows) {
+            const strip = await createImageBitmap(source, 0, y, width, Math.min(rows, height - y));
+            await new Promise((done) => { setTimeout(done, 12); });
+            if (gone || gl.isContextLost()) { strip.close(); return null; }
+            if (!t) t = texture(7, () => gl.texStorage2D(gl.TEXTURE_2D, 1 + Math.floor(Math.log2(Math.max(width, height))), gl.RGBA8, width, height));
+            gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, gl.RGBA, gl.UNSIGNED_BYTE, strip); strip.close();
+        }
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.bindTexture(gl.TEXTURE_2D, null);
         return t;
     };
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -130,9 +146,9 @@ export function createTravelView({ canvas, picture, relief, atlas, look, skyWay 
     return {
         gl, add,
         /** The Crystal Sky's pictures (travelSky.js), once they are ready. */
-        hangSky(source) { gl.deleteTexture(skyTexture); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); skyTexture = texture(4, paint(source), { mips: true }); },
+        async hangSky(source) { const t = await inStrips(source); if (!t) return false; gl.deleteTexture(skyTexture); skyTexture = t; gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t); return true; },
         /** The same land in another light: it waits beside the one that hangs (`mix` 0–1 in draw) … */
-        ready(source) { gl.deleteTexture(nextTexture); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); nextTexture = texture(5, paint(source), { mips: true }); },
+        async ready(source) { const t = await inStrips(source); if (!t) return false; gl.deleteTexture(nextTexture); nextTexture = t; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, t); return true; },
         /** … and takes its place. */
         change() { if (!nextTexture) return; gl.deleteTexture(landTexture); landTexture = nextTexture; nextTexture = null; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, landTexture); },
         /** The sheet the heroes' pictures lie on, and one hero's own place on it. */
@@ -155,7 +171,7 @@ export function createTravelView({ canvas, picture, relief, atlas, look, skyWay 
             gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             const some = (from, many) => {
                 if (!many) return;
-                set(piece, l); gl.uniform1i(piece.at('uAtlas'), inSky ? 4 : 2); gl.uniform3fv(piece.at('uAir'), inSky ? look.skyAir : look.air); gl.uniform1f(piece.at('uT'), t); gl.uniform2fv(piece.at('uGust'), gust); gl.uniform1f(piece.at('uFlash'), flash); gl.uniform1i(piece.at('uHeroes'), heroTexture ? 6 : 2);
+                set(piece, l); gl.uniform1i(piece.at('uAtlas'), inSky ? 4 : 2); gl.uniform3fv(piece.at('uAir'), inSky ? look.skyAir : look.air); gl.uniform1f(piece.at('uT'), t); gl.uniform2fv(piece.at('uGust'), gust); gl.uniform1f(piece.at('uFlash'), flash); gl.uniform1i(piece.at('uHeroes'), heroTexture ? 6 : 2); gl.uniform1i(piece.at('uNoise'), 3);
                 gl.bindVertexArray(small); point(from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, many);
             };
             some(0, split);
@@ -191,6 +207,6 @@ export function createTravelView({ canvas, picture, relief, atlas, look, skyWay 
             }
             gl.bindVertexArray(null);
         },
-        destroy() { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+        destroy() { gone = true; gl.getExtension('WEBGL_lose_context')?.loseContext(); }
     };
 }

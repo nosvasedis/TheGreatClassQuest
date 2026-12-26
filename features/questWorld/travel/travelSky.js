@@ -15,6 +15,9 @@ const NAMES = ['aurora', 'whale', 'far', 'west', 'north', 'low', 'east', 'garden
 /** What the classes' camps up here are made of. */
 const GROUND = [...CAMP_CLOTHS.map((_, i) => `camp-${i}`), 'cloud-0', 'cloud-1'];
 
+/** Unpacked away from the page (an <img> would be unpacked on the spot, a quarter of a second for the heavens). Drawings that are SVG stay as they are. */
+const unpacked = (img) => fetch(img.currentSrc || img.src).then((answer) => answer.blob()).then((blob) => createImageBitmap(blob)).catch(() => img);
+
 export async function paintSkyAtlas(season, light, { lite = false } = {}) {
     const holder = document.createElement('div');
     holder.innerHTML = `<img data-sky-heavens alt="">${NAMES.map((name) => propImg(`sky-${name}`)).join('')}${GROUND.map((name) => propImg(name)).join('')}`;
@@ -25,7 +28,14 @@ export async function paintSkyAtlas(season, light, { lite = false } = {}) {
     const k = lite ? 0.5 : 1;
     const sheet = packSheet(4096 * k, 3072 * k);
     const pictures = [['heavens', heavens], ...[...holder.children].map((img) => [img.dataset.qwProp.replace('sky-', ''), img]), ['swirl', swirl]].filter(([, img]) => img.naturalWidth);
-    pictures.sort((a, b) => b[1].naturalHeight - a[1].naturalHeight).forEach(([name, img]) => sheet.lay(name, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k), (ctx, ...at) => ctx.drawImage(img, ...at)));
+    pictures.sort((a, b) => b[1].naturalHeight - a[1].naturalHeight);
+    // A few at a time: the open map must not stop while its sky is being packed.
+    let since = performance.now();
+    for (const [name, img] of pictures) {
+        if (performance.now() - since > 6) { await new Promise((done) => { setTimeout(done, 16); }); since = performance.now(); }
+        const picture = await unpacked(img);
+        sheet.lay(name, Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k), (ctx, ...at) => ctx.drawImage(picture, ...at)); picture.close?.();
+    }
     sheet.lay('puff', Math.round(96 * k), Math.round(96 * k), (ctx, x, y, w) => {
         for (let i = 0; i < 9; i += 1) { const a = i * 2.4; const r = i ? w * 0.21 : 0; const cx = x + w / 2 + Math.cos(a) * r; const cy = y + w / 2 + Math.sin(a) * r; const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.27); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, w); }
     });
@@ -76,6 +86,11 @@ export function skyPiecesFor({ view, atlas, look, glass, lite = false }) {
             TWINKLES.forEach(([x, y], i) => glow(x, y, 430, 9, STARLIGHT, (0.3 + night * 0.5) * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.3)) ** 2));
             if (!lite && night > 0.4) { const life = mod(t / 9, 1) * 9; if (life < 0.8) glow(930 + life * -260, 110 + life * 118, 430, 74, STARLIGHT, Math.sin((life / 0.8) * Math.PI) * 0.9, 1.8, -0.43); }
             [[1052, 446, 196, 26, 262], [1196, 498, 84, 21, 300]].forEach(([x, y, w, s, depth], i) => put('whale', x + Math.sin(t * 0.045 + i) * 88, y + bob(t, s / 3, i) * 9, depth, w, { turn: Math.cos(t * 0.21 + i) * 0.05 }));
+            // The great whale has a calf beside it, and now and then it blows a fountain of stars.
+            { const x = 1052 + Math.sin(t * 0.045) * 88; const y = 446 + bob(t, 26 / 3, 0) * 9; put('whale', x - 96 + Math.sin(t * 0.31) * 14, y + 46 + Math.sin(t * 0.62 + 1) * 9, 258, 62, { turn: Math.cos(t * 0.62 + 1) * 0.13 });
+                const blow = mod(t, 13); if (blow < 2.6) for (let k = 0; k < (lite ? 7 : 16); k += 1) { const life = (blow - k * 0.055) / 1.7; if (life <= 0 || life >= 1) continue; const side = ((k * 0.618) % 1) - 0.5; glow(x + 58 + side * 74 * life, y - 26 - Math.sin(life * Math.PI * 0.72) * 64, 256, 4.4 * (1 - life * 0.4), k % 3 ? STARLIGHT : WARM, (1 - life) * 0.95); } }
+            // A shoal of small lights swims between the isles, turning together.
+            for (let k = 0; k < (lite ? 8 : 20); k += 1) { const late = t * 0.12 - (k % 7) * 0.05; const x = 800 + Math.cos(late) * 560 + Math.sin(k * 2.4 + t * 0.9) * 17; const y = 330 + Math.sin(late * 2) * 170 + Math.cos(k * 1.7 + t * 1.1) * 15; const flick = 0.55 + 0.45 * Math.sin(t * 5 + k * 1.9); glow(x, y, 224, 5, k % 2 ? [0.62, 0.95, 1] : [1, 0.76, 0.95], flick * 0.9); glow(x + Math.sin(late) * 7, y - Math.cos(late * 2) * 5, 224, 3, STARLIGHT, flick * 0.5); }
             ISLES.forEach((one, i) => isle(one, t, i));
             glow(crown.x - 92, crown.y - 10, D + 3, 150, WARM, 0.4); glow(palace.x, palace.y - 60, D + 3, 240, WARM, 0.4 + 0.05 * Math.sin(t * 0.8));
             isle(['shrine', crown.x - 104, crown.y + 58, 262, 0.42, D + 2, 6.5], t, 7);

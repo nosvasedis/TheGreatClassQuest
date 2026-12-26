@@ -27,7 +27,7 @@ const norm = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
 export const LIGHTS = Object.freeze({
     dawn: { dir: [-0.86, 0.42, 0.34], sun: scale(lin('#ffb27d'), 2.3), sky: scale(lin('#b9c3ec'), 0.62), bounce: scale(lin('#c98f86'), 0.32), haze: lin('#f3cdbd'), top: lin('#8fa9dd'), low: lin('#ffd2b0'), lamps: 0.35, deep: '#25618c', shallow: '#62bcc4' },
     day: { dir: [-0.52, 0.74, 0.46], sun: scale(lin('#fff0d2'), 2.55), sky: scale(lin('#a9cbf5'), 0.70), bounce: scale(lin('#b9a97c'), 0.34), haze: lin('#cfe3f5'), top: lin('#4f9fe6'), low: lin('#cdeaff'), lamps: 0, deep: '#0f5c9a', shallow: '#45c3cf' },
-    golden: { dir: [0.84, 0.40, 0.40], sun: scale(lin('#ffb46a'), 2.55), sky: scale(lin('#aebbe6'), 0.52), bounce: scale(lin('#c98a5c'), 0.36), haze: lin('#ffcf9d'), top: lin('#6d8fd0'), low: lin('#ffc88f'), lamps: 0.45, deep: '#1f527f', shallow: '#5aa9ad' },
+    golden: { dir: [0.80, 0.50, 0.42], sun: scale(lin('#ffbd7a'), 2.6), sky: scale(lin('#b4bfe8'), 0.74), bounce: scale(lin('#d09a70'), 0.48), haze: lin('#ffcf9d'), top: lin('#6d8fd0'), low: lin('#ffc88f'), lamps: 0.45, deep: '#1f527f', shallow: '#5aa9ad' },
     twilight: { dir: [0.80, 0.42, 0.42], sun: scale(lin('#d983a8'), 0.85), sky: scale(lin('#7f86cf'), 0.52), bounce: scale(lin('#6a5a8a'), 0.26), haze: lin('#a58fc4'), top: lin('#4b56a0'), low: lin('#d99ab4'), lamps: 0.85, deep: '#2a4168', shallow: '#53739b' },
     night: { dir: [-0.46, 0.74, 0.48], sun: scale(lin('#a5bcf2'), 0.7), sky: scale(lin('#6a7cbc'), 0.46), bounce: scale(lin('#2c3560'), 0.22), haze: scale(lin('#5a6db0'), 0.62), top: scale(lin('#26357c'), 0.8), low: scale(lin('#4e62ab'), 0.8), lamps: 1, deep: '#15294f', shallow: '#2f547c' }
 });
@@ -347,30 +347,39 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
     return {
         gl,
         /**
-         * The land for travelling through (travel/): one window of the map, finely painted in columns, and what stands
+         * The land for travelling through (travel/): one window of the map, finely painted in tiles, and what stands
          * where: `relief` holds, for a coarse picture of the same window, each spot's distance from the eye (0 = open
-         * sky) and its material. `onTile` gets each column as it is done.
+         * sky) and its material. `onTile` gets each tile as it is done. The graphics card is shared with the page: after
+         * every tile the painter waits until it is really done and rests a moment, so nothing on the screen stands still.
          */
-        renderTravel({ season = 'october', light = 'day', soft = false, window: frame, width = 4096, columns = 2, detail = 1.5, shadow = 4096, reliefWidth = 1024 }, onTile) {
+        async renderTravel({ season = 'october', light = 'day', soft = false, window: frame, width = 4096, columns = 4, rows = 4, detail = 1.5, shadow = 4096, reliefWidth = 1024 }, onTile) {
             const scene = getSeason(season);
             const base = { name: light, ...(LIGHTS[light] || LIGHTS.day) };
             const lit = soft ? overcast(base) : base;
             const [fx, fy, fw, fh] = frame;
             const height = Math.round((width * fh) / fw);
             const sun = sunMap(scene, lit, Math.min(maxSize, shadow), { centre: [0, 8, 8], w: 112, h: 72 });
-            // Each column is painted a little wider than it is, so that glow and contact shadow run on over the joins.
+            const rest = async () => {
+                const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+                for (let n = 0; n < 400 && !gl.isContextLost(); n += 1) { await new Promise((done) => { setTimeout(done, 12); }); if (gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.SIGNALED) break; }
+                gl.deleteSync(mark);
+            };
+            await rest();
+            // Each tile is painted a little larger than it is, so that glow and contact shadow run on over the joins.
             const lap = 48;
-            const span = width / columns;
-            for (let i = 0; i < columns; i += 1) {
-                const pw = span + lap * 2;
-                const tile = [fx + ((i * span - lap) * fw) / width, fy, (pw * fw) / width, fh];
-                const fine = Math.min(detail, maxSize / pw, maxSize / height);
-                const W = Math.round(pw * fine); const H = Math.round(height * fine);
+            const span = width / columns; const rise = Math.ceil(height / rows);
+            for (let index = 0; index < columns * rows; index += 1) {
+                const i = index % columns; const j = Math.floor(index / columns); const y = j * rise; const tall = Math.min(rise, height - y);
+                const pw = span + lap * 2; const ph = tall + lap * 2;
+                const tile = [fx + ((i * span - lap) * fw) / width, fy + ((y - lap) * fh) / height, (pw * fw) / width, (ph * fh) / height];
+                const fine = Math.min(detail, maxSize / pw, maxSize / ph);
+                const W = Math.round(pw * fine); const H = Math.round(ph * fine);
                 const mirror = compose(scene, lit, Math.round(W / 3), Math.round(H / 3), throughWindow(eyeView.mirror, tile), { sun, isMirror: true, eye: [CAMERA.eye[0], -CAMERA.eye[1], CAMERA.eye[2]], tile });
                 const main = compose(scene, lit, W, H, throughWindow(eyeView.view, tile), { sun, mirror: mirror.lit, tile });
-                const picture = finish(main.lit, pw, height, { glow: 0.12 + lit.lamps * 0.5 });
+                const picture = finish(main.lit, pw, ph, { glow: 0.12 + lit.lamps * 0.5 });
                 free([...mirror.scrap, mirror.lit, ...main.scrap, main.lit]);
-                onTile({ picture, index: i, x: i * span, width: span, lap, height });
+                onTile({ picture, index, x: i * span, y, width: span, lap, height: tall });
+                await rest();
             }
             free([sun.depth, sun.f]);
 
@@ -440,7 +449,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
                 look: plan.look,
                 lamps: (plan.lamps || []).slice(0, MAX_LAMPS)
             };
-            const lit = { name: light, ...(LIGHTS[light] || LIGHTS.day), ...lights };
+            const own = LIGHTS[light] || LIGHTS.day; const lit = { name: light, ...own, ...(typeof lights === 'function' ? lights(own) : lights) };
             const shone = soft ? overcast(lit) : lit;
             const W = over(width, detail); const H = Math.round((W * height) / width);
             const f = 1 / Math.tan((fov * Math.PI) / 360); const near = 10; const far = 420;

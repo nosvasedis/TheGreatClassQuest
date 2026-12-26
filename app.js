@@ -1277,6 +1277,8 @@ function setupAuthListeners() {
                         if (isCurrentSession()) import('./ui/connectionNotice.js').then((m) => m.startConnectionNotice()).catch(quietly('app.js'));
                         if (isCurrentSession() && profile.role !== ROLE_SECRETARY) {
                             import('./ui/questRemoteButton.js').then((m) => m.onTeacherAppReady()).catch(quietly('app.js'));
+                            // The Team Quest land is painted and packed while Home lies quiet, so the tab opens at once.
+                            whenPageIsQuiet(() => { if (isCurrentSession()) import('./features/questWorld/travel/travelAhead.js').then((m) => m.prepareTravel()).catch(quietly('app.js')); }, { delay: 9000, timeout: 12000 });
                             // Scholar, Nomad + Patron paths: one quiet catch-up to the Dec 2026 rules, on idle.
                             setTimeout(() => {
                                 const run = () => { if (isCurrentSession()) import('./features/scholarPath.js').then((m) => m.catchUpHeroPathLevels()).catch(quietly('app.js')); };

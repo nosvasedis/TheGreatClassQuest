@@ -13,7 +13,7 @@ const box = createSoundBox({
         const [{ renderScore }, { travelScore }] = await Promise.all([import('../../../utils/awardSound/synth.mjs'), import('./sound/scores.mjs')]);
         return renderScore(travelScore(name), rate);
     },
-    room: 26
+    room: 34
 });
 let Tone = null;
 async function ready() { try { Tone = Tone || await loadTone(); return Boolean(Tone) && (isAudioReady?.() ?? true); } catch { return false; } }
@@ -30,4 +30,11 @@ export function travelSound(name, { wait = 0, level } = {}) {
         if (await ready()) box.play(Tone, name, { late: 420, ...(level ? { level } : {}) });
     };
     if (wait) setTimeout(play, wait); else void play();
+}
+
+/** A sound that goes on until the returned function is called with the seconds it may take to fade. */
+export function travelLoop(name, level = 1) {
+    let stop = null; let over = false;
+    void ready().then((yes) => { if (yes && !over) stop = box.play(Tone, name, { late: 6000, level, loop: true }); });
+    return (seconds = 0.8) => { over = true; stop?.(seconds); stop = null; };
 }

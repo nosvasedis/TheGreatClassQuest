@@ -11,19 +11,19 @@ import { BEYOND_FROM, BEYOND_MARKS, beyondPoint } from '../starwardWay.mjs';
 import { SMALLEST_STEP } from '../raceMemory.mjs';
 
 const TALES = {
-    bronze: 'Every class sets off from this village, on the first day of the month.',
+    bronze: 'Warm chimneys beside the river. On the first day of the month every class sets off from this village.',
     silver: 'The road climbs through the forest to the castle gate in the snow.',
     gold: 'The market of the great castle. More than half of the road is behind you here.',
     crystal: 'A floating stair of light. The Portal is just above.',
-    portal: 'Fill the month’s goal and the Portal opens. Behind it the Crystal Sky begins.',
+    portal: 'When the goal is full and every rune is lit, the Portal opens. Behind it the Crystal Sky begins.',
     moonstep: 'A crescent moon that sails like a boat: the first landing in the Crystal Sky.',
     comet: 'A fallen star sleeps here in a bowl of crystals.',
     crown: 'Halfway through the sky. The Star Crown floats above its ring of columns.',
     aurora: 'The Way passes under a bow of northern lights.',
-    palace: 'The end of the Starward Way: twice the month’s goal.'
+    palace: 'The end of the Starward Way, and the highest place a class can reach.'
 };
 /** Where each stands: the middle of what is pointed at, how wide and tall it is, and how near the camera comes. */
-const LAND = REALM_PLACES.map((p) => ({ id: p.id, zone: p.zone, at: p.progress, label: p.label, x: p.x, y: p.y, rx: p.rx, ry: p.ry, near: p.id === 'silver' || p.id === 'crystal' ? 3.2 : 2.3 }));
+const LAND = REALM_PLACES.map((p) => ({ id: p.id, zone: p.zone, at: p.progress, label: p.label, x: p.x, y: p.y, rx: p.rx, ry: p.ry, near: p.id === 'silver' ? 3.2 : p.id === 'crystal' ? 2.5 : 2.3, look: p.id === 'crystal' ? -34 : 0 }));
 const SKY_SHAPES = { moonstep: [0, -28, 104, 98, 2.7], comet: [0, 32, 112, 98, 2.7], crown: [-104, 44, 118, 116, 2.7], aurora: [0, -56, 205, 92, 2.3], palace: [0, -54, 180, 150, 2.3] };
 export const MILESTONES = Object.freeze([
     ...LAND.map((m) => Object.freeze({ ...m, place: 'land', tale: TALES[m.id] })),
@@ -68,15 +68,19 @@ export function skyNews(news, from) {
     });
     return { ...news, kind: entries.some((e) => e.moved) ? 'since' : 'none', entries };
 }
-export function milestoneLine(info) {
+export function milestoneLine(info, quiet = false) {
     if (info.here.length) return `${names(info.here)} ${info.here.length === 1 ? 'is' : 'are'} ${info.id === 'portal' ? 'at the Portal' : 'here'}`;
     if (info.id === 'portal' && info.passed.length) return `${names(info.passed)} ${info.passed.length === 1 ? 'is' : 'are'} up in the Crystal Sky`;
     if (!info.coming.length) return 'Every class has passed';
     const who = info.coming.find((p) => p.mine) || info.coming[0];
+    if (quiet) return `${who.name} ${info.coming.length > 1 ? 'and others are' : 'is'} on the way`;
     // The sky is reached only through the Portal: until then the way there is the first thing to say.
     if (info.place === 'sky' && who.at < BEYOND_FROM) return `Beyond the Portal · ${who.name}: ${starsLine(who.starsLeft)}`;
     return `${who.name}: ${starsLine(who.starsLeft)}`;
 }
+
+/** Where on the journey it stands. The youngest league counts nothing. */
+export const milestoneWhere = (mark, quiet = false) => (mark.at === 0 ? 'Where every month begins' : mark.id === 'portal' ? 'The month’s goal' : quiet ? (mark.place === 'sky' ? 'On the Starward Way' : 'On the road to the Portal') : `${mark.at}% of the month’s goal`);
 
 /** What the race's signs say of each milestone. The youngest league counts nothing: no shares of the road, only what is there. */
 export const raceWords = (quiet = false) => ({

@@ -58,6 +58,10 @@ A Kahoot-style team race, with no student devices. You ask a question out loud (
 - **Reward (optional):** after the finish, **Teamwork stars** gives 1 to 3 ordinary **Teamwork** stars to the winners, everyone, or the star players. It follows the usual one-award-a-day rule, so heroes who already have today's stars (or are away) are skipped. The Showdown never creates a new kind of star or Gold. Then **Rematch** or **New teams**.
 - **Nursery and Pre-Junior** (Growth Festival rules): no numbers, ranks or podium. Each team grows a flower with every good answer, and at the end the whole garden blooms. Only the race is played, and the reward gives everyone a Teamwork star.
 
+## The Great Rescue
+
+During a Rescue week the stage's buttons are on **Screen**, so you can walk around the class and press **Yes!** or **Not quite** from your phone. When a hero has to act or describe a secret word, the word is **on your phone only**: show it to that hero, not to the class.
+
 ## Quiz host console (Elite)
 
 While Quiz of the Week runs, your phone shows the question, whose turn it is and **the correct answer, which only you can see**. When the hero says an answer, tap the matching colour. The projector reveals it exactly as if you had pressed the key. **Next**, **Skip** and **Listen** are there too.

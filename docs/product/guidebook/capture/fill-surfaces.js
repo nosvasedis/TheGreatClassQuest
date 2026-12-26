@@ -22,7 +22,8 @@ import { villageLandHtml } from '../../../../features/homeVillage.mjs';
 import { villageSrc } from '../../../../features/homeVillageArt.js';
 import { nextStepHtml, toolEdgesHtml, awardStarsTool, soonCardHtml, storyCardHtml } from '../../../../features/homeVillageView.mjs';
 import { getHomeClassActions } from '../../../../features/homeGlobalTools.mjs';
-import { buildSkyCardInner, describeArc, getLessonDialArc } from '../../../../ui/wallpaperDeck.mjs';
+import { describeArc, getLessonDialArc } from '../../../../ui/wallpaperDeck.mjs';
+import { buildSkyCardElement } from '../../../../ui/wallpaperScenes.js';
 import { HOURGLASS } from '../../../../ui/wallpaperScene.mjs';
 import { getWouldYouRatherCard } from '../../../../ui/wallpaperSkyCards.js';
 import { hydrateAtlasCard } from '../../../../ui/wallpaperAtlasCards.js';
@@ -109,8 +110,10 @@ export function hideHomeTab() {
 
 /** A Sky Card exactly as the Director builds it (ui/wallpaperDeck.mjs frame + a real card body). */
 function wallpaperSkyCard(family, card, pos, lifeLeft = 0.6) {
-  const inner = buildSkyCardInner({ family, sigil: card.sigil, title: card.title, bodyHtml: card.html, hint: card.hint || '' });
-  return `<div class="wallpaper-float-card sky-card sky-card--${family} absolute is-placed" style="top:${pos.top};left:${pos.left};opacity:1;--card-rotate:${pos.rotate || '0deg'};--life-left:${lifeLeft};">${inner}</div>`;
+  const el = buildSkyCardElement({ id: `guide_${family}`, family, ...card, sigil: card.sigil, html: card.html });
+  el.classList.add('is-placed', 'is-settled');
+  el.style.cssText = `top:${pos.top};left:${pos.left};opacity:1;--card-rotate:${pos.rotate || '0deg'};--life-left:${lifeLeft};`;
+  return el.outerHTML;
 }
 
 function fillAnalogueClock() {

@@ -2,7 +2,7 @@
 // hero's colours (the familiars' own formula), lays the soft shadows and hands back moving parts or one portrait.
 // Runs in a worker of the browser, or on the server (portrait.js passes its own canvas and files); keeps the painted parts of the last heroes, so one new colour repaints one part.
 import { linear, paintLayer } from './paint.mjs';
-import { GAZE, PAPER, partsOf, RESTING } from './recipe.mjs';
+import { bends, GAZE, JOINTS, PAPER, partsOf, RESTING } from './recipe.mjs';
 import { paintAura, paintMagic } from './magic.mjs';
 import { dressed } from './classClothes.mjs';
 import { HEAD_PARTS, raised } from './teacher.mjs';
@@ -26,7 +26,7 @@ const CLOSE = { face: [545, 562, 372], eyes: [556, 524, 352], iris: [508, 532, 1
 const FACELESS = { joy: ['eyes', 'iris', 'lids', 'brows', 'mouth'], wow: ['lids', 'brows', 'mouth'], fierce: ['lids', 'brows', 'mouth'], tender: ['lids', 'brows', 'mouth'] };
 function posed(all, { up = '', face = '' }) { const add = new Set([...up].map((s) => `up${s}`).concat(face)); const gone = new Set([...[...up].map((s) => `arm${s}`), ...(FACELESS[face] || [])]); return all.filter(([n]) => (RESTING.has(n) ? add.has(n) : !gone.has(n))); }
 /** The joint a part turns on, and how far. */
-function turnOf(name, pose) { if (HEAD_PARTS.has(name)) return pose.head ? [540, 648, pose.head] : null; const right = ['armR', 'upR', 'hold'].includes(name); const by = right ? pose.right : ['armL', 'upL'].includes(name) ? pose.left : 0; return by ? [right ? 664 : 416, 686, by] : null; }
+function turnOf(name, pose, joints) { if (HEAD_PARTS.has(name)) return pose.head ? [540, 648, pose.head] : null; const right = ['armR', 'upR', 'foreR', 'hold'].includes(name); const by = right ? pose.right : ['armL', 'upL', 'foreL'].includes(name) ? pose.left : 0; return by ? [...joints[right ? 'R' : 'L'].shoulder, by] : null; }
 /** What the head's shadow falls on, and how strongly. */
 const UNDER_HEAD = { body: 0.34, top: 0.4, armL: 0.2, armR: 0.2, hairBack: 0.25 };
 
@@ -81,6 +81,17 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         if (under && UNDER_HEAD[name]) shadow(g, under.part, k, x, y, UNDER_HEAD[name]);
         const made = { name, cv, x, y, w, h, key }; painted.set(key, made); if (painted.size > 110) painted.delete(painted.keys().next().value); return made;
     }
+    /** A raised arm as its upper arm and its forearm. Each ends in a half round as wide as the sleeve there, so they stay one arm however it bends. */
+    function bent(arm, k, { elbow: [ex, ey], along: [ax, ay] }) {
+        const fore = arm.name.replace('up', 'fore'); const keys = [arm.name, fore].map((n) => `${n}|${arm.key}`); const kept = keys.map((key) => painted.get(key)); if (kept[0] && kept[1]) return kept;
+        const { width, height } = arm.cv; const seen = arm.cv.getContext('2d').getImageData(0, 0, width, height).data; const X = (ex - arm.x) * k; const Y = (ey - arm.y) * k;
+        const wide = (way) => { let d = 0; while (d < 90 * k) { const x = Math.round(X - ay * way * d); const y = Math.round(Y + ax * way * d); if (x < 0 || y < 0 || x >= width || y >= height || seen[(y * width + x) * 4 + 3] < 128) break; d += 0.5; } return d; };
+        const [one, two] = [wide(1), wide(-1)]; const cx = X - (ay * (one - two)) / 2; const cy = Y + (ax * (one - two)) / 2; const turn = Math.atan2(ay, ax); const far = width + height;
+        return [Math.PI, 0].map((way, i) => {
+            const cv = canvas(width, height); const g = cv.getContext('2d'); g.translate(cx, cy); g.rotate(turn + way); g.fillRect(0, -far, far, far * 2); g.beginPath(); g.arc(0, 0, (one + two) / 2, 0, Math.PI * 2); g.fill();
+            g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(arm.cv, 0, 0); const made = { ...arm, name: i ? fore : arm.name, cv, key: keys[i] }; painted.set(keys[i], made); return made;
+        });
+    }
     /**
      * All parts of a hero, back to front. The hair and hat throw their shade on the bare head too.
      * which: 'still' (one picture), 'rest' (what moves at rest) or 'later' (the other faces and the raised arms).
@@ -89,6 +100,8 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         const { scale: k } = await openBook(); const still = which === 'still'; const all = partsOf(hero, { giving: !still || Boolean(pose) }); const list = pose ? posed(all, pose) : all.filter(([n]) => RESTING.has(n) === (which === 'later')); const head = await part('head', all.find(([n]) => n === 'head')[1], k);
         const parts = (await Promise.all(list.map(([n, l]) => (n === 'head' ? head : part(n, l, k, hero.gm && !HEAD_PARTS.has(n) ? { part: raised(head), key: `gm|${head.key}` } : { part: head, key: head?.key }))))).filter(Boolean);
         if (still) { const e = parts.findIndex((p) => p.name === 'eyes'); const i = parts.findIndex((p) => p.name === 'iris'); if (i >= 0) { const [dx, dy] = pose?.gaze ? [pose.gaze[0] * GAZE[0], pose.gaze[1] * GAZE[1]] : list.find(([n]) => n === 'iris')[1][0][2].at; parts[e] = { ...parts[e], cv: eyesOf(canvas, parts[e], parts[i], k, dx, dy) }; parts.splice(i, 1); } }
+        // The forearm of a raised arm is in front of everything, its shoulder under the clothes.
+        if (bends(hero)) for (const side of ['L', 'R']) { const i = parts.findIndex((p) => p.name === `up${side}`); if (i < 0) continue; const [upper, fore] = bent(parts[i], k, JOINTS[hero.gm ? 'grown' : 'child'][side]); parts[i] = upper; parts.push(fore); }
         const front = parts.find((p) => p.name === 'front');
         if (front && head) { const i = parts.indexOf(head); const key = `shaded|${head.key}|${front.key}`; let made = painted.get(key); if (!made) { const cv = canvas(head.cv.width, head.cv.height); const g = cv.getContext('2d'); g.drawImage(head.cv, 0, 0); shadow(g, front, k, head.x, head.y, 0.34); made = { ...head, cv, key }; painted.set(key, made); } parts[i] = made; }
         return hero.gm ? parts.map((p) => (HEAD_PARTS.has(p.name) ? raised(p) : p)) : parts;
@@ -111,7 +124,7 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         if (!bare) { const scene = await readPicture(known[sceneOf(hero)], false); const s = frame === 'bust' ? 1.35 : 1.25; const foot = frame === 'bust' ? 1.0 : 0.93; g.drawImage(scene, (px - px * s) / 2, px * foot - px * s * 0.765, px * s, px * s); const glow = g.createRadialGradient(px / 2, px * 0.45, px * 0.1, px / 2, px * 0.45, px * 0.62); glow.addColorStop(0, 'rgb(255 250 235 / .42)'); glow.addColorStop(1, 'rgb(255 250 235 / 0)'); g.fillStyle = glow; g.fillRect(0, 0, px, px); paintAura(g, dressed(hero).aura, px, Shape, frame === 'bust' ? [0.5, 0.52, 0.62] : [0.5, 0.52, 0.5]); paintMagic(g, hero.magic, px, Shape); }
         if (frame === 'whole' || frame === 'body') { g.save(); g.translate(px / 2, (1012 - top) * z); g.scale(1, 0.2); const r = g.createRadialGradient(0, 0, 0, 0, 0, 190 * z); r.addColorStop(0, 'rgb(35 25 60 / .45)'); r.addColorStop(1, 'rgb(35 25 60 / 0)'); g.fillStyle = r; g.fillRect(-200 * z, -200 * z, 400 * z, 400 * z); g.restore(); }
         for (const p of parts) {
-            const turn = pose && turnOf(p.name, pose); if (turn) { g.save(); g.translate((turn[0] - left) * z, (turn[1] - top) * z); g.rotate((turn[2] * Math.PI) / 180); g.translate((left - turn[0]) * z, (top - turn[1]) * z); }
+            const turn = pose && turnOf(p.name, pose, JOINTS[hero.gm ? 'grown' : 'child']); if (turn) { g.save(); g.translate((turn[0] - left) * z, (turn[1] - top) * z); g.rotate((turn[2] * Math.PI) / 180); g.translate((left - turn[0]) * z, (top - turn[1]) * z); }
             g.drawImage(p.cv, (p.x - left) * z, (p.y - top) * z, p.w * z, p.h * z); if (turn) g.restore();
         }
         return { blob: await webp(cv) };

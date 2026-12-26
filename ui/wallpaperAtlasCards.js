@@ -3,13 +3,12 @@
 // virtue wheels; heroes close to a milestone or climbing fast; the week, the month and the
 // English-speaking world's clocks; word games, puzzles, wonders, calm breaks and the night sky.
 // Every builder returns null when it has nothing real to show, so the Director picks another.
-import { heroFaceAttr } from './core/heroFace.mjs';
 import * as state from '../state.js';
 import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
 import * as utils from '../utils.js';
 import { getAwardLogMonthlyStarCredit } from '../features/awardLogReasonMeta.js';
 import { isTrainingAwardLog } from '../features/trainingGroundsCore.mjs';
-import { GUILD_IDS, getGuildById } from '../features/guilds.js';
+import { GUILD_IDS, getGuildById, getGuildEmblemUrl } from '../features/guilds.js';
 import { flagHtml } from './wallpaperFlags.mjs';
 import { escapeCardText as esc, getSeasonInfo, pickForDay, pickRandom } from './wallpaperDeck.mjs';
 import {
@@ -52,7 +51,9 @@ import {
     whatTheyAreDoing
 } from './wallpaperAtlas.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
+import { classIconHtml } from './classIcons/index.mjs';
 import { charmPicture } from './dayCharms.mjs';
+import { thingOfGlyph } from './wallpaperStage.mjs';
 
 /** Cards that read the class's own awards, roster and timetable. */
 const CLASS_ATLAS = [
@@ -138,11 +139,6 @@ function classMeetsOn(classId, date) {
     );
 }
 
-function avatarHtml(student, size = 'md') {
-    if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
-}
-
 function firstName(student) {
     return esc(String(student?.name || '').split(' ')[0]);
 }
@@ -156,6 +152,7 @@ function revealBlock(inner) {
     return `<div class="wallpaper-card-answer-blur sc-reveal">${inner}</div>`;
 }
 
+const guildCrest = (guild) => `<img class="sc-crest" src="${getGuildEmblemUrl(guild.id)}" alt="">`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const monthName = (now = new Date()) => now.toLocaleDateString('en-GB', { month: 'long' });
 
@@ -178,8 +175,8 @@ function heroFirstLight(classId, now = new Date()) {
     return {
         sigil: '🌤️',
         title: 'First light',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🌟</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <p class="sc-sub">earned today’s very first star at ${time}</p>
             <div class="sc-chips"><span class="sc-chip">${icon} ${esc(label)}</span></div>`
     };
@@ -194,8 +191,8 @@ function heroRisingStar(classId) {
     return {
         sigil: '🚀',
         title: 'Rising star',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🚀</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <div class="sc-compare">
                 <span><i style="height:${Math.round((rising.before / max) * 100)}%"></i><b>${rising.before}</b><small>last week</small></span>
                 <span class="is-now"><i style="height:${Math.round((rising.recent / max) * 100)}%"></i><b>${rising.recent}</b><small>this week</small></span>
@@ -219,8 +216,9 @@ function heroMilestoneNear(classId) {
     return {
         sigil: '🎯',
         title: 'Almost there!',
-        html: `<div class="sc-ring" style="--p:${pct}">${avatarHtml(student, 'md')}</div>
-            <p class="sc-big sc-big--sm">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
+            <div class="sc-meter sc-meter--big" aria-hidden="true"><i style="width:${pct}%"></i></div>
             <p class="sc-sub">${pick.stars} stars this month · just <b>${plural(pick.next.need, 'star')}</b> to ${pick.next.target}!</p>
             <p class="sc-text">Can we help ${firstName(student)} get there today?</p>`
     };
@@ -249,10 +247,11 @@ function heroVirtueChampions(classId) {
     return {
         sigil: '🏅',
         title: `${monthName()}'s virtue champions`,
-        html: `<div class="sc-tiles">
+        cast: tiles.map((t) => ({ id: t.student.id })).reverse(), // the last one stands on the left
+        html: `<div class="sc-tiles sc-tiles--row">
                 ${tiles.map((t) => {
                     const [icon, label] = reasonBadge(t.reason);
-                    return `<div class="sc-tile"><span class="sc-tile__icon">${icon}</span><small>${esc(label)}</small>${avatarHtml(t.student, 'sm')}<b>${firstName(t.student)}</b></div>`;
+                    return `<div class="sc-tile"><span class="sc-tile__icon">${icon}</span><small>${esc(label)}</small><b>${firstName(t.student)}</b></div>`;
                 }).join('')}
             </div>`
     };
@@ -269,8 +268,8 @@ function heroSteadyFlame(classId) {
     return {
         sigil: '🕯️',
         title: 'Steady flame',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🔥</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <div class="sc-flames" aria-hidden="true">${'<i></i>'.repeat(flames)}</div>
             <p class="sc-sub">earned stars on ${plural(ranked[0].days, 'different day')} this month</p>
             <p class="sc-text">Not one big blaze: a flame that keeps on shining.</p>`
@@ -290,8 +289,8 @@ function heroKindnessSpotted(classId) {
     return {
         sigil: '💞',
         title: 'Kindness spotted',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">💖</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <div class="sc-chips"><span class="sc-chip">${icon} ${esc(label)}</span></div>
             <p class="sc-text">${note ? `“${esc(note.slice(0, 120))}”` : 'Being kind makes the whole class stronger.'}</p>`
     };
@@ -309,9 +308,10 @@ function heroBirthdaysMonth(classId, now = new Date()) {
     return {
         sigil: charmPicture('cake'),
         title: `${monthName(now)} birthdays`,
+        cast: rows.slice(0, 5).map((row) => ({ id: row.student.id })),
         html: `<div class="sc-list">
                 ${rows.slice(0, 5).map((row) => `<div class="sc-list__row ${row.day === today ? 'is-now' : row.day < today ? 'is-done' : ''}">
-                    <span class="sc-list__date">${row.day}</span>${avatarHtml(row.student, 'sm')}<b>${esc(row.student.name)}</b>
+                    <span class="sc-list__date">${row.day}</span><b>${esc(row.student.name)}</b>
                     <span>${row.day === today ? '🎉 today!' : row.day < today ? '🎈' : '🎁'}</span></div>`).join('')}
             </div>
             <p class="sc-text">${plural(rows.length, 'birthday')} in our class this month.</p>`
@@ -414,12 +414,12 @@ function classConstellation(classId) {
     return {
         sigil: '✨',
         title: 'Our class constellation',
-        html: `<svg class="sc-constellation" viewBox="0 0 300 180" aria-hidden="true">
+        art: `<svg class="sc-constellation" viewBox="0 0 300 180" aria-hidden="true">
                 ${links.map(([a, b]) => `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`).join('')}
                 ${points.map((p, i) => `<circle cx="${p.x}" cy="${p.y}" r="${p.r}" style="--i:${i}"/>`).join('')}
                 ${brightest.map((p) => `<text x="${p.x}" y="${p.y + p.r + 13}">${firstName(p.student)}</text>`).join('')}
-            </svg>
-            <p class="sc-sub">Every star is a hero. The brighter the star, the more stars this month.</p>`
+            </svg>`,
+        html: `<p class="sc-sub">Every star is a hero. The brighter the star, the more stars this month.</p>`
     };
 }
 
@@ -452,7 +452,7 @@ function classGuildColours(classId) {
         sigil: '🛡️',
         title: 'Our guilds this month',
         html: `<div class="sc-guilds">${guilds.map((g) => `<div class="sc-guild" style="--g1:${g.guild.primary};--g2:${g.guild.secondary}">
-                <span class="sc-guild__flag">${g.guild.emoji}</span><b>${esc(g.guild.name)}</b>
+                <span class="sc-guild__flag">${guildCrest(g.guild)}</span><b>${esc(g.guild.name)}</b>
                 <small>${plural(g.members, 'hero', 'heroes')}</small><strong>${g.stars} ⭐</strong></div>`).join('')}</div>
             <p class="sc-text">Four guilds, one class, one quest.</p>`
     };
@@ -518,7 +518,7 @@ function timeMonthCalendar(classId, now = new Date()) {
                     return `<span class="${cls2}">${d.getDate()}</span>`;
                 }).join('')}
             </div>
-            <p class="sc-text">⭐ lesson days with stars · 🌴 holidays</p>`
+            <p class="sc-text"><i class="sc-key"></i> a lesson · <i class="sc-key sc-key--star"></i> stars earned · <i class="sc-key sc-key--rest"></i> a holiday</p>`
     };
 }
 
@@ -575,7 +575,7 @@ function realmClassLeague(now = new Date()) {
         sigil: '🏰',
         title: `Brightest classes in ${monthName(now)}`,
         html: `<div class="sc-bars">${rows.map((r, i) => `<div class="sc-bars__row">
-                <span class="sc-bars__logo">${esc(r.c.logo || '📚')}</span>
+                <span class="sc-bars__logo">${classIconHtml(r.c.logo || '📚', { className: 'sc-logo' })}</span>
                 <span class="sc-bars__name">${esc(r.c.name)}</span>
                 <span class="sc-bars__track"><i style="width:${Math.max(8, Math.round((r.stars / max) * 100))}%;--i:${i}"></i></span>
                 <b>${r.stars}</b></div>`).join('')}</div>
@@ -613,7 +613,7 @@ function realmGuildBanners() {
         sigil: '🚩',
         title: 'Guild banners',
         html: `<div class="sc-banners">${banners.map((b) => `<div class="sc-banner" style="--g1:${b.guild.primary};--g2:${b.guild.secondary};--h:${Math.round(40 + (b.stars / max) * 60)}%">
-                <span class="sc-banner__cloth"><em>${b.guild.emoji}</em><strong>${b.stars}</strong></span><small>${esc(b.guild.name)}</small></div>`).join('')}</div>
+                <span class="sc-banner__cloth"><em>${guildCrest(b.guild)}</em><strong>${b.stars}</strong></span><small>${esc(b.guild.name)}</small></div>`).join('')}</div>
             <p class="sc-text">Stars this month for every guild across the school.</p>`
     };
 }
@@ -674,7 +674,7 @@ function wordIdiomPicture() {
     return {
         sigil: '🎭',
         title: 'Say what?',
-        html: `<div class="sc-emoji-line">${item.emoji}</div>
+        html: `<div class="sc-emoji-line" data-glyphs>${item.emoji}</div>
             <p class="sc-quote">“${esc(item.idiom)}”</p>
             <p class="sc-sub">What do you think it means?</p>
             ${revealBlock(`<p class="sc-answer sc-answer--sm">${esc(item.meaning)}</p>`)}`,
@@ -686,8 +686,8 @@ function wordEmojiSentence(questLevel) {
     const [emoji, sentence] = pickRandom(tierBank(EMOJI_SENTENCES, tierOf(questLevel)));
     return {
         sigil: '💬',
-        title: 'Emoji translator',
-        html: `<div class="sc-emoji-line sc-emoji-line--big">${emoji}</div>
+        title: 'Picture translator',
+        html: `<div class="sc-emoji-line sc-emoji-line--big" data-glyphs>${emoji}</div>
             <p class="sc-sub">Say it as a sentence in English.</p>
             ${revealBlock(`<p class="sc-answer sc-answer--sm">${esc(sentence)}</p>`)}`,
         timedBlurAnswer: true
@@ -714,7 +714,7 @@ function puzzleWhatNext(questLevel) {
     return {
         sigil: '🔮',
         title: 'What comes next?',
-        html: `<p class="sc-pattern">${esc(pattern)}</p>
+        html: `<p class="sc-pattern" data-glyphs>${esc(pattern)}</p>
             <p class="sc-sub">Find the pattern!</p>
             ${revealBlock(`<p class="sc-answer">${esc(answer)}</p>`)}`,
         timedBlurAnswer: true
@@ -724,7 +724,7 @@ function puzzleWhatNext(questLevel) {
 function puzzleCountStars() {
     const seed = Math.floor(Date.now() / 60000);
     const field = countingField(seed);
-    const icon = pickRandom(['⭐', '🌟', '🐞', '🍀', '🦋']);
+    const icon = pickRandom(['⭐', '🐝', '🐟', '🍎', '🦋']);
     return {
         sigil: '🔢',
         title: 'Quick count',
@@ -775,7 +775,8 @@ function wonderAnimal() {
     return {
         sigil: item.emoji,
         title: 'Animal wonder',
-        html: `<div class="sc-emoji-hero">${item.emoji}</div>
+        star: item.emoji,
+        html: `${thingOfGlyph(item.emoji) ? '' : `<div class="sc-emoji-hero">${item.emoji}</div>`}
             <p class="sc-big">${esc(item.name)}</p>
             <p class="sc-text">${esc(item.fact)}</p>`
     };
@@ -798,8 +799,8 @@ function wonderSpace() {
     return {
         sigil: '🚀',
         title: 'Space wonder',
-        html: `<div class="sc-emoji-hero sc-emoji-hero--space">${item.emoji}</div>
-            <p class="sc-big sc-big--sm">${esc(item.title)}</p>
+        star: item.emoji,
+        html: `<p class="sc-big">${esc(item.title)}</p>
             <p class="sc-text">${esc(item.fact)}</p>`
     };
 }
@@ -809,8 +810,8 @@ function wonderInvention() {
     return {
         sigil: '⚙️',
         title: 'Who invented it?',
-        html: `<div class="sc-emoji-hero">${item.emoji}</div>
-            <p class="sc-big sc-big--sm">Who gave us ${esc(item.thing)}?</p>
+        star: item.emoji,
+        html: `<p class="sc-big">Who gave us ${esc(item.thing)}?</p>
             ${revealBlock(`<p class="sc-answer sc-answer--sm">${esc(item.who)}</p>`)}`,
         timedBlurAnswer: true
     };
@@ -864,12 +865,12 @@ function skyConstellation(now = new Date()) {
     if (!c) return null;
     return {
         sigil: '✨',
-        title: 'Tonight’s constellation',
-        html: `<svg class="sc-constellation sc-constellation--sky" viewBox="0 0 300 180" aria-hidden="true">
+        title: 'Tonight’s stars',
+        art: `<svg class="sc-constellation" viewBox="0 0 300 180" aria-hidden="true">
                 ${c.lines.map(([a, b]) => `<line x1="${c.stars[a][0]}" y1="${c.stars[a][1]}" x2="${c.stars[b][0]}" y2="${c.stars[b][1]}"/>`).join('')}
                 ${c.stars.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 6 : 4.5}" style="--i:${i}"/>`).join('')}
-            </svg>
-            <p class="sc-big sc-big--sm">${esc(c.name)}</p>
+            </svg>`,
+        html: `<p class="sc-big sc-big--sm">${esc(c.name)}</p>
             <p class="sc-text">${esc(c.note)} Look up tonight!</p>`
     };
 }
@@ -895,8 +896,8 @@ function skyPlanet(now = new Date()) {
     return {
         sigil: '🪐',
         title: 'Planet of the week',
-        html: `<div class="sc-emoji-hero sc-emoji-hero--space"><span class="sc-planet${item.bands ? ' sc-planet--bands' : ''}${item.ring ? ' sc-planet--ring' : ''}${item.tilt ? ' sc-planet--tilt' : ''}" style="--c1:${item.c1};--c2:${item.c2}"></span></div>
-            <p class="sc-big">${esc(item.name)}</p>
+        art: `<span class="sc-planet${item.bands ? ' sc-planet--bands' : ''}${item.ring ? ' sc-planet--ring' : ''}${item.tilt ? ' sc-planet--tilt' : ''}" style="--c1:${item.c1};--c2:${item.c2}"></span>`,
+        html: `<p class="sc-big">${esc(item.name)}</p>
             <p class="sc-text">${esc(item.fact)}</p>`
     };
 }

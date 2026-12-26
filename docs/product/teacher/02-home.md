@@ -44,7 +44,7 @@ A class that has gone through the Portal is always ahead of a class that still w
 **The lower half of Home** changes with your day. The race and **Coming soon** are always there, and this week's story when a diary page has been written. Around them Home picks from these cards, and leaves out any card that has nothing to say:
 
 - **Homework to check** — the homework your classes should bring to their next lesson, pinned on a board. Press a note to open that class's Adventure Log.
-- **A minute of wonder** — a riddle, a joke, a word, a strange fact or what happened on this day, at the level of the class you teach now or next. **Show the answer** when the children have guessed, or press **Another one**. It is a quick way to open or end a lesson.
+- **A minute of wonder** — a riddle, a joke, a word, a strange fact or what happened on this day, at the level of the class you teach now or next. **Show the answer** when the children have guessed, or press **Another one**. On the computer, **On the projector** opens Projector Mode with this same wonder as its first card, the answer still hidden. It is a quick way to open or end a lesson.
 - **Your week ahead** — your own lessons for seven days. In the holidays it shows the first days when lessons start again.
 - **Good news** — what went well in your classes in the last seven days: a Hero of the Day, a three-star moment, a new seal, a bounty won, a class through the Portal. Each child is named once, and marks are never shown.
 

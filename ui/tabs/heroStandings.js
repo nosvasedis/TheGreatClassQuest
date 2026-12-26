@@ -255,7 +255,7 @@ export function heroEmblemHtml(hc) {
         : hc.next ? `<span class="hcs-emblem__next">Next rank: <b>${escapeStandingsHtml(hc.next)}</b></span>`
             : level > 0 ? '<span class="hcs-emblem__next">The highest rank</span>' : '';
     const perk = hc.perk ? `<span class="hcs-emblem__perk">${GOLD_COIN_HTML}${escapeStandingsHtml(hc.perk)}</span>` : '';
-    return `<span class="hcs-emblem" style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" tabindex="0" role="img" aria-label="${escapeStandingsHtml(rankWords(hc))}">
+    return `<span class="hcs-emblem" data-gtip-off style="--aura:${escapeStandingsHtml(hc.aura || '#7c3aed')}" tabindex="0" role="img" aria-label="${escapeStandingsHtml(rankWords(hc))}">
             ${badge}
             <span class="hcs-emblem__tip" aria-hidden="true">
                 ${badge}

@@ -3,6 +3,7 @@
 import moonUrl from '../../../assets/celestial/moon.jpg?url';
 import { villageLandHtml } from '../../../features/homeVillage.mjs';
 import { TOWER_TOP, DIAL_PAINT, gearSvg } from '../../../ui/wallpaperScene.mjs';
+import { wallIcon } from '../../../ui/wallpaperIcons.mjs';
 
 export function celestialMoonHTML() {
     // The dark side is painted over the photo in the real phase (features/skyWeatherStage.js).
@@ -17,7 +18,7 @@ const dialNumbers = Array.from({ length: 12 }, (_, i) => {
 }).join('');
 
 // The styled tip is the only tooltip: a native `title` would pop up a second one beside it.
-const remoteButton = (action, icon, label, name, attrs = '', key = '') => `<button type="button" data-wall-action="${action}" aria-label="${name}"${attrs}><i class="fas ${icon}"></i><span class="wall-remote__tip" aria-hidden="true">${label}${key && ` (${key})`}</span></button>`;
+const remoteButton = (action, icon, label, name, attrs = '', key = '') => `<button type="button" data-wall-action="${action}" aria-label="${name}"${attrs}>${wallIcon(icon)}<span class="wall-remote__tip" aria-hidden="true">${label}${key && ` (${key})`}</span></button>`;
 
 export const wallpaperHTML = `
     <div id="dynamic-wallpaper-screen"
@@ -99,6 +100,9 @@ export const wallpaperHTML = `
         <!-- Dims the realm while a card is brought closer -->
         <div id="wall-veil" class="wall-veil" aria-hidden="true"></div>
 
+        <!-- The next card gets ready here, out of sight -->
+        <div id="wall-wings" class="wall-wings" aria-hidden="true" inert></div>
+
         <div id="wall-floating-area" class="absolute inset-0 pointer-events-none z-30"></div>
 
         <div id="wall-quote-container"
@@ -110,19 +114,19 @@ export const wallpaperHTML = `
 
         <!-- Projector remote: fades away when the mouse rests, wakes on movement or a key -->
         <div id="wall-remote" class="wall-remote" role="toolbar" aria-label="Projector controls">
-            ${remoteButton('prev', 'fa-backward-step', 'Back', 'Previous card', '', '←')}
-            ${remoteButton('pause', 'fa-thumbtack', 'Pin', 'Pin this card', ' aria-pressed="false"', 'Space')}
-            ${remoteButton('next', 'fa-forward-step', 'Next', 'Next card', '', '→')}
-            ${remoteButton('closer', 'fa-magnifying-glass-plus', 'Closer', 'Bring the card closer', ' aria-pressed="false"', 'E')}
+            ${remoteButton('prev', 'back', 'Back', 'Previous card', '', '←')}
+            ${remoteButton('pause', 'pin', 'Pin', 'Pin this card', ' aria-pressed="false"', 'Space')}
+            ${remoteButton('next', 'next', 'Next', 'Next card', '', '→')}
+            ${remoteButton('closer', 'closer', 'Closer', 'Bring the card closer', ' aria-pressed="false"', 'E')}
             <span class="wall-remote__sep" aria-hidden="true"></span>
-            ${remoteButton('timer', 'fa-hourglass-half', 'Hourglass', 'Class hourglass', ' aria-expanded="false" aria-controls="wall-timer-tray"', 'T')}
-            ${remoteButton('dragon', 'fa-dragon', 'Quiet Dragon', 'The Quiet Dragon', '', 'Q')}
-            ${remoteButton('wand', 'fa-wand-magic-sparkles', 'Quest Remote', 'Quest Remote: your phone runs this screen', ' class="hidden" aria-pressed="false"', 'W')}
-            ${remoteButton('rescue', 'fa-hand-holding-heart', 'The Great Rescue', 'The Great Rescue', ' class="hidden"')}
+            ${remoteButton('timer', 'timer', 'Hourglass', 'Class hourglass', ' aria-expanded="false" aria-controls="wall-timer-tray"', 'T')}
+            ${remoteButton('dragon', 'dragon', 'Quiet Dragon', 'The Quiet Dragon', '', 'Q')}
+            ${remoteButton('wand', 'wand', 'Quest Remote', 'Quest Remote: your phone runs this screen', ' class="hidden" aria-pressed="false"', 'W')}
+            ${remoteButton('rescue', 'rescue', 'The Great Rescue', 'The Great Rescue', ' class="hidden"')}
             <span class="wall-remote__sep" aria-hidden="true"></span>
-            ${remoteButton('deck', 'fa-layer-group', 'Cards', 'Choose the cards', '', 'D')}
-            ${remoteButton('fullscreen', 'fa-expand', 'Full screen', 'Full screen', '', 'F')}
-            <button type="button" id="exit-wallpaper-btn" class="wall-remote__exit" aria-label="Leave Projector Mode"><i class="fas fa-power-off"></i><span class="wall-remote__tip" aria-hidden="true">Leave (Esc)</span></button>
+            ${remoteButton('deck', 'deck', 'Cards', 'Choose the cards', '', 'D')}
+            ${remoteButton('fullscreen', 'fullscreen', 'Full screen', 'Full screen', '', 'F')}
+            <button type="button" id="exit-wallpaper-btn" class="wall-remote__exit" aria-label="Leave Projector Mode">${wallIcon('leave')}<span class="wall-remote__tip" aria-hidden="true">Leave (Esc)</span></button>
         </div>
 
         <div id="wall-timer-tray" class="wall-tray" role="group" aria-label="Start the class hourglass" hidden></div>

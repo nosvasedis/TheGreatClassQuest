@@ -6,11 +6,9 @@
  *   HOURGLASS                       the class hourglass (its sand follows --left, 1 to 0)
  *
  * Colours that follow the hour, the month or the weather are classes and custom properties
- * in styles/wallpaper_tower.css; the rest is paint. The cards' art is ui/wallpaperArt.mjs.
+ * in styles/wallpaper_tower.css; the rest is paint. The cards' scenes: ui/wallpaperScenes.js.
  */
 
-export const WALL_INK = '#23123f';
-const S = `stroke="${WALL_INK}" stroke-linejoin="round" stroke-linecap="round"`;
 
 const n = (v) => Math.round(v * 10) / 10;
 
@@ -72,9 +70,16 @@ export function gearSvg(teeth = 10, className = '') {
 // ─── The hourglass ──────────────────────────────────────────────────────────
 
 export const HOURGLASS = `<svg class="wall-hourglass" viewBox="0 0 64 80" focusable="false" aria-hidden="true">
-    <path d="M16 12h32c0 14-10 20-12 28 2 8 12 14 12 28H16c0-14 10-20 12-28-2-8-12-14-12-28z" fill="#e8f6ff"/>
-    <g clip-path="inset(0)"><path class="wall-hourglass__top" d="M19 18h26c-2 10-9 15-13 22-4-7-11-12-13-22z" fill="#ffb638"/><path class="wall-hourglass__low" d="M18 67c1-10 9-15 14-19 5 4 13 9 14 19z" fill="#ffb638"/></g>
-    <path class="wall-hourglass__thread" d="M32 38v28" stroke="#ffb638" stroke-width="2.500"/>
-    <g ${S} stroke-width="3.500"><path d="M16 12h32c0 14-10 20-12 28 2 8 12 14 12 28H16c0-14 10-20 12-28-2-8-12-14-12-28z" fill="none"/><path d="M9 4h46v9H9zM9 67h46v9H9z" fill="#c9772c"/></g>
-    <path d="M22 17c1 6 4 9 7 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <defs>
+        <linearGradient id="hg-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#eebb4c"/><stop offset="1" stop-color="#a9691b"/></linearGradient>
+        <linearGradient id="hg-post" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbe09a"/><stop offset=".5" stop-color="#d99a35"/><stop offset="1" stop-color="#9a5d18"/></linearGradient>
+        <radialGradient id="hg-glass" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".55" stop-color="#d8edf8" stop-opacity=".8"/><stop offset="1" stop-color="#8fb9d6" stop-opacity=".85"/></radialGradient>
+        <linearGradient id="hg-sand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ee9f24"/></linearGradient>
+    </defs>
+    <path d="M10 11h4v58h-4zM50 11h4v58h-4z" fill="url(#hg-post)"/>
+    <path d="M17 12h30c0 14-9 20-11.500 28 2.500 8 11.500 14 11.500 28H17c0-14 9-20 11.500-28C26 32 17 26 17 12z" fill="url(#hg-glass)"/>
+    <path class="wall-hourglass__top" d="M20 18h24c-2 10-8 15-12 22-4-7-10-12-12-22z" fill="url(#hg-sand)"/><path class="wall-hourglass__low" d="M19 67c1-10 8-15 13-19 5 4 12 9 13 19z" fill="url(#hg-sand)"/>
+    <path class="wall-hourglass__thread" d="M32 38v28" stroke="#f3ab2f" stroke-width="2"/>
+    <path d="M22 16c.500 7 4 10 7 14M24 65c0-5 2-9 5-12" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".75"/>
+    <rect x="7" y="4" width="50" height="9" rx="4.500" fill="url(#hg-brass)"/><rect x="7" y="67" width="50" height="9" rx="4.500" fill="url(#hg-brass)"/>
 </svg>`;

@@ -14,7 +14,7 @@ import { normalizeTeacher } from '../../functions/livingHero/teacher.mjs';
 import css from './element.css?inline';
 
 /** Goes up when the pictures or the painting change. */
-const ART = 10;
+const ART = 11;
 /** A child's hero, or a Quest Master (a teacher's own figure). */
 const whole = (raw) => (raw.gm ? normalizeTeacher(raw) : normalizeHero(raw));
 const waiting = new Map(); let worker = null; let composer = null; let asked = 0;
@@ -62,7 +62,7 @@ class LivingHero extends Base {
         if (!this.shadowRoot) {
             const root = this.attachShadow({ mode: 'open' }); if (!sheet) { sheet = new CSSStyleSheet(); sheet.replaceSync(css); } root.adoptedStyleSheets = [sheet]; this.who = `h${++count}`; this.shown = {}; this.gaze = { x: 0, y: 0, tx: 0, ty: 0 };
             const p = (n) => `<div class="p m-${n}" data-p="${n}"></div>`;
-            root.innerHTML = `<div class="scene"></div><div class="aura"></div><div class="magic"></div><div class="stage"><i class="shade"></i><div class="rig">${p('wings')}${p('back')}<div class="up">${p('tail')}<div class="p sway">${p('hairBack')}</div>${p('body')}${p('armL')}${p('armR')}${p('top')}<div class="p sway"><div class="p look">${HEAD.map(p).join('')}</div></div>${p('hold')}${p('upL')}${p('upR')}</div><i class="puff"></i><i class="puff puff--2"></i></div><div class="p m-relic" data-p="relic"></div></div><div class="magic magic--front"></div><div class="burst"></div>`;
+            root.innerHTML = `<div class="scene"></div><div class="aura"></div><div class="magic"></div><div class="stage"><i class="shade"></i><div class="rig">${p('wings')}${p('back')}<div class="up">${p('tail')}<div class="p sway">${p('hairBack')}</div>${p('body')}${p('armL')}${p('armR')}${p('upL')}${p('upR')}${p('top')}<div class="p sway"><div class="p look">${HEAD.map(p).join('')}</div></div>${p('hold')}<div class="p turnL">${p('foreL')}</div><div class="p turnR">${p('foreR')}</div></div><i class="puff"></i><i class="puff puff--2"></i></div><div class="p m-relic" data-p="relic"></div></div><div class="magic magic--front"></div><div class="burst"></div>`;
             this.box = root.querySelector('.stage'); this.setAttribute('role', 'img');
             // Out of sight, out of work.
             this.eye = new IntersectionObserver(([e]) => { this.toggleAttribute('resting', !e.isIntersecting); this.idle(); });
@@ -114,7 +114,7 @@ class LivingHero extends Base {
     play(acts, { to = 0, up = 0 } = {}) {
         if (still()) return; let [act, ...then] = String(acts).split('>'); const first = act; const power = act === 'power' ? this.want.power : ''; if (power) act = POWERS[power].act; if (!LONG[act]) return; const wish = (this.wish = (this.wish || 0) + 1);
         void this.able?.then(() => {
-            if (wish !== this.wish || !this.isConnected) return; clearTimeout(this.after); this.removeAttribute('act'); this.removeAttribute('idle'); void this.offsetWidth; this.setAttribute('act', act); this.style.setProperty('--lh-to', to || 1); (this.gazes || []).forEach(clearTimeout);
+            if (wish !== this.wish || !this.isConnected) return; clearTimeout(this.after); this.removeAttribute('act'); this.removeAttribute('idle'); void this.offsetWidth; this.style.setProperty('--lh-long', `${LONG[act]}ms`); this.setAttribute('act', act); this.style.setProperty('--lh-to', to || 1); (this.gazes || []).forEach(clearTimeout);
             const mild = to && ABOUT.has(first) && !GAZES[act]; this.look(mild ? [to * 0.8, up] : [0, 0]); this.turn(mild ? to * 0.6 : 0, 0); this.gazes = (GAZES[act] || []).map(([at, x, y]) => setTimeout(() => { const way = to ? (act === 'stare' || act === 'glare' ? Math.abs(x) : x) * to : x; this.look([way, y + (x ? up : 0)]); this.turn(way, y); }, at));
             this.after = setTimeout(() => { if (then.length) { this.play(then.join('>'), { to, up }); return; } this.removeAttribute('act'); this.look(MOODS[this.want.mood].look || [0, 0]); this.turn(0, 0); }, LONG[act]);
             if (power) import('./powers.js').then(({ burst }) => { if (wish === this.wish) burst(this.shadowRoot.querySelector('.burst'), power, { kind: this.want.kind, lite: this.classList.contains('lh--lite') }); }).catch(quietly('hero power'));

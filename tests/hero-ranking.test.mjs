@@ -270,3 +270,8 @@ test('names on the tokens and the scroll are escaped', async () => {
     assert.ok(!renderStandingsSectionHtml({ id: 's', title: 'C', entries: rows }).includes(bad));
     assert.ok(!renderStandingsHeraldHtml([{ id: 's', title: 'C', entries: rows }]).includes(bad));
 });
+
+test('a mark has one tooltip: the app-wide card shows data-tip, so no stylesheet may draw it a second time', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs'); const dir = new URL('../styles/', import.meta.url);
+    for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css'))) assert.doesNotMatch(readFileSync(new URL(file.replaceAll('\\', '/'), dir), 'utf8'), /attr\(data-tip\)/, file);
+});

@@ -92,7 +92,7 @@ function renderKind(kind, item) {
         case 'language_origin': return card('Where words come from', `${word(item.word)}<p class="sc-text">${esc(item.story)}</p>`);
         case 'riddle': return card('Riddle me this', `${quote(item.question)}${answerBlock(item.answer)}`, withAnswer);
         case 'brain_teaser': return card('Brain teaser', `${quote(item.question)}${answerBlock(item.answer)}`, withAnswer);
-        case 'emoji_riddle': return card('Emoji riddle', `<p class="sc-emoji-line sc-emoji-line--big">${esc(item.puzzle)}</p><p class="sc-sub">What is it?</p>${answerBlock(item.answer)}`, { sigil: '🕵️', ...withAnswer });
+        case 'emoji_riddle': return card('Picture riddle', `<p class="sc-emoji-line sc-emoji-line--big" data-glyphs>${esc(item.puzzle)}</p><p class="sc-sub">What is it?</p>${answerBlock(item.answer)}`, { sigil: '🕵️', ...withAnswer });
         case 'joke': return card('A joke for the road', `${quote(item.question)}${answerBlock(item.answer, 'And the answer is…')}`, { sigil: '🤣', ...withAnswer });
         case 'thought_experiment': return card('Think about it', `${quote(item.question)}<p class="sc-sub">Talk to your partner for one minute.</p>`);
         case 'myth': return card('Greek myth', `<p class="sc-big">${esc(item.title)}</p><p class="sc-text">${esc(item.story)}</p>`);
@@ -107,11 +107,11 @@ function renderKind(kind, item) {
     }
 }
 
-function onThisDayCard(lib, side, band) {
+function onThisDayCard(lib, side, band, itemId = '') {
     const events = lib.onThisDay(new Date(), { side, band });
     if (!events.length) return null;
     const recent = readRecent(`otd_${side}`);
-    const event = events.find((e) => !recent.includes(e.id)) || events[0];
+    const event = events.find((e) => itemId && e.id === itemId) || events.find((e) => !recent.includes(e.id)) || events[0];
     remember(`otd_${side}`, event.id);
     return {
         sigil: event.icon,
@@ -123,16 +123,17 @@ function onThisDayCard(lib, side, band) {
 /**
  * The card for a Wonder Library type (or an AI card type's library fallback), or null when the
  * library has nothing for it today (the projector then picks another card).
+ * `itemId` asks for one item in particular: the wonder a teacher sends over from Home.
  */
-export async function hydrateWonderCard(type, questLevel) {
+export async function hydrateWonderCard(type, questLevel, itemId = '') {
     let lib;
     try { lib = await loadLibrary(); } catch (error) { console.warn('Wonder Library failed to load:', error); return null; }
     const band = lib.wonderBand(questLevel);
-    if (type === 'this_day_history') return onThisDayCard(lib, 'history', band);
-    if (type === 'on_this_day_science') return onThisDayCard(lib, 'science', band);
+    if (type === 'this_day_history') return onThisDayCard(lib, 'history', band, itemId);
+    if (type === 'on_this_day_science') return onThisDayCard(lib, 'science', band, itemId);
     const kind = KIND_FOR_CARD[type];
     if (!kind) return null;
-    const item = lib.pickWonder(kind, band, { recent: readRecent(kind) });
+    const item = (itemId && lib.wonderById(kind, itemId)) || lib.pickWonder(kind, band, { recent: readRecent(kind) });
     if (!item) return null;
     remember(kind, item.id);
     return renderKind(kind, item);

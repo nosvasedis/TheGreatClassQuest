@@ -1,30 +1,28 @@
 /* ============================================================================
-   PROJECTOR MODE — the Sky Cards' frames
-   Every card is a storybook object of its family: a carved signboard with the card's title,
-   the family's own things standing on it, and warm paper in a frame of the family's stuff
-   (velvet, wood, stone, a starry night, a hedge...). Art: ui/wallpaperArt.mjs. Words and
-   small pictures inside a card: wallpaper_sky.css. Imported by ui/wallpaper.js.
+   PROJECTOR MODE — the Sky Cards
+   Every card is a page of a pop-up book: a painted place at the top with sculpted things and the
+   heroes standing in it (styles/wallpaper_stage.css), a silk ribbon with the card's name across the
+   join, and the words on warm paper in a thin gilt edge. Form comes from light: no ink lines.
+   Words and small pictures inside a card: wallpaper_sky.css. Imported by ui/wallpaper.js.
    ============================================================================ */
 
-/* ── Families: ink and tints for the words, board and frame for the object ── */
-.sky-card--heroes, .sky-fam--heroes { --sc-a: #ffc83d; --sc-b: #8a2fd6; --sc-ink: #3b1068; --sc-soft: #623a8c; --sc-tint: #f3e4ff; --bd-1: #9a3fe6; --bd-2: #6a1cb4; --fr: #8d2ed0; }
-.sky-card--quest, .sky-fam--quest { --sc-a: #f5b04d; --sc-b: #b4551a; --sc-ink: #4c2408; --sc-soft: #7a4a22; --sc-tint: #ffeccb; --bd-1: #b8692c; --bd-2: #84431a; --fr: #a65d28; }
-.sky-card--time, .sky-fam--time { --sc-a: #ff9aa8; --sc-b: #c81e47; --sc-ink: #5b0d27; --sc-soft: #8c2f4c; --sc-tint: #ffe3e6; --bd-1: #d8305a; --bd-2: #9c143a; --fr: #b81f49; }
-.sky-card--words, .sky-fam--words { --sc-a: #58dcc6; --sc-b: #0b7f74; --sc-ink: #073f3b; --sc-soft: #22645d; --sc-tint: #d8f8f0; --bd-1: #12a394; --bd-2: #096b62; --fr: #0f8a7d; }
-.sky-card--puzzles, .sky-fam--puzzles { --sc-a: #ff9fdc; --sc-b: #c21d95; --sc-ink: #570b45; --sc-soft: #852c6c; --sc-tint: #ffe4f5; --bd-1: #ea46bb; --bd-2: #ad1c86; --fr: #d235a6; }
-.sky-card--wonders, .sky-fam--wonders { --sc-a: #a9b4ff; --sc-b: #3a3ec4; --sc-ink: #1d1c62; --sc-soft: #42428e; --sc-tint: #e6e8ff; --bd-1: #4a50d8; --bd-2: #272a92; --fr: #232673; }
-.sky-card--heart, .sky-fam--heart { --sc-a: #8fe39b; --sc-b: #1f7d3c; --sc-ink: #0e3d1f; --sc-soft: #2f6a42; --sc-tint: #dff8dd; --bd-1: #38a854; --bd-2: #1d7437; --fr: #3f9d53; }
-.sky-card--sky, .sky-fam--sky { --sc-a: #7ed3ff; --sc-b: #0d6db3; --sc-ink: #0a3559; --sc-soft: #2a608c; --sc-tint: #def3ff; --bd-1: #2f9fe8; --bd-2: #146bb4; --fr: #54b4ee; }
-.sky-card--realm, .sky-fam--realm { --sc-a: #c9b6f2; --sc-b: #5b45a8; --sc-ink: #2a1d5c; --sc-soft: #55478a; --sc-tint: #ece6fb; --bd-1: #6757b0; --bd-2: #40337d; --fr: #a793d6; }
+/* ── Families: ink and tints for the words, silk for the ribbon ── */
+.sky-card--heroes, .sky-fam--heroes { --sc-a: #ffc94a; --sc-b: #8a3fc4; --sc-ink: #3f1a63; --sc-soft: #654785; --sc-tint: #f5e8ff; --rib-a: #b888e2; --rib-b: #8248b4; --rib-c: #542a7e; }
+.sky-card--quest, .sky-fam--quest { --sc-a: #f7bb5e; --sc-b: #b3601f; --sc-ink: #4f2a0e; --sc-soft: #7a5230; --sc-tint: #fff0d6; --rib-a: #e2a05c; --rib-b: #b0682a; --rib-c: #744016; }
+.sky-card--time, .sky-fam--time { --sc-a: #ffb0ae; --sc-b: #c2394e; --sc-ink: #5a1428; --sc-soft: #87434f; --sc-tint: #ffeae6; --rib-a: #ec8086; --rib-b: #ba4152; --rib-c: #7c2038; }
+.sky-card--words, .sky-fam--words { --sc-a: #74dcc8; --sc-b: #128376; --sc-ink: #0b413c; --sc-soft: #35665f; --sc-tint: #e0f8f0; --rib-a: #58c2b2; --rib-b: #1f8578; --rib-c: #0f534c; }
+.sky-card--puzzles, .sky-fam--puzzles { --sc-a: #ffb0dc; --sc-b: #bd3a8e; --sc-ink: #561443; --sc-soft: #804468; --sc-tint: #ffeaf6; --rib-a: #ec8cc4; --rib-b: #bc4c92; --rib-c: #7c2a5e; }
+.sky-card--wonders, .sky-fam--wonders { --sc-a: #b0baff; --sc-b: #4a50c0; --sc-ink: #23235f; --sc-soft: #4b4d86; --sc-tint: #eaecff; --rib-a: #8e98ea; --rib-b: #4e56b4; --rib-c: #2e3278; }
+.sky-card--heart, .sky-fam--heart { --sc-a: #a2e2a0; --sc-b: #2f8344; --sc-ink: #173f22; --sc-soft: #416a49; --sc-tint: #e8f9e2; --rib-a: #84c47c; --rib-b: #438a4c; --rib-c: #28582f; }
+.sky-card--sky, .sky-fam--sky { --sc-a: #96d8fb; --sc-b: #1f74b4; --sc-ink: #103b5c; --sc-soft: #3e6685; --sc-tint: #e4f5ff; --rib-a: #74bae8; --rib-b: #347fb8; --rib-c: #1d5078; }
+.sky-card--realm, .sky-fam--realm { --sc-a: #cdbcf3; --sc-b: #6650a8; --sc-ink: #32255c; --sc-soft: #5a4d83; --sc-tint: #f0eafc; --rib-a: #a694d6; --rib-b: #6e5aa6; --rib-c: #45366f; }
 
-/* ── The positioned element (see-through; room above for the crest and toppers) ── */
+/* ── The positioned element ── */
 .wallpaper-float-card.sky-card {
-    --ink: #23123f;
-    --gold: #ffcf4d;
     position: absolute;
     width: 446px;
     max-width: none;
-    padding: 58px 0 24px;
+    padding: 14px 8px 12px;
     background: none;
     border: 0;
     border-radius: 0;
@@ -39,147 +37,128 @@
     cursor: pointer;
     transform: none;
     transition: none;
-    animation: sky-card-drift 16s ease-in-out infinite;
+    font-synthesis-weight: none;
+    animation: sky-card-drift 18s ease-in-out infinite;
 }
 .wallpaper-float-card.sky-card.is-placed { transform-origin: top left; }
+.wallpaper-float-card.sky-card.is-light { animation: none; }
 
 /* Cards come in from the side of the screen they hang on, and go back the same way
    (--from-x / --from-y are set by ui/wallpaper.js): nothing pops up out of thin air. */
 .wallpaper-float-card.sky-card.is-entering {
     animation:
-        sky-card-arrive 1.5s cubic-bezier(0.2, 0.85, 0.25, 1) both,
-        sky-card-drift 16s ease-in-out 1.5s infinite;
+        sky-card-arrive 1.35s cubic-bezier(0.16, 0.9, 0.24, 1) both,
+        sky-card-drift 18s ease-in-out 1.35s infinite;
 }
-.wallpaper-float-card.sky-card.is-leaving {
-    animation: sky-card-depart 0.9s cubic-bezier(0.55, 0, 0.8, 0.4) forwards;
-    pointer-events: none;
-}
-.wallpaper-float-card.sky-card.is-leaving-fast { animation-duration: 0.5s; }
+.wallpaper-float-card.sky-card.is-leaving { animation: sky-card-depart 0.95s cubic-bezier(0.6, 0, 0.85, 0.45) 0.12s both; pointer-events: none; }
+.wallpaper-float-card.sky-card.is-leaving-fast { animation-duration: 0.5s; animation-delay: 0s; }
 .wallpaper-float-card.sky-card.is-closer { animation: none; }
-.wallpaper-float-card.sky-card.is-closer.is-entering { animation: sky-card-arrive 1.3s cubic-bezier(0.2, 0.85, 0.25, 1) both; }
-.wallpaper-float-card.sky-card.is-closer.is-leaving { animation: sky-card-depart 0.9s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
+.wallpaper-float-card.sky-card.is-closer.is-entering { animation: sky-card-arrive 1.35s cubic-bezier(0.16, 0.9, 0.24, 1) both; }
+.wallpaper-float-card.sky-card.is-closer.is-leaving { animation: sky-card-depart 0.95s cubic-bezier(0.6, 0, 0.85, 0.45) 0.12s both; }
+.wallpaper-float-card.sky-card.is-closer.is-leaving-fast { animation-duration: 0.5s; animation-delay: 0s; }
 
 @keyframes sky-card-arrive {
-    0% { transform: translate(var(--from-x, 0), var(--from-y, 110vh)) rotate(calc(var(--card-rotate, 0deg) * 5)); }
-    72% { transform: translate(calc(var(--from-x, 0px) * -0.012), calc(var(--from-y, 0px) * -0.012)) rotate(calc(var(--card-rotate, 0deg) * -1)); }
-    100% { transform: rotate(var(--card-rotate, 0deg)); }
+    from { transform: translate(var(--from-x, 0), var(--from-y, 110vh)) rotate(calc(var(--card-rotate, 0deg) * 4)); }
+    to { transform: rotate(var(--card-rotate, 0deg)); }
 }
 @keyframes sky-card-drift {
     0%, 100% { transform: translateY(0) rotate(var(--card-rotate, 0deg)); }
-    50% { transform: translateY(-9px) rotate(calc(var(--card-rotate, 0deg) * -1)); }
+    50% { transform: translateY(-7px) rotate(calc(var(--card-rotate, 0deg) * -1)); }
 }
 @keyframes sky-card-depart {
     from { transform: rotate(var(--card-rotate, 0deg)); }
     to { transform: translate(var(--from-x, 0), var(--from-y, 110vh)) rotate(calc(var(--card-rotate, 0deg) * 4)); }
 }
 
-/* ── The signboard ───────────────────────────────────────────────────────── */
-.sky-card__board { position: relative; z-index: 3; min-height: 96px; padding: 40px 34px 17px; text-align: center; }
-.sky-card__wood { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sky-card__wood path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.sky-card__wood .sky-card__wood-edge { stroke: var(--ink); stroke-width: 10; }
-.sky-card__wood .sky-card__wood-face { fill: var(--bd-2); }
-.sky-card__wood .sky-card__wood-shine { stroke: var(--bd-1); stroke-width: 9; stroke-linecap: round; }
-.sky-card__wood .sky-card__wood-rim { stroke: var(--gold); stroke-width: 3; }
-
-.sky-card__topper { position: absolute; z-index: 1; left: 0; bottom: 72%; width: 100%; height: auto; overflow: visible; pointer-events: none; }
-.sky-card__crest {
-    position: absolute;
-    z-index: 2;
-    top: -46px;
-    left: 50%;
-    width: 82px;
-    height: 82px;
-    margin-left: -41px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: radial-gradient(circle at 36% 28%, #fff 0 12%, color-mix(in srgb, var(--sc-a) 60%, #fff) 48%, var(--sc-a) 100%);
-    border: 3px solid var(--ink);
-    box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 6px rgba(35, 18, 63, 0.5);
-}
-.sky-card__sigil { font-size: 41px; line-height: 1; }
-.sky-card__sigil .dc { display: block; }
-.sky-card__sigil :is(img, svg) { display: block; width: 52px; height: 52px; object-fit: contain; }
-
-.sky-card__family { position: relative; z-index: 1; margin: 0 0 1px; font-family: var(--gcq-font-display); font-weight: 600; font-size: 15px; line-height: 1.2; letter-spacing: 0.02em; color: #ffe9a8; }
-.sky-card__title { position: relative; z-index: 1; margin: 0; font-family: var(--gcq-font-title); font-weight: 400; font-size: 30px; line-height: 1.08; color: #fff; text-shadow: 0 2.5px 0 rgba(35, 18, 63, 0.75); text-wrap: balance; }
-
-/* ── The frame, in the family's own stuff ────────────────────────────────── */
-.sky-card__frame {
+/* ── The page ────────────────────────────────────────────────────────────── */
+.sky-card__page {
     position: relative;
-    z-index: 2;
-    margin: -16px 11px 0;
-    padding: 14px 13px 15px;
-    border-radius: 12px 12px 26px 26px;
-    border: 3.5px solid var(--ink);
-    background: var(--fr);
-    box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--gold) 85%, transparent), 0 20px 26px -16px rgba(35, 18, 63, 0.65);
-}
-/* velvet folds */
-.sky-card--heroes .sky-card__frame { background: repeating-linear-gradient(90deg, #7420b4 0 7px, #9a3be0 7px 15px, #8229c6 15px 22px); }
-/* planks */
-.sky-card--quest .sky-card__frame { background: repeating-linear-gradient(180deg, #b26a30 0 34px, #7f4319 34px 37px, #a65d28 37px 71px, #7f4319 71px 74px); }
-/* almanac cloth */
-.sky-card--time .sky-card__frame { background: repeating-linear-gradient(135deg, #b81f49 0 9px, #c92e58 9px 18px); }
-/* a book's cover, its pages showing below */
-.sky-card--words .sky-card__frame { background: linear-gradient(180deg, #12998a, #0b7468); padding-bottom: 30px; }
-/* confetti of the puzzle box */
-.sky-card--puzzles .sky-card__frame { background: radial-gradient(circle, #ffb3e4 0 3px, transparent 3.5px) 0 0 / 26px 26px, radial-gradient(circle, #ffd84a 0 3px, transparent 3.5px) 13px 13px / 26px 26px, #d235a6; }
-/* the night sky */
-.sky-card--wonders .sky-card__frame { background: radial-gradient(circle, #fff3c4 0 1.6px, transparent 2px) 4px 9px / 31px 37px, radial-gradient(circle, #aeb9ff 0 1.3px, transparent 1.8px) 19px 26px / 43px 41px, linear-gradient(180deg, #2a2d86, #15174f); }
-/* a hedge */
-.sky-card--heart .sky-card__frame { background: radial-gradient(circle at 50% 70%, #5dbb63 0 7px, transparent 7.5px) 0 0 / 20px 18px, radial-gradient(circle at 50% 70%, #4aa955 0 7px, transparent 7.5px) 10px 9px / 20px 18px, #358a49; }
-/* a painted window */
-.sky-card--sky .sky-card__frame { background: linear-gradient(180deg, #3aa4ea, #a6defc); }
-/* castle stone */
-.sky-card--realm .sky-card__frame { background: linear-gradient(90deg, transparent 46px, #7d69b3 46px 49px, transparent 49px) 0 0 / 74px 48px, linear-gradient(90deg, transparent 10px, #7d69b3 10px 13px, transparent 13px) 0 24px / 74px 48px, repeating-linear-gradient(180deg, #a793d6 0 22px, #7d69b3 22px 24px); }
-
-.sky-card__feet { position: absolute; z-index: 4; left: 0; bottom: 6px; width: 100%; height: auto; overflow: visible; pointer-events: none; }
-
-/* ── The paper ───────────────────────────────────────────────────────────── */
-.sky-card__panel {
-    position: relative;
-    border-radius: 9px 9px 16px 16px;
-    border: 3px solid var(--ink);
-    padding: 24px 22px 20px;
+    isolation: isolate;
+    border-radius: 26px;
     text-align: center;
-    background:
-        radial-gradient(110% 70% at 50% 0%, color-mix(in srgb, var(--sc-tint) 80%, transparent), transparent 75%),
-        linear-gradient(180deg, #fffdf8, #fff4de);
-    box-shadow: inset 0 7px 0 rgba(35, 18, 63, 0.13);
-    color: var(--sc-ink);
+    background: radial-gradient(120% 60% at 50% 40%, color-mix(in srgb, var(--sc-tint) 70%, transparent), transparent 80%), linear-gradient(180deg, #fffdf7, #fdf3dd);
+    box-shadow: inset 0 2px 0 #fff, inset 0 -3px 8px -3px #b98a3c40, 0 0 0 3px #f7dd98, 0 0 0 4.5px #c9952f, 0 5px 8px #2a180730, 0 26px 40px -18px #1c1030a8;
 }
-.sky-card--heroes .sky-card__panel { border-radius: 12px 12px 70px 70px / 12px 12px 18px 18px; }
-.sky-card--quest .sky-card__panel { background: radial-gradient(90% 60% at 50% 40%, #fff6de, transparent), linear-gradient(180deg, #ffeec6, #f8d996); }
-.sky-card__body { color: var(--sc-ink); font-size: 20px; line-height: 1.38; }
-.sky-card__body p { color: var(--sc-soft); text-wrap: balance; }
-.sky-card__body .sc-text { font-weight: 600; font-size: 1.1rem; }
-/* The title face has one weight: never let the browser thicken it. */
-.sky-card { font-synthesis-weight: none; }
-.sky-card__body .wallpaper-card-answer-blur { cursor: pointer; }
-.sky-card:not(:has(.sky-card__title)) .sky-card__family { font-family: var(--gcq-font-title); font-size: 27px; font-weight: 400; color: #fff; }
+.sky-card__scene { position: relative; z-index: 0; }
 
-/* ── The foot: a hint and the thread of time this card has left ──────────── */
-.sky-card__foot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 15px 34px 0; min-height: 14px; }
-.sky-card__hint { flex: 0 0 auto; font-family: var(--gcq-font-display); font-weight: 600; font-size: 16px; line-height: 1; color: var(--sc-soft); white-space: nowrap; }
-.sky-card__hint:empty { display: none; }
-.sky-card__life { position: relative; flex: 1 1 auto; height: 9px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--sc-b) 16%, #fff); border: 2px solid var(--ink); }
-.sky-card__life i {
+/* The silk ribbon with the card's name: it unrolls from its middle. */
+.sky-card__ribbon {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    justify-items: center;
+    width: fit-content;
+    min-width: 250px;
+    max-width: calc(100% - 26px);
+    margin: -31px auto 0;
+    padding: 6px 30px 9px 66px;
+    color: #fffaf0;
+}
+.sky-card__page > .sky-card__ribbon:first-child { margin-top: 0; top: -14px; }
+.sky-card__silk { position: absolute; inset: 0; z-index: -1; }
+.sky-card__silk::before { content: ''; position: absolute; inset: 7px -16px -7px; background: linear-gradient(color-mix(in srgb, var(--rib-b) 55%, var(--rib-c)), var(--rib-c)); clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%, 11px 50%); }
+.sky-card__silk::after {
+    content: '';
     position: absolute;
     inset: 0;
-    background: var(--gold);
-    transform-origin: left center;
-    animation: sky-card-life 60s linear both;
+    border-radius: 4px;
+    background: linear-gradient(to bottom, var(--rib-a) 0%, var(--rib-b) 42%, color-mix(in srgb, var(--rib-b) 62%, var(--rib-c)) 80%, var(--rib-b) 100%);
+    box-shadow: inset 0 3.5px 0 -1px #f8d98c, inset 0 -3.5px 0 -1px #f8d98c, 0 8px 13px -6px #2a1807a6;
 }
+.sky-card__family { margin: 0; font-family: var(--gcq-font-display); font-weight: 600; font-size: 14.5px; line-height: 1.2; color: #ffecb8; text-shadow: 0 1px 1px var(--rib-c); }
+.sky-card__title { max-width: 262px; margin: 0; font-family: var(--gcq-font-title); font-weight: 400; font-size: 27px; line-height: 1.08; text-shadow: 0 1.5px 3px var(--rib-c); text-wrap: balance; }
+.sky-card:not(:has(.sky-card__title)) .sky-card__family { font-family: var(--gcq-font-title); font-weight: 400; font-size: 26px; }
+
+/* The family's own thing, set in a gilt round on the ribbon. */
+.sky-card__seal {
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    margin-top: -35px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 26%, #fffef8 0 18%, color-mix(in srgb, var(--sc-tint) 70%, #fff4d8) 62%, color-mix(in srgb, var(--sc-a) 55%, #fbe6b4));
+    box-shadow: inset 0 0 0 2px #fff6d8, inset 0 0 0 5px #edc365, inset 0 -5px 8px 2px #9a661a59, 0 0 0 1.5px #b9822a, 0 5px 9px -2px #1c103099;
+}
+.sky-card__seal .sc-thing { width: 46px; max-width: none; height: 46px; margin: 0; filter: drop-shadow(0 2px 2px #2a180766); }
+
+/* ── The words ───────────────────────────────────────────────────────────── */
+.sky-card__body { padding: 17px 26px 0; color: var(--sc-ink); font-family: var(--gcq-font-display); font-size: 20px; line-height: 1.38; }
+.sky-card__body p { color: var(--sc-soft); text-wrap: balance; }
+.sky-card__body .sc-text { font-weight: 500; font-size: 1.1rem; }
+.sky-card__body .wallpaper-card-answer-blur { cursor: pointer; transition: filter 1s linear; }
+
+/* ── The foot: a hint and the golden thread of time this card has left ───── */
+.sky-card__foot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 13px 40px 0; padding-bottom: 17px; min-height: 14px; }
+.sky-card__hint { flex: 0 0 auto; font-family: var(--gcq-font-display); font-weight: 600; font-size: 16px; line-height: 1; color: var(--sc-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sky-card__hint:empty { display: none; }
+.sky-card__life { position: relative; flex: 1 1 auto; height: 6px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--sc-b) 15%, #f6ead0); box-shadow: inset 0 1px 1.5px #5a380f40; }
+.sky-card__life i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #ffeaa6, #f2b93e 55%, #d99a24); transform-origin: left center; animation: sky-card-life 60s linear both; }
 @keyframes sky-card-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .sky-card.is-pinned .sky-card__life i { animation-play-state: paused; }
 
-/* Pinned: a brass pin holds the board. */
-.sky-card__pin { position: absolute; z-index: 5; top: 20px; right: 34px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffd9de 0 14%, #ff4f62 40%, #c2183a); border: 3px solid var(--ink); opacity: 0; transform: translateY(-26px) scale(1.5); transition: opacity 0.2s ease, transform 0.35s var(--gcq-ease-spring); }
+/* Pinned: a glass-headed pin holds the page. */
+.sky-card__pin { position: absolute; z-index: 5; top: 3px; right: 30px; width: 27px; height: 27px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffe9ea 0 9%, #ff8b93 24%, #d93a50 62%, #9c1c36); box-shadow: inset 0 -3px 4px #6d0f2566, 0 7px 6px -2px #1c103073; opacity: 0; transform: translateY(-30px) scale(1.5); transition: opacity 0.25s ease, transform 0.45s var(--gcq-ease-spring); }
 .sky-card.is-pinned .sky-card__pin { opacity: 1; transform: none; }
 
-/* Time's up: the big one, in the middle. */
+/* ── Arriving and leaving: the ribbon unrolls, the words come up in turn ──── */
+.sky-card.is-entering .sky-card__silk { animation: sky-card-unroll 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) 0.45s both; }
+.sky-card.is-entering :is(.sky-card__family, .sky-card__title) { animation: sky-card-appear 0.5s ease 0.8s both; }
+.sky-card.is-entering .sky-card__seal { animation: sky-card-seal 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) 0.6s both; }
+.sky-card.is-entering .sky-card__body > * { animation: sky-card-words 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: 1s; }
+.sky-card.is-entering .sky-card__body > :nth-child(2) { animation-delay: 1.13s; }
+.sky-card.is-entering .sky-card__body > :nth-child(3) { animation-delay: 1.26s; }
+.sky-card.is-entering .sky-card__body > :nth-child(n + 4) { animation-delay: 1.38s; }
+.sky-card.is-entering .sky-card__foot { animation: sky-card-appear 0.6s ease 1.5s both; }
+@keyframes sky-card-unroll { from { transform: scaleX(0.16); } to { transform: none; } }
+@keyframes sky-card-appear { from { opacity: 0; } }
+@keyframes sky-card-seal { from { transform: scale(0.2) rotate(-70deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sky-card-words { from { opacity: 0; transform: translateY(14px); } }
+
+/* ── Time's up: the big one, in the middle ───────────────────────────────── */
 #wall-floating-area .wallpaper-float-card.sky-card.is-centered {
     left: 0 !important;
     right: 0 !important;
@@ -189,20 +168,25 @@
     height: max-content;
     z-index: 80;
     scale: 1.45;
-    animation: sky-card-arrive 1.1s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+    animation: sky-card-arrive 1.1s cubic-bezier(0.16, 0.9, 0.24, 1) both;
 }
-#wall-floating-area .wallpaper-float-card.sky-card.is-centered.is-leaving { animation: sky-card-depart 0.8s cubic-bezier(0.55, 0, 0.8, 0.4) forwards; }
+#wall-floating-area .wallpaper-float-card.sky-card.is-centered.is-leaving { animation: sky-card-depart 0.8s cubic-bezier(0.6, 0, 0.85, 0.45) both; }
+
+/* ── The answer waits behind a mist, then steps out ──────────────────────── */
+.sky-card .wallpaper-card-answer-blur:not(.sc-reveal) { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border-radius: 16px; background: color-mix(in srgb, var(--sc-a) 22%, #fff); }
+.sky-card.is-revealed .wallpaper-card-answer-blur { animation: sky-card-answer 1s var(--gcq-ease-out) both; }
+@keyframes sky-card-answer { 0% { transform: scale(0.95); } 40% { transform: scale(1.05); } 100% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
     .wallpaper-float-card.sky-card, .wallpaper-float-card.sky-card.is-entering,
-    #wall-floating-area .wallpaper-float-card.sky-card.is-centered { animation: none; }
-    .wallpaper-float-card.sky-card.is-leaving { animation: none; opacity: 0; transition: opacity 0.3s ease; }
+    #wall-floating-area .wallpaper-float-card.sky-card.is-centered,
+    .sky-card.is-entering :is(.sky-card__silk, .sky-card__family, .sky-card__title, .sky-card__seal, .sky-card__foot), .sky-card.is-entering .sky-card__body > *,
+    .sky-card.is-revealed .wallpaper-card-answer-blur { animation: none; }
+    .wallpaper-float-card.sky-card.is-entering { animation: sky-card-appear 0.4s ease both; }
+    .wallpaper-float-card.sky-card.is-leaving, .wallpaper-float-card.sky-card.is-closer.is-leaving,
+    #wall-floating-area .wallpaper-float-card.sky-card.is-centered.is-leaving { animation: none; opacity: 0; transition: opacity 0.3s ease; }
 }
 
-.sky-card .wallpaper-card-answer-blur:not(.sc-reveal) { margin-top: 0.8rem; padding: 0.7rem 0.9rem; border: 2px dashed color-mix(in srgb, var(--sc-b) 40%, #fff); border-radius: 16px; background: color-mix(in srgb, var(--sc-a) 20%, #fff); }
-
-/* An answer waits behind a mist (its strength is set by ui/wallpaper.js), then steps out. */
-.sky-card .wallpaper-card-answer-blur { transition: filter 1s ease-out; }
-.sky-card .wallpaper-card-answer-blur.is-revealed { animation: sky-card-answer 0.9s var(--gcq-ease-spring) both; }
-@keyframes sky-card-answer { 0% { transform: scale(0.94); } 45% { transform: scale(1.06) rotate(-0.6deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .sky-card .wallpaper-card-answer-blur.is-revealed { animation: none; } }
+/* Behind the scenes: the next card, whole but unseen (ui/wallpaper.js makeReady). */
+.wall-wings { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.wall-wings * { animation-play-state: paused !important; }

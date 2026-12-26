@@ -104,3 +104,12 @@ test('what we learned today comes from all four games', () => {
     assert.ok(['lantern', 'key', 'owl'].every((w) => learned.words.includes(w)));
     for (const { key, emoji, name } of Object.values(TRAINING_GAMES)) assert.deepEqual(LEARNED_TODAY_SOURCES[key], { icon: emoji, label: name });
 });
+
+test('one game melts into the next: all four lie in one place, and the old one stays until the new one covers it', () => {
+    assert.match(ideasTabHTML, /<div class="tg-panels">\s*<section id="tg-panel-/);
+    assert.match(read('styles/training_grounds.css'), /\.tg-panel \{ grid-area: 1 \/ 1;/);
+    const js = read('features/trainingGrounds.js');
+    assert.match(js, /passTo\(from, panelOf\(key\)/);
+    assert.match(js, /contains\('is-leaving'\)\) p\.classList\.toggle\('hidden'/);
+    assert.match(read('features/trainingGrounds/passage.js'), /prefers-reduced-motion/);
+});

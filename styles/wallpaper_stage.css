@@ -1,0 +1,83 @@
+/* ============================================================================
+   PROJECTOR MODE — the pop-up stage at the top of a Sky Card
+   A painted place, sculpted things and heroes standing in it. Who stands where: ui/wallpaperStage.mjs;
+   pictures and living heroes: ui/wallpaperScenes.js, which imports this file. Transform and opacity only.
+   ============================================================================ */
+.sc-stage { position: relative; height: 222px; }
+.sc-place { position: absolute; inset: 0; overflow: hidden; border-radius: 26px 26px 0 0; background: linear-gradient(#cfe8f7, #f3e6c6); }
+.sc-place img { position: absolute; left: 0; bottom: -14%; width: 100%; height: auto; max-width: none; transform: scale(1.05); }
+.sc-place::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2.5px 0 #ffffff8c, inset 0 -34px 30px -20px #2a180759; }
+/* The figures' own ground: it ends above the ribbon. */
+.sc-set { position: absolute; left: 0; right: 0; top: 0; height: 195px; }
+.sc-on { position: absolute; }
+.sc-on__in, .sc-on__alive { position: absolute; inset: 0; display: block; transform-origin: 50% 96%; }
+.sc-on img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.sc-on:not(.sc-on--air)::before { content: ''; position: absolute; left: -9%; right: -9%; bottom: -5px; height: 19px; background: radial-gradient(50% 50%, #1d123080, #1d123000); }
+.sc-on--hero::before { left: 26% !important; right: 26% !important; bottom: calc(6.3% - 9px) !important; }
+/* The still one goes only when the living one has faded in over it (.25s in element.css). */
+.sc-on--hero.is-alive .sc-on__figure { visibility: hidden; transition: visibility 0s 0.32s; }
+.sc-on--back { filter: brightness(1.04) saturate(0.92); }
+.sc-on__alive { width: 100%; height: 100%; }
+
+/* A child without a figure: their portrait in a gilt round, on the same ground. */
+.sc-round { position: absolute; left: 50%; bottom: 9%; width: 58%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; padding: 4.5%; background: conic-gradient(from 210deg, #fff3c4, #e2ae45 18%, #fbe3a0 34%, #b87b22 55%, #f6d27c 74%, #fff3c4); box-shadow: 0 0 0 1px #a86f1d, 0 10px 14px -5px #1c1030a6; }
+.sc-round::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 2px 2px #ffffffb3, inset 0 -3px 4px #7a481059; pointer-events: none; }
+.sc-on .sc-round__face { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 50%; box-shadow: inset 0 3px 6px #2a180759; }
+.sc-round__letter { display: grid; place-items: center; font-family: var(--gcq-font-title); font-size: 50px; line-height: 1; color: #fffaf0; text-shadow: 0 2px 4px var(--rib-c); background: radial-gradient(circle at 36% 26%, var(--rib-a), var(--rib-b) 60%, var(--rib-c)); }
+.sc-on--hero:not(.sc-on--lead) .sc-round__letter { font-size: 34px; }
+.sc-on--hero:has(.sc-round)::before { display: none; }
+
+/* Whose shape is it? The figure waits in the dark until the answer is out. */
+.has-shadow-hero .sc-on--hero .sc-on__in > * { filter: brightness(0.06) saturate(0); transition: filter 1.2s ease; }
+.has-shadow-hero.is-revealed .sc-on--hero .sc-on__in > * { filter: none; }
+
+/* A drawing hung in the air of the place (the moon as it is tonight, the sun's road). */
+.sc-art { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* The road of the Team Quest, and the class on it. */
+.sc-road { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sc-road path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sc-road__edge { stroke: #8a5a2a8c; stroke-width: 23; }
+.sc-road__way { stroke: #f0d7a2; stroke-width: 18; }
+.sc-road__done { stroke: #ffc53d; stroke-width: 11; stroke-dasharray: var(--p) 200; }
+.sc-road__us { position: absolute; z-index: 5; width: 60px; height: 60px; margin: -66px 0 0 -30px; display: grid; place-items: center; border-radius: 50%; font-size: 30px; line-height: 1; background: radial-gradient(circle at 36% 26%, #fffef6, #fdf0cf 62%, #eed394); box-shadow: inset 0 0 0 3px #edc365, 0 0 0 1.5px #b9822a, 0 8px 9px -3px #1c103099; }
+.sc-road__us::after { content: ''; position: absolute; left: 50%; bottom: -10px; width: 18px; height: 13px; margin-left: -9px; background: linear-gradient(#e7b750, #b9822a); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.sc-road__us :is(svg, img) { width: 36px; height: 36px; margin: 0; }
+
+/* ── Coming up: the camera settles, everything stands up from the ground in turn ── */
+.sky-card.is-entering .sc-place img { animation: sc-settle 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.sky-card.is-entering .sc-on__in { animation: sc-stand 0.85s cubic-bezier(0.24, 1.35, 0.42, 1) both; animation-delay: calc(0.5s + var(--o) * 0.13s); }
+.sky-card.is-entering .sc-on--air .sc-on__in { animation-name: sc-hover; }
+.sky-card.is-entering .sc-on::before { animation: sc-shade 0.6s ease both; animation-delay: calc(0.6s + var(--o) * 0.13s); }
+.sky-card.is-entering .sc-road__us { animation: sc-hover 0.8s cubic-bezier(0.24, 1.35, 0.42, 1) 1.1s both; }
+.sky-card.is-entering .sc-art { animation: sc-shade 1s ease 0.6s both; }
+@keyframes sc-settle { from { transform: scale(1.2) translateY(3%); } to { transform: scale(1.05); } }
+@keyframes sc-stand { 0% { transform: perspective(500px) rotateX(-86deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: none; } }
+@keyframes sc-hover { from { transform: translateY(-34px) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sc-shade { from { opacity: 0; } }
+
+/* ── Going: the pop-up folds flat again ── */
+.sky-card.is-leaving .sc-on__in { animation: sc-fold 0.32s ease-in both; animation-delay: calc(var(--o) * 0.03s); }
+.sky-card.is-leaving .sc-on::before { opacity: 0; transition: opacity 0.2s ease; }
+@keyframes sc-fold { to { transform: perspective(500px) rotateX(-80deg); opacity: 0; } }
+
+/* ── At rest: the place breathes (never on a slow machine) ── */
+.sky-card.is-settled:not(.is-light) .sc-place img { animation: sc-roam 34s ease-in-out infinite; }
+.sky-card.is-settled:not(.is-light) .sc-on--sway .sc-on__in { animation: sc-sway 5.4s ease-in-out infinite; }
+.sky-card.is-settled:not(.is-light) .sc-on--breathe:not(.is-alive) .sc-on__in { animation: sc-alive 4.6s ease-in-out infinite; }
+.sky-card.is-settled:not(.is-light) .sc-on--float .sc-on__in { animation: sc-float 6.8s ease-in-out infinite; }
+.sky-card.is-settled:not(.is-light) .sc-on--flit .sc-on__in { animation: sc-flit 7.5s ease-in-out infinite; }
+@keyframes sc-roam { 0%, 100% { transform: scale(1.05); } 50% { transform: scale(1.11) translate(1.4%, 1%); } }
+@keyframes sc-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.3deg); } 70% { transform: rotate(1.3deg); } }
+@keyframes sc-alive { 0%, 100% { transform: none; } 50% { transform: scale(1.012, 1.022); } }
+@keyframes sc-float { 0%, 100% { transform: none; } 50% { transform: translateY(-7px) rotate(1.5deg); } }
+@keyframes sc-flit { 0%, 100% { transform: none; } 25% { transform: translate(7px, -8px) rotate(4deg); } 60% { transform: translate(-6px, -3px) rotate(-4deg); } }
+
+/* ── Things among the words ── */
+.sc-thing { display: inline-block; width: auto; height: 1.35em; max-width: 1.7em; margin: 0 0.06em; object-fit: contain; vertical-align: -0.28em; }
+.sc-thing.dc, svg.sc-thing { width: 1.3em; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sky-card.is-entering :is(.sc-place img, .sc-on__in, .sc-road__us, .sc-art), .sky-card.is-entering .sc-on::before, .sky-card.is-leaving .sc-on__in,
+    .sky-card.is-settled :is(.sc-place img, .sc-on__in) { animation: none !important; }
+}

@@ -155,16 +155,11 @@ function trainingRecallCard(classId) {
     if (!pick) return null;
     const { game, q } = pick;
     return {
-        html: `<div class="text-center w-full">
-            <div class="badge-pill bg-cyan-100 text-cyan-800">${esc(q.lead)}</div>
-            <div class="${q.picture ? 'text-7xl' : 'text-5xl'} my-3">${esc(q.picture || game.emoji)}</div>
-            <p class="font-serif text-2xl text-cyan-900 leading-relaxed">${esc(q.before)}${q.gap ? `<span class="wall-lang-gap">_____</span>${esc(q.after)}` : ''}</p>
-            ${q.answer ? `<div class="wallpaper-card-answer-blur mt-4 pt-3 border-t border-cyan-200">
-                <div class="text-xs font-bold text-cyan-500 uppercase tracking-widest mb-1">${esc(q.answerLabel)}</div>
-                <p class="text-3xl font-bold text-cyan-800">${esc(q.answer)}</p>
-            </div>` : `<p class="text-lg text-cyan-700 mt-4">What do you say today?</p>`}
-        </div>`,
-        css: 'float-card-cyan',
+        star: game.emoji,
+        title: q.lead,
+        html: `${q.picture ? `<div class="sc-emoji-hero">${esc(q.picture)}</div>` : ''}
+            <p class="sc-quote">${esc(q.before)}${q.gap ? `<span class="sc-gap">_____</span>${esc(q.after)}` : ''}</p>
+            ${q.answer ? `<div class="wallpaper-card-answer-blur sc-reveal"><small>${esc(q.answerLabel)}</small><p class="sc-answer">${esc(q.answer)}</p></div>` : '<p class="sc-sub">What do you say today?</p>'}`,
         timedBlurAnswer: Boolean(q.answer)
     };
 }
@@ -187,7 +182,7 @@ function thinkPairShareCard(questLevel) {
         sigil: '🤔',
         title: 'Think, pair, share',
         html: `<p class="sc-big">${esc(question)}</p>
-            <div class="sc-steps"><span><em>🤔</em>Think</span><span><em>👥</em>Pair</span><span><em>🙋</em>Share</span></div>`
+            <div class="sc-steps"><span><em>1</em>Think</span><span><em>2</em>Pair</span><span><em>3</em>Share</span></div>`
     };
 }
 
@@ -241,6 +236,7 @@ function growthStarCard(classId) {
     return {
         sigil: '🌱',
         title: 'Growing fast',
+        cast: [{ id: student.id }],
         html: `<p class="sc-big">${esc(student.name)}</p>
             <p class="sc-sub">climbed higher than ever this week!</p>
             <p class="sc-text">Practice makes progress.</p>`

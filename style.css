@@ -251,6 +251,7 @@
 /* Adventure Log: the class diary (page editors, sticky note), then the open book itself */
 @import url('./styles/adventure_diary.css');
 @import url('./styles/diary_book.css');
+@import url('./styles/diary_learned.css');
 @import url('./styles/diary_words.css');
 /* Crown first, then the page: Today's Page chooser, blank crowned page, Manual writer helpers */
 @import url('./styles/diary_chooser.css');

@@ -24,6 +24,12 @@ const SHAPES = {
     today: (w) => ({ name: w.worldDay ? 'Today in the world' : `On this day in ${w.year}`, say: w.text })
 };
 
+/** The projector's card for each kind (ui/wallpaperWonderCards.js), so the class can see the very same wonder on the wall. */
+const ON_THE_WALL = {
+    riddle: 'ai_riddle', joke: 'ai_joke', brain_teaser: 'ai_brain_teaser', word: 'ai_word', idiom: 'ai_idiom', tongue_twister: 'ai_tongue_twister',
+    did_you_know: 'ai_did_you_know', myth: 'mythology_moment', thought_experiment: 'thought_experiment'
+};
+
 /** A steady number from 0 to 1 for a text. */
 function dice(text) {
     let h = 2166136261;
@@ -36,8 +42,9 @@ function dice(text) {
 export function wonderOf(library, { league = '', classId = '', date = new Date(), turn = 0 } = {}) {
     const band = library.wonderBand(league);
     const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}|${classId}`;
-    const today = [...library.onThisDay(date, { side: 'history', band }), ...library.onThisDay(date, { side: 'science', band })];
-    if (turn < today.length) return { id: today[turn].id, ...SHAPES.today(today[turn]) };
+    const history = library.onThisDay(date, { side: 'history', band });
+    const today = [...history, ...library.onThisDay(date, { side: 'science', band })];
+    if (turn < today.length) return { id: today[turn].id, wall: `${turn < history.length ? 'this_day_history' : 'on_this_day_science'}:${today[turn].id}`, ...SHAPES.today(today[turn]) };
     const kinds = KINDS[band];
     const start = Math.floor(dice(key) * kinds.length);
     const recent = [];
@@ -47,7 +54,7 @@ export function wonderOf(library, { league = '', classId = '', date = new Date()
         const item = library.pickWonder(kind, band, { recent, rng: () => dice(`${key}|${i}`) });
         if (!item) continue;
         recent.push(item.id);
-        found = { id: item.id, ...SHAPES[kind](item) };
+        found = { id: item.id, wall: `${ON_THE_WALL[kind]}:${item.id}`, ...SHAPES[kind](item) };
     }
     return found;
 }

@@ -86,6 +86,9 @@ export function wonderShelf(kind, band = 'm') {
     return [];
 }
 
+/** One item by its id, whatever its band; null when the shelf has no such item. */
+export const wonderById = (kind, id) => shelf(kind).find((r) => r.id === id) || null;
+
 /**
  * One item for a card kind and band, avoiding the ids in `recent` while fresh ones remain.
  * @returns {object|null} the row (with its stable `id`)

@@ -116,6 +116,8 @@ function heroParts(hero, { giving = true } = {}) {
         ['body', [[`body_${h.outfit}${h.fin ? `_${h.fin}` : ''}`, cloth, cloths]]],
         ['armL', [arm('l', 'rest')]],
         ['armR', holds ? [] : [arm('r', 'rest')]],
+        // A raised arm begins under the clothes, as a hanging one does; its forearm is cut off at the elbow and laid in front (compose.mjs).
+        ...(giving ? [['upL', [arm('l', 'up')]], ['upR', holds ? [] : [arm('r', 'up')]]] : []),
         ['top', [...(h.bare ? [] : [[`top_${h.outfit}`, top, bare ? {} : cloths]]), ...(h.mantle ? [[`mantle_${h.mantle}`, h.mantleWear, { shade: 0.4 }]] : []), ...(h.charm ? [[`charm_${h.charm}`, h.charmWear, { shade: 0.35 }]] : []), ...(h.regalia ? [[`regalia_${h.regalia}`, h.regaliaWear, { shade: 0.45 }]] : []), ...(h.badge && h.house ? [[`badge_${h.house}`, GUILDS[h.house].wear, { shade: 0.4 }]] : [])]],
         ['ears', [...(K.ears && !instead ? [[`ears_${K.ears}`, coat, fur]] : []), ...(own && !T.front && h.kind !== 'unicorn' ? [own] : [])]],
         ['head', [[head, coat, mark('head', [0])], ...(h.cheek ? [[`cheek_${h.cheek}`, [h.cheekColour, h.cheekColour, h.cheekColour], { alpha: h.cheek === 'rosy' ? 0.6 : 1 }]] : [])]],
@@ -131,13 +133,22 @@ function heroParts(hero, { giving = true } = {}) {
         ['tender', [...lid('gentle'), ...brow('worried'), mouth('small')]],
         ['front', front],
         ['hold', holding],
-        ['relic', h.relic ? [[`relic_${h.relic}`, [], { raw: RELIC_PLACE }]] : []],
-        ...(giving ? [['upL', [arm('l', 'up')]], ['upR', holds ? [] : [arm('r', 'up')]]] : [])
+        ['relic', h.relic ? [[`relic_${h.relic}`, [], { raw: RELIC_PLACE }]] : []]
     ].filter(([, list]) => list.length);
 }
 /** How far the eyes can turn, on paper; and where a legendary treasure floats: x, y, size. */
 export const GAZE = [18, 13];
 const RELIC_PLACE = [146, 356, 200];
 /** Parts a still picture leaves out: the other faces and the raised arms. The page paints them after the hero is seen. */
-export const RESTING = new Set(['blink', 'joy', 'wow', 'fierce', 'tender', 'upL', 'upR']);
+export const RESTING = new Set(['blink', 'joy', 'wow', 'fierce', 'tender', 'upL', 'upR', 'foreL', 'foreR']);
+/**
+ * Where the arms turn, on paper: the shoulder inside the clothes and the elbow of the raised arm, measured from the
+ * sculpted arms (tools/hero-forge/wardrobe.py and masters.py). `along`: the way the raised arm goes at the elbow. element.css has the same places as shares of the paper.
+ */
+export const JOINTS = {
+    child: { L: { shoulder: [468, 715], elbow: [381, 698], along: [-0.878, -0.479] }, R: { shoulder: [610, 711], elbow: [702, 689], along: [0.88, -0.476] } },
+    grown: { L: { shoulder: [468, 585], elbow: [403, 563], along: [-0.606, -0.795] }, R: { shoulder: [610, 581], elbow: [681, 556], along: [0.664, -0.747] } }
+};
+/** A bird's wing has no elbow: it is raised in one piece. */
+export const bends = (hero) => dressed(hero).outfit !== 'plumage';
 export const picturesOf = (hero, still = false) => [...new Set(partsOf(hero, { giving: !still }).filter(([n]) => !still || !RESTING.has(n)).flatMap(([, l]) => l.map(([f]) => f)))];

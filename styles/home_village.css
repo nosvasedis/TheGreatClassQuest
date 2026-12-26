@@ -269,7 +269,7 @@ html[data-wx-night="1"] .hv-smoke { filter: brightness(0.6); }
 .hv-weather.weather-card--offline .weather-temp { font-size: 1.35rem; }
 
 /* ---------- Folding: the director's hand (features/homeDirector.mjs, features/homeFolds.js) ---------- */
-.is-tucked { display: none !important; }
+#home-reminders-container > .is-tucked { display: none !important; }
 .hv-fold { position: relative; width: fit-content; max-width: 100%; }
 .hv-fold__btn { position: absolute; z-index: 2; right: -0.45rem; top: -0.45rem; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; padding: 0; border: 0; border-radius: 50%; color: #7a4a12; background: radial-gradient(circle at 35% 25%, #fffdf2, #fbe3a6 65%, #eec266); box-shadow: 0 0 0 1px #d9a94b, 0 3px 6px -2px #3a240a99; font-size: 0.72rem; cursor: pointer; opacity: 0; transition: opacity 0.2s, transform 0.25s var(--gcq-ease-spring); }
 .hv-fold__btn::before { content: ''; position: absolute; inset: -0.5rem; }

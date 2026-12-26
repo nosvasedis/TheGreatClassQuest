@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as C from '../functions/livingHero/catalogue.mjs';
-import { heroFromPreset, heroKey, normalizeHero, partsOf, picturesOf, settleHero, withStanding } from '../functions/livingHero/recipe.mjs';
+import { heroFromPreset, heroKey, JOINTS, normalizeHero, partsOf, picturesOf, settleHero, withStanding } from '../functions/livingHero/recipe.mjs';
 import { CALLINGS, callingName, classClothes, dressed, stepOf } from '../functions/livingHero/classClothes.mjs';
+import { poseHero } from '../features/questWorld/travel/heroPose.mjs';
 import * as F from '../features/heroForge/forgeCore.mjs';
 import { FORGE_ICON_NAMES, forgeIcon } from '../features/heroForge/forgeIcons.mjs';
 import { FORGE_GREEK } from '../features/heroForge/forgeGreek.mjs';
@@ -76,3 +77,15 @@ test('a class is dealt different heroes', () => { const l = F.dealHeroes(60, see
 test('steps back and forward', () => { const h = F.createHistory(heroFromPreset('fox')); assert.equal(h.push(heroFromPreset('fox')), false); h.push(heroFromPreset('owl')); h.push(heroFromPreset('cat')); assert.equal(h.back().preset, 'owl'); assert.equal(h.back().preset, 'fox'); assert.equal(h.canBack, false); assert.equal(h.forward().preset, 'owl'); h.push(heroFromPreset('dog')); assert.equal(h.canForward, false); });
 test('the hero lives only while its own portrait is shown', () => { const s = { avatar: 'a', livingPortrait: 'a', livingHero: heroFromPreset('fox') }; assert.equal(F.livingHeroOf(s).kind, 'fox'); assert.equal(F.livingHeroOf({ ...s, avatar: 'b' }), null); assert.equal(F.livingHeroOf({ ...s, avatar: null, livingPortrait: null }), null); assert.equal(F.livingHeroOf(undefined), null); });
 test('parts are drawn back to front and the resting picture has one face', () => { const n = partsOf(heroFromPreset('fox'), { giving: false }).map(([x]) => x); assert.ok(n.indexOf('tail') < n.indexOf('body') && n.indexOf('head') < n.indexOf('front') && n.indexOf('front') < n.indexOf('hold')); assert.ok(!picturesOf(heroFromPreset('human'), true).some((x) => x.includes('joy'))); });
+test('a raised arm begins under the clothes and turns at the sculpted joints, on the page and on the map alike', () => {
+    const css = readFileSync(new URL('../features/heroArt/element.css', import.meta.url), 'utf8');
+    for (const [who, before] of [['child', ''], ['grown', '.grown ']]) for (const side of ['L', 'R']) {
+        const { shoulder, elbow } = JOINTS[who][side];
+        const near = (part, joint) => { const rule = [...css.matchAll(/([^{}]+)\{ transform-origin: ([\d.]+)% ([\d.]+)%/g)].filter(([, s]) => s.includes('.grown') === Boolean(before) && new RegExp(`\\.m-${part}${side}\\b`).test(s)).pop(); assert.ok(rule, part); joint.forEach((v, i) => assert.ok(Math.abs(Number(rule[2 + i]) * 10.8 - v) < 1, `${who} ${part}${side}`)); };
+        near('up', shoulder); near('arm', shoulder); near('fore', elbow);
+    }
+    const names = partsOf(heroFromPreset('superhero')).map(([n]) => n); assert.ok(names.indexOf('upL') < names.indexOf('top') && names.indexOf('upR') < names.indexOf('top'));
+    const order = poseHero({ act: 'wave', actT: 0.5 }).map(([n]) => n); assert.ok(order.indexOf('upL') < order.indexOf('top') && order.indexOf('top') < order.indexOf('foreL')); assert.ok(!order.includes('armL') && order.includes('armR'));
+    const turnOf = (at) => { const [, m] = poseHero({ act: 'wave', actT: at }).find(([n]) => n === 'upL'); return Math.round((Math.atan2(m[1], m[0]) * 180) / Math.PI); };
+    assert.equal(turnOf(0), -53, 'it starts where the resting arm hangs'); assert.equal(turnOf(1), -53); assert.equal(turnOf(0.5), -2);
+});

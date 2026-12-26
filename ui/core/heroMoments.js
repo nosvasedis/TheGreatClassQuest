@@ -15,7 +15,13 @@ import { heroIndex } from './heroFaces.js';
 const alive = new Map(); const done = new WeakMap(); const lastOf = new Map(); let watching = null; let due = 0;
 const machine = detectDevicePerformance(); const room = roomFor(machine.tier); const after = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const byId = (id) => (state.get('allStudents') || []).find((s) => s.id === id);
-const studentOf = (img) => { const src = img?.getAttribute('src') || ''; const s = byId(heroIndex().ofPicture(src)); return hasLivingHero(s) && s.avatar === src ? s : null; };
+const studentOf = (img) => {
+    const src = img?.getAttribute('src');
+    const id = src && heroIndex().ofPicture(src);
+    if (!id) return null;
+    const student = byId(id);
+    return hasLivingHero(student) && student.avatar === src ? student : null;
+};
 const quiet = () => machine.reducedMotion || document.hidden;
 
 function leave(img, at = 0) {
@@ -67,7 +73,17 @@ function look() {
     if (quiet()) return; const board = document.querySelector('#student-leaderboard-tab:not(.hidden) .hcs-spot'); if (!board) podium.at = 0; else if (!podium.at) void playPodium(board.closest('#student-leaderboard-tab'));
     const faces = document.querySelectorAll(WHERE); if (!faces.length) return;
     let waiting = false; const list = [...faces].filter((img) => img.tagName === 'IMG' && !alive.has(img) && done.get(img) !== img.getAttribute('src'));
-    for (const img of list) { const s = studentOf(img); if (!s) continue; if (!seen(img, LARGE)) { waiting = true; continue; } if (alive.size >= room.most) { waiting = !room.stay; break; } done.set(img, img.getAttribute('src')); void feel(img, s, feelingOf(img), { stay: room.stay, wait: 260 }); }
+    for (const img of list) {
+        // A closed window can retain its last portrait for the entire lesson.
+        // Opening it changes its class and wakes the observer below.
+        if (img.closest('.hidden, [hidden]')) continue;
+        const student = studentOf(img);
+        if (!student) continue;
+        if (!seen(img, LARGE)) { waiting = true; continue; }
+        if (alive.size >= room.most) { waiting = !room.stay; break; }
+        done.set(img, img.getAttribute('src'));
+        void feel(img, student, feelingOf(img), { stay: room.stay, wait: 260 });
+    }
     if (waiting) soon(700); // still flying in, or the next one's turn
 }
 function soon(ms = 220) { if (!due) due = setTimeout(look, ms); }
@@ -80,5 +96,22 @@ async function react({ detail: { id, feeling, near, to = 0, late = 0 } }) {
 }
 /** Starts once per visit; asking again does nothing. */
 export function startHeroMoments() {
-    if (watching || typeof MutationObserver === 'undefined') return; watching = new MutationObserver(() => soon()); watching.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); addEventListener('gcq:hero-react', react); soon();
+    if (watching || typeof MutationObserver === 'undefined') return;
+    watching = new MutationObserver((changes) => {
+        if (due || quiet()) return;
+        // Clock ticks and score text do not add or remove a portrait.
+        for (const change of changes) {
+            if (change.type === 'attributes' || Array.prototype.some.call(change.addedNodes, isElement)
+                || Array.prototype.some.call(change.removedNodes, isElement)) {
+                soon();
+                return;
+            }
+        }
+    });
+    watching.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'src'] });
+    document.addEventListener('visibilitychange', () => { if (!quiet()) soon(); });
+    addEventListener('gcq:hero-react', react);
+    soon();
 }
+
+function isElement(node) { return node.nodeType === 1; }

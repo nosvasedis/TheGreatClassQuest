@@ -3,9 +3,9 @@
  * are shown and where each is, turned at its own joint. The joints are the ones of heroArt/element.css, as shares of
  * the hero's paper (its feet at 0.5, 0.94). A place is an affine map [a, b, c, d, e, f] on that paper. Pure.
  */
-const JOINT = { feet: [0.5, 0.94], sway: [0.5, 0.63], look: [0.5, 0.6], tail: [0.46, 0.78], armL: [0.4333, 0.662], armR: [0.5648, 0.6583], elbowL: [0.3528, 0.6463], elbowR: [0.65, 0.638], back: [0.5, 0.62] };
+export const JOINT = { feet: [0.5, 0.94], sway: [0.5, 0.63], look: [0.5, 0.6], tail: [0.46, 0.78], armL: [0.4333, 0.662], armR: [0.5648, 0.6583], elbowL: [0.3528, 0.6463], elbowR: [0.65, 0.638], back: [0.5, 0.62] };
 /** How far a raised arm turns at the shoulder and the elbow until it hangs down like the resting one; a bird's wing has no elbow. */
-const HANG = { L: [53, 70], R: [55, 65], wing: [85, 0] };
+export const HANG = { L: [53, 70], R: [55, 65], wing: [85, 0] };
 const RAD = Math.PI / 180;
 const then = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 /** Turned and stretched about a joint, then moved. */
@@ -53,14 +53,15 @@ export function poseHero({ t = 0, seed = 0, act = '', actT = 0, run = 0, facing 
     const pump = wave(actT, 0.33);
     const armL = act === 'wave' ? raise('L', -2, -10 + wave(actT, 0.24) * 14) : lifted ? raise('L', 3 + pump * 7, -22 + pump * 8) : [['armL', then(up, about(JOINT.armL, { turn: swing }))]];
     const armR = lifted ? raise('R', 3 + pump * 7, -22 + pump * 8) : [['armR', then(up, about(JOINT.armR, { turn: -swing }))]];
+    const carry = then(up, about(JOINT.armR, { turn: lifted ? -(6 + pump * 4) * high : -swing }));
     const flap = then(rig, about(JOINT.back, { sx: 1 + wave(t, joyful ? 0.5 : 2.2, late) * 0.05 }));
     return [
         ['wings', flap], ['back', flap],
         ['tail', then(up, about(JOINT.tail, { turn: wave(t, joyful ? 0.45 : 3.4, late) * 6 }))],
         ['hairBack', sway], ['body', up],
-        armL[0], armR[0],
+        armL[0], armR[0], ['sleeve', carry],
         ['top', up], [`head-${joyful ? 'joy' : blinks ? 'blink' : 'rest'}`, face],
-        ['hold', then(up, about(JOINT.armR, { turn: lifted ? -(6 + pump * 4) * high : -swing }))],
+        ['hold', carry],
         ...armL.slice(1), ...armR.slice(1),
         ['relic', [1, 0, 0, 1, 0, wave(t, 4.6, late) * 0.012]]
     ];

@@ -17,7 +17,8 @@ import {
     opUpdateSchool
 } from '../utils/adminRuntime.js';
 import { suggestSchoolCode } from './operatorConsoleCore.mjs';
-import { detailPageHtml, listPageHtml, shellHtml } from './operatorConsoleView.mjs';
+import { askConfirm } from '../ui/modals/base.js';
+import { esc, detailPageHtml, listPageHtml, shellHtml } from './operatorConsoleView.mjs';
 
 const OVERLAY_ID = 'operator-console';
 
@@ -27,14 +28,6 @@ function siteBase() {
 const officeLink = (schoolId, token) => `${siteBase()}?school=${encodeURIComponent(schoolId)}#secretary-setup=${encodeURIComponent(token)}`;
 const schoolLink = (schoolId) => `${siteBase()}?school=${encodeURIComponent(schoolId)}`;
 
-function closeConsole() {
-    document.getElementById(OVERLAY_ID)?.remove();
-    document.body.style.overflow = '';
-    if (window.location.hash === '#operator') {
-        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-    }
-}
-
 export async function openOperatorConsole() {
     if (document.getElementById(OVERLAY_ID)) return;
     const overlay = document.createElement('div');
@@ -42,7 +35,32 @@ export async function openOperatorConsole() {
     overlay.className = 'fixed inset-0 z-[120] overflow-y-auto bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6';
     overlay.innerHTML = shellHtml();
     document.body.appendChild(overlay);
+    const opener = document.activeElement;
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const panel = overlay.querySelector('[role="dialog"]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!reduced.matches) {
+        overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+        panel.animate([{ transform: 'translateY(18px) scale(.96)' }, { transform: 'none' }],
+            { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+    overlay.querySelector('[data-action="close"]').focus({ preventScroll: true });
+
+    async function closeConsole() {
+        if (overlay.inert) return;
+        overlay.inert = true;
+        if (!reduced.matches) {
+            const exit = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in' });
+            await exit.finished.catch(() => {});
+        }
+        overlay.remove();
+        document.body.style.overflow = overflow;
+        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        if (window.location.hash === '#operator') {
+            window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        }
+    }
 
     const message = overlay.querySelector('[data-role="message"]');
     const body = overlay.querySelector('[data-role="body"]');
@@ -99,7 +117,7 @@ export async function openOperatorConsole() {
             say('No operator has been set up yet.');
             body.innerHTML = `
                 <p class="text-sm text-slate-700">As your school's Secretary you can claim the operator console once. After that, only this account can open it.</p>
-                <button type="button" data-action="claim" class="mt-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white">Claim the operator console</button>`;
+                <button type="button" data-action="claim" class="mt-3 gcq-btn">Claim the operator console</button>`;
             return undefined;
         }
         say('This account is not the platform operator.', 'error');
@@ -119,6 +137,11 @@ export async function openOperatorConsole() {
 
     const setResult = (result) => { view.result = result; };
 
+    async function confirmAction(button, title, message, confirmText) {
+        const accepted = await askConfirm({ title, message: esc(message), confirmText });
+        return accepted && button.isConnected && !button.disabled && !overlay.inert;
+    }
+
     const actions = {
         close: () => closeConsole(),
         claim: (button) => run(button, async () => { await claimOperator(); await start(); }),
@@ -133,8 +156,8 @@ export async function openOperatorConsole() {
             setResult({ title: 'Plan saved', text: endsAt ? `Runs until ${endsAt}.` : 'No end date: it runs until you change it.' });
             await showSchool(view.schoolId);
         }),
-        suspend: (button) => {
-            if (!window.confirm('Suspend this school? Its office, teachers and families lose access until you reactivate it. Nothing is deleted.')) return;
+        suspend: async (button) => {
+            if (!await confirmAction(button, 'Suspend this school?', 'Its office, teachers and families lose access until you reactivate it. Nothing is deleted.', 'Suspend')) return;
             run(button, async () => {
                 await opUpdateSchool({ schoolId: view.schoolId, status: 'suspended' });
                 setResult({ title: 'School suspended', text: 'Reactivate it any time; everything is kept.', tone: 'warn' });
@@ -155,8 +178,8 @@ export async function openOperatorConsole() {
             });
             render();
         }),
-        'join-code': (button) => {
-            if (!window.confirm('Make a new teacher code? The old one stops working; teachers who already joined are not affected.')) return;
+        'join-code': async (button) => {
+            if (!await confirmAction(button, 'Make a new teacher code?', 'The old one stops working; teachers who already joined are not affected.', 'New teacher code')) return;
             run(button, async () => {
                 const result = await opResetTeacherJoinCode({ schoolId: view.schoolId });
                 setResult({ title: 'New teacher code', text: 'Teachers type it when they create their account on the school link.', rows: [['School link', schoolLink(view.schoolId)], ['Teacher code', result.joinCode]] });
@@ -181,9 +204,9 @@ export async function openOperatorConsole() {
             window.open(result.url, '_blank', 'noopener');
             say(`Managing ${view.details.name}.`);
         }),
-        delete: (button) => {
+        delete: async (button) => {
             const { schoolId, name } = view.details;
-            if (!window.confirm(`Delete ${name} (${schoolId}) permanently? This cannot be undone.`)) return;
+            if (!await confirmAction(button, 'Delete school permanently?', `Delete ${name} (${schoolId}) permanently? This cannot be undone.`, 'Delete school permanently')) return;
             run(button, async () => {
                 say(`Deleting ${name}… this can take a minute.`);
                 const result = await opDeleteSchool({ schoolId, confirm: view.deleteCode });

@@ -49,11 +49,11 @@ function card(title, body, { tone = 'white', icon = '' } = {}) {
 
 const btn = (label, attrs, kind = 'quiet') => {
     const kinds = {
-        primary: 'bg-indigo-600 text-white hover:bg-indigo-700',
-        quiet: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-        danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40'
+        primary: '',
+        quiet: 'gcq-btn--quiet',
+        danger: 'gcq-btn--danger'
     };
-    return `<button type="button" ${attrs} class="rounded-lg px-3 py-1.5 text-sm font-bold transition ${kinds[kind]}">${label}</button>`;
+    return `<button type="button" ${attrs} class="gcq-btn gcq-btn--sm ${kinds[kind]}">${label}</button>`;
 };
 
 export function copyRowHtml(label, value) {
@@ -62,7 +62,7 @@ export function copyRowHtml(label, value) {
             <div class="text-xs font-bold uppercase tracking-wide text-slate-500">${esc(label)}</div>
             <div class="mt-1 flex gap-2">
                 <input readonly class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm" value="${esc(value)}">
-                <button type="button" data-copy="${esc(value)}" class="rounded-lg bg-slate-800 px-3 py-1 text-sm font-bold text-white">Copy</button>
+                <button type="button" data-copy="${esc(value)}" class="gcq-btn gcq-btn--sm">Copy</button>
             </div>
         </div>`;
 }
@@ -79,7 +79,7 @@ export function resultHtml(result) {
                     <div class="font-bold">${esc(result.title || 'Done')}</div>
                     ${result.text ? `<p class="mt-1 text-sm">${esc(result.text)}</p>` : ''}
                 </div>
-                <button type="button" data-action="dismiss-result" class="text-lg leading-none opacity-60 hover:opacity-100" aria-label="Dismiss">✕</button>
+                <button type="button" data-action="dismiss-result" class="gcq-close" aria-label="Dismiss"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </div>
             ${rows}
         </div>`;
@@ -111,20 +111,20 @@ function createFormHtml(open) {
             <p class="mb-3 text-sm text-indigo-900/80">Choose <strong>Pending</strong> if the school will pay by card: it sees the plans and pays itself. Choose a plan if you invoice it.</p>
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="text-xs font-bold text-slate-600">School name
-                    <input name="name" required maxlength="80" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" placeholder="Φροντιστήριο Άλφα">
+                    <input name="name" required maxlength="80" class="mt-1 block w-full gcq-field" placeholder="Φροντιστήριο Άλφα">
                 </label>
                 <label class="text-xs font-bold text-slate-600">School code <span class="font-normal">(in links and logins; cannot change)</span>
-                    <input name="schoolId" required maxlength="63" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" placeholder="alfa-patras">
+                    <input name="schoolId" required maxlength="63" class="mt-1 block w-full gcq-field" placeholder="alfa-patras">
                 </label>
                 <label class="text-xs font-bold text-slate-600">Plan
-                    <select name="tier" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">${options}</select>
+                    <select name="tier" class="mt-1 block w-full gcq-field">${options}</select>
                 </label>
                 <label class="text-xs font-bold text-slate-600">Plan ends <span class="font-normal">(optional)</span>
-                    <input name="endsAt" type="date" class="mt-1 block w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                    <input name="endsAt" type="date" class="mt-1 block w-full gcq-field">
                 </label>
             </div>
             <div class="mt-3 flex gap-2">
-                <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">Create school</button>
+                <button type="submit" class="gcq-btn gcq-btn--sm">Create school</button>
                 ${btn('Cancel', 'data-action="toggle-create"')}
             </div>
         </form>`;
@@ -198,10 +198,10 @@ export function detailPageHtml(details, { result = null, deleteCode = '' } = {})
     const planCard = card('Plan and billing', `
         <div class="flex flex-wrap items-end gap-2">
             <label class="text-xs font-bold text-slate-600">Plan
-                <select data-field="tier" class="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm">${options}</select>
+                <select data-field="tier" class="mt-1 block gcq-field">${options}</select>
             </label>
             <label class="text-xs font-bold text-slate-600">Plan ends
-                <input data-field="endsAt" type="date" value="${esc(details.plan.endsAt ? details.plan.endsAt.slice(0, 10) : '')}" class="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
+                <input data-field="endsAt" type="date" value="${esc(details.plan.endsAt ? details.plan.endsAt.slice(0, 10) : '')}" class="mt-1 block gcq-field">
             </label>
             ${btn('Save plan', 'data-action="save-plan"', 'primary')}
         </div>
@@ -247,7 +247,7 @@ export function detailPageHtml(details, { result = null, deleteCode = '' } = {})
             <p class="text-sm font-bold text-rose-800">Delete this school</p>
             <p class="mt-1 text-sm text-rose-900/80">Cancels its card payments, deletes every login (office, teachers, families), all classes, students, grades, diaries and pictures. <strong>This cannot be undone.</strong> Download the data first if you may need it.</p>
             <label class="mt-3 block text-xs font-bold text-rose-800">Type <code class="rounded bg-white px-1">${esc(details.schoolId)}</code> to confirm
-                <input data-role="delete-code" value="${esc(deleteCode)}" autocomplete="off" class="mt-1 block w-full max-w-xs rounded-lg border border-rose-300 bg-white px-2 py-1.5 text-sm">
+                <input data-role="delete-code" value="${esc(deleteCode)}" autocomplete="off" class="mt-1 block w-full max-w-xs gcq-field">
             </label>
             <div class="mt-3">${btn('Delete school permanently', `data-action="delete" ${confirmed ? '' : 'disabled'}`, 'danger')}</div>
         </div>`, { tone: 'danger', icon: 'fa-triangle-exclamation' });
@@ -263,12 +263,12 @@ export function detailPageHtml(details, { result = null, deleteCode = '' } = {})
 export function shellHtml() {
     return `
         <div class="mx-auto my-4 w-full max-w-5xl overflow-hidden rounded-3xl bg-slate-50 text-left shadow-2xl ring-1 ring-black/5 sm:my-8" role="dialog" aria-modal="true" aria-labelledby="operator-console-title">
-            <div class="flex items-center justify-between gap-3 bg-linear-to-r from-slate-900 via-indigo-950 to-slate-900 px-5 py-4 text-white">
+            <div class="flex items-center justify-between gap-3 bg-linear-to-br from-indigo-950 via-violet-900 to-indigo-950 border-b-4 border-amber-300 px-5 py-4 text-white">
                 <div>
                     <h2 id="operator-console-title" class="font-title text-2xl">Operator console</h2>
                     <p data-role="message" class="text-sm text-white/70">Loading…</p>
                 </div>
-                <button type="button" data-action="close" class="rounded-full px-3 py-1 text-2xl text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close">✕</button>
+                <button type="button" data-action="close" class="gcq-close gcq-close--dark" aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div data-role="body" class="p-4 sm:p-5"></div>
         </div>`;

@@ -4,10 +4,31 @@ import test from 'node:test';
 import { CAMP_REALMS, CAMP_SIZE, buildCampPlan, campLamps, campRealm, campSpot } from '../features/questWorld/land/campPlan.mjs';
 import { CLASS_WAYS, createCampPlay, seatsFor } from '../features/questWorld/travel/campPlay.mjs';
 import { ACTS, poseCamp } from '../features/questWorld/travel/campPose.mjs';
+import { poseHero } from '../features/questWorld/travel/heroPose.mjs';
 import { campPageHtml } from '../features/questWorld/travel/campPage.mjs';
 import { DISTANCES, LAND_PLACE, lens, onScreen, wholeView } from '../features/questWorld/travel/travelCamera.mjs';
 import { milestoneInfo, milestoneLine, milestoneWhere } from '../features/questWorld/travel/travelMilestones.mjs';
 import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
+
+test('a camp wave keeps its forearm, and carried things follow the same shoulder on both stages', () => {
+    const wave = poseCamp({ acts: [{ act: 'wave', s: 1 }] });
+    const names = wave.map(([name]) => name);
+    assert.ok(names.includes('upL') && names.includes('foreL') && !names.includes('armL'));
+    assert.ok(names.indexOf('upL') < names.indexOf('top'));
+    assert.ok(names.indexOf('foreL') > names.indexOf('front'));
+    for (const pose of [
+        poseCamp({ holds: true, acts: [{ act: 'raise', s: 1 }] }),
+        poseHero({ act: 'cheer', actT: 0.5 }),
+        poseHero({ run: 1, t: 1.2 })
+    ]) {
+        const layers = new Map(pose);
+        assert.ok(layers.has('sleeve') && layers.has('hold'));
+        assert.deepEqual(layers.get('sleeve'), layers.get('hold'));
+        const order = [...layers.keys()];
+        assert.ok(order.indexOf('sleeve') < order.indexOf('top'));
+        assert.ok(order.indexOf('hold') > order.indexOf('top'));
+    }
+});
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const callings = Object.keys(CLASS_WAYS);

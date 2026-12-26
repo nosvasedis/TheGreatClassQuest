@@ -31,9 +31,21 @@ logger.warnOnce = (message, options) => {
   if (!isKnownBuildNotice(message)) warnOnce(message, options);
 };
 
+const chromeModules = new Set([
+  'skyMemory.mjs', 'weatherProviders.mjs', 'skyWeather.mjs', 'clock.mjs', 'lumiFlight.mjs',
+  'friendlyErrors.js', 'pricing.mjs', 'html.mjs', 'dayCharms.mjs', 'restWhenCovered.mjs',
+  'homeCharms.mjs', 'homeVillage.mjs', 'homeVillageMap.mjs', 'questHeader.mjs', 'leagueSigns.mjs',
+  'navIcons.mjs', 'nav.js', 'valance.mjs', 'guildIcons.mjs', 'diarySigns.mjs', 'classLogoRender.js',
+  'trainingGroundsCore.mjs', 'languageScaffolds.mjs', 'leagueKey.mjs', 'wallpaperIcons.mjs',
+  'wallpaperScene.mjs', 'scholarFolioArt.mjs', 'scholarScrollCore.mjs', 'scholarStudyArt.mjs',
+  'starHeroArt.js', 'oathForge.mjs', 'classRosterCore.mjs', 'monthlyStarsCore.mjs', 'deskIcons.mjs',
+]);
+
 export default defineConfig({
   base: './',
   publicDir: false,
+  // Linked checkouts can contain thousands of copies of the same preview pages.
+  server: { watch: { ignored: ['**/.claude/**', '**/.codex/**'] } },
   customLogger: logger,
   define: {
     __GCQ_BUILD_ID__: JSON.stringify(buildId),
@@ -52,6 +64,31 @@ export default defineConfig({
     alias: [{ find: /^html2canvas$/, replacement: 'html2canvas-pro' }],
   },
   build: {
+    // Shared signs and artwork appear together in the initial page templates.
+    // Keep their consumers lazy without fetching a separate chunk per sign.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{
+            name: 'quest-chrome',
+            test: (id) => {
+              const path = id.replaceAll('\\', '/');
+              if (path.includes('/node_modules/')) return false;
+              return chromeModules.has(path.slice(path.lastIndexOf('/') + 1))
+                || path.endsWith('/utils/roles.js')
+                || path.endsWith('/features/roles/shared.js')
+                || /\/assets\/(?:celestial\/moon\.jpg|star-hero\/[^?]+\.avif)\?url/.test(path);
+            },
+            includeDependenciesRecursively: false,
+          }, {
+            // Both are used by the sign-in shell and already share Firebase.
+            name: 'school-access',
+            test: /[\\/]utils[\\/](?:adminRuntime|subscription)\.js$/,
+            includeDependenciesRecursively: false,
+          }],
+        },
+      },
+    },
     target: 'es2020',
     sourcemap: false,
     manifest: true,

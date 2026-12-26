@@ -3,9 +3,9 @@
  * and where each is, turned at its own joint. Same joints and places as heroPose.mjs. An act swells and settles, so one
  * always flows into the next. `side` −1 / 1: where the one it is about stands. Pure.
  */
-import { about } from './heroPose.mjs';
+import { about, HANG, JOINT as HERO } from './heroPose.mjs';
 
-const JOINT = { feet: [0.5, 0.94], sway: [0.5, 0.63], look: [0.5, 0.6], tail: [0.46, 0.78], armL: [0.385, 0.635], armR: [0.615, 0.635], back: [0.5, 0.62] };
+const JOINT = { feet: [0.5, 0.94], sway: [0.5, 0.63], look: [0.5, 0.6], tail: [0.46, 0.78], armL: HERO.armL, armR: HERO.armR, back: [0.5, 0.62] };
 const TAU = Math.PI * 2;
 const then = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -51,7 +51,7 @@ export const RESTING = 'rest';
  * The hero's pictures from back to front: [[name, place]]. `acts` = [{ act, s, long, side }] (one, or two that overlap);
  * `face` one of rest, joy, wow, fierce, tender, blink; `gaze` −1 … 1; `talk`: the mouth moves; `ease`: how lively it breathes.
  */
-export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0, 0], talk = false, holds = false, still = false } = {}) {
+export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0, 0], talk = false, holds = false, wings = false, still = false } = {}) {
     const late = seed * 5.7; const time = still ? 0 : t;
     const b = { turn: 0, dx: 0, dy: 0, sx: 1, sy: 1, lean: 0, headTurn: 0, headY: 0, armL: 0, armR: 0, swingL: beat(time, 3.6, late + 0.1) * 2.6, swingR: -beat(time, 3.6, late + 0.1) * 2.6, hold: 0, merry: 0, flip: 1 };
     acts.forEach(({ act, s, long = 2, side = 1 }) => {
@@ -65,19 +65,31 @@ export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0,
     const sway = then(up, about(JOINT.sway, { turn: beat(time, 6.4, late) * 1.2 + b.lean }));
     const head = then(sway, about(JOINT.look, { turn: b.headTurn + gaze[0] * 2.4, dx: gaze[0] * 0.011, dy: b.headY + gaze[1] * 0.007 }));
     const features = then(head, [1, 0, 0, 1, gaze[0] * 0.005, gaze[1] * 0.0035]); const front = then(head, [1, 0, 0, 1, gaze[0] * 0.002, gaze[1] * 0.0012]);
-    // An arm on its way up: first the hanging one swings out, then the raised one takes over.
-    const arm = (letter, way) => { const lift = clamp(b[`arm${letter}`]); const swing = b[`swing${letter}`]; const high = lift > 0.46; const turn = high ? swing * 0.6 - way * (1 - (lift - 0.46) / 0.54) * 52 : swing + way * (lift / 0.46) * 46; return [high ? `up${letter}` : `arm${letter}`, then(up, about(JOINT[`arm${letter}`], { turn })), high]; };
+    // Unfold the same two joints as the walking figure. Only the hand
+    // waves at full extension. Wings turn as one piece.
+    const arm = (letter, way) => {
+        const lift = clamp(b[`arm${letter}`]);
+        const swing = b[`swing${letter}`];
+        const pivot = HERO[`arm${letter}`];
+        if (!lift) return [`arm${letter}`, then(up, about(pivot, { turn: swing }))];
+        const [drop, fold] = HANG[wings ? 'wing' : letter];
+        const wrist = wings ? 0 : swing * lift * 0.6;
+        const upper = then(up, about(pivot, { turn: swing - wrist - way * drop * (1 - lift) }));
+        const fore = wings ? null : then(upper, about(HERO[`elbow${letter}`], { turn: wrist - way * fold * (1 - lift) }));
+        return [`up${letter}`, upper, fore];
+    };
     const left = arm('L', 1); const right = holds ? null : arm('R', -1); const lift = Math.max(b.hold, b.armR);
+    const carry = then(up, about(JOINT.armR, { turn: -lift * 22 + b.swingR * (1 - lift) * 0.5 }));
     const flap = then(rig, about(JOINT.back, { sx: 1 + beat(time, 2.2 - b.merry * 1.7, late) * 0.05 }));
     const blinks = face === 'rest' && !still && ((time + late * 3) % (3.6 + seed * 2.6)) < 0.13;
     const mouth = talk && !still && beat(time, 0.31, late) + beat(time, 0.47, late) * 0.7 > -0.15;
     const shown = blinks ? 'blink' : face !== 'rest' ? (talk && face === 'fierce' && !mouth ? 'rest' : face) : mouth ? 'talk' : gaze[0] > 0.34 ? 'right' : gaze[0] < -0.34 ? 'left' : 'rest';
     return [
         ['wings', flap], ['back', flap], ['tail', then(up, about(JOINT.tail, { turn: beat(time, 3.4 - b.merry * 2.9, late) * (5 + b.merry * 4) }))],
-        ['hairBack', sway], ['body', up], ...(left[2] ? [] : [left]), ...(right && !right[2] ? [right] : []),
+        ['hairBack', sway], ['body', up], left, ...(right ? [right] : []), ['sleeve', carry],
         ['top', up], ['head', head], [`f-${shown}`, features], ['front', front],
-        ['hold', then(up, about(JOINT.armR, { turn: -lift * 34 + b.swingR * (1 - lift) * 0.5, dy: -lift * 0.05 }))],
-        ...(left[2] ? [left] : []), ...(right?.[2] ? [right] : []),
+        ['hold', carry],
+        ...(left[2] ? [['foreL', left[2]]] : []), ...(right?.[2] ? [['foreR', right[2]]] : []),
         ['relic', [1, 0, 0, 1, 0, beat(time, 4.6, late) * 0.012]]
     ].map(([name, m]) => [name, m]);
 }

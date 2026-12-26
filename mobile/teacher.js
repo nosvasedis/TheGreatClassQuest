@@ -1,12 +1,12 @@
 import { quietly } from '../utils/runtimeMetrics.js';
 import { wireDock } from './dock.js';
 import * as state from '../state.js';
-import { playSound } from '../audio.js';
+import { playClick } from '../utils/sound/taps.js';
 import { auth, signOut } from '../firebaseAuth.js';
 import { walkOutThroughGate } from '../ui/authGate.js';
 import { getDeviceCacheChoice, clearLocalAppData } from '../utils/deviceCache.js';
 import { escapeHtml } from '../features/roles/shared.js';
-import { renderMobileHome } from './home.js';
+import { renderMobileHome } from './homeLoader.js';
 import { getTodayDateString, getClassesOnDay } from '../utils.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { HEADER_ICON_GENERAL } from '../ui/headerIcons.mjs';
@@ -76,7 +76,7 @@ function anySheetOpen() {
 }
 
 function logout() {
-    playSound('click');
+    playClick();
     void walkOutThroughGate(() => signOut(auth)).then(() => {
         if (getDeviceCacheChoice() === 'shared') clearLocalAppData();
     });
@@ -272,7 +272,7 @@ function wireSheetSwipe(sheet, close) {
         const speed = dy / Math.max(1, performance.now() - startT);
         panel.style.transform = '';
         if (dy > 90 || (dy > 24 && speed > 0.55)) {
-            playSound('click');
+            playClick();
             close();
         }
     };
@@ -387,18 +387,15 @@ function measureBrowserChromeBottom() {
 }
 
 function measureHeaderHeight() {
-    const header =
-        document.getElementById('m-teacher-header') ||
-        document.getElementById('m-secretary-header');
+    const office = document.querySelector('#secretary-screen:not(.hidden)');
+    const header = document.getElementById(office ? 'm-secretary-header' : 'm-teacher-header');
     if (!header || !document.body.classList.contains('gcq-mobile')) return;
     measureBrowserChromeBottom();
     const height = Math.ceil(header.getBoundingClientRect().height);
     if (height > 0) {
         document.body.style.setProperty('--m-header-height', `${height}px`);
     }
-    const dock =
-        document.getElementById('m-teacher-dock') ||
-        document.getElementById('m-secretary-dock');
+    const dock = document.getElementById(office ? 'm-secretary-dock' : 'm-teacher-dock');
     if (dock) {
         const dockH = Math.ceil(dock.getBoundingClientRect().height);
         if (dockH > 0) {
@@ -418,7 +415,7 @@ function observeDesktopClassPill() {
 }
 
 function handleClassPickerSelection(id, isFollow = false) {
-    playSound('click');
+    playClick();
     if (isFollow) {
         state.setClassFollowScheduleEnabled(true);
         syncClassPill();
@@ -441,16 +438,16 @@ function wire() {
     wired = true;
 
     document.getElementById('m-teacher-brand')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
     });
 
     document.getElementById('m-app-info-btn')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
         import('../ui/modals/index.js').then((modals) => modals.openAppInfoModal());
     });
 
     document.getElementById('m-header-settings-btn')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
         import('../ui/tabs/index.js').then((tabs) => tabs.showTab('options-tab'));
     });
 
@@ -460,7 +457,7 @@ function wire() {
     });
 
     document.getElementById('m-more-guide-btn')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
         closeMoreSheet();
         import('../ui/modals/index.js').then((modals) => modals.openAppInfoModal());
     });
@@ -473,7 +470,7 @@ function wire() {
     dock?.addEventListener('click', (event) => {
         const btn = event.target.closest('.nav-button[data-tab]');
         if (btn) {
-            playSound('click');
+            playClick();
             const tabId = btn.dataset.tab;
             import('../ui/tabs/index.js').then((tabs) => tabs.showTab(tabId)).then(() => {
                 if (tabId === 'about-tab') renderMobileHome();
@@ -482,7 +479,7 @@ function wire() {
             return;
         }
         if (event.target.closest('#m-more-btn')) {
-            playSound('click');
+            playClick();
             openMoreSheet();
         }
     });
@@ -490,33 +487,33 @@ function wire() {
     const moreSheet = document.getElementById('m-more-sheet');
     moreSheet?.addEventListener('click', (event) => {
         if (event.target.closest('#m-more-close-btn') || event.target.closest('[data-m-sheet-close="more"]')) {
-            playSound('click');
+            playClick();
             closeMoreSheet();
             return;
         }
         const item = event.target.closest('.nav-button[data-tab]');
         if (item) {
-            playSound('click');
+            playClick();
             import('../ui/tabs/index.js').then((tabs) => tabs.showTab(item.dataset.tab));
             closeMoreSheet();
             return;
         }
         if (event.target.closest('#m-quest-remote-item')) {
-            playSound('click');
+            playClick();
             closeMoreSheet();
             import('../ui/questRemoteButton.js').then((m) => m.openQuestRemoteWand());
         }
     });
 
     document.getElementById('m-class-selector-btn')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
         openClassPicker();
     });
 
     const pickerSheet = document.getElementById('m-class-picker-sheet');
     pickerSheet?.addEventListener('click', (event) => {
         if (event.target.closest('#m-class-picker-close-btn') || event.target.closest('[data-m-sheet-close="picker"]')) {
-            playSound('click');
+            playClick();
             closeClassPicker();
             return;
         }
@@ -531,20 +528,20 @@ function wire() {
     });
 
     document.getElementById('m-options-subtab-trigger')?.addEventListener('click', () => {
-        playSound('click');
+        playClick();
         openOptionsSubtabSheet();
     });
 
     const subtabSheet = document.getElementById('m-options-subtab-sheet');
     subtabSheet?.addEventListener('click', (event) => {
         if (event.target.closest('#m-options-subtab-close-btn') || event.target.closest('[data-m-sheet-close="subtab"]')) {
-            playSound('click');
+            playClick();
             closeOptionsSubtabSheet();
             return;
         }
         const option = event.target.closest('.m-options-subtab-option[data-m-subtab-key]');
         if (option) {
-            playSound('click');
+            playClick();
             document.querySelector(`#options-tab .options-subtab-btn[data-options-tab="${option.dataset.mSubtabKey}"]`)?.click();
             syncOptionsSubtabTrigger();
             closeOptionsSubtabSheet();

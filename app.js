@@ -341,6 +341,25 @@ async function loadAuthenticatedRuntime() {
         ({ ensureTeacherUserProfile, loadUserProfile } = userProfilesModule);
         ({ renderParentPortal, activateParentTab, wireParentPortalListeners } = parentPortalModule);
         ({ renderSecretaryConsole, activateSecretaryTab, wireSecretaryConsoleListeners } = secretaryConsoleModule);
+        import('./ui/quietDragonButton.js').then((m) => m.initQuietDragonButton()).catch((e) => console.warn('Quiet Dragon button failed to start', e));
+        import('./ui/questRemoteButton.js').then((m) => m.initQuestRemoteButton()).catch((e) => console.warn('Quest Remote button failed to start', e));
+
+        // Team Quest realm moments: stamps the Map Journal and plays the arrival banner.
+        import('./features/realmMoments.js')
+            .then(({ startRealmMoments }) => startRealmMoments())
+            .catch((e) => console.warn('Realm moments failed to start', e));
+        // The Crystal Portal: celebrates a class stepping through, also when another device saved it.
+        import('./features/portalMoments.js')
+            .then(({ startPortalMoments }) => startPortalMoments())
+            .catch((e) => console.warn('Portal moments failed to start', e));
+        // Hero Seals: presses each child's personal milestones and tells the teacher.
+        import('./features/heroSeals.js')
+            .then(({ startHeroSeals }) => startHeroSeals())
+            .catch((e) => console.warn('Hero Seals failed to start', e));
+        // The Great Rescue: watches the week, keeps the shared record and pays each class its Gold. Opens nothing by itself.
+        import('./features/rescue/rescue.js')
+            .then(({ startRescue }) => startRescue())
+            .catch((e) => console.warn('The Great Rescue failed to start', e));
         recordModuleLoaded('authenticated-runtime');
     }).catch((error) => {
         authenticatedRuntimePromise = null;
@@ -1322,7 +1341,7 @@ function setupAuthListeners() {
         } else {
             cancelAuthGate();
             resetAuthSubmitState();
-            import('./ui/questRemoteButton.js').then((m) => m.onSignedOut()).catch(quietly('app.js'));
+            if (state) import('./ui/questRemoteButton.js').then((m) => m.onSignedOut()).catch(quietly('app.js'));
             stopSubscription?.();
             if (state) state.resetState();
             setSchoolId(readDeviceSchoolId());
@@ -1378,9 +1397,6 @@ async function initApp() {
             });
         }
 
-        import('./ui/quietDragonButton.js').then((m) => m.initQuietDragonButton()).catch((e) => console.warn('Quiet Dragon button failed to start', e));
-        import('./ui/questRemoteButton.js').then((m) => m.initQuestRemoteButton()).catch((e) => console.warn('Quest Remote button failed to start', e));
-
         const exitWallBtn = document.getElementById('exit-wallpaper-btn');
         if (exitWallBtn) {
             exitWallBtn.addEventListener('click', async () => {
@@ -1411,22 +1427,6 @@ async function initApp() {
         } catch (e) {
             console.warn('Live sky failed to start', e);
         }
-        // Team Quest realm moments: stamps the Map Journal and plays the arrival banner.
-        import('./features/realmMoments.js')
-            .then(({ startRealmMoments }) => startRealmMoments())
-            .catch((e) => console.warn('Realm moments failed to start', e));
-        // The Crystal Portal: celebrates a class stepping through, also when another device saved it.
-        import('./features/portalMoments.js')
-            .then(({ startPortalMoments }) => startPortalMoments())
-            .catch((e) => console.warn('Portal moments failed to start', e));
-        // Hero Seals: presses each child's personal milestones and tells the teacher.
-        import('./features/heroSeals.js')
-            .then(({ startHeroSeals }) => startHeroSeals())
-            .catch((e) => console.warn('Hero Seals failed to start', e));
-        // The Great Rescue: watches the week, keeps the shared record and pays each class its Gold. Opens nothing by itself.
-        import('./features/rescue/rescue.js')
-            .then(({ startRescue }) => startRescue())
-            .catch((e) => console.warn('The Great Rescue failed to start', e));
         // Audio is initialized on first user gesture (mousedown/touchstart) to satisfy browser autoplay policy
 
         // Solar sync should wait for school settings so we do not

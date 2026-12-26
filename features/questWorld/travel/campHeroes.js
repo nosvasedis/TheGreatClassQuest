@@ -6,7 +6,7 @@ import { heroParts } from '../../heroArt/element.js';
 import { GAZE, PAPER, normalizeHero } from '../../heroArt/recipe.mjs';
 import { eyesOf } from '../../../functions/livingHero/compose.mjs';
 
-const BODY = ['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'top', 'front', 'hold', 'upL', 'upR', 'relic'];
+const BODY = ['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'sleeve', 'top', 'front', 'hold', 'upL', 'upR', 'foreL', 'foreR', 'relic'];
 /** Each face from the pictures it is made of; `eyes:` turns them; `low:` takes only what lies below the nose. */
 const FACES = { rest: ['eyes', 'lids', 'brows', 'mouth'], left: ['eyes:-1', 'lids', 'brows', 'mouth'], right: ['eyes:1', 'lids', 'brows', 'mouth'], talk: ['eyes', 'lids', 'brows', 'low:joy'], blink: ['blink', 'brows', 'mouth'], joy: ['joy'], wow: ['eyes', 'wow'], fierce: ['eyes', 'fierce'], tender: ['eyes', 'tender'] };
 const sheet = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.ceil(w)), height: Math.max(1, Math.ceil(h)) });

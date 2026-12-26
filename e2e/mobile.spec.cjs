@@ -1,4 +1,7 @@
 const { test, expect } = require('@playwright/test');
+const { routeForecast } = require('./forecast.cjs');
+
+test.beforeEach(routeForecast);
 
 test.describe('mobile experience layer', () => {
   test.beforeEach(async ({ page }) => {
@@ -25,7 +28,7 @@ test.describe('mobile experience layer', () => {
 
     expect(state.mobileActive).toBe(isMobileProject);
     expect(state.teacherDockDisplay).toBe(isMobileProject ? 'grid' : 'none');
-    expect(state.desktopNavDisplay).toBe(isMobileProject ? 'none' : 'grid');
+    expect(state.desktopNavDisplay).toBe(isMobileProject ? 'none' : 'flex');
     expect(state.teacherHeaderDisplay).toBe(isMobileProject ? 'flex' : 'none');
 
     const shellsPresent = await page.evaluate(() => ({
@@ -157,46 +160,32 @@ test.describe('mobile experience layer', () => {
     expect(mounts.hidden).toBe(true);
   });
 
-  test('FAB clusters keep left/right sides above the dock when revealed', async ({ page }, testInfo) => {
+  test('the floating island keeps five accessible controls below the scrolling page', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
     await page.goto('/', { waitUntil: 'networkidle' });
-
-    const layout = await page.evaluate(() => {
+    await page.evaluate(() => {
       document.getElementById('auth-screen').classList.add('hidden');
       document.getElementById('app-screen').classList.remove('hidden');
-
-      const left = document.createElement('div');
-      left.className = 'tab-fab-cluster tab-fab-cluster--left revealed';
-      left.id = 'm-test-fab-left';
-      document.body.appendChild(left);
-
-      const right = document.createElement('div');
-      right.className = 'tab-fab-cluster tab-fab-cluster--right revealed';
-      right.id = 'm-test-fab-right';
-      document.body.appendChild(right);
-
-      const dock = document.getElementById('m-teacher-dock');
-      const leftStyle = getComputedStyle(left);
-      const rightStyle = getComputedStyle(right);
-      const dockRect = dock.getBoundingClientRect();
-
-      return {
-        leftLeft: leftStyle.left,
-        rightRight: rightStyle.right,
-        leftBottom: Number.parseFloat(leftStyle.bottom),
-        dockTopFromBottom: window.innerHeight - dockRect.top,
-        opacityLeft: leftStyle.opacity,
-        opacityRight: rightStyle.opacity
-      };
     });
-
-    expect(layout.opacityLeft).toBe('1');
-    expect(layout.opacityRight).toBe('1');
-    expect(layout.leftLeft).not.toBe('auto');
-    expect(layout.rightRight).not.toBe('auto');
-    expect(layout.leftBottom).toBeGreaterThan(40);
-    // CSS bottom is distance from viewport bottom — FAB must sit above the dock top
-    expect(layout.leftBottom).toBeGreaterThanOrEqual(layout.dockTopFromBottom - 4);
+    const dock = page.locator('#m-teacher-dock');
+    await expect(dock).toBeVisible();
+    const controls = dock.locator('.m-dock-btn');
+    await expect(controls).toHaveCount(5);
+    const layout = await dock.evaluate(el => ({
+      top: el.getBoundingClientRect().top,
+      // The glass dock floats over the scrollport. Its bottom padding keeps
+      // the last item reachable above the dock at the end of the page.
+      pageBottom: (() => {
+        const main = document.querySelector('#app-screen main');
+        return main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+      })(),
+      targets: [...el.querySelectorAll('.m-dock-btn')].map(button => {
+        const { left, right, bottom, width, height } = button.getBoundingClientRect();
+        return left >= 0 && right <= innerWidth && bottom <= innerHeight + 1 && width >= 40 && height >= 40;
+      })
+    }));
+    expect(layout.pageBottom).toBeLessThanOrEqual(layout.top + 1);
+    expect(layout.targets.every(Boolean)).toBe(true);
   });
 
   test('settings subtab dropdown sheet opens and switches sections cleanly', async ({ page }, testInfo) => {

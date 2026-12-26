@@ -33,15 +33,56 @@
 .bounty-card::before {
     content: '';
     position: absolute;
-    top: 0; left: 0; width: 100%; height: 4px;
+    top: 0; left: 0; width: 200%; height: 4px;
     background: linear-gradient(90deg, #fcd34d, #f59e0b, #b45309, #f59e0b, #fcd34d);
-    background-size: 200% 100%;
+    background-size: 50% 100%;
     animation: bounty-stripe 2s infinite linear;
 }
 
 @keyframes bounty-stripe {
-    0% { background-position: 100% 0; }
-    100% { background-position: -100% 0; }
+    from { transform: translateX(-50%); }
+    to { transform: translateX(0); }
+}
+
+.bounty-card--stars {
+    gap: 1rem;
+    overflow-wrap: anywhere;
+    color: #613813;
+    background: radial-gradient(ellipse at 38% 0, #fffef9, #fff5d5 80%, #ffe1a0);
+    border-radius: 1.5rem;
+    box-shadow: inset 0 0 0 3px #fff9e2, 0 4px #b66420, var(--gcq-shadow-2);
+}
+.bounty-seal {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(#873de4, #492399);
+    color: #ffde72;
+    font-size: 1.45rem;
+    box-shadow: inset 0 0 0 3px #ffd161, 0 3px #b66420;
+    rotate: -10deg;
+}
+.bounty-track {
+    height: .7rem;
+    border-radius: 1rem;
+    background: #e7cda1;
+    box-shadow: inset 0 2px 3px #8a431738;
+}
+.bounty-track > div {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(#ffe785, #ffae11 65%, #e0800b);
+    box-shadow: inset 0 0 0 1px #b6642070;
+}
+@media (max-width: 520px) {
+    .bounty-card { padding: 1rem; gap: .6rem; }
+    .bounty-seal { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bounty-card, .bounty-card::before { animation: none !important; }
 }
 
 .bounty-timer {

@@ -327,7 +327,7 @@ function getTimerToneMeta(deadline) {
 function renderTimerBountyCard(bounty) {
     const tone = getTimerToneMeta(bounty.deadline);
     return `
-        <div class="bounty-card bounty-card--timer-live mb-4 overflow-hidden rounded-[28px] border bg-linear-to-br ${tone.shellClass} p-5 text-white" data-bounty-timer-card data-bounty-id="${bounty.id}" data-deadline="${bounty.deadline}" data-bounty-tone="${tone.tone}">
+        <div class="bounty-card bounty-card--timer-live mb-4 overflow-hidden rounded-[28px] border bg-linear-to-br ${tone.shellClass} p-5 text-white" data-bounty-timer-card data-bounty-id="${escapeHtml(bounty.id)}" data-deadline="${bounty.deadline}" data-bounty-tone="${tone.tone}">
             <div class="flex items-start justify-between gap-4">
                 <div class="flex min-w-0 items-center gap-4">
                     <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl shadow-inner shadow-white/10">
@@ -340,15 +340,15 @@ function renderTimerBountyCard(bounty) {
                             </div>
                             ${audienceTag(bounty, 'dark')}
                         </div>
-                        <h4 class="mt-3 truncate font-title text-2xl leading-tight">${bounty.title}</h4>
+                        <h4 class="mt-3 truncate font-title text-2xl leading-tight">${escapeHtml(bounty.title)}</h4>
                         <p class="mt-1 text-sm font-semibold text-white/75">Race the clock before this challenge fades.</p>
                     </div>
                 </div>
-                <button class="delete-bounty-btn rounded-full bg-black/15 px-3 py-2 text-white/70 transition hover:bg-black/25 hover:text-white" data-id="${bounty.id}" title="Cancel Timer">
+                <button class="delete-bounty-btn bounty-actions gcq-close gcq-close--dark" data-id="${escapeHtml(bounty.id)}" title="Cancel Timer">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <div class="mt-5 flex items-end justify-between gap-4 rounded-[22px] bg-black/15 px-4 py-3 backdrop-blur-sm">
+            <div class="mt-5 flex flex-wrap items-end justify-between gap-4 rounded-[22px] bg-black/15 px-4 py-3 backdrop-blur-sm">
                 <div>
                     <div class="text-[10px] font-black uppercase tracking-[0.28em] text-white/60">Time Remaining</div>
                     <span class="bounty-timer mt-2 block font-title text-4xl leading-none ${tone.timerClass}" data-bounty-timer-value data-deadline="${bounty.deadline}">${utils.formatCountdownClock(bounty.deadline, { expiredLabel: '00:00:00' })}</span>
@@ -391,37 +391,35 @@ export function renderActiveBounties() {
         // --- STANDARD STAR RENDER ---
         const progressPercent = Math.min(100, (b.currentProgress / b.target) * 100);
         const isReady = b.currentProgress >= b.target;
-        let actionBtn = isReady 
-            ? `<button class="claim-bounty-btn bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold animate-bounce shadow-md" data-id="${b.id}" data-reward="${b.reward}">CLAIM</button>`
-            : `<span class="text-xs font-bold text-amber-500">${b.currentProgress}/${b.target} ⭐</span>`;
+        const actionBtn = isReady
+            ? `<button type="button" class="claim-bounty-btn bounty-actions gcq-btn gcq-btn--go gcq-btn--sm" data-id="${escapeHtml(b.id)}" data-reward="${escapeHtml(b.reward)}"><i class="fas fa-gift" aria-hidden="true"></i> CLAIM</button>`
+            : `<span class="gcq-chip"><i class="fas fa-star text-amber-500" aria-hidden="true"></i> ${escapeHtml(b.currentProgress)}/${escapeHtml(b.target)}</span>`;
 
         return `
-            <div class="bounty-card mb-3 bg-linear-to-r from-amber-50 to-white border-l-4 border-amber-400 shadow-sm p-3 flex items-center gap-3">
-                <div class="text-2xl text-amber-500">🎯</div>
+            <div class="bounty-card bounty-card--stars mb-3">
+                <span class="bounty-seal" aria-hidden="true"><i class="fas fa-star"></i></span>
                 <div class="flex-grow min-w-0">
-                    <div class="flex justify-between items-center mb-1">
-                        <h4 class="font-bold text-gray-800 truncate">${b.title}</h4>
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                        <h4 class="font-title text-xl break-words min-w-0">${escapeHtml(b.title)}</h4>
                         ${actionBtn}
                     </div>
-                    <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
-                        <div class="bg-amber-500 h-full transition-all duration-1000" style="width: ${progressPercent}%"></div>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-1">Reward: ${b.reward}</p>
+                    <div class="bounty-track"><div style="width: ${progressPercent}%"></div></div>
+                    <p class="text-sm font-bold mt-1 break-words">Reward: ${escapeHtml(b.reward)}</p>
                 </div>
-                <button class="delete-bounty-btn text-gray-300 hover:text-red-500" data-id="${b.id}"><i class="fas fa-times"></i></button>
+                <button type="button" class="delete-bounty-btn bounty-actions gcq-close" aria-label="Cancel bounty" data-id="${escapeHtml(b.id)}"><i class="fas fa-xmark"></i></button>
             </div>
         `;
     }).join('');
     
-    startBountyTimer(); // Ensure the interval runs
+    if (bounties.some(b => b.type === 'timer')) startBountyTimer(container);
 }
 
 let bountyInterval;
-function startBountyTimer() {
-    if (bountyInterval) clearInterval(bountyInterval);
+function startBountyTimer(container) {
+    if (bountyInterval) return;
     
     const update = () => {
-        const timerCards = document.querySelectorAll('[data-bounty-timer-card]');
+        const timerCards = container.querySelectorAll('[data-bounty-timer-card]');
         if (timerCards.length === 0) {
             clearInterval(bountyInterval);
             bountyInterval = null;
@@ -436,10 +434,12 @@ function startBountyTimer() {
             const statusEl = card.querySelector('[data-bounty-timer-status]');
 
             if (valueEl) {
-                valueEl.innerText = utils.formatCountdownClock(deadline, { expiredLabel: '00:00:00' });
+                const clock = utils.formatCountdownClock(deadline, { expiredLabel: '00:00:00' });
+                if (valueEl.textContent !== clock) valueEl.textContent = clock;
             }
             if (statusEl) {
-                statusEl.innerText = utils.formatCountdownCompact(deadline, 'Expired');
+                const status = utils.formatCountdownCompact(deadline, 'Expired');
+                if (statusEl.textContent !== status) statusEl.textContent = status;
             }
 
             if (!parts.expired && card.dataset.bountyTone !== tone) {
@@ -467,6 +467,6 @@ function startBountyTimer() {
         }
     };
     
-    update();
     bountyInterval = setInterval(update, 1000);
+    update();
 }

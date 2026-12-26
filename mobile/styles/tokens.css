@@ -14,10 +14,11 @@ body.gcq-mobile {
     --m-ease: cubic-bezier(0.23, 1, 0.32, 1);
     --m-press-scale: 0.94;
     --m-header-height: 7.25rem;
-    --m-dock-height: 4.85rem;
+    /* Button, raised coin clearance and bottom gap, even before first measurement. */
+    --m-dock-height: calc(4.05rem + 1.3rem + .55rem + var(--m-safe-bottom));
     --m-browser-chrome-bottom: 0px;
     --m-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--m-browser-chrome-bottom));
-    --m-dock-clearance: calc(var(--m-dock-height) + var(--m-safe-bottom));
+    --m-dock-clearance: var(--m-dock-height);
     --m-radius-lg: 1.55rem;
     --m-radius-md: 1.15rem;
     --m-radius-pill: 999px;

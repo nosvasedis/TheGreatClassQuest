@@ -3,7 +3,7 @@
 // --- IMPORTS ---
 import '../../styles/confirm_dialog.css';
 import '../../styles/plan_window.css';
-import { isSecretaryOfficeActive, openOfficeModal, closeOfficeModal } from '../../features/secretary/officeModal.js';
+import { isSecretaryOfficeActive, openOfficeModal, closeOfficeModal, retireOfficeModal } from '../../features/secretary/officeModal.js';
 
 // State and Constants
 import * as state from '../../state.js';
@@ -52,6 +52,32 @@ export function getCurrentlySelectedDayCell() {
 // Exit keyframes hideModal waits for (logo-picker-out = lighter exit for the emoji-heavy logo picker).
 const MODAL_EXIT_ANIMATIONS = new Set(['modal-shell-pop-out', 'logo-picker-out']);
 
+// A reopened window owns a fresh cycle. Retire the old frames, timers and
+// listeners together, even if a child's animation finishes before the shell.
+const motionCycles = new WeakMap();
+function beginMotion(modal) {
+    motionCycles.get(modal)?.abort();
+    const cycle = new AbortController();
+    motionCycles.set(modal, cycle);
+    return cycle.signal;
+}
+
+function finishOnExit(panel, names, timeout, signal, finish) {
+    const onEnd = (event) => {
+        if (event.target === panel && names.has(event.animationName)) settle();
+    };
+    function settle() {
+        clearTimeout(timer);
+        panel?.removeEventListener('animationend', onEnd);
+        signal.removeEventListener('abort', cancel);
+        finish();
+    }
+    const timer = setTimeout(settle, timeout);
+    const cancel = () => clearTimeout(timer);
+    signal.addEventListener('abort', cancel, { once: true });
+    panel?.addEventListener('animationend', onEnd, { signal });
+}
+
 // The last press anywhere, so the next window can lean in from that side.
 let lastPress = null;
 document.addEventListener('pointerdown', (e) => {
@@ -62,12 +88,13 @@ export function showAnimatedModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
 
+    const signal = beginMotion(modal);
     // Inside the Secretary Office every modal shares the office's own open/close motion.
     if (isSecretaryOfficeActive() && modalId !== 'fortunes-wheel-modal') {
         openOfficeModal(modal);
         return;
     }
-    modal.classList.remove('office-modal');
+    if (modal.classList.contains('office-modal')) retireOfficeModal(modal);
 
     const innerContent = modal.querySelector('.pop-in');
     innerContent?.classList.remove('is-modal-exiting', 'modal-origin-start', 'pop-out');
@@ -80,7 +107,6 @@ export function showAnimatedModal(modalId) {
         innerContent.classList.remove('fw-card--enter');
         modal.querySelector('.fw-backdrop')?.classList.remove('fw-backdrop--exit');
         modal.classList.remove('hidden');
-        void modal.offsetWidth;
         innerContent.classList.add('fw-card--enter');
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             innerContent.classList.remove('fw-card--enter');
@@ -91,28 +117,34 @@ export function showAnimatedModal(modalId) {
             innerContent.classList.remove('fw-card--enter');
             innerContent.removeEventListener('animationend', onEnterEnd);
         };
-        innerContent.addEventListener('animationend', onEnterEnd);
+        innerContent.addEventListener('animationend', onEnterEnd, { signal });
         return;
     }
 
+    const entering = modal.classList.contains('hidden');
     modal.classList.remove('hidden');
+    if (!entering || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (innerContent) {
         const from = modalOrigin(lastPress, { width: window.innerWidth, height: window.innerHeight }, performance.now());
         innerContent.style.setProperty('--modal-from-x', `${from.x}px`);
         innerContent.style.setProperty('--modal-from-y', `${from.y}px`);
         innerContent.classList.add('modal-origin-start');
-        innerContent.classList.remove('pop-out');
+        // Give the start pose a paint, without a synchronous layout read.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (!signal.aborted) innerContent.classList.remove('modal-origin-start');
+        }));
+    } else {
+        modal.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
     }
-
-    requestAnimationFrame(() => {
-        if (innerContent) {
-            innerContent.classList.remove('modal-origin-start');
-        }
-    });
 }
 
 
 export function showModal(title, message, onConfirm, confirmText = 'Confirm', cancelText = 'Cancel', onCancel = null) {
+    const modal = document.getElementById('confirmation-modal');
+    const question = {};
+    currentQuestion = question;
+    // Keep the original opener when another question replaces this one.
+    if (!modal.contains(document.activeElement)) confirmOpener = document.activeElement;
     document.getElementById('modal-title').innerText = title;
     document.getElementById('modal-message').innerHTML = message;
     const confirmBtn = document.getElementById('modal-confirm-btn');
@@ -144,25 +176,25 @@ export function showModal(title, message, onConfirm, confirmText = 'Confirm', ca
     const newCancelBtn = cancelBtn.cloneNode(true);
     cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
     
-    newConfirmBtn.addEventListener('click', () => {
-        playSound('click');
-        if (onConfirm) onConfirm();
+    // Retire this question before acting: a double press during the exit must
+    // not apply an award twice, and a synchronous follow-up owns its own exit.
+    const answer = (action) => {
+        if (currentQuestion !== question) return;
         hideModal('confirmation-modal');
-    });
-    newCancelBtn.addEventListener('click', () => {
         playSound('click');
-        if (onCancel) onCancel();
-        hideModal('confirmation-modal');
-    });
-    confirmOpener = document.activeElement;
+        action?.();
+    };
+    newConfirmBtn.addEventListener('click', () => answer(onConfirm));
+    newCancelBtn.addEventListener('click', () => answer(onCancel));
     showAnimatedModal('confirmation-modal');
     // The card itself takes the keyboard, so a held Enter can never answer for the teacher.
     requestAnimationFrame(() => {
-        if (card && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
+        if (currentQuestion === question && card && !card.contains(document.activeElement)) card.focus({ preventScroll: true });
     });
 }
 
 let confirmOpener = null;
+let currentQuestion = null;
 
 /** While the question is open: Escape is the safe answer, and Tab stays on the card. */
 document.addEventListener('keydown', (event) => {
@@ -224,7 +256,10 @@ export function showTypedConfirmationModal({ title, message, expectedText, onCon
         const matches = input.value === expected;
         confirmButton.disabled = !matches;
     });
-    requestAnimationFrame(() => input.focus());
+    const question = currentQuestion;
+    requestAnimationFrame(() => {
+        if (currentQuestion === question && input.isConnected) input.focus({ preventScroll: true });
+    });
 }
 
 export function hideModal(modalId) {
@@ -244,12 +279,16 @@ export function hideModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal || modal.classList.contains('hidden')) return;
     if (modalId === 'confirmation-modal') {
+        currentQuestion = null;
         if (modal.contains(document.activeElement) && confirmOpener?.isConnected) confirmOpener.focus?.({ preventScroll: true });
         confirmOpener = null;
     }
 
+    if (modalId === 'logo-picker-modal') clearTimeout(logoPickerRevealTimer);
     const innerContent = modal.querySelector('.pop-in');
 
+    const signal = beginMotion(modal);
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (modalId === 'fortunes-wheel-modal') {
         const backdrop = modal.querySelector('.fw-backdrop');
         backdrop?.classList.add('fw-backdrop--exit');
@@ -267,26 +306,8 @@ export function hideModal(modalId) {
             backdrop?.classList.remove('fw-backdrop--exit');
         };
 
-        let fwClosed = false;
-        const settleFw = () => {
-            if (fwClosed) return;
-            fwClosed = true;
-            finishFwClose();
-        };
-
-        const fwFallbackMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 240 : 520;
-        const fwFallback = setTimeout(settleFw, fwFallbackMs);
-        if (innerContent) {
-            innerContent.addEventListener('animationend', (e) => {
-                if (e.target === innerContent && e.animationName === 'fw-relic-close') {
-                    clearTimeout(fwFallback);
-                    settleFw();
-                }
-            }, { once: true });
-        } else {
-            clearTimeout(fwFallback);
-            settleFw();
-        }
+        if (reducedMotion || !innerContent) finishFwClose();
+        else finishOnExit(innerContent, new Set(['fw-relic-close']), 520, signal, finishFwClose);
 
         if (currentlySelectedDayCell) {
             currentlySelectedDayCell.classList.remove('day-selected');
@@ -295,7 +316,6 @@ export function hideModal(modalId) {
         return;
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const releaseBackdrop = () => {
         if (modalId === 'logo-picker-modal') resumeLogoPickerBackdrop();
     };
@@ -309,48 +329,25 @@ export function hideModal(modalId) {
         return;
     }
 
-    if (innerContent) {
-        if (reducedMotion) {
-            modal.classList.add('hidden');
-            releaseBackdrop();
-            innerContent.classList.remove('is-modal-exiting', 'modal-origin-start');
-        } else {
-            innerContent.classList.add('is-modal-exiting');
-            modal.style.transition = 'background-color 0.24s ease';
-            requestAnimationFrame(() => {
-                modal.style.backgroundColor = 'rgba(0, 0, 0, 0)';
-            });
-
-            let settled = false;
-            const finishClose = () => {
-                if (settled) return;
-                settled = true;
-                modal.classList.add('hidden');
-                releaseBackdrop();
-                modal.style.backgroundColor = '';
-                modal.style.transition = '';
-                modal.style.opacity = '';
-                innerContent.classList.remove('is-modal-exiting', 'modal-origin-start');
-            };
-
-            const fallbackMs = 380;
-            const fallback = setTimeout(finishClose, fallbackMs);
-            innerContent.addEventListener('animationend', (e) => {
-                if (e.target !== innerContent || !MODAL_EXIT_ANIMATIONS.has(e.animationName)) return;
-                clearTimeout(fallback);
-                finishClose();
-            }, { once: true });
-        }
+    const finishClose = () => {
+        modal.classList.add('hidden');
+        releaseBackdrop();
+        modal.style.backgroundColor = '';
+        modal.style.transition = '';
+        modal.style.opacity = '';
+        innerContent?.classList.remove('is-modal-exiting', 'modal-origin-start');
+    };
+    if (reducedMotion || innerContent?.classList.contains('modal-origin-start')) {
+        finishClose();
+    } else if (innerContent) {
+        innerContent.classList.add('is-modal-exiting');
+        modal.style.transition = 'background-color 0.24s ease';
+        modal.style.backgroundColor = 'transparent';
+        finishOnExit(innerContent, MODAL_EXIT_ANIMATIONS, 380, signal, finishClose);
     } else {
         modal.style.transition = 'opacity 0.25s ease';
         modal.style.opacity = '0';
-
-        setTimeout(() => {
-            modal.classList.add('hidden');
-            modal.style.backgroundColor = '';
-            modal.style.transition = '';
-            modal.style.opacity = '';
-        }, 250);
+        finishOnExit(null, null, 250, signal, finishClose);
     }
 
     if (currentlySelectedDayCell) {
@@ -384,7 +381,11 @@ export function showLogoPicker(target) {
     applyLogoPickerFilter();
     freezeLogoPickerBackdrop();
     showAnimatedModal('logo-picker-modal');
-    requestAnimationFrame(() => search?.focus({ preventScroll: true }));
+    const picker = document.getElementById('logo-picker-modal');
+    const cycle = motionCycles.get(picker);
+    requestAnimationFrame(() => {
+        if (cycle && !cycle.signal.aborted) search?.focus({ preventScroll: true });
+    });
     // Scrolling to the current emblem forces a full layout; wait until the entrance has finished.
     clearTimeout(logoPickerRevealTimer);
     logoPickerRevealTimer = setTimeout(() => {

@@ -3,7 +3,7 @@ import './styles/mobile.css';
 import { injectMobileShells } from './templates.js';
 import { initTeacherMobile, syncTeacherClassPill, measureMobileChrome } from './teacher.js';
 import { initRoleMobile } from './roles.js';
-import { initMobileHome, renderMobileHome } from './home.js';
+import { initMobileHome, renderMobileHome } from './homeLoader.js';
 import { initMobileGuilds } from './guilds.js';
 
 export const MOBILE_MEDIA_QUERY = '(max-width: 1023px)';

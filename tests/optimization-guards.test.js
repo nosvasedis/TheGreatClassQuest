@@ -54,7 +54,7 @@ test('all application Firebase calls go through the shared adapters', () => {
   const files = [];
   const walk = (directory) => {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (['node_modules', 'dist', '.git', 'scratch'].includes(entry.name)) continue;
+      if (['node_modules', 'dist', '.git', '.claude', '.codex', 'scratch'].includes(entry.name)) continue;
       const absolute = path.join(directory, entry.name);
       if (entry.isDirectory()) walk(absolute);
       else if (entry.name.endsWith('.js')) files.push(absolute);

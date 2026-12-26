@@ -26,9 +26,9 @@ const CLOSE = { face: [545, 562, 372], eyes: [556, 524, 352], iris: [508, 532, 1
 const FACELESS = { joy: ['eyes', 'iris', 'lids', 'brows', 'mouth'], wow: ['lids', 'brows', 'mouth'], fierce: ['lids', 'brows', 'mouth'], tender: ['lids', 'brows', 'mouth'] };
 function posed(all, { up = '', face = '' }) { const add = new Set([...up].map((s) => `up${s}`).concat(face)); const gone = new Set([...[...up].map((s) => `arm${s}`), ...(FACELESS[face] || [])]); return all.filter(([n]) => (RESTING.has(n) ? add.has(n) : !gone.has(n))); }
 /** The joint a part turns on, and how far. */
-function turnOf(name, pose, joints) { if (HEAD_PARTS.has(name)) return pose.head ? [540, 648, pose.head] : null; const right = ['armR', 'upR', 'foreR', 'hold'].includes(name); const by = right ? pose.right : ['armL', 'upL', 'foreL'].includes(name) ? pose.left : 0; return by ? [...joints[right ? 'R' : 'L'].shoulder, by] : null; }
+function turnOf(name, pose, joints) { if (HEAD_PARTS.has(name)) return pose.head ? [540, 648, pose.head] : null; const right = ['armR', 'upR', 'foreR', 'sleeve', 'hold'].includes(name); const by = right ? pose.right : ['armL', 'upL', 'foreL'].includes(name) ? pose.left : 0; return by ? [...joints[right ? 'R' : 'L'].shoulder, by] : null; }
 /** What the head's shadow falls on, and how strongly. */
-const UNDER_HEAD = { body: 0.34, top: 0.4, armL: 0.2, armR: 0.2, hairBack: 0.25 };
+const UNDER_HEAD = { body: 0.34, top: 0.4, armL: 0.2, armR: 0.2, sleeve: 0.2, upL: 0.2, upR: 0.2, hairBack: 0.25 };
 
 /** The eyes: the irises on the whites, turned by dx, dy on paper. The page uses it for every glance. */
 export function eyesOf(canvas, white, iris, k, dx, dy, into = null) {
@@ -44,6 +44,12 @@ export function bustOf(parts) {
 
 export function createComposer({ canvas, book: readBook, picture: readPicture, pixels, webp, Shape } = BROWSER) {
     const known = {}; let book = null; const sheets = new Map(); let held = 0; const painted = new Map();
+    // Include derived parts (elbow cuts, blended shoulders and grips) in the
+    // same budget as source layers when the wardrobe cycles through outfits.
+    function remember(key, value) {
+        painted.set(key, value);
+        if (painted.size > 110) painted.delete(painted.keys().next().value);
+    }
     const openBook = () => (book ||= readBook(known.book).catch((e) => { book = null; throw e; }));
     function sheet(name) {
         const kept = sheets.get(name); if (kept) { sheets.delete(name); sheets.set(name, kept); return kept.ready; }
@@ -73,14 +79,65 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = strength; g.imageSmoothingQuality = 'high'; g.drawImage(small, (from.x - x + 2) * k - pad / s, (from.y - y + 13) * k - pad / s, W / s, H / s); g.restore();
     }
     async function part(name, list, k, under) {
-        const key = JSON.stringify([name, list, under?.key]); const kept = painted.get(key); if (kept) { painted.delete(key); painted.set(key, kept); return kept; }
+        const key = JSON.stringify([name, list, under?.key]); const kept = painted.get(key); if (kept) { painted.delete(key); remember(key, kept); return kept; }
         const got = (await Promise.all(list.map((l) => layer(l, k)))).filter(Boolean); if (!got.length) return null;
         const x = Math.min(...got.map((l) => l.x)); const y = Math.min(...got.map((l) => l.y)); const w = Math.max(...got.map((l) => l.x + l.w)) - x; const h = Math.max(...got.map((l) => l.y + l.h)) - y;
         const cv = canvas(Math.ceil(w * k), Math.ceil(h * k)); const g = cv.getContext('2d');
         for (const l of got) { if (l.shade) shadow(g, l, k, x, y, l.shade); g.globalAlpha = l.alpha; if (l.fit) g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k, l.w * k, l.h * k); else g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k); g.globalAlpha = 1; }
         if (under && UNDER_HEAD[name]) shadow(g, under.part, k, x, y, UNDER_HEAD[name]);
-        const made = { name, cv, x, y, w, h, key }; painted.set(key, made); if (painted.size > 110) painted.delete(painted.keys().next().value); return made;
+        const made = { name, cv, x, y, w, h, key }; remember(key, made); return made;
     }
+    // Soften the round end of the sleeve where it meets the chest. Only blend
+    // over opaque clothing, leaving the outer silhouette and bare edges intact.
+    function joinShoulder(arm, body, joint, side, k) {
+        const key = `join|${arm.key}|${body.key}`;
+        const kept = painted.get(key);
+        if (kept) return kept;
+        const cv = canvas(arm.cv.width, arm.cv.height);
+        const g = cv.getContext('2d');
+        g.drawImage(body.cv, (body.x - arm.x) * k, (body.y - arm.y) * k);
+        const x = (joint[0] - arm.x) * k;
+        const dir = side === 'L' ? 1 : -1;
+        const blend = g.createLinearGradient(x - dir * 36 * k, 0, x + dir * 30 * k, 0);
+        blend.addColorStop(0, 'rgba(0,0,0,0)');
+        blend.addColorStop(1, 'rgba(0,0,0,.92)');
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = blend;
+        g.fillRect(0, 0, cv.width, cv.height);
+        g.globalCompositeOperation = 'source-out';
+        g.drawImage(arm.cv, 0, 0);
+        const joined = { ...arm, cv, key };
+        remember(key, joined);
+        return joined;
+    }
+
+    // The carrying sleeve belongs under the collar and chin. The object stays
+    // in front. For a closed fist cut the handle out behind the fingers, using
+    // the actual painted hand as the mask. Never cut a shield or a cupped item.
+    async function carry(layers, k, under) {
+        const arm = layers.find(([file]) => /^(gm_)?arm_/.test(file));
+        if (!arm) return part('hold', layers, k);
+        const sleeve = await part('sleeve', [arm], k, under);
+        const object = await part('hold', layers.filter((layer) => layer !== arm), k);
+        if (!sleeve || !object || layers[0] === arm) return [sleeve, object];
+        const key = `grasp|${sleeve.key}|${object.key}`;
+        let grasp = painted.get(key);
+        if (!grasp) {
+            const cv = canvas(object.cv.width, object.cv.height);
+            const g = cv.getContext('2d');
+            g.drawImage(object.cv, 0, 0);
+            g.globalCompositeOperation = 'destination-out';
+            // Keep the head end of wide props intact, even across a shoulder.
+            const wrist = Math.round(sleeve.cv.width * 0.6);
+            const width = sleeve.cv.width - wrist;
+            g.drawImage(sleeve.cv, wrist, 0, width, sleeve.cv.height,
+                (sleeve.x - object.x) * k + wrist, (sleeve.y - object.y) * k, width, sleeve.cv.height);
+            grasp = { ...object, cv, key };
+            remember(key, grasp);
+        }
+        return [sleeve, grasp];
+    }
+
     /** A raised arm as its upper arm and its forearm. Each ends in a half round as wide as the sleeve there, so they stay one arm however it bends. */
     function bent(arm, k, { elbow: [ex, ey], along: [ax, ay] }) {
         const fore = arm.name.replace('up', 'fore'); const keys = [arm.name, fore].map((n) => `${n}|${arm.key}`); const kept = keys.map((key) => painted.get(key)); if (kept[0] && kept[1]) return kept;
@@ -89,7 +146,7 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         const [one, two] = [wide(1), wide(-1)]; const cx = X - (ay * (one - two)) / 2; const cy = Y + (ax * (one - two)) / 2; const turn = Math.atan2(ay, ax); const far = width + height;
         return [Math.PI, 0].map((way, i) => {
             const cv = canvas(width, height); const g = cv.getContext('2d'); g.translate(cx, cy); g.rotate(turn + way); g.fillRect(0, -far, far, far * 2); g.beginPath(); g.arc(0, 0, (one + two) / 2, 0, Math.PI * 2); g.fill();
-            g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(arm.cv, 0, 0); const made = { ...arm, name: i ? fore : arm.name, cv, key: keys[i] }; painted.set(keys[i], made); return made;
+            g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.drawImage(arm.cv, 0, 0); const made = { ...arm, name: i ? fore : arm.name, cv, key: keys[i] }; remember(keys[i], made); return made;
         });
     }
     /**
@@ -98,12 +155,31 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      */
     async function build(hero, which, pose = null) {
         const { scale: k } = await openBook(); const still = which === 'still'; const all = partsOf(hero, { giving: !still || Boolean(pose) }); const list = pose ? posed(all, pose) : all.filter(([n]) => RESTING.has(n) === (which === 'later')); const head = await part('head', all.find(([n]) => n === 'head')[1], k);
-        const parts = (await Promise.all(list.map(([n, l]) => (n === 'head' ? head : part(n, l, k, hero.gm && !HEAD_PARTS.has(n) ? { part: raised(head), key: `gm|${head.key}` } : { part: head, key: head?.key }))))).filter(Boolean);
+        const under = hero.gm ? { part: raised(head), key: `gm|${head.key}` } : { part: head, key: head.key };
+        const parts = (await Promise.all(list.map(([name, layers]) => {
+            if (name === 'head') return head;
+            if (name === 'hold') return carry(layers, k, under);
+            return part(name, layers, k, HEAD_PARTS.has(name) ? { part: head, key: head.key } : under);
+        }))).flat().filter(Boolean);
+        const sleeve = parts.findIndex((p) => p.name === 'sleeve');
+        if (sleeve >= 0) {
+            const [arm] = parts.splice(sleeve, 1);
+            parts.splice(parts.findIndex((p) => p.name === 'body') + 1, 0, arm);
+        }
         if (still) { const e = parts.findIndex((p) => p.name === 'eyes'); const i = parts.findIndex((p) => p.name === 'iris'); if (i >= 0) { const [dx, dy] = pose?.gaze ? [pose.gaze[0] * GAZE[0], pose.gaze[1] * GAZE[1]] : list.find(([n]) => n === 'iris')[1][0][2].at; parts[e] = { ...parts[e], cv: eyesOf(canvas, parts[e], parts[i], k, dx, dy) }; parts.splice(i, 1); } }
         // The forearm of a raised arm is in front of everything, its shoulder under the clothes.
         if (bends(hero)) for (const side of ['L', 'R']) { const i = parts.findIndex((p) => p.name === `up${side}`); if (i < 0) continue; const [upper, fore] = bent(parts[i], k, JOINTS[hero.gm ? 'grown' : 'child'][side]); parts[i] = upper; parts.push(fore); }
+        const body = parts.find((p) => p.name === 'body') || (which === 'later' && await part('body', all.find(([n]) => n === 'body')[1], k, under));
+        if (body && bends(hero)) {
+            const joints = JOINTS[hero.gm ? 'grown' : 'child'];
+            parts.forEach((p, i) => {
+                if (!['armL', 'armR', 'upL', 'upR', 'sleeve'].includes(p.name)) return;
+                const side = p.name.endsWith('L') ? 'L' : 'R';
+                parts[i] = joinShoulder(p, body, joints[side].shoulder, side, k);
+            });
+        }
         const front = parts.find((p) => p.name === 'front');
-        if (front && head) { const i = parts.indexOf(head); const key = `shaded|${head.key}|${front.key}`; let made = painted.get(key); if (!made) { const cv = canvas(head.cv.width, head.cv.height); const g = cv.getContext('2d'); g.drawImage(head.cv, 0, 0); shadow(g, front, k, head.x, head.y, 0.34); made = { ...head, cv, key }; painted.set(key, made); } parts[i] = made; }
+        if (front && head) { const i = parts.indexOf(head); const key = `shaded|${head.key}|${front.key}`; let made = painted.get(key); if (!made) { const cv = canvas(head.cv.width, head.cv.height); const g = cv.getContext('2d'); g.drawImage(head.cv, 0, 0); shadow(g, front, k, head.x, head.y, 0.34); made = { ...head, cv, key }; remember(key, made); } parts[i] = made; }
         return hero.gm ? parts.map((p) => (HEAD_PARTS.has(p.name) ? raised(p) : p)) : parts;
     }
 

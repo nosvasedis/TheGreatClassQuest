@@ -1,4 +1,4 @@
-import { playSound } from '../audio.js';
+import { playClick } from '../utils/sound/taps.js';
 import { wireDock } from './dock.js';
 import { auth, signOut } from '../firebaseAuth.js';
 import { walkOutThroughGate } from '../ui/authGate.js';
@@ -8,7 +8,7 @@ let wired = false;
 const observers = [];
 
 function logout() {
-    playSound('click');
+    playClick();
     void walkOutThroughGate(() => signOut(auth)).then(() => {
         if (getDeviceCacheChoice() === 'shared') clearLocalAppData();
     });

@@ -9,7 +9,7 @@ import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { getChronicleExtraPages } from '../features/homeChronicleContext.js';
 import { phoneCardsHtml, wakeCards } from '../features/homeCards.js';
 import { gatherSchoolHome, gatherClassHome, todaysLessons } from '../features/homeFacts.js';
-import { playSound } from '../audio.js';
+import { playClick } from '../utils/sound/taps.js';
 import { getGreetingSkyHtml } from '../features/homeGreetingScene.js';
 import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from '../features/homeSundial.js';
 import { morphChildNodes, morphInto } from '../utils/domMorph.mjs';
@@ -256,7 +256,7 @@ function attachHomeListeners() {
         const on = (selector) => event.target.closest(selector);
         const button = on('button');
         if (!button) return;
-        playSound('click');
+        playClick();
 
         if (on('[data-home-more]')) {
             toolsOpen = !toolsOpen;

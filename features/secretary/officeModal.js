@@ -27,6 +27,19 @@ function clearTimers(modal) {
     clearTimeout(modal.__officeCloseTimer);
 }
 
+// A shared dialog can reopen as a teacher dialog while its Office exit is
+// still animating. The old timer must never hide or refocus its replacement.
+export function retireOfficeModal(modal) {
+    clearTimers(modal);
+    modal.classList.remove('office-modal', OPENING, CLOSING);
+    findPanel(modal)?.classList.remove('office-modal__panel');
+    modal.__officeOpener = null;
+    if (modal.dataset.officeFlex) {
+        modal.classList.remove('flex');
+        delete modal.dataset.officeFlex;
+    }
+}
+
 // Tab goes round inside the window, and on closing the keyboard is back where it was.
 function keepFocusInside(event) {
     if (event.key !== 'Tab') return;
@@ -74,7 +87,8 @@ export function openOfficeModal(modal, { flex = false } = {}) {
         modal.dataset.officeFlex = '1';
     }
     if (prefersReducedMotion()) return;
-    void modal.offsetWidth;
+    // CSS keyframes supply the first pose. Reading layout here just blocks
+    // the frame on a busy Office; no layout flush is needed to start them.
     modal.classList.add(OPENING);
     modal.__officeOpenTimer = setTimeout(() => modal.classList.remove(OPENING), OPEN_MS);
 }

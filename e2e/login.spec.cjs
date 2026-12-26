@@ -2,6 +2,9 @@ const { test, expect } = require('@playwright/test');
 const axe = require('axe-core');
 const fs = require('node:fs');
 const path = require('node:path');
+const { routeForecast } = require('./forecast.cjs');
+
+test.beforeEach(routeForecast);
 
 const screenshotDir = path.resolve(__dirname, '..', 'artifacts', 'screenshots');
 

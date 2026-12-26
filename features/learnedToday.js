@@ -1,7 +1,7 @@
 // /features/learnedToday.js — gathers "What we learned today" for the Adventure Log automatically.
 // Reads what the class actually did today (Quiz of the Week, the four Training Grounds games, Special Quests,
-// Scholar's Scroll, Quest Assignment). The pure shaping lives in learnedTodayCore.mjs.
-import { diarySign } from './diarySigns.mjs';
+// Scholar's Scroll, Quest Assignment). The pure shaping lives in learnedTodayCore.mjs, the diary's view of it in learnedTodayView.mjs.
+import { learnedSignHtml } from './learnedTodayView.mjs';
 import { db, doc, getDoc } from '../firebase.js';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
@@ -149,7 +149,7 @@ export function renderLearnedTodayPicksHtml(learned, prefix = 'learned') {
     if (!items.length && !words.length) return '';
     const itemPicks = items.map((item, index) => {
         const meta = LEARNED_TODAY_SOURCES[item.source] || LEARNED_TODAY_SOURCES.teacher;
-        return `<label class="learned-today-pick" title="${escapeLearnedHtml(meta.label)}"><input type="checkbox" checked data-${prefix}-item="${index}" /><span><span aria-hidden="true">${meta.icon}</span> ${escapeLearnedHtml(item.label)}</span></label>`;
+        return `<label class="learned-today-pick" title="${escapeLearnedHtml(meta.label)}"><input type="checkbox" checked data-${prefix}-item="${index}" />${learnedSignHtml(item.source, 'learned-today-pick__sign')}<span>${escapeLearnedHtml(item.label)}</span></label>`;
     }).join('');
     const wordPicks = words.map((word, index) => `<label class="learned-today-pick learned-today-pick--word"><input type="checkbox" checked data-${prefix}-word="${index}" /><span>${escapeLearnedHtml(word)}</span></label>`).join('');
     return `<div class="learned-today-picks">${itemPicks}${wordPicks}</div>`;
@@ -169,22 +169,4 @@ export function readLearnedTodayPicks(rootEl, learned, prefix = 'learned', extra
         .filter(Boolean);
     const extraLine = extraInputSelector ? rootEl.querySelector(extraInputSelector)?.value || '' : '';
     return applyLearnedTodayEdits(base, { removeItems, removeWords, extraLine });
-}
-
-/** Read-only chips for the Adventure Log timeline. Returns '' when there is nothing to show. */
-export function renderLearnedTodayHtml(learned) {
-    const items = learned?.items || [];
-    const words = learned?.words || [];
-    if (!items.length && !words.length) return '';
-    const itemChips = items.map((item) => {
-        const meta = LEARNED_TODAY_SOURCES[item.source] || LEARNED_TODAY_SOURCES.teacher;
-        return `<span class="learned-today-chip" title="${escapeLearnedHtml(meta.label)}"><span aria-hidden="true">${meta.icon}</span>${escapeLearnedHtml(item.label)}</span>`;
-    }).join('');
-    const wordChips = words.map((word) => `<span class="learned-today-word">${escapeLearnedHtml(word)}</span>`).join('');
-    return `
-        <div class="learned-today" aria-label="What we learned today">
-            <p class="learned-today-title">${diarySign('words')} What we learned today</p>
-            ${itemChips ? `<div class="learned-today-chips">${itemChips}</div>` : ''}
-            ${wordChips ? `<div class="learned-today-words"><span class="learned-today-words-label">Words:</span>${wordChips}</div>` : ''}
-        </div>`;
 }

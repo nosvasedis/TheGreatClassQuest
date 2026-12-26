@@ -119,7 +119,7 @@ Every entry records **What we learned today** automatically. You never have to t
 - **Scholar's Scroll** trials logged today: the test or dictation titles, plus a scheduled test today
 - **Quest Assignment** saved today: the next quest
 
-On **Elite**, the AI Chronicler receives this list and weaves one or two of the target words into the diary, so the class hears today's English again in their own story. On **Manual** pages, the page you write shows the collected items (gathered again when you open it, so a quiz played after the crowning still counts) as ticked chips: untick anything that does not fit, or add your own line. Both are optional. The diary page shows a **What we learned today** strip (topics and words), and **Edit** lets you adjust it later.
+On **Elite**, the AI Chronicler receives this list and weaves one or two of the target words into the diary, so the class hears today's English again in their own story. On **Manual** pages, the page you write shows the collected items (gathered again when you open it, so a quiz played after the crowning still counts) as ticked chips: untick anything that does not fit, or add your own line. Both are optional. Under the picture, the diary page shows **What we learned today**: each activity beside its own small drawing, and the words as cards on a line (press a card to hear the word; words with a picture show it). The homework stands apart, on a slip in the school bag called **Our next quest**; numbered homework (1. 2. 3.) appears as separate steps. **Edit** lets you adjust it all later.
 
 ## Hero of the Day
 

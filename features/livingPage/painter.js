@@ -7,11 +7,11 @@ import { heroFromPreset, normalizeHero } from '../heroArt/recipe.mjs';
 import { heroNow } from '../heroForge/heroClothes.js';
 import { hashOf, HERO_BOX, inOrder, standInFor, TALL } from './director.mjs';
 import { drawAir } from './fx.mjs';
+import { pageFile } from './pictureFiles.js';
 import { shapeOf } from './things.mjs';
 
-const art = import.meta.glob('../../assets/pages/*.webp', { eager: true, query: '?url&no-inline', import: 'default' });
 /** 'cat', 'at-forest', 'at-forest-b' (a place from another side) or 'wash' (the watercolour edge). */
-export const pageFile = (name) => art[`../../assets/pages/${name}.webp`] || '';
+export { pageFile };
 /** The feet of a hero on their paper, from its top. */
 export const FEET = 0.937;
 export const placeFile = (plan) => (plan.view && plan.view !== 'a' && pageFile(`at-${plan.place}-${plan.view}`)) || pageFile(`at-${plan.place}`);

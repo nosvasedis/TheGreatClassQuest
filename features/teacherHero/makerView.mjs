@@ -1,7 +1,7 @@
 // features/teacherHero/makerView.mjs: the Quest Master's workshop as HTML. Pure.
 // Four pages, a few choices on each: a teacher should be done in a minute.
-import { BEARDS, FACES, HAIRS, MOODS } from '../../functions/livingHero/catalogue.mjs';
-import { GM_BEARDS, GM_CLOTHS, GM_EYES, GM_GLASSES, GM_HAIRS, GM_HAIR_COLOURS, GM_MOODS, GM_OUTFITS, GM_PLACES, GM_READY, GM_SKINS, GM_THINGS, normalizeTeacher, withLook } from '../../functions/livingHero/teacher.mjs';
+import { FACES, HAIRS, MOODS } from '../../functions/livingHero/catalogue.mjs';
+import { GM_BEARD_STYLES, GM_MOUSTACHE_STYLES, GM_CLOTHS, GM_EYES, GM_GLASSES, GM_HAIRS, GM_HAIR_COLOURS, GM_MOODS, GM_OUTFITS, GM_PLACES, GM_READY, GM_SKINS, GM_THINGS, normalizeTeacher, withLook } from '../../functions/livingHero/teacher.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
 import { forgeIcon } from '../heroForge/forgeIcons.mjs';
 import { ICONS } from '../heroForge/forgeView.mjs';
@@ -15,13 +15,16 @@ export const GROUPS = {
     skin: { name: 'Skin', dots: GM_SKINS, words: 'Skin tone' }, eye: { name: 'Eyes', dots: GM_EYES, words: 'Eye colour' },
     lash: { name: 'Lashes', words2: true, list: () => [{ id: false, name: 'Soft' }, { id: true, name: 'Long' }] },
     hair: { name: 'Hair', live: 'head', list: () => [...of(GM_HAIRS, HAIRS), none('No hair')] }, hairColour: { name: 'Hair colour', dots: GM_HAIR_COLOURS, words: 'Hair colour' },
-    beard: { name: 'Beard', live: 'head', list: () => [none('None'), ...of(GM_BEARDS, BEARDS)] }, glasses: { name: 'Glasses', live: 'head', list: () => [none('None'), ...of(GM_GLASSES, FACES)] },
+    beard: { name: 'Beard', live: 'head', list: () => [none('None'), ...from(GM_BEARD_STYLES)] },
+    moustache: { name: 'Moustache', live: 'head', list: () => [none('None'), ...from(GM_MOUSTACHE_STYLES)] },
+    beardColour: { name: 'Facial hair colour', dots: GM_HAIR_COLOURS, words: 'Facial hair colour' },
+    glasses: { name: 'Glasses', live: 'head', list: () => [none('None'), ...of(GM_GLASSES, FACES)] },
     outfit: { name: 'Clothes', live: 'body', list: () => from(GM_OUTFITS) }, cloth: { name: 'Colours', cloths: true, list: () => from(GM_CLOTHS) },
     thing: { name: 'In the hand', live: 'body', list: () => [none('Nothing'), ...from(GM_THINGS)] },
     place: { name: 'The place', live: 'whole', big: true, list: () => from(GM_PLACES) }, mood: { name: 'The mood', live: 'head', list: () => of(GM_MOODS, MOODS) }
 };
 export const PAGES = [
-    { id: 'ready', name: 'Start', icon: 'ready', groups: ['ready'] }, { id: 'face', name: 'Hair and face', icon: 'hair', groups: ['hair', 'hairColour', 'skin', 'eye', 'lash', 'glasses', 'beard'] },
+    { id: 'ready', name: 'Start', icon: 'ready', groups: ['ready'] }, { id: 'face', name: 'Hair and face', icon: 'hair', groups: ['hair', 'hairColour', 'skin', 'eye', 'lash', 'glasses', 'beard', 'moustache', 'beardColour'] },
     { id: 'clothes', name: 'Clothes', icon: 'outfit', groups: ['outfit', 'cloth', 'thing'] }, { id: 'place', name: 'Place and mood', icon: 'scene', groups: ['place', 'mood'] }
 ];
 /** The figure with one choice changed; a ready-made one replaces them all. */
@@ -35,7 +38,7 @@ export const picturesFor = (t, page) => PAGES.find((p) => p.id === page).groups.
 const value = (id) => `data-tmk-value="${escapeHtml(JSON.stringify(id))}"`;
 function groupHtml(t, group, urlOf) {
     const G = GROUPS[group]; const now = nowIn(t, group); let inner;
-    if (G.dots) inner = `<div class="tmk-dots">${G.dots.map((c, i) => `<button type="button" class="tmk-dot" style="--c:${c}" data-tmk-key="${group}" ${value(i)} aria-pressed="${i === now}" aria-label="${G.words} ${i + 1}"></button>`).join('')}</div>`;
+    if (G.dots) inner = `<div class="tmk-dots">${group === 'beardColour' ? `<button type="button" class="dk-pick" data-tmk-key="beardColour" ${value(-1)} aria-pressed="${now === -1}">Match hair</button>` : ''}${G.dots.map((c, i) => `<button type="button" class="tmk-dot" style="--c:${c}" data-tmk-key="${group}" ${value(i)} aria-pressed="${i === now}" aria-label="${G.words} ${i + 1}"></button>`).join('')}</div>`;
     else if (G.cloths) inner = `<div class="tmk-dots">${G.list().map((x) => { const [a, b, c] = GM_CLOTHS[x.id].wear; return `<button type="button" class="tmk-cloth" style="--a:${a};--b:${b};--c:${c}" data-tmk-key="${group}" ${value(x.id)} aria-pressed="${x.id === now}"><i></i>${x.name}</button>`; }).join('')}</div>`;
     else if (G.words2) inner = `<div class="tmk-dots">${G.list().map((x) => `<button type="button" class="dk-pick" data-tmk-key="${group}" ${value(x.id)} aria-pressed="${x.id === now}">${x.name}</button>`).join('')}</div>`;
     else inner = `<div class="tmk-cards${G.big ? ' tmk-cards--big' : ''}">${G.list().map((x) => { const url = urlOf(slotOf(group, x.id)); return `<button type="button" class="tmk-card tmk-card--${G.live}" data-morph-key="${group}-${x.id || 'none'}" data-tmk-key="${group}" ${value(x.id)} aria-pressed="${x.id === now}"><span class="tmk-card__pic"><img data-tmk-live="${slotOf(group, x.id)}"${url ? ` src="${url}"` : ''} alt="" draggable="false"></span><span class="tmk-card__name">${escapeHtml(x.name)}</span></button>`; }).join('')}</div>`;

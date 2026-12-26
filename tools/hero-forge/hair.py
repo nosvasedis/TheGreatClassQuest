@@ -167,10 +167,10 @@ def scarf():
 
 
 # ─── Beards ──────────────────────────────────────────────────────────────────
-def beard(lo=.86, n=11, size=.11, curl=0):
+def beard(lo=.86, n=11, size=.11, curl=0, with_moustache=True):
     out = []
     for i in range(n): k = i / (n - 1) * 2 - 1; a = k * 1.02; b = skull_at(a, -.60 + .34 * abs(k) ** 1.6, .02); c = skull_at(a * .92, -.92 + .30 * abs(k), .06); e = Vector((k * .30, -.50 + .10 * abs(k), lo + .34 * abs(k) ** 1.5)); out.append(tube([b, c, c.lerp(e, .55) + Vector((k * .05, -.03, 0)), e + Vector((curl * k, 0, 0))], [.055, size, size, .008], hm(), flat=.6, groove=.14, grooves=3))
-    return out + moustache()
+    return out + (moustache() if with_moustache else [])
 def moustache(): return [x for s in (-1, 1) for x in [tube([skull_at(s * .02, -.41, .02), skull_at(s * .17, -.435, .055), skull_at(s * .34, -.45, .045), skull_at(s * .48, -.36, .05)], [.045, .062, .045, .005], hm(), flat=.7, groove=.12, grooves=3)]]
 def beard_short(): return [tube([skull_at(k * 1.0, -.60 + .40 * abs(k) ** 1.6, .015), skull_at(k * .92, -.86 + .34 * abs(k), .045), skull_at(k * .8, -1.05 + .3 * abs(k), .05)], [.05, .09, .01], hm(), flat=.6, groove=.13, grooves=3) for k in [i / 10 * 2 - 1 for i in range(11)]]
 def beard_long(): return beard(.62, 11, .125)

@@ -149,3 +149,63 @@ def trimmed():
             t = j / (nv - 1); el = low + (top - low) * t; edge = min(1, (1 - t) / .22) ** .6; side = min(1, (1.42 - a) / .25) ** .7; V.append(skull_at(az, el, .004 + .052 * edge * side + .006 * math.sin(az * 46 + el * 9)))
     F = [(i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)]; return [mesh(V, F, hr.hm())]
 G['gm_beard_trim'] = (trimmed, [])
+
+# Separate jaw and lip sculptures. The lower edge rolls under the chin, while
+# the centre of the cheek line dips below even the open laughing mouth.
+def jaw(style):
+    import hair as hr
+    width, lift, drop, edge = {
+        'stubble': (1.42, .011, .0, -.67),
+        'boxed': (1.40, .061, .041, -.64),
+        'full': (1.42, .090, .113, -.64),
+        'goatee': (.43, .052, .031, -.65),
+        'strap': (1.42, .032, .01, -.91),
+    }[style]
+    nu, nv = 133, 34
+    vertices = []
+    for i in range(nu):
+        az = width * (2 * i / (nu - 1) - 1)
+        a = abs(az)
+        side = min(1, (width - a) / min(.22, width * .4)) ** .6
+        top = edge + (.16 * (a / width) ** 2 if style == 'goatee' else
+                      (.84 if style == 'strap' else .59) * max(0, (a - .19) / (width - .19)) ** 1.4)
+        if style in ('boxed', 'full'):
+            top += .19 * math.exp(-((a - .34) / .145) ** 2)
+        if style == 'goatee':
+            top -= .27 * (a / width) ** 5
+        for j in range(nv):
+            t = j / (nv - 1)
+            el = -1.42 + (top + 1.42) * t
+            taper = min(1, (1 - t) / .19, t / .22) ** .65 * side
+            grain = .047 * math.sin(az * 59 + 4 * el) + .032 * math.sin(az * 97 - 5 * el)
+            if style == 'stubble': grain = random.uniform(-.45, .45)
+            angle = az * (1.45 - .45 * t) if style == 'goatee' else az
+            p = skull_at(angle, el, .003 + lift * taper * (1 + grain))
+            p.z -= drop * taper * (1 - t) ** .7
+            vertices.append(p)
+    faces = [(i*nv+j, (i+1)*nv+j, (i+1)*nv+j+1, i*nv+j+1)
+             for i in range(nu-1) for j in range(nv-1)]
+    return [mesh(vertices, faces, hr.hm(rough=.61 if style == 'stubble' else .44))]
+
+def lip(style):
+    import hair as hr
+    # azimuth, elevation, lift, radius. Taper at the smile corners.
+    path = {
+        'neat': [(0,-.398,.014,.017),(.105,-.392,.026,.032),(.21,-.415,.022,.028),(.29,-.45,.013,.006)],
+        'pencil': [(0,-.41,.012,.008),(.09,-.405,.018,.016),(.205,-.421,.015,.013),(.32,-.44,.012,.003)],
+        'chevron': [(0,-.40,.018,.03),(.11,-.397,.03,.046),(.23,-.431,.032,.049),(.345,-.53,.014,.009)],
+        'horseshoe': [(0,-.394,.014,.025),(.147,-.40,.025,.039),(.254,-.455,.029,.036),(.29,-.574,.023,.032),(.32,-.714,.01,.009)],
+    }[style]
+    return [tube([skull_at(s*a, el, lift) for a, el, lift, r in path],
+                 [r for a, el, lift, r in path], hr.hm(), flat=.78, groove=.09, grooves=4)
+            for s in (-1, 1)]
+
+def long_jaw():
+    import hair as hr
+    return hr.beard(.62, 11, .125, with_moustache=False)
+
+G['gm_beard_long'] = (long_jaw, [])
+for style in ('stubble', 'boxed', 'full', 'goatee', 'strap'):
+    G['gm_beard_' + style] = (lambda style=style: jaw(style), [])
+for style in ('neat', 'pencil', 'chevron', 'horseshoe'):
+    G['gm_beard_' + style] = (lambda style=style: lip(style), [])

@@ -43,6 +43,40 @@ test('the workshop: every choice on a page can be chosen and is then the pressed
     }
 });
 
+test('old teacher beards keep their silhouettes and can be changed independently', () => {
+    const front = (t) => new Map(partsOf(t)).get('front')?.map(([file]) => file) || [];
+    for (const [beard, file] of [['short', 'gm_beard_trim'], ['long', 'beard_long'], ['moustache', 'beard_moustache']]) {
+        const old = T.normalizeTeacher({ look: { beard, hair: '' } });
+        assert.deepEqual(front(old), [file]);
+        assert.deepEqual(T.normalizeTeacher(T.teacherRecord(old)), old);
+    }
+    const long = T.normalizeTeacher({ beard: 'long', hair: '' });
+    assert.deepEqual(front(chosen(long, 'moustache', '')), ['gm_beard_long']);
+    const bad = T.normalizeTeacher({ moustache: 'constructor', beardColour: 99 });
+    assert.equal(bad.look.moustache, '');
+    assert.equal(bad.look.beardColour, -1);
+});
+
+test('every teacher beard and moustache pair saves, paints and follows the selected colour', () => {
+    const seen = new Set();
+    for (const beard of ['', ...T.GM_BEARDS]) for (const moustache of ['', ...T.GM_MOUSTACHES]) {
+        const t = T.normalizeTeacher({ hair: '', hairColour: 1, beard, moustache, beardColour: 6 });
+        assert.deepEqual(T.normalizeTeacher(JSON.parse(JSON.stringify(T.teacherRecord(t)))), t);
+        const layers = (hero) => new Map(partsOf(hero)).get('front') || [];
+        const names = layers(t).map(([file]) => file);
+        seen.add(names.join(','));
+        for (const [file, colours] of layers(t)) {
+            assert.ok(book.at[file] && existsSync(new URL('../assets/heroes/' + file + '.webp', import.meta.url)), file);
+            assert.deepEqual(colours, [T.GM_HAIR_COLOURS[6]]);
+        }
+        const match = chosen(t, 'beardColour', -1);
+        for (const [, colours] of layers(match)) assert.deepEqual(colours, [match.hairColour]);
+        assert.equal(chosen(t, 'beard', '').look.moustache, moustache);
+        assert.equal(chosen(t, 'moustache', '').look.beard, beard);
+    }
+    assert.equal(seen.size, (1 + T.GM_BEARDS.length) * (1 + T.GM_MOUSTACHES.length));
+});
+
 test('a class shows its own teacher only', () => {
     const url = 'https://x/avatars/t1/t1/quest-master.webp?a=1&b=2'; const mine = { id: 'a', createdBy: { uid: 't1' }, teacherPortrait: { uid: 't1', url } };
     assert.equal(teacherPortraitOf(mine), url); assert.equal(teacherPortraitOf({ ...mine, createdBy: { uid: 't2' } }), '', 'handed over to a colleague'); assert.equal(teacherPortraitOf({ createdBy: {} }), '');

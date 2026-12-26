@@ -17,6 +17,7 @@
 .tmk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.7rem, 1fr)); gap: .55rem; } .tmk-cards--big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .tmk-card { display: flex; flex-direction: column; min-width: 0; padding: .25rem; border: 0; border-radius: 1.05rem; color: var(--dk-ink); background: #fff; box-shadow: inset 0 0 0 1px #e6d8b6, 0 .4rem .6rem -.4rem rgba(90, 70, 30, .5); font-family: var(--gcq-font-display); cursor: pointer; transition: translate .16s ease-out; }
 .tmk-card__pic { display: block; overflow: hidden; aspect-ratio: 1; border-radius: .85rem; background: linear-gradient(180deg, #edf1ff, #d6def8); } .tmk-card__pic img { display: block; width: 100%; height: 100%; object-fit: cover; } .tmk-card__pic img:not([src]) { visibility: hidden; }
+.tmk-group--moustache .tmk-card__pic img { transform: scale(1.7); transform-origin: 60% 95%; }
 .tmk-cards--big .tmk-card__pic { aspect-ratio: 1.12; } .tmk-card--body .tmk-card__pic { aspect-ratio: .82; } .tmk-card__name { padding: .3rem .1rem .2rem; font-size: .95rem; font-weight: 600; line-height: 1.12; text-align: center; } .tmk-cards--big .tmk-card__name { font-size: 1.05rem; }
 .tmk-card[aria-pressed="true"] { box-shadow: 0 0 0 3px #f0a92e, 0 .6rem .9rem -.45rem rgba(150, 90, 10, .7); } .tmk-card[aria-pressed="true"] .tmk-card__name { color: #7a4204; }
 @media (hover: hover) { .tmk-card:hover { translate: 0 -2px; } }

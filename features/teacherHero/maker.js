@@ -10,7 +10,7 @@ import { morphInto } from '../../utils/domMorph.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { chosen, makerHtml, PAGES, pageHtml, picturesFor, tabsHtml } from './makerView.mjs';
 
-const ANSWER = { ready: 'wave', outfit: 'proud', cloth: 'proud', thing: 'nod', place: 'look', mood: '', hair: 'nod', beard: 'nod', glasses: 'wink' };
+const ANSWER = { ready: 'wave', outfit: 'proud', cloth: 'proud', thing: 'nod', place: 'look', mood: '', hair: 'nod', beard: 'nod', moustache: 'nod', glasses: 'wink' };
 const HELLO = ['wave', 'nod', 'wink', 'cheer'];
 const asBase64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
 let open = null;
@@ -24,7 +24,14 @@ export function openTeacherMaker(o) {
     const previews = createPreviews((slot, url) => { const img = sheet.querySelector(`[data-tmk-live="${CSS.escape(slot)}"]`); if (img) img.src = url; });
     function show(top = false) {
         const t = now(); figure.setAttribute('label', `Your figure: ${teacherWords(t)}`); figure.hero = t; morphInto($('.tmk-tabs'), tabsHtml(page)); morphInto(sheet, pageHtml(t, page, previews.urlOf)); sheet.setAttribute('aria-labelledby', `tmk-tab-${page}`); act('undo').disabled = at === 0; act('redo').disabled = at === steps.length - 1;
-        if (top) sheet.scrollTop = 0; void previews.want(picturesFor(t, page));
+        if (top) sheet.scrollTop = 0;
+        // After a colour or style change refresh the visible cards before offscreen haircuts.
+        const bounds = sheet.getBoundingClientRect();
+        const visible = new Set([...sheet.querySelectorAll('[data-tmk-live]')].filter((img) => {
+            const rect = img.getBoundingClientRect();
+            return rect.bottom > bounds.top && rect.top < bounds.bottom;
+        }).map((img) => img.dataset.tmkLive));
+        void previews.want(picturesFor(t, page).sort((a, b) => Number(visible.has(b.slot)) - Number(visible.has(a.slot))));
     }
     function put(next, answer) {
         if (JSON.stringify(next.look) === JSON.stringify(now().look)) return; steps = [...steps.slice(Math.max(0, at - 58), at + 1), next]; at = steps.length - 1; dirty = touched = true; show(); if (answer) figure.ready?.then(() => figure.play(answer));

@@ -3,7 +3,7 @@ import { isAudioReady } from '../../../audio.js';
 import { loadTone } from '../../../utils/lazyLibraries.js';
 import { quietly } from '../../../utils/runtimeMetrics.js';
 import { createSoundBox } from '../../../utils/soundBox.js';
-import { FIRST_SOUNDS, RACE_SOUNDS, isTravelSound } from './sound/scores.mjs';
+import { TRAVEL_SOUNDS, isTravelSound } from './sound/scores.mjs';
 
 const box = createSoundBox({
     label: 'Travelling map',
@@ -19,8 +19,7 @@ let Tone = null;
 async function ready() { try { Tone = Tone || await loadTone(); return Boolean(Tone) && (isAudioReady?.() ?? true); } catch { return false; } }
 
 /** Readied in the quiet before they are needed; never waited for longer than a moment. */
-export function warmTravelSounds() { void ready().then((yes) => { if (yes) box.prepare(Tone, FIRST_SOUNDS); }); }
-export function warmRaceSounds() { void ready().then((yes) => { if (yes) box.prepare(Tone, RACE_SOUNDS); }); }
+export function warmTravelSounds() { void ready().then((yes) => { if (yes) box.prepare(Tone, TRAVEL_SOUNDS); }); }
 
 const LAND = /^mark-(bronze|silver|gold|crystal|portal)$/;
 /** One small sound, `wait` ms from now. The realms of the land already have their own (placeSounds.js). */

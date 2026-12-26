@@ -42,6 +42,7 @@ import { createCampHeroes } from './travelHeroes.js';
 import { easeLook, lookFor } from './travelLook.mjs';
 import { getPainting, keptPainting, widthFor } from './travelPainting.js';
 import { campSpot, paintAtlas, piecesFor } from './travelPieces.js';
+import { gentleStory } from './travelMilestones.mjs';
 import { TRAVEL_ICONS } from './travelShell.mjs';
 import { paintSkyAtlas, skyPiecesFor } from './travelSky.js';
 import { travelSound, warmTravelSounds } from './travelSounds.js';
@@ -433,7 +434,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const standings = () => parties.map((p) => ({ key: p.key, stars: p.stars, up: p.up, name: p.name, mine: p.mine, reach: p.at, rank: p.rank }));
     const raceToShow = () => { if (options.peeking || !options.leagueKey || memory.caughtUp || calm || !view.width) return null; const news = whatHappened(standings(), lastSeen(options.viewer, options.leagueKey)); return news.kind === 'none' ? null : news; };
     const markSeen = () => { memory.caughtUp = true; if (!options.peeking) rememberSeen(options.viewer, options.leagueKey, standings()); };
-    const plan = (news, endView) => { const told = raceStory(news); return { told, plan: planJourney(news.entries, { kind: news.kind, hero: told.hero, endView, style: told.style, own: told.own }) }; };
+    const plan = (news, endView) => { const told = quietNumbers ? gentleStory(raceStory(news), news.entries) : raceStory(news); return { told, plan: planJourney(news.entries, { kind: news.kind, hero: told.hero, endView, style: told.style, own: told.own }) }; };
     /** Until the race has told it, nothing on the map may give its ending away. */
     const holdBack = (news) => { hold = news ? { reached: news.kind === 'whole' ? 0 : Math.max(0, ...news.entries.map((e) => e.from)) } : null; root.classList.toggle('is-race-ahead', Boolean(news)); raiseFlag(); };
     async function playShow(news, endView = heading()?.up ? 'sky' : 'land') {
@@ -441,8 +442,9 @@ export function mountTravel(root, { memory, story, fail }) {
         book.close(); cards.close(); cards.hide(); kidOff(); holdBack(news);
         root.classList.add('is-racing', 'is-underway'); parties.forEach((p) => { p.walk = null; });
         let module = null; try { module = await import('./travelRace.js'); } catch (error) { console.warn('The race could not load; the parties stand where they are.', error); }
+        if (module && place.id !== course.startView && !over && phase === 'open') await pass(course.startView === 'sky' ? SKY_PLACE : LAND_PLACE);
         if (!module || over || turn !== mineNow || phase !== 'open') { holdBack(null); root.classList.remove('is-racing'); return module ? 'left' : 'seen'; }
-        const playing = module.playTravelRace({ root, layer: showLayer, plan: course, news, told, parties: new Map(parties.map((p) => [p.key, p])), quietNumbers, lite, sound: travelSound,
+        const playing = module.playTravelRace({ root, layer: showLayer, plan: course, news, told, parties: new Map(parties.map((p) => [p.key, p])), quietNumbers, lite,
             stage: {
                 view, wholeZoom: (id) => wholeOf(view, id === 'sky' ? SKY_PLACE : LAND_PLACE), keep: (c, id) => inside(c, view, id === 'sky' ? SKY_PLACE : LAND_PLACE), lift, depthAt: (x, y, id) => (id === 'sky' ? WAY_DEPTH : relief.at(x, y)),
                 get place() { return place.id; }, get passing() { return Boolean(passing); }, get camera() { return camera; },
@@ -550,7 +552,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const covered = () => Boolean(document.querySelector('.fixed.inset-0:not(.hidden)[id$="modal"], .ro:not(.hidden)'));
     function wake() { if (!ticking && !over && travel && shown && phase !== 'rolled' && !document.hidden) { before = performance.now(); ticking = requestAnimationFrame(frame); } }
     const poseOf = (p) => {
-        const told = race?.pose(p.key); if (told) return told;
+        const told = race?.pose(p.key); if (told !== undefined) return told;
         const at = p.walk?.now ?? p.walk?.from ?? p.at;
         if (inSky()) { if (!p.up) return null; const s = beyondPoint(at, p.upLane); return { x: s.x, y: s.y, at, run: p.walk ? 0.8 : 0 }; }
         if (p.up || (p.inside && !p.walk)) return { x: PORTAL.x + (p.seats > 1 ? clamp(260 / (p.seats - 1), 30, 62) * (p.seat - (p.seats - 1) / 2) : 0), y: PORTAL.y + 20, at: 100, depth: 0 };
@@ -666,8 +668,9 @@ export function mountTravel(root, { memory, story, fail }) {
             const news = raceToShow(); holdBack(news);
             const start = news ? plan(news, heading()?.up ? 'sky' : 'land').plan.startView : options.keepView || (heading()?.up && mine() ? 'sky' : 'land');
             turnTo(start === 'sky' ? SKY_PLACE : LAND_PLACE);
-            await Promise.all([ensureBuilt(), inkReady, warmTravelSounds(), news ? import('./travelRace.js').then((m) => Promise.race([m.warmTravelRace(), wait(8000)])) : null]);
+            await Promise.all([ensureBuilt(), inkReady, warmTravelSounds(), news ? import('./travelRace.js').then((m) => Promise.race([m.warmTravelRace(), wait(8000)])).catch(quietly('travelMap race')) : null]);
             if (inSky()) await skyReady;
+            if (news) await Promise.race([heroes?.runnersReady(), wait(3500)]);
             await paper?.ready?.(); await document.fonts?.ready; if (stop()) return;
             root.classList.add('is-art-ready'); await whenCloudOpens(); if (stop() || phase !== 'rolled') return;
             fit(); if (!(await unroll(() => (news?.kind === 'whole' ? wholeLand() : seat(clamp(heart(), 0, inSky() ? 200 : 100), 'travel')))) || stop()) return;

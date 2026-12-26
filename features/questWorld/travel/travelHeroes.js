@@ -58,7 +58,7 @@ export function createCampHeroes({ view, look, lite = false, calm = false }) {
     const size = [cell[0] * grid[0], cell[1] * grid[1]]; const room = grid[0] * grid[1];
     view.openHeroes(...size);
     const kids = new Map(); // child → { spots, slot, since, act, actAt }
-    let queue = []; let busy = false; let resting = false; let over = false; let slots = 0; let camps = [];
+    let queue = []; let runners = 0; let told = null; let busy = false; let resting = false; let over = false; let slots = 0; let camps = [];
     const load = async () => {
         if (busy || resting || over) return;
         busy = true;
@@ -70,7 +70,7 @@ export function createCampHeroes({ view, look, lite = false, calm = false }) {
                 const slot = slots; slots += 1; const x = (slot % grid[0]) * cell[0]; const y = Math.floor(slot / grid[0]) * cell[1];
                 view.layHero(canvas, x, y);
                 kid.spots = Object.fromEntries(Object.entries(spots).map(([n, [u, v, w, h, ...at]]) => [n, { part: [(x + u) / size[0], (y + v) / size[1], (x + u + w) / size[0], (y + v + h) / size[1]], at }]));
-                kid.since = performance.now() / 1000;
+                kid.since = performance.now() / 1000; runners -= 1; if (runners <= 0) told?.();
             } catch (error) { quietly('campfire heroes')(error); }
             // One at a time, with a breath between them, so the camera never waits for a hero.
             await new Promise((r) => { setTimeout(r, 30); });
@@ -100,11 +100,16 @@ export function createCampHeroes({ view, look, lite = false, calm = false }) {
                     return { kid: known, dx: seats[i][0], dy: seats[i][1] };
                 }).sort((a, b) => a.dy - b.dy) };
             });
-            queue = [...camps].sort((a, b) => Number(b.mine) - Number(a.mine)).flatMap((c) => c.sitting.map((s) => s.kid)).filter((k) => !k.spots);
+            // Those who run behind their badge in a race first (your own class's before the others'), then the rest.
+            const order = [...camps].sort((a, b) => Number(b.mine) - Number(a.mine)); const runs = (c) => (c.mine ? 5 : 3);
+            queue = [...order.flatMap((c) => c.sitting.slice(0, runs(c)).map((s) => s.kid)), ...order.flatMap((c) => c.sitting.slice(runs(c)).map((s) => s.kid))].filter((k) => !k.spots);
+            runners = order.reduce((n, c) => n + c.sitting.slice(0, runs(c)).filter((s) => !s.kid.spots).length, 0);
             void load();
         },
         /** While something moves the painter rests. */
         rest(on) { resting = on; if (!on) void load(); },
+        /** Resolves when those who will run in a race are cut out. */
+        runnersReady() { return runners > 0 && queue.length ? new Promise((resolve) => { told = resolve; }) : Promise.resolve(); },
         /** The heroes of a camp behind or before its fire. */
         draw(t, c, depth, side) {
             const camp = camps.find((one) => one.key === c.key); if (!camp) return;
@@ -121,7 +126,7 @@ export function createCampHeroes({ view, look, lite = false, calm = false }) {
         run(key, t, many, at, { alpha = 1, speed = 1, act = '' } = {}) {
             const camp = camps.find((one) => one.key === key); if (!camp) return;
             const some = camp.sitting.slice(0, many).map(({ kid }, k) => ({ kid, spot: at(k) })).filter((one) => one.spot).sort((a, b) => a.spot.y - b.spot.y);
-            some.forEach(({ kid, spot }) => show(kid, spot.x, spot.y, spot.depth, TALL * 0.94, t, { alpha, run: act ? 0 : speed, act, actT: (t * 0.45 + kid.seed) % 1, facing: spot.way || 0 }));
+            some.forEach(({ kid, spot }) => show(kid, spot.x, spot.y, spot.depth, TALL * 1.12, t, { alpha, run: act ? 0 : speed, act, actT: (t * 0.45 + kid.seed) % 1, facing: spot.way || 0 }));
         },
         /** Far heroes are one picture each. */
         near(size) { kids.forEach((k) => { k.far = size * TALL < 46; }); },

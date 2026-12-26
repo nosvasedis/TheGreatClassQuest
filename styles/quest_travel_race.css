@@ -1,0 +1,69 @@
+/* The race on the travelling map (features/questWorld/travel/travelRace.js): what is said, the milestones' signs, the
+   medals and the names over the runners. Only transforms and opacity move. */
+.tv__show { position: absolute; inset: 0; z-index: 6; pointer-events: none; transition: opacity 400ms ease; }
+.tv__show.is-over { opacity: 0; }
+.tv.is-racing { cursor: pointer; }
+
+/* The dark closes in from the edges while two classes fight for it. */
+.tv__show::before { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(rgba(14, 8, 44, 0.88), rgba(14, 8, 44, 0) 24%, rgba(14, 8, 44, 0) 74%, rgba(14, 8, 44, 0.9)); transition: opacity 900ms ease; }
+.tv.is-tense .tv__show::before { opacity: 1; }
+
+.tv-skip { position: absolute; right: 1.1rem; bottom: calc(var(--tv-foot, 0px) + 0.9rem); padding: 0.45rem 1.2rem 0.52rem; color: #ffeccb; border: 0; border-radius: 99px; background: rgba(60, 34, 14, 0.82); box-shadow: 0 4px 14px rgba(20, 8, 0, 0.4), inset 0 1px 0 rgba(255, 214, 150, 0.4); font: 600 1rem 'Fredoka', system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
+.tv-skip:hover { background: rgba(92, 54, 24, 0.95); }
+.tv-skip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.tv-say { position: absolute; left: 50%; top: calc(var(--tv-top, 0px) + clamp(0.9rem, 4vh, 2.6rem)); display: grid; justify-items: center; width: max-content; max-width: calc(100% - 3rem); transform: translateX(-50%); }
+.tv-say__line { display: flex; align-items: center; gap: 0.7rem; padding: 0.42rem 1.8rem 0.58rem; color: #55310f; font-size: clamp(1.35rem, 2.5vw, 2.15rem); font-weight: 600; line-height: 1.2; text-align: center; border-radius: 99px; background: linear-gradient(#fffdf4, #f8e4b2); box-shadow: 0 10px 30px rgba(24, 10, 40, 0.5), inset 0 2px 0 #fff, inset 0 -3px 0 rgba(170, 110, 35, 0.25); animation: tv-say-in 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.tv-say__line > img { width: 1.6em; height: 1.6em; object-fit: contain; }
+@keyframes tv-say-in { from { opacity: 0; transform: translateY(-46%) scale(0.86); } }
+.tv-say__line.is-go { padding: 0.1rem 2.6rem 0.4rem; color: #fff; font-size: clamp(3rem, 7vw, 5.4rem); background: none; box-shadow: none; text-shadow: 0 0 1.4rem rgba(255, 190, 60, 0.95), 0 4px 0 #c8751a, 0 8px 18px rgba(60, 20, 0, 0.55); animation: tv-go 900ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.tv-say__line.is-go b { font-weight: 700; }
+@keyframes tv-go { 0% { opacity: 0; transform: scale(0.3); } 45% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+.tv-say__words { display: grid; justify-items: center; }
+.tv-say__line.is-honour .tv-say__words { justify-items: start; text-align: left; }
+.tv-say__words small { color: #9a6322; font-size: 0.58em; font-weight: 600; }
+.tv-say__words strong { font-size: 1.12em; font-weight: 700; line-height: 1.08; }
+.tv-say__words u { color: #76522a; font-size: 0.58em; font-weight: 500; text-decoration: none; }
+.tv-say__line.is-sky { color: #42318a; background: linear-gradient(#ffffff, #e4dcff); }
+.tv-say__line.is-sky small { color: #7a63c9; }
+.tv-say__line.is-honour { padding: 0.55rem 2.2rem 0.7rem 1.1rem; border-radius: 2rem; animation: tv-honour 760ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes tv-honour { 0% { opacity: 0; transform: translateY(-60%) scale(0.6); } 60% { opacity: 1; transform: scale(1.05); } 100% { transform: none; } }
+.tv-medal { flex: none; width: 2.5em; height: 3em; margin-block: -0.35em; overflow: visible; filter: drop-shadow(0 4px 6px rgba(50, 24, 4, 0.4)); transform-origin: 50% 10%; animation: tv-medal 1.1s cubic-bezier(0.3, 1.2, 0.5, 1) 200ms both; }
+@keyframes tv-medal { 0% { opacity: 0; transform: rotate(-28deg) scale(1.7); } 40% { opacity: 1; transform: rotate(12deg); } 70% { transform: rotate(-6deg); } 100% { transform: none; } }
+
+/* What each milestone is, one after the other. */
+.tv-sign { position: absolute; left: clamp(0.8rem, 3vw, 3rem); bottom: calc(var(--tv-foot, 0px) + clamp(0.9rem, 3vh, 2rem)); display: grid; justify-items: center; gap: 0.35rem; padding: 0.7rem 2rem 0.9rem; color: #55310f; border-radius: 1.8rem; background: linear-gradient(#fffdf4, #f8e4b2); box-shadow: 0 12px 34px rgba(24, 10, 40, 0.5), inset 0 2px 0 #fff, inset 0 -3px 0 rgba(170, 110, 35, 0.25); transition: opacity 420ms ease, translate 520ms ease; animation: tv-sign-in 560ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes tv-sign-in { from { opacity: 0; translate: 0 40%; } }
+.tv-sign.is-gone { opacity: 0; translate: 0 40%; }
+.tv-sign__road { position: relative; display: flex; gap: clamp(1.4rem, 3.4vw, 3rem); }
+.tv-sign__road::before { content: ''; position: absolute; left: 1.2rem; right: 1.2rem; top: 50%; height: 0.4rem; margin-top: -0.2rem; border-radius: 9px; background: repeating-linear-gradient(90deg, #d9a860 0 0.6rem, transparent 0.6rem 1rem); opacity: 0.7; }
+.tv-sign__road span { position: relative; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; opacity: 0.5; scale: 0.72; transition: scale 420ms cubic-bezier(0.2, 1.5, 0.4, 1), opacity 300ms ease; }
+.tv-sign__road span.is-past { opacity: 0.9; scale: 0.8; }
+.tv-sign__road span.is-now { opacity: 1; scale: 1.28; }
+.tv-sign__road img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(50, 24, 4, 0.35)); }
+.tv-sign__words > div { display: grid; justify-items: center; line-height: 1.2; animation: tv-words 380ms ease-out both; }
+@keyframes tv-words { from { opacity: 0; transform: translateX(1.4rem); } }
+.tv-sign__words small { color: #9a6322; font-size: 1rem; font-weight: 600; }
+.tv-sign__words strong { font-size: clamp(1.4rem, 2.3vw, 1.9rem); font-weight: 700; }
+.tv-sign__words span { font-size: clamp(1rem, 1.5vw, 1.2rem); }
+
+/* Its crest, planted at the very spot on the road. */
+.tv-beacon { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity 400ms ease; opacity: 0.85; }
+.tv-beacon[hidden] { display: none; }
+.tv-beacon.is-gone { opacity: 0; }
+.tv-beacon i { position: absolute; left: -2.5px; bottom: 0; width: 5px; height: 3.2rem; border-radius: 4px; background: linear-gradient(90deg, #ffe4a8, #b47a35); box-shadow: 0 0 10px rgba(255, 220, 130, 0.8); }
+.tv-beacon span { position: absolute; left: -2rem; bottom: 2.6rem; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 205, 0.95) 30%, rgba(255, 220, 130, 0.45) 60%, transparent 71%); transform-origin: 50% 100%; animation: tv-plant 700ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.tv-beacon img { width: 2.9rem; height: 2.9rem; object-fit: contain; }
+.tv-beacon:not(.is-now) span { scale: 0.7; transition: scale 400ms ease; }
+@keyframes tv-plant { from { opacity: 0; transform: translateY(-120%) scale(0.4); } }
+
+/* Its moment: the name over the badge grows into a banner. */
+.tv-call { position: absolute; left: 50%; bottom: 116%; z-index: 2; padding: 0.16em 0.95em 0.26em; translate: -50% 0; color: #fff; font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 700; white-space: nowrap; border-radius: 99px; background: linear-gradient(#ffb340, #ee7a22); box-shadow: 0 6px 18px rgba(60, 20, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.5); text-shadow: 0 1px 2px rgba(120, 45, 0, 0.6); animation: tv-call-in 480ms cubic-bezier(0.2, 1.6, 0.4, 1) both; pointer-events: none; }
+.tv-party.is-mine .tv-call { background: linear-gradient(#5fb0ff, #2767c4); text-shadow: 0 1px 2px rgba(10, 40, 100, 0.6); }
+.tv-call.is-second { background: linear-gradient(#b9c8de, #7b8fae); }
+.tv-call em { margin-left: 0.25em; padding: 0 0.5em; color: #7a3d00; font-style: normal; border-radius: 99px; background: #fff4cf; text-shadow: none; }
+@keyframes tv-call-in { from { opacity: 0; transform: translateY(70%) scale(0.5); } }
+.tv-party.is-called .tv-party__name { visibility: hidden; }
+.tv-party.is-masked .tv-party__lock { visibility: hidden; }
+
+@media (max-width: 760px) { .tv-skip { right: 0.5rem; } .tv-sign { padding: 0.5rem 1rem 0.6rem; } .tv-sign__road { gap: 0.8rem; } }

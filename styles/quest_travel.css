@@ -185,7 +185,7 @@
 .tv.is-open:is(.is-racing, .is-race-ahead, .is-passing) :is(.tv__near, .tv__do, .tv__book-side) { opacity: 0; translate: 0 130%; pointer-events: none; }
 .tv.is-open:is(.is-race-ahead, .is-passing):not(.is-racing) .tv__marks, .tv.is-passing .tv__parties, .tv.is-passing .tv__edges { opacity: 0; transition-duration: 220ms; }
 .tv.is-racing .tv__edges { visibility: hidden; }
-.tv:is(.is-racing, .is-race-ahead) .tv-party :is(small, .tv-party__rank) { visibility: hidden; }
+.tv:is(.is-racing, .is-race-ahead) .tv-party:not(.is-home) :is(small, .tv-party__rank) { visibility: hidden; }
 .tv.is-racing .tv-party { cursor: default; }
 
 @media (max-width: 1150px) {

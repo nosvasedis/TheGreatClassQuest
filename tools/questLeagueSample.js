@@ -88,7 +88,7 @@ export function league(leaderPercent) {
             adventureCount: 3,
             seals: sealsFor((stars / goal) * 100),
             // &kids=24 fills the parties, to see big classes in the Party Book.
-            heroes: Array.from({ length: Number(params.get('kids') ?? 9) }, (_, i) => ({ id: `k${i}`, name: KIDS[i % KIDS.length] + (i >= KIDS.length ? ' B' : ''), stars: 14 - i, hero: heroFor(index, i) }))
+            heroes: Array.from({ length: Number(params.get('kids') ?? 9) }, (_, i) => ({ id: `${party.id}-k${i}`, name: KIDS[i % KIDS.length] + (i >= KIDS.length ? ' B' : ''), stars: 14 - i, hero: heroFor(index, i) }))
         };
     }).sort((a, b) => b.progress - a.progress);
     board.forEach((party) => { delete party.rank; });

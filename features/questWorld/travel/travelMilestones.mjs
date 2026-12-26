@@ -59,3 +59,17 @@ export function milestoneLine(info) {
     if (info.place === 'sky' && who.at < BEYOND_FROM) return `Beyond the Portal · ${who.name}: ${starsLine(who.starsLeft)}`;
     return `${who.name}: ${starsLine(who.starsLeft)}`;
 }
+
+/** What the race's signs say of each milestone. The youngest league counts nothing: no shares of the road, only what is there. */
+export const raceWords = (quiet = false) => ({
+    bronze: { name: 'Bronze Meadows', sign: 'The start', line: 'Every class sets off from here' },
+    silver: { name: 'Silver Peaks', sign: 'Milestone 1', line: quiet ? 'Over the mountain gate' : '30% of the road: over the mountain gate' },
+    gold: { name: 'Golden Citadel', sign: 'Milestone 2', line: quiet ? 'Past the castle' : '60% of the road: past the castle' },
+    crystal: { name: 'Crystal Realm', sign: 'Milestone 3', line: quiet ? 'Round the wood to the floating stair' : '85% of the road: round the wood to the floating stair' },
+    portal: { name: 'The Crystal Portal', sign: 'The goal', line: quiet ? 'The way to the Crystal Sky!' : '100% of the road: the way to the Crystal Sky!' }
+});
+/** Nobody wins or loses there either: the race ends with the class in view, or with everybody. */
+export function gentleStory(told, entries) {
+    const mine = entries.find((e) => e.mine);
+    return { ...told, hero: mine?.key || told.hero, style: 'onward', top: 'What a journey!', ending: mine ? `Well done, ${mine.name}!` : 'Well done, everyone!', sub: '', own: null };
+}

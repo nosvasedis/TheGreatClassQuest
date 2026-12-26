@@ -1,0 +1,61 @@
+/**
+ * The milestones of the whole journey, on the land and in the Crystal Sky, and what each has to tell: one short card
+ * when it is pointed at, a page when it is pressed. Both views use the same words and the same sums. Pure.
+ *
+ * A party is { id, name, logo, mine, at, stars, goal }: `at` is its share of the goal, 101 and more once it is
+ * through the Portal (a party whose Portal is still sealed stays at 100).
+ */
+import { formatQuestStars, starsToReachPercent } from '../../teamQuestRace.mjs';
+import { PORTAL, REALM_PLACES } from '../worldGeometry.mjs';
+import { BEYOND_FROM, BEYOND_MARKS, beyondPoint } from '../starwardWay.mjs';
+
+const TALES = {
+    bronze: 'Every class sets off from this village, on the first day of the month.',
+    silver: 'The road climbs through the forest to the castle gate in the snow.',
+    gold: 'The market of the great castle. More than half of the road is behind you here.',
+    crystal: 'A floating stair of light. The Portal is just above.',
+    portal: 'Fill the month’s goal and the Portal opens. Behind it the Crystal Sky begins.',
+    moonstep: 'A crescent moon that sails like a boat: the first landing in the Crystal Sky.',
+    comet: 'A fallen star sleeps here in a bowl of crystals.',
+    crown: 'Halfway through the sky. The Star Crown floats above its ring of columns.',
+    aurora: 'The Way passes under a bow of northern lights.',
+    palace: 'The end of the Starward Way: twice the month’s goal.'
+};
+/** Where each stands: the middle of what is pointed at, how wide and tall it is, and how near the camera comes. */
+const LAND = REALM_PLACES.map((p) => ({ id: p.id, at: p.progress, label: p.label, x: p.x, y: p.y, rx: p.rx, ry: p.ry, near: p.id === 'silver' || p.id === 'crystal' ? 3.2 : 2.3 }));
+const SKY_SHAPES = { moonstep: [0, -28, 104, 98, 2.7], comet: [0, 32, 112, 98, 2.7], crown: [-104, 44, 118, 116, 2.7], aurora: [0, -56, 205, 92, 2.3], palace: [0, -54, 180, 150, 2.3] };
+export const MILESTONES = Object.freeze([
+    ...LAND.map((m) => Object.freeze({ ...m, place: 'land', tale: TALES[m.id] })),
+    Object.freeze({ id: 'portal', at: 100, label: 'The Crystal Portal', x: PORTAL.x, y: PORTAL.y, rx: 52, ry: 52, near: 3.6, place: 'land', tale: TALES.portal }),
+    ...BEYOND_MARKS.map((mark) => {
+        const p = beyondPoint(mark.at); const [dx, dy, rx, ry, near] = SKY_SHAPES[mark.id];
+        return Object.freeze({ id: mark.id, at: mark.at, label: mark.label, x: p.x + dx, y: p.y + dy, rx, ry, near, place: 'sky', tale: TALES[mark.id] });
+    })
+]);
+
+const starsTo = (party, at) => Math.max(1, starsToReachPercent(party.stars, party.goal, at));
+
+/** Who is at a milestone, who has passed it, and who is on the way to it with the stars still to go (nearest first). */
+export function milestoneInfo(id, parties) {
+    const index = MILESTONES.findIndex((m) => m.id === id);
+    if (index < 0) return null;
+    const mark = MILESTONES[index]; const next = MILESTONES[index + 1];
+    const reached = (party, m) => party.at >= m.at;
+    const here = parties.filter((p) => reached(p, mark) && !(next && reached(p, next)));
+    const passed = parties.filter((p) => next && reached(p, next));
+    const coming = parties.filter((p) => !reached(p, mark)).map((p) => ({ ...p, starsLeft: starsTo(p, mark.at) })).sort((a, b) => b.at - a.at || a.name.localeCompare(b.name));
+    return { ...mark, here, passed, coming, reached: here.length + passed.length > 0, before: MILESTONES[index - 1]?.id || null, after: next?.id || null };
+}
+
+const names = (list) => (list.length < 3 ? list.map((p) => p.name).join(' and ') : `${list.slice(0, -1).map((p) => p.name).join(', ')} and ${list.at(-1).name}`);
+export const starsLine = (n) => `${formatQuestStars(n)} ${n === 1 ? 'star' : 'stars'} to go`;
+
+/** The one line of the small card: who is here, else how far your class is, else the nearest one. */
+export function milestoneLine(info) {
+    if (info.here.length) return `${names(info.here)} ${info.here.length === 1 ? 'is' : 'are'} ${info.id === 'portal' ? 'at the Portal' : 'here'}`;
+    if (!info.coming.length) return 'Every class has passed';
+    const who = info.coming.find((p) => p.mine) || info.coming[0];
+    // The sky is reached only through the Portal: until then the way there is the first thing to say.
+    if (info.place === 'sky' && who.at < BEYOND_FROM) return `Beyond the Portal · ${who.name}: ${starsLine(who.starsLeft)}`;
+    return `${who.name}: ${starsLine(who.starsLeft)}`;
+}

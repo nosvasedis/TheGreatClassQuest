@@ -39,6 +39,9 @@ export async function heroPicture(raw, px = 512, { frame = 'bust', bare = false,
     const hero = whole(raw); const { blob } = await ask({ hero, px, frame, bare, key: keep ? `${ART}|${px}|${frame}|${bare}|${JSON.stringify(hero)}` : '' }); return blob;
 }
 
+/** The moving parts of a hero (`later`: its other faces and raised arms), for a stage that draws them itself: the campfires of the Team Quest map. */
+export const heroParts = async (raw, { later = false } = {}) => (await ask({ hero: whole(raw), have: [], later })).parts;
+
 const FACE = ['eyes', 'lids', 'brows', 'mouth', 'blink', 'joy', 'wow', 'fierce', 'tender'];
 const HEAD = ['ears', 'head', ...FACE, 'front'];
 /** How long each performance takes. The face each of them wears is in element.css. */

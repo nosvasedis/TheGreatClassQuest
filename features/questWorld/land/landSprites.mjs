@@ -5,6 +5,7 @@
  */
 
 import { MAT, seeded, shade } from './meshKit.mjs';
+import { CAMP_CLOTHS, camp } from './campModel.mjs';
 import { crystal, floatingRock } from './landModels.mjs';
 import { eagle, fish, geese, paperLantern, swan } from './wildlife.mjs';
 
@@ -141,3 +142,6 @@ export const SPRITES = Object.freeze({
     fish: { w: 96, h: 48, half: 1.9, centre: [-0.3, 0.05, 0], look: [-0.1, -0.2, -1], model: fish, snow: false },
     lantern: { w: 96, h: 120, half: 1.15, centre: [0, 1.2, 0], look: [0, 0.12, -1], model: paperLantern, snow: false }
 });
+
+/** The classes' camps, only on the travelling map (travel/): the Team Quest tab neither shows nor paints them. */
+export const CAMP_SPRITES = Object.freeze(Object.fromEntries(CAMP_CLOTHS.map((cloth, i) => [`camp-${i}`, { w: 384, h: 324, half: 4.35, centre: [-0.35, 2.35, 0], look: [-0.12, -0.44, -1], model: camp(cloth), snow: false }])));

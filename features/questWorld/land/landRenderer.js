@@ -11,12 +11,12 @@
 import { CAMERA, FOCAL, LAND } from './landform.mjs';
 import { buildLandPlan } from './landPlan.mjs';
 import { MAT, Mesh, VERTEX_BYTES, seeded } from './meshKit.mjs';
-import { SPRITES, cloudPuffs } from './landSprites.mjs';
+import { CAMP_SPRITES, SPRITES, cloudPuffs } from './landSprites.mjs';
 import { SKY_SPRITES } from './skySprites.mjs';
 import { AETHER_FS, RIVER_POINTS } from './skyShaders.js';
 import { RINGED_WORLD, SKY_LIGHTS, riverPoints } from '../skyScape.mjs';
 import {
-    AO_FS, AURORA_FS, BLUR_FS, CLOUD_FS, FINISH_FS, INK_FS, LIGHT_FS, MATERIAL_FS, MATERIAL_VS, MAX_LAMPS, SCREEN_VS, SHADOW_FS
+    AO_FS, AURORA_FS, BLUR_FS, CLOUD_FS, FINISH_FS, INK_FS, LIGHT_FS, MATERIAL_FS, MATERIAL_VS, MAX_LAMPS, RELIEF_FS, SCREEN_VS, SHADOW_FS
 } from './landShaders.js';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
@@ -118,7 +118,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
     const programs = {
         material: program(MATERIAL_VS, MATERIAL_FS), shadow: program(MATERIAL_VS, SHADOW_FS), ao: program(SCREEN_VS, AO_FS),
         blur: program(SCREEN_VS, BLUR_FS), light: program(SCREEN_VS, LIGHT_FS), ink: program(SCREEN_VS, INK_FS),
-        finish: program(SCREEN_VS, FINISH_FS), aether: program(SCREEN_VS, AETHER_FS), cloud: program(SCREEN_VS, CLOUD_FS), aurora: program(SCREEN_VS, AURORA_FS)
+        finish: program(SCREEN_VS, FINISH_FS), aether: program(SCREEN_VS, AETHER_FS), cloud: program(SCREEN_VS, CLOUD_FS), aurora: program(SCREEN_VS, AURORA_FS), relief: program(SCREEN_VS, RELIEF_FS)
     };
     let noise = null;
     const use = (name) => {
@@ -275,7 +275,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
     };
 
     /** Materials, contact shadow and light at `w` × `h`; returns the lit texture and its parts. */
-    const compose = (scene, light, w, h, view, { sun, mirror = null, isMirror = false, sprite = false, eye = CAMERA.eye }) => {
+    const compose = (scene, light, w, h, view, { sun, mirror = null, isMirror = false, sprite = false, eye = CAMERA.eye, tile = null }) => {
         const colour = rgba(w, h, { filter: gl.NEAREST }); const normal = rgba(w, h, { filter: gl.NEAREST }); const depth = depthMap(w, h);
         const g = target([colour, normal], depth);
         materials(scene, view, g, { mirror: isMirror, sprite });
@@ -303,6 +303,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
         gl.uniformMatrix4fv(p.u('uUnview'), false, unview); gl.uniformMatrix4fv(p.u('uSunView'), false, sun.view);
         gl.uniform3fv(p.u('uEye'), eye); gl.uniform4fv(p.u('uLand'), landRect);
         gl.uniform1i(p.u('uIsMirror'), isMirror ? 1 : 0); gl.uniform1i(p.u('uSprite'), sprite ? 1 : 0);
+        gl.uniform4fv(p.u('uTile'), tile || [0, 0, 1600, 900]);
         setLight(p, light, scene);
         screen();
         return parts;
@@ -340,8 +341,54 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
     /** The drawing size: twice the shown size where the graphics card allows it. */
     const over = (width, detail) => Math.min(maxSize, 4096, Math.round(width * detail / 16) * 16);
 
+    /** The view through one window of the map (x, y, w, h in map units), which may reach past its edges. */
+    const throughWindow = (view, [x, y, w, h]) => mul(new Float32Array([1600 / w, 0, 0, 0, 0, 900 / h, 0, 0, 0, 0, 1, 0, (2 * (800 - x)) / w - 1, 1 - (2 * (450 - y)) / h, 0, 1]), view);
+
     return {
         gl,
+        /**
+         * The land for travelling through (travel/): one window of the map, finely painted in columns, and what stands
+         * where: `relief` holds, for a coarse picture of the same window, each spot's distance from the eye (0 = open
+         * sky) and its material. `onTile` gets each column as it is done.
+         */
+        renderTravel({ season = 'october', light = 'day', soft = false, window: frame, width = 4096, columns = 2, detail = 1.5, shadow = 4096, reliefWidth = 1024 }, onTile) {
+            const scene = getSeason(season);
+            const base = { name: light, ...(LIGHTS[light] || LIGHTS.day) };
+            const lit = soft ? overcast(base) : base;
+            const [fx, fy, fw, fh] = frame;
+            const height = Math.round((width * fh) / fw);
+            const sun = sunMap(scene, lit, Math.min(maxSize, shadow), { centre: [0, 8, 8], w: 112, h: 72 });
+            // Each column is painted a little wider than it is, so that glow and contact shadow run on over the joins.
+            const lap = 48;
+            const span = width / columns;
+            for (let i = 0; i < columns; i += 1) {
+                const pw = span + lap * 2;
+                const tile = [fx + ((i * span - lap) * fw) / width, fy, (pw * fw) / width, fh];
+                const fine = Math.min(detail, maxSize / pw, maxSize / height);
+                const W = Math.round(pw * fine); const H = Math.round(height * fine);
+                const mirror = compose(scene, lit, Math.round(W / 3), Math.round(H / 3), throughWindow(eyeView.mirror, tile), { sun, isMirror: true, eye: [CAMERA.eye[0], -CAMERA.eye[1], CAMERA.eye[2]], tile });
+                const main = compose(scene, lit, W, H, throughWindow(eyeView.view, tile), { sun, mirror: mirror.lit, tile });
+                const picture = finish(main.lit, pw, height, { glow: 0.12 + lit.lamps * 0.5 });
+                free([...mirror.scrap, mirror.lit, ...main.scrap, main.lit]);
+                onTile({ picture, index: i, x: i * span, width: span, lap, height });
+            }
+            free([sun.depth, sun.f]);
+
+            const rw = reliefWidth; const rh = Math.round((rw * fh) / fw);
+            const colour = rgba(rw, rh, { filter: gl.NEAREST }); const normal = rgba(rw, rh, { filter: gl.NEAREST }); const depth = depthMap(rw, rh);
+            const g = target([colour, normal], depth);
+            materials(scene, throughWindow(eyeView.view, frame), g);
+            const out = rgba(rw, rh); const f = target([out]);
+            into(f);
+            const p = use('relief');
+            bindTexture(p, 'uColour', 0, colour); bindTexture(p, 'uDepth', 1, depth);
+            gl.uniform2f(p.u('uRange'), 40, 320);
+            screen();
+            const data = new Uint8Array(rw * rh * 4);
+            gl.readPixels(0, 0, rw, rh, gl.RGBA, gl.UNSIGNED_BYTE, data);
+            free([colour, normal, depth, g, out, f]);
+            return { relief: { data, width: rw, height: rh }, width, height };
+        },
         renderLand({ season = 'october', light = 'day', soft = false, width = 1600, detail = 2, shadow = 4096 } = {}) {
             mark('·');
             const scene = getSeason(season);
@@ -431,7 +478,7 @@ export function createLandRenderer({ canvas = null, marks = null } = {}) {
                 screen();
                 return take();
             }
-            const spec = SPRITES[name] || SKY_SPRITES[name];
+            const spec = SPRITES[name] || SKY_SPRITES[name] || CAMP_SPRITES[name];
             const { w, h } = spec;
             if (spec.cloud) {
                 const big = rgba(w * 2, h * 2); const f = target([big]);

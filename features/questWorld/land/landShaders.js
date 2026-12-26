@@ -180,6 +180,7 @@ uniform sampler2D uColour,uNormal,uDepth,uAo,uMaps,uMirror; uniform sampler2DSha
 uniform mat4 uUnview,uSunView; uniform vec3 uEye; uniform vec4 uLand;
 uniform vec3 uSunDir,uSun,uSkyLight,uBounce,uHaze,uSkyTop,uSkyLow,uDeep,uShallow; uniform float uSoft,uLamps,uSnow,uNight,uSheen;
 uniform vec4 uLamp[${MAX_LAMPS}]; uniform int uLampCount; uniform bool uIsMirror,uSprite; uniform float uFar;
+uniform vec4 uTile; // the window of the map this picture shows: x, y, width, height
 ${NOISE}
 vec3 at(vec2 uv,float d){ vec4 q=uUnview*vec4(vec3(uv,d)*2.-1.,1.); return q.xyz/q.w; }
 float sunlight(vec3 p,vec3 n){ vec4 s=uSunView*vec4(p+n*.16+uSunDir*.05,1.); vec3 q=s.xyz/s.w*.5+.5; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.||q.z>1.) return 1.;
@@ -191,7 +192,7 @@ void main(){
   if(d>=1.){
     // Beyond the land: far ranges fading into the live sky (the sky itself shows through).
     if(uIsMirror||uSprite){ o=vec4(0); return; }
-    vec2 q=vec2(vUv.x*1600.,(1.-vUv.y)*900.); vec4 acc=vec4(0);
+    vec2 q=uTile.xy+vec2(vUv.x,1.-vUv.y)*uTile.zw; vec4 acc=vec4(0);
     for(int i=0;i<3;i++){ float k=float(i); float s=.0042+.0022*k; float big=fbm(vec2(q.x*s+k*13.7,k*5.)); float jag=abs(vnoise(vec2(q.x*(.021+.008*k)+k*9.,2.))-.5)+.5*abs(vnoise(vec2(q.x*(.05+.01*k),7.))-.5);
       float line=mix(262.,352.,k*.5)+ (.55-big)*mix(230.,150.,k*.5)+jag*mix(44.,20.,k*.5)+smoothstep(980.,1600.,q.x)*mix(120.,40.,k*.5)-24.;
       float inside=smoothstep(-1.2,1.2,q.y-line); float depth=q.y-line;
@@ -239,6 +240,12 @@ void main(){
   o=vec4(clamp(c,0.,1.),1.);
   if(uIsMirror) o.rgb=sqrt(max(o.rgb,0.));
 }`;
+
+/** What stands where: the distance from the eye in red and green (0 = open sky), the material in blue. */
+export const RELIEF_FS = /* glsl */`#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uColour,uDepth; uniform vec2 uRange;
+void main(){ float d=textureLod(uDepth,vUv,0.).r; float z=2.*uRange.x*uRange.y/(uRange.x+uRange.y-(d*2.-1.)*(uRange.y-uRange.x)); float v=d>=1.?0.:clamp(z/uRange.y,0.,1.)*65535.;
+  float high=floor(v/256.); o=vec4(high/255.,(v-high*256.)/255.,textureLod(uColour,vUv,0.).a,1.); }`;
 
 /** Ink and wash: the same land as a cartographer's drawing, on clear ground. */
 export const INK_FS = /* glsl */`#version 300 es

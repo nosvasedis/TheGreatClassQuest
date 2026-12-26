@@ -1,0 +1,67 @@
+/* The Living Heroes stall of the Mystic Market (ui/core/heroWardrobeView.mjs): a mirror and two clothes rails.
+   Loaded by ui/core/heroWardrobeStall.js, after market_wares.css, whose cards it wears. Prefix hwb-. */
+.mm-aisle--rose { --tone: #ffc6d6; --tone-deep: #c8567f; }
+.hwb { display: grid; grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+
+/* ── The mirror ── */
+.hwb-room { position: sticky; top: 5.6rem; display: grid; justify-items: center; gap: .8rem; }
+.hwb-mirror { position: relative; width: 100%; padding: .75rem; border-radius: 10rem 10rem 1.7rem 1.7rem; background: linear-gradient(100deg, #b9772f, #ffe9ae 16%, #e0a648 38%, #a9692a 62%, #f7d488 84%, #a9692a); box-shadow: inset 0 2px 2px rgb(255 255 255 / .75), inset 0 -4px 5px rgb(90 40 10 / .45), 0 22px 30px -14px rgb(18 5 26 / .85); }
+.hwb-mirror__glass { position: relative; aspect-ratio: .86; overflow: hidden; border-radius: 9.3rem 9.3rem 1.1rem 1.1rem; background: linear-gradient(180deg, #43306f, #8a5b91 60%, #d29a8c); box-shadow: 0 0 0 2px rgb(96 44 14 / .5); isolation: isolate; }
+.hwb-mirror__glass living-hero { position: absolute; left: 50%; bottom: 0; height: 100%; aspect-ratio: 1; translate: -50% 0; }
+.hwb-mirror__glass::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgb(255 255 255 / .3) 0 9%, transparent 9.500% 13%, rgb(255 255 255 / .16) 13.500% 17%, transparent 17.500%); box-shadow: inset 0 10px 22px -8px rgb(36 10 40 / .55); }
+.hwb-mirror__star { position: absolute; top: -.95rem; left: 50%; width: 2.7rem; aspect-ratio: 1; translate: -50% 0; background: linear-gradient(150deg, #fff6cf, #ffcf55 48%, #d88a1e); clip-path: polygon(50% 0, 63% 34%, 100% 37%, 71% 60%, 81% 97%, 50% 76%, 19% 97%, 29% 60%, 0 37%, 37% 34%); }
+.app-tab .hwb-room__line { margin: 0; min-height: 2.7em; font-family: var(--gcq-font-display); font-size: 1.12rem; font-weight: 500; line-height: 1.35; text-align: center; text-wrap: balance; color: #fff1dc; }
+.hwb-room__do { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; min-height: 3rem; }
+
+/* ── The rails ── */
+.hwb-racks { display: grid; gap: 1.7rem; min-width: 0; }
+.hwb-rack { position: relative; padding: 1.15rem 1.15rem .1rem; border-radius: 1.6rem; background: linear-gradient(180deg, rgb(255 214 226 / .17), rgb(255 214 226 / .05) 60%, transparent); box-shadow: inset 0 1px 0 rgb(255 236 220 / .35); }
+.hwb-rack--festival { background: linear-gradient(180deg, rgb(255 208 110 / .3), rgb(255 208 110 / .08) 60%, transparent); }
+.hwb-rack__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .8rem 1.2rem; margin-bottom: 1rem; }
+.hwb-rack__words { flex: 1 1 14rem; min-width: 0; }
+.app-tab .hwb-rack__when { margin: 0 0 .1rem; font-family: var(--gcq-font-display); font-size: 1rem; font-weight: 600; color: var(--tone); }
+.app-tab .hwb-rack--festival .hwb-rack__when { color: #ffdc8c; }
+.app-tab .hwb-rack__name { margin: 0; font-family: var(--gcq-font-title); font-size: 1.65rem; font-weight: 400; line-height: 1.1; color: #fff4df; text-shadow: 0 2px 5px rgb(18 5 26 / .6); }
+.app-tab .hwb-rack__line { margin: .25rem 0 0; font-size: 1.02rem; color: #f6dfd3; }
+.hwb-rack__do { display: flex; flex-wrap: wrap; gap: .6rem; }
+.hwb-pill, .hwb-set { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.9rem; padding: .35rem 1.1rem .42rem; border: 0; border-radius: 999px; font-family: var(--gcq-font-display); font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: translate .16s, filter .16s; }
+.hwb-pill { color: #5a2747; background: linear-gradient(180deg, #fffdf6, #ffe7e0 70%, #f3c6cc); box-shadow: inset 0 1px 0 #fff, 0 6px 11px -5px rgb(18 5 26 / .75); }
+.hwb-pill[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #ea7fa4, #c24f7c); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 6px 11px -5px rgb(18 5 26 / .75); }
+.hwb-set { color: #4d2708; background: linear-gradient(180deg, #ffeeb4, #ffcf55 62%, #e9a32f); box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 7px 12px -5px rgb(18 5 26 / .75); }
+.hwb-set[data-state="waiting"], .hwb-set[data-state="short"] { cursor: default; color: #63402f; background: linear-gradient(180deg, #fff5e2, #ecd6b8); }
+.hwb-set[data-state="owned"] { cursor: default; color: #1d5a35; background: linear-gradient(180deg, #eaf9dc, #b9e2a4); }
+.hwb-set__price { display: inline-flex; align-items: center; gap: .28rem; font-family: var(--gcq-font-title); font-size: 1.2rem; } .hwb-set__price b { font-weight: 400; } .hwb-set__price s { font-size: 1rem; opacity: .72; }
+.hwb-set small { font-size: .95rem; opacity: .9; }
+@media (hover: hover) { .hwb-pill:hover, .hwb-set:not(:disabled):hover { translate: 0 -2px; filter: brightness(1.04); } }
+:is(.hwb-pill, .hwb-set, .hwb-try):focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
+
+.hwb-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.4rem, 1fr)); column-gap: 1rem; }
+/* five things: three, then two in the middle; six: two rows of three */
+@media (min-width: 1101px) {
+    .hwb-rail:is([data-count="5"], [data-count="6"]) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .hwb-rail:is([data-count="5"], [data-count="6"]) .mm-ware { grid-column: span 2; }
+    .mm-shelves:not(.is-afford-only) .hwb-rail[data-count="5"] .mm-ware:nth-child(4) { grid-column: 2 / span 2; }
+}
+.mm-shelves .shop-item-card.mm-ware--wardrobe { --rows: 4; }
+/* what is theirs is worn, not put away: it keeps its colours */
+.mm-shelves .mm-ware--wardrobe[data-state="owned"] .mm-ware__item { opacity: 1; filter: none; }
+.hwb-art { display: grid; place-items: center; width: 100%; height: 100%; padding-bottom: .5rem; }
+.hwb-pic { display: grid; place-items: center; width: 8.6rem; aspect-ratio: 1; background-repeat: no-repeat; font-size: 4rem; }
+.hwb-pic--magic { position: relative; width: 8.2rem; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 35%, #6d63c9, #35296f 75%); box-shadow: inset 0 3px 8px rgb(20 8 50 / .6), 0 0 0 4px #e9bd62, 0 5px 9px 2px rgb(60 24 40 / .35); }
+.hwb-pic--magic i { position: absolute; scale: 2.4; background: center / contain no-repeat; }
+.mm-ware--wardrobe .mm-ware__ledge { padding-inline: .6rem; gap: .35rem; }
+.hwb-kind { min-width: 0; font-family: var(--gcq-font-display); font-size: 1rem; font-weight: 600; line-height: 1.15; text-align: right; color: #ffeccb; }
+/* the whole niche is the "try on" button */
+.hwb-try { position: absolute; left: 0; right: 0; top: 0; z-index: 3; height: 10.4rem; padding: 0; border: 0; border-radius: 1.35rem 1.35rem 0 0; background: none; cursor: pointer; }
+.hwb-try__word { position: absolute; left: .55rem; top: .55rem; display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .65rem .24rem .45rem; border-radius: 999px; font-family: var(--gcq-font-display); font-size: .95rem; font-weight: 600; color: #6b2f52; background: rgb(255 255 255 / .92); box-shadow: 0 3px 7px -2px rgb(48 18 48 / .5); }
+.hwb-try[aria-pressed="true"] { box-shadow: inset 0 0 0 4px #ea7fa4; } .hwb-try[aria-pressed="true"] .hwb-try__word { color: #fff; background: linear-gradient(180deg, #ea7fa4, #c24f7c); }
+
+/* in the parcel after buying */
+.hwb-parcel { display: flex; justify-content: center; } .hwb-parcel .hwb-pic { width: 6.6rem; }
+.hwb-parcel--many { align-items: center; width: 13.5rem; padding-bottom: 2.6rem; } .hwb-parcel--many .hwb-pic { flex: none; width: 2.75rem; } .hwb-parcel--many .hwb-pic--magic { width: 2.3rem; } .hwb-parcel .hwb-pic--magic { box-shadow: 0 0 0 2px #e9bd62; }
+
+@media (max-width: 1100px) { .hwb { grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); gap: 1.1rem; } }
+@media (max-width: 760px) {
+    .hwb { grid-template-columns: minmax(0, 1fr); } .hwb-room { position: static; } .hwb-mirror { width: min(17rem, 78%); }
+    .hwb-rack { padding: .9rem .7rem 0; } .hwb-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .7rem; } .hwb-try { height: 7.6rem; } .hwb-pic { width: 6.3rem; } .hwb-pic--magic { width: 6rem; } .hwb-try__word .mk-ico { display: none; } .hwb-try__word { left: .35rem; top: .35rem; padding-left: .65rem; font-size: .88rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hwb-pill, .hwb-set { transition: none; } }

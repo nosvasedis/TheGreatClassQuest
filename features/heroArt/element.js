@@ -14,7 +14,7 @@ import { normalizeTeacher } from '../../functions/livingHero/teacher.mjs';
 import css from './element.css?inline';
 
 /** Goes up when the pictures or the painting change. */
-const ART = 7;
+const ART = 10;
 /** A child's hero, or a Quest Master (a teacher's own figure). */
 const whole = (raw) => (raw.gm ? normalizeTeacher(raw) : normalizeHero(raw));
 const waiting = new Map(); let worker = null; let composer = null; let asked = 0;
@@ -62,7 +62,7 @@ class LivingHero extends Base {
         if (!this.shadowRoot) {
             const root = this.attachShadow({ mode: 'open' }); if (!sheet) { sheet = new CSSStyleSheet(); sheet.replaceSync(css); } root.adoptedStyleSheets = [sheet]; this.who = `h${++count}`; this.shown = {}; this.gaze = { x: 0, y: 0, tx: 0, ty: 0 };
             const p = (n) => `<div class="p m-${n}" data-p="${n}"></div>`;
-            root.innerHTML = `<div class="scene"></div><div class="aura"></div><div class="magic"></div><div class="stage"><i class="shade"></i><div class="rig">${p('back')}<div class="up">${p('tail')}<div class="p sway">${p('hairBack')}</div>${p('body')}${p('armL')}${p('armR')}${p('top')}<div class="p sway"><div class="p look">${HEAD.map(p).join('')}</div></div>${p('hold')}${p('upL')}${p('upR')}</div><i class="puff"></i><i class="puff puff--2"></i></div><div class="p m-relic" data-p="relic"></div></div><div class="magic magic--front"></div><div class="burst"></div>`;
+            root.innerHTML = `<div class="scene"></div><div class="aura"></div><div class="magic"></div><div class="stage"><i class="shade"></i><div class="rig">${p('wings')}${p('back')}<div class="up">${p('tail')}<div class="p sway">${p('hairBack')}</div>${p('body')}${p('armL')}${p('armR')}${p('top')}<div class="p sway"><div class="p look">${HEAD.map(p).join('')}</div></div>${p('hold')}${p('upL')}${p('upR')}</div><i class="puff"></i><i class="puff puff--2"></i></div><div class="p m-relic" data-p="relic"></div></div><div class="magic magic--front"></div><div class="burst"></div>`;
             this.box = root.querySelector('.stage'); this.setAttribute('role', 'img');
             // Out of sight, out of work.
             this.eye = new IntersectionObserver(([e]) => { this.toggleAttribute('resting', !e.isIntersecting); this.idle(); });

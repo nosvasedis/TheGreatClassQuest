@@ -1,17 +1,19 @@
 // functions/livingHero/recipe.mjs: a Living Hero as a small, safe record, and the pictures it is made of.
 // Pure. The server uses the same `normalizeHero`, so nothing outside the catalogue can ever be saved.
-import { AURAS, BACKS, BARE, BEARDS, BROWS, CHARMS, CHEEKS, EYES, FACES, FINS, GUILDS, HAIRS, HAIR_MIXES, HATS, IRISES, KINDS, LEDS, MAGICS, MANES, MARKS, MOODS, mouthsFor, OUTFITS, PATTERNS, POWERS, presetById, PRESETS, PROPS, RELICS, SCENES, TAILS, traitsFor, VOICES } from './catalogue.mjs';
+import { AURAS, BACKS, BARE, BEARDS, BROWS, CHARMS, CHEEKS, EYES, FACES, FINS, GUILDS, HAIRS, HAIR_MIXES, HATS, IRISES, KINDS, LEDS, MAGICS, MANES, MARKS, MOODS, mouthsFor, OUTFITS, PATTERNS, POWERS, presetById, PRESETS, PROPS, RELICS, SCENES, TAILS, traitsFor, VOICES, WINGS } from './catalogue.mjs';
+import { wardrobeOf, withoutUnpaid } from './boutique.mjs';
 import { CALLINGS, dressed, withStanding } from './classClothes.mjs';
 import { grownParts } from './teacher.mjs';
 
 export { withStanding } from './classClothes.mjs';
-/** What the server saves: a checked recipe in the clothes the records give, with only a treasure the student owns. */
+/** What the server saves: a checked recipe in the clothes the records give, with only the treasures and Market clothes the student owns. */
 export function settleHero(raw, student = {}, score = {}) {
     const hero = { ...normalizeHero(raw) }; if (hero.relic && !(Array.isArray(score.inventory) && score.inventory.some((item) => item?.id === hero.relic))) delete hero.relic;
-    return normalizeHero(withStanding(hero, { heroClass: student.heroClass, heroLevel: score.heroLevel, guildId: student.guildId }));
+    return normalizeHero(withStanding(withoutUnpaid(hero, wardrobeOf(student)), { heroClass: student.heroClass, heroLevel: score.heroLevel, guildId: student.guildId }));
 }
 
-export const HERO_VERSION = 1;
+/** 2: wings of a winged kind belong to its body (`wings`); before that they were worn on the back. */
+export const HERO_VERSION = 2;
 const HEX = /^#[0-9a-f]{6}$/i;
 const hex = (v, or) => (HEX.test(v) ? String(v).toLowerCase() : or);
 const has = (list, v) => typeof v === 'string' && Object.hasOwn(list, v);
@@ -24,8 +26,8 @@ export function normalizeHero(raw) {
     const wear = three(src.wear, b.wear); const pick = (list, key, or) => (has(list, src[key]) ? src[key] : or);
     let outfit = pick(OUTFITS, 'outfit', b.outfit);
     // A bare body belongs to its own kind; anyone may wear anything else.
-    if (OUTFITS[outfit].own && K.skin !== outfit) outfit = K.skin || (K.hair ? 'tunic' : 'own');
-    if (outfit === 'own' && K.hair) outfit = 'tunic'; if (outfit === 'own' && K.skin) outfit = K.skin;
+    if (OUTFITS[outfit].own && K.skin !== outfit) outfit = K.skin || (K.hair ? 'casual' : 'own');
+    if (outfit === 'own' && K.hair) outfit = 'casual'; if (outfit === 'own' && K.skin) outfit = K.skin;
     const out = { v: HERO_VERSION, preset: base.id, kind, coat: three(src.coat, b.kind === kind ? b.coat : defaultCoat(kind)), eyes: pick(EYES, 'eyes', b.eyes), iris: pick(IRISES, 'iris', b.iris), eye: hex(src.eye, b.eye), brow: pick(BROWS, 'brow', 'natural'), mood: pick(MOODS, 'mood', b.mood), outfit, wear, magic: pick(MAGICS, 'magic', b.magic), aura: pick(AURAS, 'aura', 'none'), scene: pick(SCENES, 'scene', b.scene), power: pick(POWERS, 'power', b.power), hairColour: hex(src.hairColour, b.hairColour || '#4a2d22') };
     /** Things that may be left off. `colour`: they have one colour of their own. */
     const maybe = (key, list, colour, or) => { if (!has(list, src[key])) return; out[key] = src[key]; if (colour) out[colour] = hex(src[colour], or); };
@@ -35,14 +37,23 @@ export function normalizeHero(raw) {
     maybe('trait', traitsFor(kind)); if (K.mane) maybe('mane', MANES);
     if (has(TAILS, src.tail) && src.tail !== (K.tail || 'none')) out.tail = src.tail;
     if (outfit === 'seashell') maybe('fin', FINS);
-    if (!BARE.has(outfit)) maybe('pattern', PATTERNS, 'patternColour', wear[2]);
+    if (!BARE.has(outfit)) maybe('pattern', PATTERNS, 'patternColour', wear[2]); else if (src.bare === true) out.bare = true;
     maybe('cheek', CHEEKS, 'cheekColour', '#f2849a'); maybe('voice', VOICES); maybe('relic', RELICS);
-    for (const [key, list] of [['hat', HATS], ['face', FACES], ['back', BACKS], ['prop', PROPS], ['charm', CHARMS], ['mantle', GUILDS]]) { if (!has(list, src[key])) continue; out[key] = src[key]; out[`${key}Wear`] = three(src[`${key}Wear`], src[key] === b[key] && b[`${key}Wear`] ? b[`${key}Wear`] : list[src[key]].wear || (key === 'charm' ? [wear[0], '#fff1b8', '#f0b429'] : wear)); }
+    // Wings that grow: a kind born with them has them on its body, everyone else wears wings on the back.
+    let backIn = src.back;
+    if (K.wings) {
+        const flaps = has(BACKS, backIn) && BACKS[backIn].flaps; const old = src.v === 1 && src.wings === undefined;
+        const wings = has(WINGS, src.wings) ? src.wings : flaps ? backIn : old ? 'none' : K.wings; const tint = src.wingsWear || (flaps && src.wings === undefined ? src.backWear : null); if (flaps) backIn = '';
+        if (wings !== K.wings) out.wings = wings; if (wings !== 'none' && Array.isArray(tint)) out.wingsWear = three(tint, coatOfWings(kind, out.coat)); else if (out.wings && wings !== 'none' && WINGS[wings].wear) out.wingsWear = [...WINGS[wings].wear];
+    }
+    for (const [key, list] of [['hat', HATS], ['face', FACES], ['back', BACKS], ['prop', PROPS], ['charm', CHARMS], ['mantle', GUILDS]]) { const v = key === 'back' ? backIn : src[key]; if (!has(list, v)) continue; out[key] = v; out[`${key}Wear`] = three(src[`${key}Wear`], src[key] === b[key] && b[`${key}Wear`] ? b[`${key}Wear`] : list[src[key]].wear || (key === 'charm' ? [wear[0], '#fff1b8', '#f0b429'] : wear)); }
     if (has(GUILDS, src.house)) { out.house = src.house; if (src.badge === true) out.badge = true; } else if (out.scene === 'hall') out.scene = b.scene;
     for (const key of ['mantle', 'charm']) if (GUILDS[out[key]]) out[`${key}Wear`] = [...GUILDS[out[key]].wear];
-    if (CALLINGS.includes(src.calling)) { out.calling = src.calling; const step = Math.max(0, Math.min(5, Math.floor(Number(src.step) || 0))); if (step) out.step = step; const mine = ['hat', 'prop', 'back'].filter((k) => Array.isArray(src.mine) && src.mine.includes(k)); if (mine.length) out.mine = mine; }
+    if (CALLINGS.includes(src.calling)) { out.calling = src.calling; const step = Math.max(0, Math.min(5, Math.floor(Number(src.step) || 0))); if (step) out.step = step; const mine = ['hat', 'prop', 'back', 'aura'].filter((k) => Array.isArray(src.mine) && src.mine.includes(k)); if (mine.length) out.mine = mine; if (src.dress === 'own' || (Number.isInteger(src.dress) && src.dress >= 0 && src.dress < step)) out.dress = src.dress; }
     return out;
 }
+/** A hero's own wings take the colours of its coat, so they change with it. */
+export function coatOfWings(kind, coat) { return (KINDS[kind].wingTint || [0, 2, 1]).map((i) => coat[i]); }
 /** The coat a kind is first seen in. */
 export function defaultCoat(kind) { return (PRESETS.find((x) => x.look.kind === kind) || PRESETS[0]).look.coat; }
 export const heroFromPreset = (id) => normalizeHero({ preset: id, ...presetById(id).look });
@@ -95,14 +106,17 @@ function heroParts(hero, { giving = true } = {}) {
     const tail = h.tail || K.tail; const tailCoat = K.hair ? [h.hairColour, h.wear[0], h.wear[2]] : coat;
     const mouth = (name) => [mouthPicture(K, name), coat]; const brow = (way) => (led || h.brow === 'none' ? [] : [[`brow_${h.brow}_${way}`, dim]]); const lid = (way) => (way ? [[led ? (['brave', 'gentle', 'sleepy'].includes(way) ? `led_${way}` : 'led_joy') : `lid_${h.eyes}_${way}`, led ? [h.eye, h.eye, h.eye] : lidTint]] : []);
     const light = led && mood.lid && h.led === 'open' && mood.lid !== 'proud' ? lid(mood.lid)[0][0] : `led_${h.led}`; const gaze = mood.look || [0, 0]; const smile = h.mouth || mood.mouth;
+    // Great wings worn on the back hide the hero's own.
+    const born = K.wings && !(h.back && BACKS[h.back].flaps) ? h.wings || K.wings : 'none';
     return [
+        ['wings', born !== 'none' ? [[`back_${born}`, h.wingsWear || coatOfWings(h.kind, coat)]] : []],
         ['back', h.back ? [[`back_${h.back}`, h.backWear]] : []],
         ['tail', tail && tail !== 'none' && !['seashell', 'dolphin'].includes(h.outfit) ? [[`tail_${tail}`, tailCoat, fur]] : []],
         ['hairBack', hairId && HAIRS[hairId].back ? [[`hairback_${hairId}`, hair, mix]] : []],
         ['body', [[`body_${h.outfit}${h.fin ? `_${h.fin}` : ''}`, cloth, cloths]]],
         ['armL', [arm('l', 'rest')]],
         ['armR', holds ? [] : [arm('r', 'rest')]],
-        ['top', [[`top_${h.outfit}`, top, bare ? {} : cloths], ...(h.mantle ? [[`mantle_${h.mantle}`, h.mantleWear, { shade: 0.4 }]] : []), ...(h.charm ? [[`charm_${h.charm}`, h.charmWear, { shade: 0.35 }]] : []), ...(h.regalia ? [[`regalia_${h.regalia}`, h.regaliaWear, { shade: 0.45 }]] : []), ...(h.badge && h.house ? [[`badge_${h.house}`, GUILDS[h.house].wear, { shade: 0.4 }]] : [])]],
+        ['top', [...(h.bare ? [] : [[`top_${h.outfit}`, top, bare ? {} : cloths]]), ...(h.mantle ? [[`mantle_${h.mantle}`, h.mantleWear, { shade: 0.4 }]] : []), ...(h.charm ? [[`charm_${h.charm}`, h.charmWear, { shade: 0.35 }]] : []), ...(h.regalia ? [[`regalia_${h.regalia}`, h.regaliaWear, { shade: 0.45 }]] : []), ...(h.badge && h.house ? [[`badge_${h.house}`, GUILDS[h.house].wear, { shade: 0.4 }]] : [])]],
         ['ears', [...(K.ears && !instead ? [[`ears_${K.ears}`, coat, fur]] : []), ...(own && !T.front && h.kind !== 'unicorn' ? [own] : [])]],
         ['head', [[head, coat, mark('head', [0])], ...(h.cheek ? [[`cheek_${h.cheek}`, [h.cheekColour, h.cheekColour, h.cheekColour], { alpha: h.cheek === 'rosy' ? 0.6 : 1 }]] : [])]],
         ['eyes', led ? [[light, [h.eye, h.eye, h.eye]]] : [[`white_${h.eyes}`, []]]],

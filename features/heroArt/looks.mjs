@@ -53,7 +53,7 @@ const L = {
     squirrel: [['Acorn Knight', 'armour', ['#a8763e', '#4f7a3a', '#f0b429'], 'acorn', 'shield', '', 'autumn', 'leaves', 'none', {}], ['Sky Acrobat', 'ringmaster', ['#2a9a8c', '#7a2433', '#ffe08a'], 'party', 'balloon', 'swallowtail', 'candy', 'stars', 'none', {}]],
     penguin: [['Ice Skater', 'tutu', ['#8fd4f7', '#ffffff', '#c9b6ff'], 'earmuffs', '', '', 'crystal', 'snow', 'frost', {}], ['Polar Pilot', 'trench', ['#8a5636', '#f7efe2', '#dc4540'], 'beanie', 'compass', 'jetpack', 'snow', 'none', 'none', { face: 'goggles' }]]
 };
-const WORN = ['outfit', 'wear', 'hat', 'hatWear', 'prop', 'propWear', 'back', 'backWear', 'face', 'faceWear', 'pattern', 'patternColour', 'charm', 'charmWear', 'fin', 'scene', 'magic', 'aura'];
+const WORN = ['outfit', 'bare', 'wear', 'wings', 'wingsWear', 'hat', 'hatWear', 'prop', 'propWear', 'back', 'backWear', 'face', 'faceWear', 'pattern', 'patternColour', 'charm', 'charmWear', 'fin', 'scene', 'magic', 'aura'];
 /** The three looks of a hero: [{ name, set }]. */
 export function looksOf(presetId) {
     const p = presetById(presetId); const first = heroFromPreset(p.id);

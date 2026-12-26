@@ -20,7 +20,7 @@ export async function openMirrorAtHome({ studentId, name, greek, call, closed })
     if (!now.mirrors) return 'none';
     let seen = now.avatar || '';
     await openHeroForge({
-        name, hero: draft.hero || now.hero || null, standing: now.standing, owned: now.owned || [], closed, mirror: { words: greek ? FORGE_GREEK : null, before: { avatar: now.avatar, hero: now.hero } },
+        name, hero: draft.hero || now.hero || null, standing: now.standing, owned: now.owned || [], wardrobe: now.wardrobe || [], closed, mirror: { words: greek ? FORGE_GREEK : null, before: { avatar: now.avatar, hero: now.hero } },
         changed: (hero) => { draft = { ...draft, hero }; write(studentId, draft); },
         save: async (hero) => {
             const op = draft.op || newNumber(); draft = { hero, op }; write(studentId, draft); let answer;

@@ -4,7 +4,8 @@ import anatomy as an, beasts as be, wardrobe as wr, hair as hr, gear as gr
 from functools import partial as P
 
 import tailor as tl
-gr.HAT.update(tl.HAT2); gr.PROP.update(tl.PROP2)
+import boutique as bq
+gr.HAT.update({**tl.HAT2, **bq.HATS3}); gr.PROP.update({**tl.PROP2, **bq.PROPS3}); gr.BACK.update(bq.BACKS3); gr.WEAR.update(bq.FACES3)
 for k, f in {**tl.HAIR2, **{k + '_back': f for k, f in tl.HAIR2_BACK.items()}}.items(): setattr(hr, k, f)
 
 ALL = {}
@@ -45,7 +46,7 @@ for h, f in gr.WEAR.items():
 for h, f in gr.BACK.items():
     if h != 'bat': put(f'back_{h}', f, shade=[wr.stand_in] if 'cape' in h else [])
 # What lies in the open hand stands with its foot on the palm; the guitar's neck lies in the fist.
-STAND = {'crystal': .115, 'snowglobe': .115, 'trophy': .11, 'potion': .10, 'apple': .09, 'gift': .10, 'ball_foot': .155, 'ball_basket': .165, 'book': .155, 'compass': .11, 'cookie': .10, 'drum': .185}
+STAND = {'crystal': .115, 'snowglobe': .115, 'trophy': .11, 'potion': .10, 'apple': .09, 'gift': .10, 'ball_foot': .155, 'ball_basket': .165, 'book': .155, 'compass': .11, 'cookie': .10, 'drum': .185, **bq.CUPS}
 def standing(f, by):
     def g():
         o = f(); bpy.context.view_layer.update()

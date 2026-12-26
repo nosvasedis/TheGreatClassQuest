@@ -629,6 +629,8 @@ export function setupUIListeners() {
                 const itemType = buyBtn.dataset.type;
                 if (itemType === 'familiar') {
                     import('../../db/actions/economy.js').then(a => a.handleBuyFamiliarEgg(studentId, itemId));
+                } else if (itemType === 'wardrobe') {
+                    import('../../db/actions/heroWardrobe.js').then(a => a.buyHeroWare(studentId, itemId));
                 } else {
                     import('../../db/actions/index.js').then(a => a.handleBuyItem(studentId, itemId));
                 }

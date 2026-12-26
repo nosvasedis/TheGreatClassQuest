@@ -5,6 +5,7 @@ import { AVATAR_IMAGE_CACHE_CONTROL } from '../../constants.js';
 import { showToast } from '../../ui/effects.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { normalizeHero } from '../heroArt/recipe.mjs';
+import { wardrobeOf } from '../../functions/livingHero/boutique.mjs';
 import { openClassForge } from './classForge.js';
 import { openHeroForge } from './forge.js';
 import { standingOf } from './heroFacts.mjs';
@@ -41,7 +42,7 @@ export function openClassHeroesFor(classId, { refresh }) {
 export async function openLivingHeroFor(student, { refresh, portraits, remove }) {
     const now = live(student.id) || student; const first = String(now.name || 'Hero').trim().split(/\s+/)[0]; const old = now.portraitBefore && now.avatar === now.livingPortrait ? now.portraitBefore : null; let changed = false;
     await openHeroForge({
-        name: first, hero: now.livingHero || null, standing: standingOf(now, scoreOf(now.id)), owned: (scoreOf(now.id)?.inventory || []).map((item) => item?.id).filter(Boolean), portraits, remove: now.avatar ? remove : undefined,
+        name: first, hero: now.livingHero || null, standing: standingOf(now, scoreOf(now.id)), wardrobe: wardrobeOf(now), owned: (scoreOf(now.id)?.inventory || []).map((item) => item?.id).filter(Boolean), portraits, remove: now.avatar ? remove : undefined,
         save: async (hero, picture) => { await saveLivingHero(now.id, hero, picture); changed = true; showToast(`${first}'s hero is ready.`, 'success'); },
         old: old ? async () => { await updateDoc(doc(db, `${PUBLIC_DATA_PATH}/students`, now.id), { avatar: old }); keep(now.id, { avatar: old }); changed = true; showToast(`${first} has the old portrait again.`, 'success'); } : undefined,
         failed: (error) => { console.error('Living Hero not saved:', error); showToast('Could not save the hero. Please try again.', 'error'); },

@@ -27,10 +27,11 @@ function createMirrorHandlers({ db, FieldValue, HttpsError, dataRoot, requireLin
   const face = (student) => ({ avatar: student.avatar || null, hero: student.livingHero && student.avatar === student.livingPortrait ? student.livingHero : null });
   const used = (score, op) => (Array.isArray(score.mirrorSaves) ? score.mirrorSaves : []).includes(op);
 
-  /** What the hero may show: the child's class, level and guild, and the legendary treasures in the satchel. */
+  /** What the hero may show: the child's class, level and guild, the legendary treasures in the satchel, and the clothes bought in the Market. */
   const records = (student, score) => ({
     standing: { heroClass: student.heroClass || '', heroLevel: Number(score.heroLevel) || 0, guildId: student.guildId || '' },
-    owned: [...new Set((Array.isArray(score.inventory) ? score.inventory : []).map((item) => String(item?.id || '')).filter((id) => id.startsWith('leg_')))]
+    owned: [...new Set((Array.isArray(score.inventory) ? score.inventory : []).map((item) => String(item?.id || '')).filter((id) => id.startsWith('leg_')))],
+    wardrobe: Array.isArray(student.heroWardrobe) ? student.heroWardrobe.map(String) : []
   });
 
   /** Opening the Mirror costs nothing. `done` answers a phone that lost the reply to its last save. */

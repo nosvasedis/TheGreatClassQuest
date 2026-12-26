@@ -77,6 +77,15 @@ if (q.has('closed')) {
         body: renderShelf(LEGENDARY_FAMILIES.map((f) => renderLegendaryRelicCard(f, legendaryFamilyVariants(f.id), '')).join('')) });
     html += renderMarketAisle({ id: 'eggs', label: 'Familiar Eggs', icon: view.marketIcon ? 'egg' : 'fa-egg', tone: 'violet', title: 'Familiar Eggs', desc: 'It hatches with stars earned together, then grows.', badge: '1 for each hero',
         body: renderShelf(Object.values(FAMILIAR_TYPES).map(renderFamiliarEggCard).join('')) });
+    const wardrobe = q.has('wardrobe') ? await import('./ui/core/heroWardrobeStall.js') : null;
+    if (wardrobe) {
+        // ?wardrobe=1[&fest=…][&month=…][&hero=fox|none][&try=hat:toadstool,…|all][&have=hat:toadstool,…]: the Living Heroes stall, nothing is ever bought here
+        await wardrobe.readyWardrobe(); const state = await import('./state.js'); const { heroFromPreset } = await import('./features/heroArt/recipe.mjs'); const fest = q.get('fest') || ''; const who = q.get('hero') || 'fox';
+        if (q.has('shopper')) { state.setAllStudents([{ id: 'aria', name: 'Aria Moon', classId: 'c', heroWardrobe: (q.get('have') || '').split(',').filter(Boolean), ...(who === 'none' ? {} : { avatar: 'a', livingPortrait: 'a', livingHero: heroFromPreset(who) }) }]); state.setAllStudentScores([{ id: 'aria', gold }]); }
+        html = (q.get('wardrobe') === 'only' ? '' : html) + wardrobe.wardrobeHtml({ month: month + 1, monthLabel: date.toLocaleString('en-GB', { month: 'long' }), festival: fest, festivalName: fest ? getFestivalWindow(fest, 2026).name : '' });
+        box.addEventListener('click', (e) => { if (e.target.closest('[data-hwb-set], [data-hwb-wear], .shop-buy-btn')) e.stopImmediatePropagation(); }, true); wardrobe.wireWardrobe(box);
+        setTimeout(() => { wardrobe.showWardrobeShopper(q.has('shopper') ? 'aria' : '', { gold }); for (const id of (q.get('try') || '').split(',').filter(Boolean)) box.querySelector(id === 'all' ? '[data-hwb-all]' : `[data-hwb-try="${id}"]`)?.click(); });
+    }
     box.innerHTML = html;
     $('shop-aisles').classList.remove('hidden');
     const aisles = [...box.querySelectorAll('.mm-aisle')];
@@ -153,7 +162,11 @@ if (q.has('parcel')) {
     const kind = q.get('parcel') || 'ware';
     const long = q.has('long');
     const art = kind === 'legendary' ? box.querySelector('.mm-relic__art').innerHTML : kind === 'familiar' ? box.querySelector('.mm-ware__egg').innerHTML : `<img src="${SEASONAL[0].image}" alt="">`;
-    showShopPurchasePopup({ soldOut: long, itemName: long ? 'The Whispering Lantern of the Far Northern Lights' : 'Chestnut Lantern', itemDescription: long ? 'A lantern that glows brighter each time somebody helps a friend, and hums an old song when the page is turned.' : SEASONAL[0].description, itemVisualHtml: art, finalPrice: 10, basePrice: 12, newGoldBalance: 36, studentName: long ? 'Aria-Seraphina Moonwhisper' : 'Aria Moon', kind, useContext: long ? { studentId: 'x', itemIndex: 0, itemName: q.get('use') || '' } : null, discountNote: 'Hero of the Day' });
+    if (kind === 'wardrobe') {
+        const [stall, { warePicture }, { quoteFor }] = await Promise.all([import('./ui/core/heroWardrobeStall.js'), import('./ui/core/heroWardrobeView.mjs'), import('./functions/livingHero/boutique.mjs')]);
+        const sheets = await stall.readyWardrobe(); const sold = quoteFor(q.get('sold') || 'set:october');
+        showShopPurchasePopup({ itemName: sold.name, itemDescription: 'It hangs in the wardrobe now, for good. Close this and press Wear it now.', itemVisualHtml: `<div class="hwb-parcel${sold.set ? ' hwb-parcel--many' : ''}">${sold.wares.map((w) => warePicture(w, sheets)).join('')}</div>`, finalPrice: sold.price, basePrice: sold.base, newGoldBalance: 36, studentName: 'Aria Moon', kind, discountNote: sold.set ? 'Whole set' : '', cta: 'Into the wardrobe!' });
+    } else showShopPurchasePopup({ soldOut: long, itemName: long ? 'The Whispering Lantern of the Far Northern Lights' : 'Chestnut Lantern', itemDescription: long ? 'A lantern that glows brighter each time somebody helps a friend, and hums an old song when the page is turned.' : SEASONAL[0].description, itemVisualHtml: art, finalPrice: 10, basePrice: 12, newGoldBalance: 36, studentName: long ? 'Aria-Seraphina Moonwhisper' : 'Aria Moon', kind, useContext: long ? { studentId: 'x', itemIndex: 0, itemName: q.get('use') || '' } : null, discountNote: 'Hero of the Day' });
 }
 if (q.has('shot')) document.body.classList.add('pv-shot');
 $('pv-toolbar').innerHTML = ['', 'shopper=1', 'shopper=1&ledger=1', 'keeper=1', 'fest=halloween', 'fest=christmas&month=11', 'fest=easter&month=3', 'notes=1', 'empty=1', 'closed=night', 'closed=summer&month=6', 'curtain=1', 'guide=hoard', 'parcel=ware', 'parcel=legendary', 'month=0', 'month=4', 'lite=1']

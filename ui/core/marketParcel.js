@@ -32,6 +32,7 @@ function isLowPower() {
 const KIND_RIBBON = {
     legendary: 'Legendary artifact',
     familiar: 'A companion egg',
+    wardrobe: 'For the hero\'s wardrobe',
     ware: 'Wrapped by the keeper'
 };
 
@@ -116,7 +117,7 @@ function tickPurse(el, from, to, durationMs) {
 
 /**
  * Shows the purchase reveal. Returns false when the modal shell is missing so callers can toast.
- * kind: 'ware' | 'legendary' | 'familiar'
+ * kind: 'ware' | 'legendary' | 'familiar' | 'wardrobe'
  */
 export function showShopPurchasePopup({
     itemName,

@@ -584,6 +584,10 @@ function initializeShopTabContent({ allowAutoEnsure = false } = {}) {
 
 let lastShelfSignature = '';
 
+/** The Living Heroes stall comes with its hero pictures, so it loads beside the Market and never holds it up when it fails. */
+let wardrobeModule = null;
+const wardrobeStall = () => import('./heroWardrobeStall.js').then(async (m) => { await m.readyWardrobe(); wardrobeModule = m; return m; }).catch((error) => { console.warn('The Living Heroes stall did not open:', error); return null; });
+
 export function renderShopUI() {
     if (!isShopSeasonLive()) {
         applyShopSeasonLock(false);
@@ -642,7 +646,8 @@ export function renderShopUI() {
     lastShelfSignature = shelfSignature;
 
     // 2. Get Legendary Artifacts (from our new file)
-    import('../../features/powerUps.js').then(m => {
+    const wardrobeOn = canUseFeature('eliteAI');
+    Promise.all([import('../../features/powerUps.js'), wardrobeOn ? wardrobeStall() : null]).then(([m, wardrobe]) => {
         const artifacts = m.LEGENDARY_ARTIFACTS;
         const relicCards = m.LEGENDARY_FAMILIES
             .map((family) => renderLegendaryRelicCard(family, relicForms(m, family.id), relicFormChoice[family.id]))
@@ -702,6 +707,9 @@ export function renderShopUI() {
                 ? festivalSection + seasonalSection + legendarySection
                 : legendarySection + festivalSection + seasonalSection;
 
+            // The Living Heroes stall: a festival's collection and this month's.
+            html += wardrobe?.wardrobeHtml({ month: Number(currentMonthKey.slice(5, 7)), monthLabel, festival: activeFestival?.id || '', festivalName: activeFestival?.name || '' }) || '';
+
             // ─── Familiar Eggs section (Elite only) ────────────────────────────
             if (canUseFeature('familiars')) {
                 html += renderMarketAisle({
@@ -716,6 +724,7 @@ export function renderShopUI() {
             }
 
             container.innerHTML = html;
+            wardrobe?.wireWardrobe(container);
             dressMarketFront({ monthLabel, collection: collectionName });
             dressMarketForFestival(showFestival ? activeFestival : null);
             setShopOpenSign(true);
@@ -831,6 +840,7 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
             const basePrice = el.dataset.basePrice;
             if (basePrice !== undefined && basePrice !== '') el.innerHTML = shopPriceMarkupPlain(basePrice);
         });
+        if (!only) wardrobeModule?.showWardrobeShopper('');
         syncShopAffordToggle(false);
         applyShopSort();
         applyShopAisleFilters();
@@ -900,11 +910,14 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
         const itemId = btn.dataset.id;
         const isFamiliar = btn.dataset.type === 'familiar';
         const isLegendary = btn.dataset.type === 'legendary';
+        const isWardrobe = btn.dataset.type === 'wardrobe';
 
         // --- PRICE CALCULATION ---
         let basePrice = 10;
         if (isFamiliar) {
             basePrice = parseInt(btn.dataset.price || '40');
+        } else if (isWardrobe) {
+            basePrice = Number(btn.dataset.price) || 0;
         } else if (isLegendary) {
             basePrice = LEGENDARY_ARTIFACTS.find(a => a.id === itemId)?.price || 0;
         } else {
@@ -968,6 +981,16 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
             return;
         }
 
+        // Clothes for a Living Hero: one of each, theirs for good.
+        if (isWardrobe) {
+            const owned = (student.heroWardrobe || []).includes(itemId);
+            if (owned) setShopBuyBtn(btn, 'success', 'Owned');
+            else if (gold >= finalPrice) setShopBuyBtn(btn, 'cta', `Buy for ${finalPrice}`, { disabled: false });
+            else setShopBuyBtn(btn, 'muted', shortLabel(), { title: 'Every star brings it closer' });
+            setState(owned ? 'owned' : gold >= finalPrice ? 'affordable' : 'short');
+            return;
+        }
+
         const alreadyOwned = inventory.some(i => i.id === itemId);
         // Stall treasures: one per hero, a rarity limit per hero, and a fair share per class.
         const stallItem = isLegendary ? null : (state.get('currentShopItems') || []).find(i => i.id === itemId);
@@ -1003,6 +1026,7 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
         }
     });
 
+    if (!only) wardrobeModule?.showWardrobeShopper(studentId, { gold, voucher: hasAurumVoucher ? aurumVoucherPercent : 0, off: (n) => getSeasonalShopPriceMeta(n, { isReigningHero: !!isHero, heroOfDayWins }).finalPrice });
     applyShopSort();
     syncShopAffordToggle(true);
     applyShopAisleFilters();

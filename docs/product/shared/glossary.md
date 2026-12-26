@@ -66,6 +66,7 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Student setup** | Teacher roster: the collapsible Returning adventurers panel to seat last year’s heroes in this class | Seat returning students (School Office); Enrol a new student |
 | **Adventurer’s Passport** | The student’s profile, opened with Edit on the roster: identity, quest record, Birthday and Nameday stamps, Hero path visa | Hero’s Chronicle |
 | **Living Hero** | Elite: the student’s own small character. It moves, has feelings and wears the clothes of its Hero Class. Its picture is the student’s portrait | Familiar, Hero Class |
+| **The Living Heroes stall** | Elite: the shelf of the Mystic Market with clothes and accessories for Living Heroes. A new collection every month and every festival; what is bought stays for good | Seasonal Treasures, Festival Stall |
 | **The teacher’s figure** | Elite: the teacher’s own grown-up character, made in Settings › My profile | Living Hero (a child’s) |
 | **Enchanted Portrait** | Elite: a painted portrait from a creature, a colour and a relic (the older Avatar Forge) | Living Hero |
 | **The Mirror of Many Faces** | Legendary Artifact, 75 Gold: one change of the Living Hero at home | Mask of the Protagonist |

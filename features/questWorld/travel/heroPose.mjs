@@ -43,8 +43,9 @@ export function poseHero({ t = 0, seed = 0, act = '', actT = 0, run = 0, facing 
     const blinks = !joyful && ((t + late * 3) % (4.4 + seed * 2)) < 0.14;
     const armL = act === 'wave' ? ['upL', then(up, about(JOINT.armL, { turn: wave(actT, 0.24) * 13 }))] : lifted ? ['upL', then(up, about(JOINT.armL, { turn: wave(actT, 0.33) * 7 }))] : ['armL', then(up, about(JOINT.armL, { turn: swing }))];
     const armR = lifted ? ['upR', then(up, about(JOINT.armR, { turn: -wave(actT, 0.33) * 7 }))] : ['armR', then(up, about(JOINT.armR, { turn: -swing }))];
+    const flap = then(rig, about(JOINT.back, { sx: 1 + wave(t, joyful ? 0.5 : 2.2, late) * 0.05 }));
     return [
-        ['back', then(rig, about(JOINT.back, { sx: 1 + wave(t, joyful ? 0.5 : 2.2, late) * 0.05 }))],
+        ['wings', flap], ['back', flap],
         ['tail', then(up, about(JOINT.tail, { turn: wave(t, joyful ? 0.45 : 3.4, late) * 6 }))],
         ['hairBack', sway], ['body', up],
         ...(armL[0] === 'armL' ? [armL] : []), ...(armR[0] === 'armR' ? [armR] : []),

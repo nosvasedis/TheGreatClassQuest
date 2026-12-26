@@ -446,6 +446,7 @@ const TEACHER_CHAPTERS = [
                     'Choose a ready hero, change what you like, and save.',
                     'Class heroes gives a different hero to the whole class at once.',
                     'With a Hero Class the hero wears its clothes, and they grow with every level.',
+                    'The Mystic Market sells new clothes and accessories every month and for every festival.',
                     'Painted portraits are still there: press Enchanted Portraits.'
                 ],
                 see: ['passport'],
@@ -971,7 +972,7 @@ const CLASS_CHAPTERS = [
             {
                 id: 'avatar', art: 'portrait', name: 'Your Living Hero', tier: 'elite', feature: 'eliteAI',
                 line: 'A small hero that is only yours.',
-                how: ['Choose who you want to be.', 'Choose the hair, the eyes, the clothes and the magic.', 'Your hero smiles, cheers and jumps when you earn stars.', 'New level? New clothes!'],
+                how: ['Choose who you want to be.', 'Choose the hair, the eyes, the clothes and the magic.', 'Your hero smiles, cheers and jumps when you earn stars.', 'New level? New clothes!', 'The Market has new clothes and hats every month.'],
                 see: ['hero-class'], keys: 'avatar portrait'
             }
         ]

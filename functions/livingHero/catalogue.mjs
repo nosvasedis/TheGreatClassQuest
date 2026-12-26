@@ -2,7 +2,11 @@
 // Pure data, shared by the Forge, the painter, the tests and the workshop (tools/hero-forge). A saved hero
 // stores these ids, so never rename or reuse one; retire it by leaving it here with `retired: true`.
 
-/** What each kind of hero is built from. ears: behind the head; crest: in front of it; tail; how it speaks and looks. */
+/**
+ * What each kind of hero is built from. ears: behind the head; crest: in front of it; tail; how it speaks and looks.
+ * wings: a kind that is born with wings; they belong to its body, not to its clothes ('none': its arms are its wings).
+ * wingTint: which colour of the coat each part of its own wings takes.
+ */
 import { CALLINGS, callingColour, callingName, classClothes } from './classClothes.mjs';
 
 export const KINDS = {
@@ -19,16 +23,16 @@ export const KINDS = {
     horse: { name: 'Horse', mane: true, ears: 'horse', tail: 'horse', mouth: 'horse', group: 'animals' },
     unicorn: { name: 'Unicorn', head: 'horse', ears: 'horse', horn: true, tail: 'horse', mouth: 'horse', group: 'legends', mane: true },
     dino: { name: 'Dinosaur', ears: 'dino', tail: 'dino', mouth: 'dino', skin: 'scales', group: 'legends' },
-    dragon: { name: 'Dragon', ears: 'dragon', tail: 'dragon', mouth: 'dragon', skin: 'scales', group: 'legends' },
+    dragon: { name: 'Dragon', ears: 'dragon', tail: 'dragon', mouth: 'dragon', skin: 'scales', wings: 'dragon', group: 'legends' },
     hedgehog: { name: 'Hedgehog', ears: 'hedgehog', crest: 'hogear', mouth: 'hedgehog', group: 'animals' },
     otter: { name: 'Otter', ears: 'otter', tail: 'otter', mouth: 'otter', group: 'animals' },
     squirrel: { name: 'Squirrel', ears: 'squirrel', tail: 'squirrel', mouth: 'squirrel', group: 'animals' },
-    owl: { name: 'Owl', crest: 'owl', mouth: 'beak', skin: 'plumage', group: 'animals' },
+    owl: { name: 'Owl', crest: 'owl', mouth: 'beak', skin: 'plumage', wings: 'none', group: 'animals' },
     penguin: { name: 'Penguin', mouth: 'beak', skin: 'plumage', group: 'animals' },
-    phoenix: { name: 'Phoenix', ears: 'phoenix', tail: 'phoenix', mouth: 'beak_hook', skin: 'plumage', group: 'legends' },
-    griffin: { name: 'Griffin', ears: 'griffin', tail: 'lion', mouth: 'beak_hook', group: 'legends' },
+    phoenix: { name: 'Phoenix', ears: 'phoenix', tail: 'phoenix', mouth: 'beak_hook', skin: 'plumage', wings: 'feathers', group: 'legends' },
+    griffin: { name: 'Griffin', ears: 'griffin', tail: 'lion', mouth: 'beak_hook', wings: 'feathers', wingTint: [1, 2, 0], group: 'legends' },
     dolphin: { name: 'Dolphin', ears: 'dolphin', mouth: 'dolphin', skin: 'dolphin', group: 'animals' },
-    bug: { name: 'Butterfly', ears: 'bug', mouth: 'human', group: 'animals' },
+    bug: { name: 'Butterfly', ears: 'bug', mouth: 'human', wings: 'butterfly', wingTint: [2, 0, 1], group: 'animals' },
     alien: { name: 'Alien', ears: 'alien', mouth: 'human', skin: 'scales', group: 'legends' },
     ghost: { name: 'Ghost', mouth: 'human', skin: 'wisp', group: 'legends' },
     robot: { name: 'Robot', ears: 'robot', mouth: 'robot', eyes: 'led', skin: 'chassis', group: 'legends' }
@@ -36,13 +40,32 @@ export const KINDS = {
 
 const named = (list) => Object.fromEntries(list.map(([id, name, more]) => [id, { name, ...more }]));
 export const OUTFITS = named([
+    ['casual', 'Everyday clothes', { wear: ['#4fa3e0', '#3f5fae', '#ffd257'] }],
     ['robe', 'Wizard robe'], ['witch', 'Moon dress'], ['petals', 'Petal dress'], ['gown', 'Royal gown'], ['tutu', 'Ballet dress'], ['doublet', 'Royal coat'],
     ['armour', 'Bright armour'], ['viking', 'Viking mail'], ['ranger', 'Forest leaves'], ['tunic', 'Village tunic'], ['ninja', 'Ninja suit'], ['pirate', 'Pirate coat'],
     ['suit', 'Super suit'], ['space', 'Space suit'], ['explorer', 'Explorer jacket'], ['trench', 'Long coat'], ['lab', 'Lab coat'], ['chef', 'Kitchen whites'],
     ['football', 'Football kit'], ['rocker', 'Rock jacket'], ['hoodie', 'Star hoodie'], ['seashell', 'Mermaid tail'],
     ['dungarees', 'Dungarees'], ['parka', 'Snow parka', { season: 'winter' }], ['samurai', 'Samurai armour'], ['musketeer', 'Musketeer coat'], ['toga', 'Ancient toga'], ['gi', 'Karate suit'], ['ringmaster', 'Show tailcoat'],
     ['sailor', 'Sailor suit', { season: 'summer' }], ['starcoat', 'Star keeper coat'], ['frostgown', 'Frost gown', { season: 'winter' }], ['leafcloak', 'Leaf cloak', { season: 'autumn' }],
-    ['own', 'Their own coat'], ['scales', 'Their own skin', { own: true }], ['plumage', 'Their own feathers', { own: true }], ['dolphin', 'Their own tail', { own: true }], ['wisp', 'Their own mist', { own: true }], ['chassis', 'Their own metal', { own: true }]
+    ['own', 'Their own coat'], ['scales', 'Their own skin', { own: true }], ['plumage', 'Their own feathers', { own: true }], ['dolphin', 'Their own tail', { own: true }], ['wisp', 'Their own mist', { own: true }], ['chassis', 'Their own metal', { own: true }],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['academy', 'Academy uniform', { sold: 'september', wear: ['#2f4a86', '#dc4540', '#a6abb8'] }],
+    ['harvestknit', 'Harvest cardigan', { sold: 'october', wear: ['#d9772e', '#7a4a2c', '#a8432c'] }],
+    ['raincoat', 'Storm raincoat', { sold: 'november', wear: ['#ffc928', '#2f7fc4', '#3f5a86'] }],
+    ['nordic', 'Fireside jumper', { sold: 'december', wear: ['#c23540', '#fff6ea', '#2f4a6a'] }],
+    ['crystalmail', 'Crystal armour', { sold: 'january', wear: ['#9fdcff', '#5f7fd6', '#e8f8ff'] }],
+    ['blossomrobe', 'Blossom robe', { sold: 'february', wear: ['#f7bfd2', '#b8436f', '#fff4f7'] }],
+    ['aviator', 'Pilot jacket', { sold: 'march', wear: ['#8f5a34', '#e6d3ae', '#c8342f'] }],
+    ['beesuit', 'Bumblebee suit', { sold: 'april', wear: ['#ffc62e', '#3a2f33', '#ffffff'] }],
+    ['hoplite', 'Olympus armour', { sold: 'may', wear: ['#e0a24a', '#c8342f', '#2f7fc4'] }],
+    ['beach', 'Beach day', { sold: 'june', wear: ['#ff7a5c', '#2a9ad0', '#fff6e0'] }],
+    ['pumpkinsuit', 'Pumpkin suit', { sold: 'halloween', wear: ['#f0801e', '#4f8a3a', '#ffe27a'] }],
+    ['elfsuit', "Santa's helper", { sold: 'christmas', wear: ['#2f9a4c', '#d23440', '#fff6ea'] }],
+    ['midnight', 'Midnight tailcoat', { sold: 'newyear', wear: ['#2f2f78', '#f3cf6a', '#d5deec'] }],
+    ['jester', 'Jester suit', { sold: 'carnival', wear: ['#8a45c8', '#ffc42e', '#e0407a'] }],
+    ['springwaistcoat', 'Easter waistcoat', { sold: 'easter', wear: ['#a8d66a', '#7a5fd0', '#5a8fd0'] }],
+    ['meadowcoat', 'Meadow coat', { sold: 'mayday', wear: ['#6fae4e', '#4a7038', '#e0403c'] }],
+    ['graduate', 'Graduation gown', { sold: 'endofyear', wear: ['#2f3f8f', '#ffc93f', '#fff4e0'] }]
 ]);
 /** Outfits made of the hero's own body: they wear the coat's colours. */
 export const BARE = new Set(['own', 'scales', 'plumage', 'dolphin', 'wisp', 'chassis']);
@@ -54,7 +77,25 @@ export const HATS = named([
     ['toque', 'Chef hat', { rim: 0.32 }], ['beret', 'Beret', { rim: 0.32 }], ['scholar', 'Scholar cap', { rim: 0.28 }], ['cap', 'Star cap', { rim: 0.3 }], ['beanie', 'Bobble hat', { rim: 0.28 }],
     ['headphones', 'Headphones'], ['bubble', 'Space bubble'], ['party', 'Party hat'], ['pumpkin', 'Pumpkin hat', { rim: 0.34, season: 'autumn' }], ['santa', 'Winter hat', { rim: 0.2, season: 'winter' }],
     ['sunhat', 'Sun hat', { rim: 0.3, season: 'summer', wear: ['#f6d98a', '#e0609a', '#dc4540'] }], ['nightcap', 'Sleepy cap', { rim: 0.3, wear: ['#6f8fe0', '#f7efe2', '#ffd257'] }], ['kabuto', 'Samurai helmet', { rim: 0.26, wear: ['#33303f', '#a8323a', '#f0b429'] }], ['plume', 'Musketeer hat', { rim: 0.32, wear: ['#2f4a86', '#f0b429', '#f7efe2'] }], ['tophat', 'Top hat', { rim: 0.32, wear: ['#33303f', '#dc4540', '#f0b429'] }],
-    ['acorn', 'Acorn cap', { rim: 0.3, season: 'autumn', wear: ['#a4703c', '#6b4a30', '#4f9a45'] }], ['earmuffs', 'Earmuffs', { season: 'winter', wear: ['#e0609a', '#f7efe2', '#ffffff'] }], ['spartan', 'Hero helmet', { rim: 0.25, wear: ['#d9a441', '#dc4540', '#8a5636'] }], ['lantern_horn', 'Little lantern', { wear: ['#63e0d0', '#f0b429', '#ffd257'] }], ['snowcrown', 'Snow crown', { season: 'winter', wear: ['#bfe9ff', '#ffffff', '#8fc4ee'] }]
+    ['acorn', 'Acorn cap', { rim: 0.3, season: 'autumn', wear: ['#a4703c', '#6b4a30', '#4f9a45'] }], ['earmuffs', 'Earmuffs', { season: 'winter', wear: ['#e0609a', '#f7efe2', '#ffffff'] }], ['spartan', 'Hero helmet', { rim: 0.25, wear: ['#d9a441', '#dc4540', '#8a5636'] }], ['lantern_horn', 'Little lantern', { wear: ['#63e0d0', '#f0b429', '#ffd257'] }], ['snowcrown', 'Snow crown', { season: 'winter', wear: ['#bfe9ff', '#ffffff', '#8fc4ee'] }],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['schoolcap', 'School cap', { sold: 'september', rim: 0.32, wear: ['#2f4a86', '#ffd257', '#dc4540'] }],
+    ['toadstool', 'Toadstool hat', { sold: 'october', rim: 0.32, wear: ['#d63a35', '#fff4e2', '#f0b429'] }],
+    ['souwester', 'Rain hat', { sold: 'november', rim: 0.3, wear: ['#ffc928', '#2f7fc4', '#ffffff'] }],
+    ['pompom', 'Pompom hat', { sold: 'december', rim: 0.28, wear: ['#c23540', '#fff6ea', '#fff6ea'] }],
+    ['icecrown', 'Ice palace crown', { sold: 'january', wear: ['#9fdcff', '#6a7fe0', '#ffffff'] }],
+    ['blossompin', 'Almond branch', { sold: 'february', wear: ['#f9b3cb', '#fff0f4', '#8a5636'] }],
+    ['pilotcap', 'Pilot cap', { sold: 'march', rim: 0.24, wear: ['#7f4c2c', '#4a2f22', '#9fdcff'] }],
+    ['beefeelers', 'Bee feelers', { sold: 'april', wear: ['#ffc62e', '#3a2f33', '#ff9ab8'] }],
+    ['wingedhelm', 'Winged helmet', { sold: 'may', rim: 0.3, wear: ['#e0a24a', '#fff8ec', '#2f7fc4'] }],
+    ['snorkel', 'Snorkel mask', { sold: 'june', wear: ['#ff7a3c', '#2a5fae', '#8fe0ff'] }],
+    ['candle', 'Candle hat', { sold: 'halloween', rim: 0.32, wear: ['#fff0d2', '#7a5fd0', '#ffa52e'] }],
+    ['elfhat', 'Elf hat', { sold: 'christmas', rim: 0.32, wear: ['#2f9a4c', '#d23440', '#fff6ea'] }],
+    ['clockhat', 'Midnight clock hat', { sold: 'newyear', rim: 0.32, wear: ['#2f2f78', '#f3cf6a', '#ffffff'] }],
+    ['jesterhat', 'Jester hat', { sold: 'carnival', rim: 0.3, wear: ['#8a45c8', '#ffc42e', '#e0407a'] }],
+    ['eggshell', 'Eggshell hat', { sold: 'easter', rim: 0.32, wear: ['#fff2da', '#f79ab8', '#7fc4e8'] }],
+    ['maywreath', 'May wreath', { sold: 'mayday', wear: ['#e0403c', '#ffffff', '#ffd257'] }],
+    ['starcrown', 'Crown of stars', { sold: 'endofyear', wear: ['#2f3f8f', '#ffd257', '#ff9ab8'] }]
 ]);
 export const HAIRS = named([
     ['tousled', 'Messy'], ['parted', 'Side part'], ['quiff', 'Big wave', { under: 'parted', up: true }], ['spikes', 'Spikes', { under: 'tousled', up: true }], ['curls', 'Curls'], ['coils', 'Tight curls'],
@@ -67,22 +108,51 @@ export const HAIRS = named([
 export const BEARDS = named([['short', 'Short beard'], ['long', 'Long beard'], ['braided', 'Braided beard'], ['moustache', 'Moustache']]);
 export const FACES = named([
     ['round_glasses', 'Round glasses'], ['square_glasses', 'Square glasses'], ['star_shades', 'Star glasses'], ['goggles', 'Goggles'], ['monocle', 'Monocle'],
-    ['eye_patch', 'Eye patch'], ['hero_mask', 'Hero mask'], ['ninja_mask', 'Ninja mask'], ['headband', 'Headband']
+    ['eye_patch', 'Eye patch'], ['hero_mask', 'Hero mask'], ['ninja_mask', 'Ninja mask'], ['headband', 'Headband'],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['masquerade', 'Carnival mask', { sold: 'carnival', wear: ['#6a35b0', '#ffc42e', '#2ab0a4'] }]
 ]);
 export const BACKS = named([
     ['cape', 'Gold-trim cape'], ['royal_cape', 'Royal cape'], ['fairy', 'Fairy wings', { flaps: true }], ['butterfly', 'Butterfly wings', { flaps: true }], ['feathers', 'Feather wings', { flaps: true }], ['dragon', 'Dragon wings', { flaps: true }],
     ['swallowtail', 'Swallowtail wings', { flaps: true, wear: ['#ffd25a', '#33303f', '#2f93d8'] }], ['starmoth', 'Star moth wings', { flaps: true, wear: ['#b08af0', '#6a4bd0', '#ffd257'] }], ['dewglass', 'Dragonfly wings', { flaps: true, wear: ['#a9ecdf', '#2fa58f', '#ffffff'] }], ['petal', 'Petal wings', { flaps: true, wear: ['#f7a8c4', '#e0609a', '#f0b429'] }],
     ['seraph', 'Sky wings', { flaps: true, wear: ['#fffaf0', '#f6e3b0', '#f0b429'] }], ['raven', 'Raven wings', { flaps: true, wear: ['#4b4a78', '#33304f', '#7a68ea'] }], ['firebird', 'Firebird wings', { flaps: true, wear: ['#dc4540', '#f58a2a', '#ffd25a'] }], ['nightsail', 'Night wings', { flaps: true, wear: ['#4a3a86', '#2f2a5c', '#ffd257'] }],
     ['fire', 'Flame wings', { flaps: true, wear: ['#ec4f2a', '#f7862e', '#ffd25a'] }], ['ice', 'Ice wings', { flaps: true, wear: ['#8fd4f7', '#5aa9e6', '#ffffff'] }], ['gears', 'Clockwork wings', { flaps: true, wear: ['#c98a4b', '#8a5636', '#a9b8d4'] }],
-    ['backpack', 'Backpack'], ['jetpack', 'Jet pack'], ['quiver', 'Quiver']
+    ['backpack', 'Backpack'], ['jetpack', 'Jet pack'], ['quiver', 'Quiver'],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['satchel', 'School satchel', { sold: 'september', wear: ['#c07a3e', '#8a5030', '#f0b429'] }],
+    ['glider', 'Glider wings', { sold: 'march', wear: ['#f3e0b4', '#c8342f', '#8a5636'] }],
+    ['beewings', 'Bee wings', { sold: 'april', flaps: true, wear: ['#dff3ff', '#7a5a2e', '#ffffff'] }],
+    ['surfboard', 'Surfboard', { sold: 'june', wear: ['#2ab0c4', '#fff4d8', '#ff7a5c'] }],
+    ['batwings', 'Little bat wings', { sold: 'halloween', flaps: true, wear: ['#5a3f96', '#33264f', '#ffc93f'] }],
+    ['presentsack', 'Sack of presents', { sold: 'christmas', wear: ['#c23540', '#2f9a4c', '#4fa3e0'] }]
 ]);
+/** The wings a hero can be born with: everything for the back that flaps. */
+export const WINGS = { none: { name: 'No wings' }, ...Object.fromEntries(Object.entries(BACKS).filter(([, b]) => b.flaps)) };
 /** Things in the hand. held: 'cup' = it lies in the open hand and the fingers come up in front, 'arm' = worn on the arm; otherwise the fist closes round it. */
 export const PROPS = named([
     ['staff', 'Star staff'], ['wand', 'Magic wand'], ['sword', 'Knight sword'], ['shield', 'Star shield', { held: 'arm' }], ['hammer', 'Great hammer'], ['trident', 'Sea trident'],
     ['potion', 'Potion', { held: 'cup' }], ['crystal', 'Crystal ball', { held: 'cup' }], ['book', 'Spell book', { held: 'cup' }], ['lantern', 'Lantern'], ['flower', 'Flower'], ['compass', 'Compass', { held: 'cup' }],
     ['telescope', 'Telescope'], ['magnifier', 'Magnifying glass'], ['paintbrush', 'Paintbrush'], ['guitar', 'Guitar'], ['microphone', 'Microphone'], ['ball_foot', 'Football', { held: 'cup' }], ['ball_basket', 'Basketball', { held: 'cup' }],
     ['spoon', 'Wooden spoon'], ['apple', 'Apple', { held: 'cup' }], ['cookie', 'Cookie', { held: 'cup' }], ['gift', 'Present', { held: 'cup' }], ['balloon', 'Balloon'], ['trophy', 'Trophy', { held: 'cup' }], ['snowglobe', 'Snow globe', { held: 'cup' }],
-    ['sceptre', 'Royal sceptre', { wear: ['#a23a6a', '#f0b429', '#f0b429'] }], ['torch', 'Bright torch', { wear: ['#8a5636', '#f0b429', '#ffd257'] }], ['quill', 'Great quill', { wear: ['#2f93d8', '#f7efe2', '#f0b429'] }], ['rapier', 'Silver rapier', { wear: ['#3f62d6', '#a9b8d4', '#f0b429'] }], ['drum', 'Drum', { held: 'cup', wear: ['#dc4540', '#f7efe2', '#f0b429'] }], ['fan', 'Paper fan', { wear: ['#e0609a', '#f7c6dc', '#f0b429'] }], ['lollipop', 'Lollipop', { wear: ['#e0609a', '#ffffff', '#ffd257'] }], ['flask', 'Star flask', { wear: ['#63e0d0', '#f0b429', '#ffffff'] }], ['broom', 'Magic broom', { wear: ['#8a5636', '#d9b44a', '#6a4bd0'] }]
+    ['sceptre', 'Royal sceptre', { wear: ['#a23a6a', '#f0b429', '#f0b429'] }], ['torch', 'Bright torch', { wear: ['#8a5636', '#f0b429', '#ffd257'] }], ['quill', 'Great quill', { wear: ['#2f93d8', '#f7efe2', '#f0b429'] }], ['rapier', 'Silver rapier', { wear: ['#3f62d6', '#a9b8d4', '#f0b429'] }], ['drum', 'Drum', { held: 'cup', wear: ['#dc4540', '#f7efe2', '#f0b429'] }], ['fan', 'Paper fan', { wear: ['#e0609a', '#f7c6dc', '#f0b429'] }], ['lollipop', 'Lollipop', { wear: ['#e0609a', '#ffffff', '#ffd257'] }], ['flask', 'Star flask', { wear: ['#63e0d0', '#f0b429', '#ffffff'] }], ['broom', 'Magic broom', { wear: ['#8a5636', '#d9b44a', '#6a4bd0'] }],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['bigpencil', 'Giant pencil', { sold: 'september', wear: ['#f6b52e', '#ef7f97', '#3f62d6'] }],
+    ['acornlantern', 'Acorn lantern', { sold: 'october', wear: ['#ffc04a', '#8a5636', '#4f9a45'] }],
+    ['umbrella', 'Storm umbrella', { sold: 'november', wear: ['#2f93d8', '#ffd257', '#dc4540'] }],
+    ['cocoa', 'Hot cocoa', { sold: 'december', held: 'cup', wear: ['#c23540', '#fff6ea', '#4f9a45'] }],
+    ['icewand', 'Snowflake wand', { sold: 'january', wear: ['#9fdcff', '#6a7fe0', '#ffffff'] }],
+    ['parasol', 'Blossom parasol', { sold: 'february', wear: ['#f9b3cb', '#fff4f7', '#b8436f'] }],
+    ['pinwheel', 'Pinwheel', { sold: 'march', wear: ['#ef5f5f', '#ffd257', '#4fa3e0'] }],
+    ['wateringcan', 'Watering can', { sold: 'april', wear: ['#4fb0a0', '#ffd257', '#ffffff'] }],
+    ['lyre', 'Golden lyre', { sold: 'may', wear: ['#a8623a', '#2f7fc4', '#f0b429'] }],
+    ['icecream', 'Ice cream', { sold: 'june', wear: ['#f79ab8', '#fff0cf', '#8a5636'] }],
+    ['treatbucket', 'Treat bucket', { sold: 'halloween', wear: ['#f0801e', '#7a4bd0', '#8ed85f'] }],
+    ['candycane', 'Candy cane', { sold: 'christmas', wear: ['#d8303c', '#2f9a4c', '#f0b429'] }],
+    ['pomegranate', 'Lucky pomegranate', { sold: 'newyear', held: 'cup', wear: ['#c8283c', '#f0b429', '#4f9a45'] }],
+    ['popper', 'Party popper', { sold: 'carnival', wear: ['#e0407a', '#ffc42e', '#4fb0e0'] }],
+    ['lambada', 'Easter candle', { sold: 'easter', wear: ['#fff6e6', '#e8638f', '#fff0a0'] }],
+    ['bouquet', 'Wild flowers', { sold: 'mayday', wear: ['#e0403c', '#f7d9a8', '#5a8fe0'] }],
+    ['diploma', 'Diploma', { sold: 'endofyear', wear: ['#d8303c', '#ffd257', '#ffffff'] }]
 ]);
 export const EYES = named([['round', 'Bright'], ['almond', 'Clever'], ['soft', 'Gentle'], ['big', 'Wide'], ['droop', 'Dreamy'], ['button', 'Little']]);
 /** What is inside the eye. */
@@ -154,7 +224,26 @@ export const PENDANTS = SIGNS;
 export const CHARMS = { ...SIGNS, ...GUILDS, ...CLASS_MEDALS };
 /** Legendary treasures that float beside the hero who owns one (assets/relics). */
 export const RELICS = named([['leg_aurum_silver', 'Silver Satchel'], ['leg_gilded', 'Gilded Star'], ['leg_aurum', 'Aurum Satchel'], ['leg_bulwark', "Fortune's Favor"], ['leg_glory_banner', 'Pennant of Glory'], ['leg_glory_chalice', 'Chalice of Unity'], ['leg_glory_crown', 'Guild Standard'], ['leg_hourglass', 'Time Warp Hourglass'], ['leg_pathfinder', "Pathfinder's Map"], ['leg_quill', "Archivist's Quill"], ['leg_protagonist', 'Mask of the Protagonist'], ['leg_mirror', 'Mirror of Many Faces'], ['leg_kindness', 'Kindness Locket'], ['leg_compassion', 'Compassion Token'], ['leg_clarity', 'Crystal of Clarity'], ['leg_luck', 'Elixir of Luck'], ['leg_banner', "Herald's Banner"], ['leg_catalyst', 'Starfall Catalyst']]);
-export const MAGICS = named([['none', 'No magic'], ['stars', 'Gold stars'], ['fireflies', 'Fireflies'], ['butterflies', 'Butterflies'], ['planets', 'Little planets'], ['comets', 'Comet trails'], ['rainbow', 'Rainbow trails'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['feathers', 'Feathers'], ['bubbles', 'Bubbles'], ['snow', 'Snowflakes'], ['embers', 'Embers'], ['hearts', 'Hearts'], ['notes', 'Music'], ['letters', 'Flying letters'], ['bolts', 'Lightning'], ['moons', 'Little moons'], ['clovers', 'Clovers'], ['gems', 'Gems']]);
+export const MAGICS = named([['none', 'No magic'], ['stars', 'Gold stars'], ['fireflies', 'Fireflies'], ['butterflies', 'Butterflies'], ['planets', 'Little planets'], ['comets', 'Comet trails'], ['rainbow', 'Rainbow trails'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['feathers', 'Feathers'], ['bubbles', 'Bubbles'], ['snow', 'Snowflakes'], ['embers', 'Embers'], ['hearts', 'Hearts'], ['notes', 'Music'], ['letters', 'Flying letters'], ['bolts', 'Lightning'], ['moons', 'Little moons'], ['clovers', 'Clovers'], ['gems', 'Gems'],
+    // sold in the Mystic Market, one collection for every month and festival (boutique.mjs)
+    ['paperplanes', 'Paper planes', { sold: 'september' }],
+    ['acorns', 'Acorns', { sold: 'october' }],
+    ['raindrops', 'Raindrops', { sold: 'november' }],
+    ['snowmen', 'Little snowmen', { sold: 'december' }],
+    ['crystals', 'Ice crystals', { sold: 'january' }],
+    ['almond', 'Almond blossom', { sold: 'february' }],
+    ['swallows', 'Swallows', { sold: 'march' }],
+    ['bees', 'Busy bees', { sold: 'april' }],
+    ['olive', 'Olive branches', { sold: 'may' }],
+    ['seashells', 'Seashells', { sold: 'june' }],
+    ['ghosts', 'Friendly ghosts', { sold: 'halloween' }],
+    ['gifts', 'Flying presents', { sold: 'christmas' }],
+    ['fireworks', 'Fireworks', { sold: 'newyear' }],
+    ['confetti', 'Confetti', { sold: 'carnival' }],
+    ['eggs', 'Painted eggs', { sold: 'easter' }],
+    ['ladybirds', 'Ladybirds', { sold: 'mayday' }],
+    ['caps', 'Flying caps', { sold: 'endofyear' }]
+]);
 /** A glow behind the hero. */
 export const AURAS = named([['none', 'No glow'], ['sun', 'Sun rays'], ['moon', 'Moon ring'], ['stars', 'Ring of stars'], ['rainbow', 'Rainbow'], ['flame', 'Ring of fire'], ['frost', 'Frost flower'], ['leaves', 'Leaf wreath'], ['hearts', 'Ring of hearts'], ['spell', 'Spell circle'], ['galaxy', 'Galaxy']]);
 /** The hero's great moment, after a press or a save. act: what the body does. */
@@ -200,10 +289,10 @@ export const PRESETS = [
     p('rock_star', 'Rock star', 'jobs', { coat: [S[1]], hair: 'mohawk', hairColour: H[9], outfit: 'rocker', wear: ['#33303f', '#3f62d6', '#e0609a'], face: 'star_shades', faceWear: ['#f0b429', '#4b2f7c', '#ffffff'], prop: 'guitar', propWear: ['#dc4540', '#ffffff', '#ffffff'], scene: 'candy', magic: 'notes', mood: 'silly', iris: 'star', power: 'song' }),
     p('detective', 'Detective', 'jobs', { coat: [S[6]], hair: 'bob', hairColour: H[0], outfit: 'trench', wear: ['#b98f5c', '#6b4a30', '#dc4540'], hat: 'deerstalker', hatWear: ['#a77f50', '#6b4a30', '#dc4540'], prop: 'magnifier', scene: 'night', magic: 'letters', mood: 'thoughtful' }),
     p('chef', 'Chef', 'jobs', { coat: [S[2]], hair: 'parted', hairColour: H[1], beard: 'moustache', outfit: 'chef', wear: ['#fbfaf6', '#dc4540', '#dc4540'], hat: 'toque', hatWear: ['#fbfaf6', '#dc4540', '#f0b429'], prop: 'spoon', magic: 'hearts', scene: 'candy', eyes: 'button', mood: 'happy', power: 'hearts' }),
-    p('dragon', 'Dragon', 'legends', { kind: 'dragon', coat: ['#4fae5a', '#f6e3a6', '#f0a13a'], outfit: 'scales', wear: ['#dc4540', '#a8323a', '#dc4540'], back: 'dragon', backWear: ['#4fae5a', '#f0a13a', '#f6e3a6'], eye: '#c98d1c', eyes: 'almond', magic: 'embers', scene: 'fire', mood: 'brave', iris: 'slit', power: 'fire' }),
+    p('dragon', 'Dragon', 'legends', { kind: 'dragon', coat: ['#4fae5a', '#f6e3a6', '#f0a13a'], outfit: 'scales', wear: ['#dc4540', '#a8323a', '#dc4540'], eye: '#c98d1c', eyes: 'almond', magic: 'embers', scene: 'fire', mood: 'brave', iris: 'slit', power: 'fire' }),
     p('unicorn', 'Unicorn', 'legends', { kind: 'unicorn', coat: ['#fbf4f6', '#f7c6dc', '#b08af0'], outfit: 'own', wear: ['#b08af0', '#e78ab8', '#8a5fd6'], hat: 'flowers', hatWear: ['#e78ab8', '#b08af0', '#8fd0ff'], eye: '#6a55c8', eyes: 'soft', scene: 'candy', magic: 'rainbow', mood: 'happy', iris: 'star', power: 'rainbow', lash: true, cheek: 'star', cheekColour: '#f0b429', aura: 'rainbow' }),
-    p('phoenix', 'Phoenix', 'legends', { kind: 'phoenix', coat: ['#e8472c', '#ffd25a', '#f58a2a'], outfit: 'plumage', wear: ['#f0b429', '#dc4540', '#f0b429'], back: 'feathers', backWear: ['#e8472c', '#ffb53a', '#ffd25a'], eye: '#c98d1c', eyes: 'almond', magic: 'embers', scene: 'dawn', mood: 'proud', iris: 'sun', power: 'phoenix', aura: 'flame' }),
-    p('griffin', 'Griffin', 'legends', { kind: 'griffin', coat: ['#f4e8d2', '#c98a4b', '#e0a052'], outfit: 'own', wear: ['#3f62d6', '#8a5636', '#3f62d6'], back: 'feathers', backWear: ['#c98a4b', '#8a5636', '#f4e8d2'], eye: '#c98d1c', eyes: 'almond', scene: 'castle', magic: 'feathers', mood: 'proud', iris: 'sun', power: 'roar' }),
+    p('phoenix', 'Phoenix', 'legends', { kind: 'phoenix', coat: ['#e8472c', '#ffd25a', '#f58a2a'], outfit: 'plumage', wear: ['#f0b429', '#dc4540', '#f0b429'], eye: '#c98d1c', eyes: 'almond', magic: 'embers', scene: 'dawn', mood: 'proud', iris: 'sun', power: 'phoenix', aura: 'flame' }),
+    p('griffin', 'Griffin', 'legends', { kind: 'griffin', coat: ['#f4e8d2', '#c98a4b', '#e0a052'], outfit: 'own', wear: ['#3f62d6', '#8a5636', '#3f62d6'], eye: '#c98d1c', eyes: 'almond', scene: 'castle', magic: 'feathers', mood: 'proud', iris: 'sun', power: 'roar' }),
     p('yeti', 'Yeti', 'legends', { kind: 'yeti', coat: ['#eef5fc', '#a9cbe8', '#7f9cc4'], outfit: 'own', wear: ['#2f93d8', '#dc4540', '#dc4540'], hat: 'beanie', hatWear: ['#dc4540', '#f7efe2', '#f7efe2'], eye: '#3a7fd0', eyes: 'soft', magic: 'snow', scene: 'snow', mood: 'shy', iris: 'deep', power: 'blizzard', cheek: 'rosy', cheekColour: '#f2a8c4', aura: 'frost' }),
     p('dinosaur', 'Dinosaur', 'legends', { kind: 'dino', coat: ['#4bb0a0', '#f6ecc6', '#ec7d2c'], outfit: 'hoodie', wear: ['#ec7d2c', '#4b4a58', '#f7efe2'], prop: 'apple', propWear: ['#dc4540', '#ffffff', '#ffffff'], eye: '#a8641e', scene: 'forest', magic: 'leaves', mood: 'silly', power: 'roar' }),
     p('robot', 'Robot', 'legends', { kind: 'robot', coat: ['#5aa9e6', '#f4f7fb', '#ffb53a'], outfit: 'chassis', wear: ['#5aa9e6', '#3c4a6a', '#ffb53a'], eye: '#6df0ff', scene: 'space', magic: 'bolts', mood: 'curious', power: 'sparks' }),
@@ -218,7 +307,7 @@ export const PRESETS = [
     p('dog', 'Dog', 'animals', { kind: 'dog', coat: ['#f3e2c6', '#fffaf0', '#8a5636'], outfit: 'suit', wear: ['#2f93d8', '#f0b429', '#dc4540'], back: 'cape', backWear: ['#dc4540', '#dc4540', '#f0b429'], scene: 'dawn', magic: 'hearts', mood: 'happy', power: 'hearts' }),
     p('horse', 'Horse', 'animals', { kind: 'horse', coat: ['#a8683c', '#f7ead6', '#4a2d22'], outfit: 'explorer', wear: ['#dc4540', '#3f5a9c', '#f0b429'], hat: 'safari', hatWear: ['#8a5636', '#4a2d22', '#f0b429'], prop: 'apple', propWear: ['#dc4540', '#ffffff', '#ffffff'], scene: 'meadow', magic: 'clovers', mood: 'kind', power: 'starburst' }),
     p('dolphin', 'Dolphin', 'animals', { kind: 'dolphin', coat: ['#5a9fd8', '#f2f8fd', '#3f7fb8'], outfit: 'dolphin', wear: ['#f0b429', '#dc4540', '#f0b429'], hat: 'sailor', hatWear: ['#fbfaf6', '#2f4a86', '#f0b429'], prop: 'trident', propWear: ['#2f93d8', '#6df0ff', '#ffffff'], eye: '#3a7fd0', magic: 'bubbles', scene: 'sea', eyes: 'big', mood: 'laughing', iris: 'deep', power: 'splash' }),
-    p('butterfly', 'Butterfly', 'animals', { kind: 'bug', coat: ['#7a5fd0', '#fbe3cf', '#f7a83a'], outfit: 'petals', wear: ['#8fd06a', '#b8e08a', '#e86a9c'], back: 'butterfly', backWear: ['#f58a2a', '#4a2d5c', '#ffd25a'], prop: 'flower', propWear: ['#e86a9c', '#ffd257', '#ffffff'], eyes: 'soft', eye: '#6a55c8', scene: 'meadow', magic: 'butterflies', mood: 'kind', iris: 'flower', power: 'butterflies', lash: true }),
+    p('butterfly', 'Butterfly', 'animals', { kind: 'bug', coat: ['#7a5fd0', '#fbe3cf', '#f7a83a'], outfit: 'petals', wear: ['#8fd06a', '#b8e08a', '#e86a9c'], wings: 'butterfly', wingsWear: ['#f58a2a', '#4a2d5c', '#ffd25a'], prop: 'flower', propWear: ['#e86a9c', '#ffd257', '#ffffff'], eyes: 'soft', eye: '#6a55c8', scene: 'meadow', magic: 'butterflies', mood: 'kind', iris: 'flower', power: 'butterflies', lash: true }),
     p('hedgehog', 'Hedgehog', 'animals', { kind: 'hedgehog', coat: ['#7a5238', '#fbe7cc', '#4a2f22'], outfit: 'chef', wear: ['#fbfaf6', '#4f9a45', '#4f9a45'], prop: 'cookie', scene: 'forest', eyes: 'button', magic: 'leaves', mood: 'shy', iris: 'deep', power: 'leafwhirl', cheek: 'rosy', cheekColour: '#f2849a' }),
     p('otter', 'Otter', 'animals', { kind: 'otter', coat: ['#8a5c3e', '#f3dfc4', '#4a2f22'], outfit: 'pirate', wear: ['#2f93d8', '#2f3550', '#f0b429'], hat: 'sailor', hatWear: ['#2f3550', '#f0b429', '#f0b429'], prop: 'telescope', magic: 'bubbles', scene: 'sea', mood: 'silly', iris: 'deep', power: 'splash' }),
     p('squirrel', 'Squirrel', 'animals', { kind: 'squirrel', coat: ['#a4552f', '#fbe9d2', '#6a2f1c'], outfit: 'tunic', wear: ['#4f9a45', '#8a5636', '#f0b429'], prop: 'paintbrush', propWear: ['#f0b429', '#3f62d6', '#ffffff'], hat: 'beret', hatWear: ['#dc4540', '#a8323a', '#f0b429'], scene: 'forest', magic: 'leaves', mood: 'curious', iris: 'deep', power: 'leafwhirl' }),

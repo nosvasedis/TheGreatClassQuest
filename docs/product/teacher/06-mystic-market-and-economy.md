@@ -106,6 +106,31 @@ These add together, up to a limit:
 
 Legendary Artifacts on the evergreen shelf follow their own two-per-month rule; Hero discounts are for the **seasonal** price tag.
 
+## The Living Heroes stall (Elite)
+
+Clothes and accessories for the children's **Living Heroes**. Every school month has its own collection, and so does every festival: for example Mushroom Ring in October and Santa's Helpers at Christmas. When the month or the festival ends, its collection leaves and comes back the next year.
+
+1. Choose the shopper. Their hero steps in front of the mirror.
+2. Press **Try on** on anything, or **Try it all on** for the whole set. Trying on costs nothing.
+3. Press **Buy**, then **Wear it now**.
+
+| What | Gold |
+|------|------|
+| Clothes | 30 |
+| Wings and things for the back | 20 |
+| Hat | 15 |
+| For the face | 12 |
+| Something to hold | 12 |
+| Magic around the hero | 10 |
+
+- **The whole set costs 20% less** when the child has none of it yet.
+- Bought once, it is the child's **for good**, also next school year. It waits in the Living Heroes window with everything else.
+- There is no stock and no limit. Every child can buy the same hat.
+- The Hero of the Day and Legend discounts and the Silver and Aurum Satchels work here too.
+- A child without a Living Hero can still try things on, on a model. The button **Make a Living Hero** opens the maker.
+
+These things only change how a hero looks. They never give stars, Gold or Glory.
+
 ## Familiars (Elite)
 
 Each student has **one** Familiar, a companion for the whole year. There are **ten** kinds of egg, and every Familiar grows through **five forms**.

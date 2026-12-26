@@ -13,11 +13,14 @@ const asBase64 = (blob) => new Promise((ok, no) => { const r = new FileReader();
 /** The hero of a student in the clothes they have earned now; null when the portrait in use is not a Living Hero. */
 export const heroNow = (id, more = {}) => { const student = live(id); return withStanding(livingHeroOf(student), { ...standingOf(student, scoreOf(id)), ...more }); };
 
+/** Paints a hero's portrait and saves both: new clothes from the Market, or of a new level. False when another hero was saved meanwhile. */
+export async function wearHero(id, hero) {
+    const was = live(id)?.livingPortrait; const [{ heroPicture }, { saveLivingHero }] = await Promise.all([import('../heroArt/element.js'), import('./openForge.js')]); const picture = await asBase64(await heroPicture(hero, 512));
+    if (live(id)?.livingPortrait !== was) return false; await saveLivingHero(id, hero, picture); return true;
+}
 async function dress(id, more) {
     const student = live(id); const was = livingHeroOf(student); if (!was) return false; const hero = withStanding(was, { ...standingOf(student, scoreOf(id)), ...more }); if (hero === was) return false;
-    const [{ heroPicture }, { saveLivingHero }] = await Promise.all([import('../heroArt/element.js'), import('./openForge.js')]); const picture = await asBase64(await heroPicture(hero, 512));
-    if (live(id)?.livingPortrait !== student.livingPortrait) return false; // a new hero was saved meanwhile
-    await saveLivingHero(id, hero, picture); return true;
+    return wearHero(id, hero);
 }
 /** Paints and saves the heroes whose class, level or guild changed, one after the other. `more` = facts newer than the state. */
 export async function refreshHeroClothes(ids, more = {}) {

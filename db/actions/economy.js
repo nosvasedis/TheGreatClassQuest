@@ -38,7 +38,7 @@ import { GOLD_COIN_HTML, goldAmountHtml } from '../../utils/goldCoin.js';
 // --- THE ECONOMY (SHOP & INVENTORY) ---
 let isGeneratingShopStock = false;
 
-function animateShopGoldChange(newGoldBalance, durationMs = 650) {
+export function animateShopGoldChange(newGoldBalance, durationMs = 650) {
     const goldDisplay = document.getElementById('shop-student-gold');
     if (!goldDisplay) return;
 
@@ -76,7 +76,7 @@ function animateShopGoldChange(newGoldBalance, durationMs = 650) {
 }
 
 /** Lets the Mystic Market storefront (shopkeeper, shelves) react to a purchase. */
-function emitShopPurchaseEvent(name, detail) {
+export function emitShopPurchaseEvent(name, detail) {
     try {
         window.dispatchEvent(new CustomEvent(name, { detail }));
     } catch (_) { /* non-browser context */ }

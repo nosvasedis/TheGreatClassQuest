@@ -8,7 +8,7 @@ import { heroPicture } from '../heroArt/element.js';
 import { heroBook, heroFile } from '../heroArt/files.js';
 import { cheerFor, hushHero, mirrorSeal } from '../heroArt/voice.js';
 import { KINDS, PRESETS, presetById, sceneOf } from '../heroArt/catalogue.mjs';
-import { choose, createHistory, dressSteps, heroWords, itemsFor, recolour, reroll, shelvesFor, surprise, tabOf, tabsFor, tryOn } from './forgeCore.mjs';
+import { choose, createHistory, dressSteps, heroWords, itemsFor, recolour, reroll, shelvesFor, surprise, tabOf, tabsFor, tryOn, undressed } from './forgeCore.mjs';
 import { lightRoom } from './forgeRoom.mjs';
 import { createPreviews } from './forgePreviews.js';
 import { CLASS_FRAME, forgeHtml, mirrorHtml, potsHtml, railHtml, roomHeadHtml, say, shelfHtml, slotOf, speak } from './forgeView.mjs';
@@ -25,7 +25,7 @@ export function forgeSheets() {
     return sheetsReady;
 }
 /** What the hero does when something new is put on. A new face stays still, so that the feeling can be seen. */
-const ANSWER = { ready: 'wave', looks: 'hop', kind: 'wow', trait: 'giggle', mane: 'proud', tail: 'dance', mark: 'giggle', hair: 'nod', hairMix: 'nod', beard: 'nod', face: 'nod', outfit: 'hop', fin: 'hop', pattern: 'hop', hat: 'nod', prop: 'hop', back: 'proud', guild: 'proud', charm: 'nod', relic: 'wow', scene: 'wow', magic: 'cheer', aura: 'proud', power: 'power' };
+const ANSWER = { ready: 'wave', looks: 'hop', kind: 'wow', trait: 'giggle', mane: 'proud', wings: 'proud', dress: 'hop', tail: 'dance', mark: 'giggle', hair: 'nod', hairMix: 'nod', beard: 'nod', face: 'nod', outfit: 'hop', fin: 'hop', pattern: 'hop', hat: 'nod', prop: 'hop', back: 'proud', guild: 'proud', charm: 'nod', relic: 'wow', scene: 'wow', magic: 'cheer', aura: 'proud', power: 'power' };
 const TRICKS = ['power', 'wave', 'look', 'giggle', 'wink', 'stare', 'dance', 'cheer', 'spin', 'huff>vow', 'tease>wink', 'proud', 'shy', 'wink', 'hop'];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const asBase64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
@@ -34,12 +34,13 @@ const asBase64 = (blob) => new Promise((ok, no) => { const r = new FileReader();
  * `mirror` turns the window into the Mirror of Many Faces (mirrorAtHome.js): { words, before: { avatar, hero } }.
  * Then `save(hero)` answers { hero } or throws an error whose `reason` is 'changed' (with `before`) or 'no-mirror',
  * and `changed(hero)` hears every choice, so the family can leave and come back.
- * `standing` = { heroClass, heroLevel, guildId } from the school's records; `owned` = ids of the child's legendary treasures.
- * @param {{ name:string, hero?:object|null, standing?:object, owned?:string[], save:(hero:object, imageDataUrl:string)=>Promise<void>, old?:()=>Promise<void>, remove?:()=>void, portraits?:()=>void, closed?:()=>void }} o
+ * `standing` = { heroClass, heroLevel, guildId } from the school's records; `owned` = ids of the child's legendary treasures;
+ * `wardrobe` = what they bought for their hero in the Mystic Market (functions/livingHero/boutique.mjs).
+ * @param {{ name:string, hero?:object|null, standing?:object, owned?:string[], wardrobe?:string[], save:(hero:object, imageDataUrl:string)=>Promise<void>, old?:()=>Promise<void>, remove?:()=>void, portraits?:()=>void, closed?:()=>void }} o
  */
 export async function openHeroForge(o) {
     if (open) return; const { book, sheets } = await forgeSheets(); if (open) return; const mirror = o.mirror || null; speak(mirror?.words);
-    const steps = createHistory(o.hero || surprise(), 60, o.standing || null); const more = { owned: o.owned }; let shelf = 'ready'; let tab = 'ready'; let group = presetById(steps.now.preset).group; let pot = ''; let trick = 0; let busy = false; let dirty = false; const asked = document.activeElement;
+    const steps = createHistory(o.hero || surprise(), 60, o.standing || null); const more = { owned: o.owned, wardrobe: o.wardrobe }; let peek = true; let shelf = 'ready'; let tab = 'ready'; let group = presetById(steps.now.preset).group; let pot = ''; let trick = 0; let busy = false; let dirty = false; const asked = document.activeElement;
     const root = document.createElement('div'); root.id = 'hero-forge-modal'; root.className = 'hfg-veil dk-veil'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'hfg-title');
     root.innerHTML = forgeHtml({ name: o.name, words: heroWords(steps.now), canOld: Boolean(o.old), canRemove: Boolean(o.remove), portraits: Boolean(o.portraits), mirror: Boolean(mirror) }); if (mirror) root.classList.add('hfg-veil--mirror'); document.body.append(root); open = root;
     const $ = (s) => root.querySelector(s); const hero = $('living-hero'); if (detectLowPowerTier()) hero.classList.add('lh--lite'); const rail = $('.hfg-rail'); const room = $('.hfg-shelf'); const act = (n) => root.querySelector(`[data-hf-act="${n}"]`); const bubble = (text) => { $('.hfg-bubble').textContent = text; };
@@ -47,28 +48,33 @@ export async function openHeroForge(o) {
 
     /** Which small pictures of this hero the open tab needs, the ones in view first. */
     function wanted(h) {
-        if (tab === 'dress') return dressSteps(h).map((s) => ({ slot: slotOf(tab, String(s.step)), hero: { ...h, step: s.step }, frame: 'body', bare: true })); const T = tabOf(tab); const list = itemsFor(h, tab, more);
-        if (T.live) return list.map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(h, tab, x.id), frame: T.live === 'aura' ? 'whole' : T.live, bare: !['aura', 'whole'].includes(T.live) }));
-        return list.filter((x) => x.id === 'class').map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(h, tab, x.id), frame: CLASS_FRAME[tab], bare: true }));
+        if (tab === 'dress') return [...dressSteps(h).map((s) => ({ slot: slotOf(tab, String(s.step)), hero: { ...h, dress: undefined, step: s.step }, frame: 'body', bare: true })), { slot: slotOf(tab, 'own'), hero: tryOn(h, tab, 'own'), frame: 'body', bare: true }]; const T = tabOf(tab); const list = itemsFor(h, tab, more); const body = shelf === 'kind' ? undressed(h) : h;
+        if (T.live) return list.map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(body, tab, x.id), frame: T.live === 'aura' ? 'whole' : T.live, bare: Boolean(T.plain) || !['aura', 'whole'].includes(T.live) }));
+        if (tab === 'magic') return list.map((x) => ({ slot: slotOf(tab, x.id), hero: { ...h, magic: 'none', aura: 'none' }, frame: 'whole', bare: false }));
+        return list.filter((x) => x.id === 'class' || x.live).map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(h, tab, x.id), frame: x.live || CLASS_FRAME[tab], bare: true }));
     }
     function inView(list) { const box = room.getBoundingClientRect(); const near = (w) => { const r = room.querySelector(`[data-hf-live="${CSS.escape(w.slot)}"]`)?.getBoundingClientRect(); return r && r.bottom > box.top && r.top < box.bottom ? 0 : 1; }; const seen = new Map(list.map((w) => [w, near(w)])); return [...list].sort((a, b) => seen.get(a) - seen.get(b)); }
     function show({ top = false } = {}) {
         const h = steps.now; if (!shelvesFor(h, more).some((s) => s.id === shelf)) { shelf = 'kind'; tab = 'kind'; } const tabs = tabsFor(h, shelf, more); if (!tabs.includes(tab)) [tab] = tabs;
-        hero.hero = h; lightRoom($('.hfr-light'), heroFile(sceneOf(h))); morphInto(rail, railHtml(h, shelf, more)); morphInto($('.hfg-room__head'), roomHeadHtml(h, shelf, tab, more)); morphInto(room, shelfHtml(h, tab, sheets, { ...more, group, urlOf: previews.urlOf })); room.dataset.tab = tab; room.setAttribute('aria-labelledby', `hfg-tab-${shelf}`); morphInto($('.hfg-pots'), potsHtml(h, tab, pot, book));
+        // On the Body shelf an animal stands without its clothes, so that tummy, marks and tail can be seen.
+        const plain = undressed(h); const veiled = shelf === 'kind' && plain !== h; const peekBtn = act('peek'); peekBtn.hidden = !veiled; if (veiled) { peekBtn.setAttribute('aria-pressed', String(peek)); peekBtn.querySelector('span').textContent = say(peek ? 'Show clothes' : 'Hide clothes'); }
+        hero.hero = veiled && peek ? plain : h; lightRoom($('.hfr-light'), heroFile(sceneOf(h))); morphInto(rail, railHtml(h, shelf, more)); morphInto($('.hfg-room__head'), roomHeadHtml(h, shelf, tab, more)); morphInto(room, shelfHtml(h, tab, sheets, { ...more, group, urlOf: previews.urlOf })); room.dataset.tab = tab; room.setAttribute('aria-labelledby', `hfg-tab-${shelf}`); morphInto($('.hfg-pots'), potsHtml(h, tab, pot, book));
         $('.hfg-words-now').textContent = heroWords(h); act('undo').disabled = !steps.canBack; act('redo').disabled = !steps.canForward;
         if (top) { room.scrollTop = 0; room.querySelector('.hfg-card[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }); }
         const list = wanted(h); if (list.length) void previews.want(inView(list)); else previews.stop();
     }
     /** A ring of light for a new thing: transform and opacity only. */
     function spark() { if (calm()) return; const el = $('.hfg-spark'); el.getAnimations().forEach((a) => a.cancel()); el.animate([{ opacity: 0, transform: 'scale(.35)' }, { opacity: 0.95, transform: 'scale(.8)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 620, easing: 'ease-out' }); }
+    /** The wave on the voice that is speaking moves while it speaks. */
+    function talk() { clearTimeout(talk.end); room.querySelector('.is-talking')?.classList.remove('is-talking'); const card = room.querySelector('.hfv[aria-pressed="true"]'); if (!card) return; card.classList.add('is-talking'); talk.end = setTimeout(() => card.classList.remove('is-talking'), 2600); }
     function put(next, answer) {
         if (!steps.push(next)) {
             if (answer === 'power') hero.play('power');
-            if (answer === 'voice') { bubble(''); cheerFor(steps.now, { say: bubble }); hero.play('cheer'); }
+            if (answer === 'voice') { bubble(''); cheerFor(steps.now, { say: bubble }); hero.play('cheer'); talk(); }
             return;
         }
         dirty = true; const h = steps.now; o.changed?.(h); group = answer === 'ready' ? group : presetById(h.preset).group; show(); if (!answer) return;
-        if (answer === 'voice') { bubble(''); cheerFor(h, { preview: Boolean(h.voice), say: bubble }); hero.play('wave'); return; } spark(); const play = ANSWER[answer]; if (play) hero.ready?.then(() => hero.play(play));
+        if (answer === 'voice') { bubble(''); cheerFor(h, { preview: Boolean(h.voice), say: bubble }); hero.play('wave'); talk(); return; } spark(); const play = ANSWER[answer]; if (play) hero.ready?.then(() => hero.play(play));
     }
     async function close(ask = true) {
         if (busy) return;
@@ -103,6 +109,7 @@ export async function openHeroForge(o) {
         else if (d.hfKey) put(choose(steps.now, d.hfKey, d.hfValue), d.hfKey);
         else if (d.hfPot) { pot = d.hfPot; show(); }
         else if (d.hfPaint) put(recolour(steps.now, d.hfField, d.hfPaint));
+        else if (d.hfAct === 'peek') { peek = !peek; show(); }
         else if (d.hfAct === 'again') { put(reroll(steps.now, tab, Math.random, more), tab); if (tab === 'ready') { group = presetById(steps.now.preset).group; show({ top: true }); } }
         else if (d.hfAct === 'surprise') { put(surprise(Math.random, steps.now), 'kind'); show({ top: true }); }
         else if (d.hfAct === 'undo') { steps.back(); o.changed?.(steps.now); show(); } else if (d.hfAct === 'redo') { steps.forward(); o.changed?.(steps.now); show(); }

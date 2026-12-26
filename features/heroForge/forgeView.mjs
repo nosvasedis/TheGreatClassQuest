@@ -3,7 +3,7 @@ import { PRESET_GROUPS } from '../heroArt/catalogue.mjs';
 import { magicHtml } from '../heroArt/magic.mjs';
 import { callingName } from '../../functions/livingHero/classClothes.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
-import { dressSteps, itemsFor, pots, shelvesFor, tabName, tabOf, tabsFor, wornIn } from './forgeCore.mjs';
+import { dressSteps, itemsFor, pots, sellsFor, shelvesFor, tabName, tabOf, tabsFor, wornIn } from './forgeCore.mjs';
 import { forgeIcon } from './forgeIcons.mjs';
 import { roomLightHtml, roomTopHtml } from './forgeRoom.mjs';
 
@@ -32,38 +32,45 @@ export const slotOf = (tab, id) => `${tab}|${id}`;
 /** A picture of the child's own hero (forgePreviews.js); empty until it is painted. */
 const live = (o, tab, id, frame) => { const url = o.urlOf?.(slotOf(tab, id)) || ''; return `<span class="hfg-live hfg-live--${frame}${url ? ' is-there' : ''}"><img data-hf-live="${slotOf(tab, id)}"${url ? ` src="${url}"` : ''} alt="" draggable="false"></span>`; };
 /** How close the small pictures of a thing from the class are taken. */
-export const CLASS_FRAME = { hat: 'head', prop: 'body', back: 'body' };
+export const CLASS_FRAME = { hat: 'head', prop: 'body', back: 'body', aura: 'aura' };
 
 function pictureOf(hero, tab, x, sheets, o) {
     const T = tabOf(tab);
     if (x.id === 'class') return live(o, tab, 'class', CLASS_FRAME[tab]);
+    if (x.live) return live(o, tab, x.id, x.live);
     if (x.none || (!x.id && T.sheet && !x.show)) return ICONS.none;
     if (T.sheet) return pic(sheets, T.sheet, x.show || x.id);
     if (T.live) return live(o, tab, x.id, T.live);
     if (T.relic) return `<img class="hfg-relic" src="${sheets.file?.(`relic_${x.id}`) || ''}" alt="" loading="lazy" decoding="async">`;
     if (T.scene) return `<img src="${sheets.scene?.(x.id, hero) || ''}" alt="" loading="lazy" decoding="async">`;
-    if (T.drawn === 'magic') return x.id === 'none' ? ICONS.none : `<span class="hfg-magic">${magicHtml(x.id)}</span>`;
+    // The child's hero in the middle, and the magic round them drawn large enough to see.
+    if (T.drawn === 'magic') return `${live(o, tab, x.id, 'aura')}<span class="hfg-magic" aria-hidden="true">${x.id === 'none' ? '' : magicHtml(x.id)}</span>`;
     return `<span class="hfg-drawn hfg-drawn--${T.drawn}">${icon(T.drawn === 'power' ? `p-${x.id}` : x.id || 'hush')}</span>`;
 }
 const LOOKS = { hero: 'hfg-card--hero', scene: 'hfg-card--place' };
 const VOICE_HINTS = { sunny: 'Girl · Bright', indigo: 'Woman · Warm', flint: 'Man · Deep', reed: 'Boy · Playful' };
 function cardHtml(hero, tab, x, now, sheets, o) {
     const T = tabOf(tab); const look = T.scene ? LOOKS.scene : T.look === 'hero' ? LOOKS.hero : '';
-    const hint = tab === 'voice' && VOICE_HINTS[x.id];
-    return `<button type="button" class="hfg-card ${look}" data-morph-key="${tab}-${x.id || 'none'}" data-hf-key="${tab}" data-hf-value="${x.id}" aria-pressed="${x.id === now}">${pictureOf(hero, tab, x, sheets, o)}<span class="hfg-card__name">${escapeHtml(say(x.name))}</span>${hint ? `<small>${escapeHtml(say(hint))}</small>` : ''}</button>`;
+    return `<button type="button" class="hfg-card ${look}" data-morph-key="${tab}-${x.id || 'none'}" data-hf-key="${tab}" data-hf-value="${x.id}" aria-pressed="${x.id === now}">${pictureOf(hero, tab, x, sheets, o)}<span class="hfg-card__name">${escapeHtml(say(x.name))}</span>${x.sold && o.wardrobe ? `<span class="hfg-card__bought" title="${say('Mystic Market')}">${icon('hanger')}</span>` : ''}</button>`;
 }
-/** The clothes of the class: what the hero wears now, and what is still to come. */
+/** Four voices as four big cards with a wave of sound, and one slim card for sounds without words. */
+const WAVE = [30, 62, 44, 88, 58, 100, 70, 92, 48, 76, 38, 60, 28];
+function voiceHtml(list, now) {
+    const card = (x) => { const on = x.id === now; const [who, how] = say(VOICE_HINTS[x.id]).split(' · '); return `<button type="button" class="hfv hfv--${x.id}" data-morph-key="voice-${x.id}" data-hf-key="voice" data-hf-value="${x.id}" aria-pressed="${on}" aria-label="${escapeHtml(`${say(x.name)}. ${say(VOICE_HINTS[x.id])}`)}"><span class="hfv__sign">${icon(x.id)}</span><span class="hfv__words"><b>${escapeHtml(say(x.name))}</b><small>${escapeHtml(`${who} · ${how}`)}</small></span><span class="hfv__wave" aria-hidden="true">${WAVE.map((h, i) => `<i style="--h:${h}%;--i:${i}"></i>`).join('')}</span><span class="hfv__do">${say(on ? 'Hear the cheer' : 'Say hello')}</span></button>`; };
+    const quiet = list.find((x) => !x.id);
+    return `<div class="hfv-grid">${list.filter((x) => x.id).map(card).join('')}</div><button type="button" class="hfv hfv--quiet" data-morph-key="voice-none" data-hf-key="voice" data-hf-value="" aria-pressed="${now === ''}"><span class="hfv__sign">${icon('hush')}</span><span class="hfv__words"><b>${escapeHtml(say(quiet.name))}</b><small>${say('No words, only happy sounds')}</small></span></button>`;
+}
+/** The clothes of the class: every level already reached can be worn, and what is still to come shows as a shadow. */
 function dressHtml(hero, o) {
-    const steps = dressSteps(hero); const now = steps.filter((s) => s.have).at(-1);
-    return `<p class="hfg-lead">${say('These clothes come with the class, and grow grander with every level.')}</p><ol class="hfg-dress">${steps.map((s) => `<li class="hfg-dress__step ${s === now ? 'is-now' : s.have ? 'is-had' : 'is-coming'}">${live(o, 'dress', String(s.step), 'body')}<b>${s.level ? `${say('Level')} ${s.level}` : say('The first day')}</b><span>${s === now ? say('Now') : s.have ? '' : say('Still to come')}</span></li>`).join('')}</ol>`;
+    const now = wornIn(hero, 'dress'); const card = (id, name, have = true) => `<button type="button" class="hfg-card hfg-dress__step${have ? '' : ' is-coming'}" data-morph-key="dress-${id}" data-hf-key="dress" data-hf-value="${id}" aria-pressed="${id === now}"${have ? '' : ' disabled'}>${live(o, 'dress', id, 'body')}<b>${name}</b>${have ? '' : `<span>${say('Still to come')}</span>`}</button>`;
+    return `<p class="hfg-lead">${say('Every level brings new clothes. Wear any you have, or clothes of your own.')}</p><div class="hfg-dress">${dressSteps(hero).map((s) => card(String(s.step), s.level ? `${say('Level')} ${s.level}` : say('The first day'), s.have)).join('')}${card('own', say('My own clothes'))}</div>`;
 }
 /** o = { group, owned, season, urlOf } */
 export function shelfHtml(hero, tab, sheets, o = {}) {
-    if (tab === 'dress') return dressHtml(hero, o); const T = tabOf(tab); let list = itemsFor(hero, tab, o); let before = '';
-    if (tab === 'voice') before = `<p class="hfg-lead">${escapeHtml(say('Tap a voice to say hello. Tap it again to hear your hero cheer!'))}</p>`;
+    if (tab === 'dress') return dressHtml(hero, o); if (tab === 'voice') return voiceHtml(itemsFor(hero, tab, o), wornIn(hero, tab)); const T = tabOf(tab); let list = itemsFor(hero, tab, o); let before = '';
     if (tab === 'ready') { list = list.filter((x) => x.group === o.group); before = `<div class="hfg-words" role="group" aria-label="${say('Heroes')}">${PRESET_GROUPS.map(([id, name]) => `<button type="button" class="dk-pick" data-hf-group="${id}" aria-pressed="${id === o.group}">${escapeHtml(say(name))}</button>`).join('')}</div>`; }
-    const now = wornIn(hero, tab); const size = T.look === 'hero' || T.scene || T.relic || T.live === 'aura' || list.length < 8 ? 'hfg-grid--big' : T.look === 'tall' ? 'hfg-grid--tall' : '';
-    return `${before}<div class="hfg-grid ${size}">${list.map((x) => cardHtml(hero, tab, x, now, sheets, o)).join('')}</div>`;
+    const now = wornIn(hero, tab); const size = T.look === 'hero' || T.look === 'big' || T.scene || T.relic || T.live === 'aura' || T.live === 'whole' || list.length < 8 ? 'hfg-grid--big' : T.look === 'tall' ? 'hfg-grid--tall' : '';
+    return `${before}<div class="hfg-grid ${size}">${list.map((x) => cardHtml(hero, tab, x, now, sheets, o)).join('')}</div>${o.wardrobe && sellsFor(tab) ? `<p class="hfg-lead hfg-market">${icon('hanger')}${say('New clothes hang in the Mystic Market every month.')}</p>` : ''}`;
 }
 /** The rail: one drawing for every shelf. */
 export const railHtml = (hero, open, o) => shelvesFor(hero, o).map((s) => `<button type="button" class="hfg-tab" role="tab" id="hfg-tab-${s.id}" aria-controls="hfg-shelf" aria-selected="${s.id === open}" tabindex="${s.id === open ? 0 : -1}" data-hf-shelf="${s.id}">${icon(s.id === 'face' ? 'mood' : s.id, 'hfg-tab__pic')}<span>${say(s.name)}</span></button>`).join('');
@@ -86,7 +93,7 @@ export function forgeHtml({ name, words: line, canOld, canRemove, portraits, mir
             door: portraits ? '<button type="button" class="dk-btn dk-btn--quiet dk-btn--sm hfg-door" data-hf-act="portraits">Enchanted Portraits</button>' : '', close: `<button type="button" class="dk-win__close" data-hf-act="close" aria-label="${say('Close')}">&times;</button>` })}
         <div class="hfg-body">
             <section class="hfg-stage" aria-label="${say('The hero')}">
-                <button type="button" class="hfg-hero" data-hf-act="perform" aria-label="${say('Press the hero to see them move')}"><living-hero scene label="${n}'s hero"></living-hero><span class="hfg-spark" aria-hidden="true"></span></button><p class="hfg-bubble" role="status"></p>
+                <button type="button" class="hfg-hero" data-hf-act="perform" aria-label="${say('Press the hero to see them move')}"><living-hero scene label="${n}'s hero"></living-hero><span class="hfg-spark" aria-hidden="true"></span></button><button type="button" class="hfg-peek" data-hf-act="peek" hidden>${icon('outfit')}<span></span></button><p class="hfg-bubble" role="status"></p>
                 <div class="hfg-foot"><p class="hfg-words-now" aria-live="polite">${escapeHtml(line)}</p>
                     <div class="hfg-steps"><button type="button" class="dk-btn dk-btn--quiet hfg-round" data-hf-act="undo" aria-label="${say('Undo')}" title="${say('Undo')}">${ICONS.back}</button><button type="button" class="dk-btn dk-btn--quiet hfg-round" data-hf-act="redo" aria-label="${say('Do it again')}" title="${say('Do it again')}">${ICONS.ahead}</button><button type="button" class="dk-btn dk-btn--quiet hfg-surprise" data-hf-act="surprise">${ICONS.dice}${say('Surprise me')}</button></div>
                     <button type="button" class="dk-btn dk-btn--gold hfg-save" data-hf-act="save">${ICONS.star}<span>${mirror ? say('Look in the Mirror') : `Save<span class="hfg-wide"> ${n}'s hero</span>`}</span></button>

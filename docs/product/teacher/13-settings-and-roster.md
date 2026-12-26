@@ -145,12 +145,18 @@ The foot says **Not saved yet** when something is waiting. **Save changes** or *
 Elite. Open it from **Portrait** in the album, or from the Passport. Every student gets their own **Living Hero**: a small character who blinks, looks around, holds things and has feelings. Its picture becomes the student’s portrait everywhere.
 
 1. Choose one of the ready heroes (Magic folk, Brave hearts, Dream jobs, Animals, Legends), or press **Surprise me**. You can save at once.
-2. Change anything you like in the tabs: **Body, Hair, Eyes, Face, Clothes, Treasures, Honours, Magic, World, Voice**. Press the hero to see it move. The arrows undo and redo.
+2. Change anything you like in the tabs: **Body, Hair, Eyes, Face, Clothes, Accessories, Honours, Magic, World, Voice**. Press the hero to see it move. The arrows undo and redo.
 3. **Save the hero.** The old portrait is kept: **Use the old portrait** brings it back.
 
 **Class heroes** (above the student album) gives a different hero to every child of the class at once. Press a child for another hero. A child who already has a portrait keeps it, unless you press **Give a hero**.
 
-**Clothes that grow with the child.** A hero with a Hero Class wears the clothes of that class. At every level-up the clothes become richer, right there on the level-up screen. In **Clothes** you can choose other clothes at any time.
+**Clothes that grow with the child.** A hero with a Hero Class wears the clothes of that class. At every level-up the clothes become richer, right there on the level-up screen. In **Clothes** a child can also go back to the clothes of any level already reached, or choose **My own clothes**.
+
+**With or without clothes.** **Everyday clothes** suit everybody. Animals and creatures can also wear **No clothes** or **Just a scarf**, so you see their tummy and fur.
+
+**Wings.** Heroes who are born with wings (dragons, fairies and others) have them in **Body**. Everyone else can put wings on in **Accessories**.
+
+**From the Market.** The Living Heroes stall of the Mystic Market sells a new collection every month and for every festival. What a child buys appears here with a small hanger on it, and stays for good.
 
 **Guild things are a choice.** The guild’s emblem and colours are in **Honours** for the children who want them. Nobody wears them automatically.
 

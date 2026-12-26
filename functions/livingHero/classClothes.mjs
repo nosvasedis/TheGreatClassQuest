@@ -32,13 +32,19 @@ export function classClothes(id, step) {
         prop: step >= 1 ? c.tool : '', propWear: [c.a, metal, c.b], back: step >= 5 ? c.great : step >= 3 ? c.cape : '', backWear: step >= 5 ? [c.a, metal, c.b] : [c.a, c.b, metal], aura: step >= 5 ? c.aura : ''
     };
 }
+/** Does the hero wear the clothes of their class? A child may also choose clothes of their own (`dress: 'own'`). */
+export const inClassClothes = (hero) => Boolean(hero.calling && hero.dress !== 'own');
+/** The step of the class clothes the hero wears: the newest, or an earlier one the child likes better. */
+export const wornStep = (hero) => (Number.isInteger(hero.dress) ? hero.dress : hero.step || 0);
+/** What the class gives this hero now; null in clothes of their own. */
+export const classGives = (hero) => (inClassClothes(hero) ? classClothes(hero.calling, wornStep(hero)) : null);
 /** The hero as they are seen: in the clothes of their class if they have one. `mine` lists what the child wears of their own instead. */
 export function dressed(hero) {
-    const c = hero.calling && classClothes(hero.calling, hero.step || 0); if (!c) return hero; const mine = hero.mine || []; const out = { ...hero, wear: c.wear, regalia: c.regalia, regaliaWear: c.wear };
-    if (hero.outfit !== 'seashell') { out.outfit = c.outfit; delete out.pattern; delete out.patternColour; }
+    const c = classGives(hero); if (!c) return hero; const mine = hero.mine || []; const out = { ...hero, wear: c.wear, regalia: c.regalia, regaliaWear: c.wear };
+    if (hero.outfit !== 'seashell') { out.outfit = c.outfit; delete out.pattern; delete out.patternColour; delete out.bare; }
     if (c.charm) { out.charm = c.charm; out.charmWear = c.charmWear; } else { delete out.charm; delete out.mantle; }
     for (const key of ['prop', 'back']) if (c[key] && !mine.includes(key)) { out[key] = c[key]; out[`${key}Wear`] = c[`${key}Wear`]; }
-    if (c.crest && !mine.includes('hat')) { delete out.hat; out.crest = c.crest; } if (c.aura && hero.aura === 'none') out.aura = c.aura; return out;
+    if (c.crest && !mine.includes('hat')) { delete out.hat; out.crest = c.crest; } if (c.aura && hero.aura === 'none' && !mine.includes('aura')) out.aura = c.aura; return out;
 }
 const HOUSES = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising'];
 /**
@@ -48,7 +54,10 @@ const HOUSES = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising']
  */
 export function withStanding(hero, { heroClass = '', heroLevel = 0, guildId = '' } = {}) {
     if (!hero) return hero; const next = { ...hero }; const calling = callingOf(heroClass); const step = stepOf(calling, heroLevel); const house = HOUSES.includes(guildId) ? guildId : '';
-    if (calling) { next.calling = calling; if (step) next.step = step; else delete next.step; } else { delete next.calling; delete next.step; delete next.mine; }
+    if (calling) { next.calling = calling; if (step) next.step = step; else delete next.step;
+        // A new level is worn at once; clothes of the child's own stay on.
+        if (Number.isInteger(next.dress) && (step !== (hero.step || 0) || calling !== hero.calling || next.dress >= step)) delete next.dress;
+    } else { delete next.calling; delete next.step; delete next.mine; delete next.dress; }
     if (house) next.house = house; else { delete next.house; delete next.badge; }
     if (next.mantle && next.mantle !== house) { delete next.mantle; delete next.mantleWear; if (house) next.mantle = house; }
     if ((HOUSES.includes(next.charm) && next.charm !== house) || (CALLINGS.includes(next.charm) && next.charm !== calling)) { delete next.charm; delete next.charmWear; }

@@ -124,7 +124,7 @@ export function shopCopiesLabel(item) {
 }
 
 /** The lit niche with the ware in it, then the shelf's edge with its price and copies left. */
-function wareStage({ id, price, art, stock = '' }) {
+export function wareStage({ id, price, art, stock = '' }) {
     return `
             <div class="shop-item-stage mm-ware__display">
                 <span class="mm-ware__sale" aria-hidden="true"></span>

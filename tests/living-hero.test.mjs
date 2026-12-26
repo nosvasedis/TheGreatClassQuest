@@ -27,7 +27,7 @@ test('any kind in any clothes, hat, hair and thing is drawable', () => {
 });
 test('a recipe keeps only what the catalogue knows', () => {
     for (const bad of [null, 'x', [], { kind: '__proto__', hat: 'constructor', outfit: 5 }, { wear: ['red', 'url(x)'], scene: '<b>', note: 'hello', coat: {} }]) { const h = normalizeHero(bad); drawable(h); assert.equal(h.note, undefined); for (const c of [...h.wear, ...h.coat, h.eye]) assert.match(c, /^#[0-9a-f]{6}$/); }
-    assert.equal(normalizeHero({ ...heroFromPreset('fox'), outfit: 'own' }).outfit, 'own'); assert.equal(normalizeHero({ ...heroFromPreset('wizard'), outfit: 'scales' }).outfit, 'tunic'); assert.equal(normalizeHero({ ...heroFromPreset('robot'), outfit: 'own' }).outfit, 'chassis');
+    assert.equal(normalizeHero({ ...heroFromPreset('fox'), outfit: 'own' }).outfit, 'own'); assert.equal(normalizeHero({ ...heroFromPreset('wizard'), outfit: 'scales' }).outfit, 'casual'); assert.equal(normalizeHero({ ...heroFromPreset('robot'), outfit: 'own' }).outfit, 'chassis');
     assert.ok(JSON.stringify(heroFromPreset('prince')).length < 900);
 });
 test('changing the body keeps the clothes: a fox can be a wizard', () => {

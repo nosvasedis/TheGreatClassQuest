@@ -8,18 +8,16 @@
  * the wallpaper's deck settings.
  */
 
-import { CARD_BOARD, familyArt } from './wallpaperArt.mjs';
-
 export const CARD_FAMILIES = Object.freeze([
-    { key: 'heroes', label: 'Hall of Heroes', sigil: '🏅', blurb: 'Spotlights, awards, birthdays' },
-    { key: 'quest', label: 'Class Quest', sigil: '🗺️', blurb: 'Map, treasury, bounties, streaks' },
-    { key: 'time', label: 'Time & Tides', sigil: '⏳', blurb: 'Lesson clock, holidays, tests' },
-    { key: 'words', label: 'Word Workshop', sigil: '📖', blurb: 'English from the lesson and beyond' },
-    { key: 'puzzles', label: 'Puzzle Nook', sigil: '🧩', blurb: 'Riddles, games, quick challenges' },
-    { key: 'wonders', label: 'Wonders', sigil: '🔭', blurb: 'Facts, history, science, myths' },
-    { key: 'heart', label: 'Mind & Heart', sigil: '🌱', blurb: 'Calm, kindness, healthy habits' },
-    { key: 'sky', label: 'Sky Watch', sigil: '☁️', blurb: 'Weather, moon, daylight, seasons' },
-    { key: 'realm', label: 'The Realm', sigil: '🏰', blurb: 'The whole school and its guilds' }
+    { key: 'heroes', label: 'Hall of Heroes', blurb: 'Spotlights, awards, birthdays' },
+    { key: 'quest', label: 'Class Quest', blurb: 'Map, treasury, bounties, streaks' },
+    { key: 'time', label: 'Time & Tides', blurb: 'Lesson clock, holidays, tests' },
+    { key: 'words', label: 'Word Workshop', blurb: 'English from the lesson and beyond' },
+    { key: 'puzzles', label: 'Puzzle Nook', blurb: 'Riddles, games, quick challenges' },
+    { key: 'wonders', label: 'Wonders', blurb: 'Facts, history, science, myths' },
+    { key: 'heart', label: 'Mind & Heart', blurb: 'Calm, kindness, healthy habits' },
+    { key: 'sky', label: 'Sky Watch', blurb: 'Weather, moon, daylight, seasons' },
+    { key: 'realm', label: 'The Realm', blurb: 'The whole school and its guilds' }
 ]);
 
 export const FAMILY_KEYS = Object.freeze(CARD_FAMILIES.map((family) => family.key));
@@ -33,7 +31,8 @@ const FAMILY_OF_TYPE = {
         'absent_heroes', 'teacher_shoutout', 'class_stars_today', 'class_star_of_week', 'class_next_birthday',
         'hero_first_light', 'hero_rising_star', 'hero_milestone_near', 'hero_virtue_champions',
         'hero_steady_flame', 'hero_kindness_spotted', 'hero_birthdays_month', 'hero_name_acrostic',
-        'quiz_champion_week', 'hero_seals_week', 'hero_duels_today', 'starfall_waiting', 'hero_paths_class'
+        'quiz_champion_week', 'hero_seals_week', 'hero_duels_today', 'starfall_waiting', 'hero_paths_class',
+        'hero_hello', 'hero_shadow', 'hero_describe', 'hero_power', 'hero_line_up'
     ],
     quest: [
         'class_quest', 'treasury_class', 'streak', 'class_bounty', 'quest_map_position',
@@ -205,7 +204,7 @@ export function moonPhaseSvg(phase, { size = 100, className = 'sky-moon-svg' } =
             : `M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx} ${r} 0 0 ${k > 0 ? 1 : 0} ${cx} ${cy - r} Z`;
     }
     return `<svg class="${className}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
-        <defs><radialGradient id="skyMoonLit" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffbea"/><stop offset="1" stop-color="#fde68a"/></radialGradient></defs>
+        <defs><radialGradient id="skyMoonLit" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fffdf2"/><stop offset=".7" stop-color="#fbe7ae"/><stop offset="1" stop-color="#e3bd72"/></radialGradient></defs>
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="#2e3a6e"/>
         ${lit ? `<path d="${lit}" fill="url(#skyMoonLit)"/>` : ''}
         <circle cx="38" cy="40" r="5" fill="rgba(120,100,60,0.18)"/><circle cx="60" cy="62" r="7" fill="rgba(120,100,60,0.15)"/><circle cx="62" cy="34" r="3.5" fill="rgba(120,100,60,0.16)"/>
@@ -314,33 +313,28 @@ export function escapeCardText(value) {
 }
 
 /**
- * Inner markup of a Sky Card: crest medallion, family label, title ribbon, the card's own body,
- * and a footer with the life bar (drained by CSS over the card's remaining time).
- * `sigil` and `title` default to the family's; ui/wallpaper.js lifts them out of older card
- * bodies (their emoji and badge) so every card shares one anatomy.
+ * Inner markup of a Sky Card, a pop-up page: the scene (ui/wallpaperStage.mjs), the ribbon with the card's
+ * family and title, the words, and a foot with the thread of time (drained by CSS over the card's time).
+ * `scene` and `seal` are ready markup (ui/wallpaperScenes.js); a card without them is a plain page.
  */
-export function buildSkyCardInner({ family, sigil, title, bodyHtml, hint = '' }) {
+export function buildSkyCardInner({ family, title, bodyHtml, scene = '', seal = '', hint = '' }) {
     const fam = getFamilyByKey(family);
-    const art = familyArt(fam.key);
     return `
-        <div class="sky-card__board">
-            ${art.topper}
-            <div class="sky-card__crest" aria-hidden="true"><span class="sky-card__sigil">${sigil || art.emblem}</span></div>
-            ${CARD_BOARD}
-            <p class="sky-card__family">${escapeCardText(fam.label)}</p>
-            ${title ? `<h4 class="sky-card__title">${title}</h4>` : ''}
-            <span class="sky-card__pin" aria-hidden="true"></span>
-        </div>
-        <div class="sky-card__frame">
-            <div class="sky-card__panel">
-                <div class="sky-card__body">${bodyHtml}</div>
-                <div class="sky-card__foot">
-                    <span class="sky-card__hint" data-sky-hint>${hint}</span>
-                    <span class="sky-card__life" aria-hidden="true"><i data-sky-life></i></span>
-                </div>
+        <div class="sky-card__page">
+            ${scene ? `<div class="sky-card__scene">${scene}</div>` : ''}
+            <div class="sky-card__ribbon">
+                <i class="sky-card__silk" aria-hidden="true"></i>
+                ${seal ? `<span class="sky-card__seal" aria-hidden="true">${seal}</span>` : ''}
+                <p class="sky-card__family">${escapeCardText(fam.label)}</p>
+                ${title ? `<h4 class="sky-card__title">${title}</h4>` : ''}
+            </div>
+            <div class="sky-card__body">${bodyHtml}</div>
+            <div class="sky-card__foot">
+                <span class="sky-card__hint" data-sky-hint>${hint}</span>
+                <span class="sky-card__life" aria-hidden="true"><i data-sky-life></i></span>
             </div>
         </div>
-        ${art.feet}`;
+        <span class="sky-card__pin" aria-hidden="true"></span>`;
 }
 
 // ─── Content banks for the new game and talk cards ──────────────────────────
@@ -455,8 +449,8 @@ export const SPELL_IT_RIGHT = Object.freeze({
 });
 
 export const LETTER_HUNT_CATEGORIES = Object.freeze({
-    junior: ['animals', 'food', 'toys', 'things in the classroom', 'things in a park'],
-    mid: ['animals', 'food', 'countries', 'jobs', 'things in a house', 'verbs'],
+    junior: ['animals', 'foods', 'toys', 'things in the classroom', 'things in a park'],
+    mid: ['animals', 'foods', 'countries', 'jobs', 'things in a house', 'verbs'],
     senior: ['countries', 'jobs', 'adjectives', 'verbs', 'sports', 'things you find in a city']
 });
 

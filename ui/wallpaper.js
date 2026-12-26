@@ -22,12 +22,12 @@ import { LANGUAGE_CARD_TYPES, LANGUAGE_CARD_FEATURES, hydrateLanguageCard, getLa
 import { SKY_CARD_TYPES, getSkyCardDeck, hydrateSkyCard, getLiveWeatherCard, rememberSkyWeather } from './wallpaperSkyCards.js';
 import { ATLAS_CARD_TYPES, getAtlasCardDeck, hydrateAtlasCard } from './wallpaperAtlasCards.js';
 import { QUEST_CARD_TYPES, QUEST_CARD_FEATURES, getQuestCardDeck, hydrateQuestCard } from './wallpaperQuestCards.js';
+import { HERO_CARD_TYPES, getHeroCardDeck, hydrateHeroCard } from './wallpaperHeroCards.js';
 import { CALENDAR_CARD_TYPES, celebrationSoon, hydrateCalendarCard, isBackFromBreak, nextClosure } from './wallpaperCalendarCards.js';
 import { takeProjectorCard } from './wallpaperQueue.mjs';
 import {
     CARD_FAMILIES,
     CARD_DURATION_CHOICES,
-    buildSkyCardInner,
     describeArc,
     escapeCardText,
     filterDeckByFamilies,
@@ -38,7 +38,9 @@ import {
 } from './wallpaperDeck.mjs';
 import { playPortalOpen, playPortalClose, enterFullscreen, leaveFullscreen } from './wallpaperPortal.js';
 import { HOURGLASS } from './wallpaperScene.mjs';
-import { CARD_BOARD, FAMILY_ART } from './wallpaperArt.mjs';
+import { lessonPhase, orderDeck } from './wallpaperDirector.mjs';
+import { wallIcon } from './wallpaperIcons.mjs';
+import { classIconHtml } from './classIcons/index.mjs';
 import { formatWallTimer, hourglassTone, HOURGLASS_MINUTES } from './wallpaperTimer.mjs';
 import { openQuietDragonFrom } from './quietDragonButton.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
@@ -97,16 +99,8 @@ import {
     getWeatherCard,
     refreshLiveClockCard
 } from './wallpaperClassicCards.js';
+import { buildSkyCardElement, familyThingHtml, setStage, stageActs, wakeStage } from './wallpaperScenes.js';
 import { WONDER_CARD_TYPES, WONDER_FOR_AI_CARD, hydrateWonderCard } from './wallpaperWonderCards.js';
-
-// Proper Fisher-Yates shuffle for true variety
-function shuffleDeck(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-}
 
 // Returns a human-readable age/level description for AI prompts
 function getLevelLabel(questLevel) {
@@ -157,8 +151,6 @@ function filterDeckForTier(cards, capabilities = getWallpaperCapabilities()) {
     return cards.filter((cardType) => canRenderCardForTier(cardType, capabilities));
 }
 
-let directorTimeout = null;
-let wallpaperTimerInterval = null;
 let wallpaperTimerHideTimeout = null;
 let clockInterval = null;
 let escListener = null;
@@ -167,13 +159,17 @@ let lastWeatherRefresh = 0;
 const WEATHER_REFRESH_MS = 30 * 60 * 1000; // 30 minutes
 
 const HISTORY_KEY = 'gcq_wall_history';
-const SESSION_KEY = 'gcq_wall_session';
 const PREFS_KEY = 'gcq_wall_prefs';
 const MEMORY_LIMIT = 100;
-// Timed blur: the answer clears gradually and is fully visible for the card's last 10 seconds.
-const BLUR_FULLY_VISIBLE_LAST_MS = 10000;
+// A hidden answer clears little by little and can be read for the card's last 10 seconds.
+const ANSWER_OUT_LAST_MS = 10000;
 const BLUR_MAX_PX = 12;
-const CARD_GAP_MS = 4000;
+// One card leaves, the sky is empty for a breath, the next one comes (it was made ready meanwhile).
+const BREATH_MS = 650;
+const LEAVE_MS = 820;
+const PREPARE_AHEAD_MS = 9000;
+const SETTLED_MS = 2350;
+const BELL_MS = 8000;
 const BACK_STACK_LIMIT = 12;
 
 // Teacher's deck settings for this projector PC (card length, families, wisdom ribbon).
@@ -192,21 +188,39 @@ function getCardDurationMs() {
     return wallPrefs.durationS * 1000;
 }
 
-function getBlurRevealMs() {
+function getAnswerOutMs() {
     const duration = getCardDurationMs();
-    return Math.max(duration * 0.6, duration - BLUR_FULLY_VISIBLE_LAST_MS);
+    return Math.max(duration * 0.6, duration - ANSWER_OUT_LAST_MS);
 }
 
-// Director remote state: pinned card, the card shown before (for "previous"), pending gap timer.
+// The card on the wall. `start` is when its time began; a pinned card keeps the time it had `spent`.
+const onWall = { card: null, classId: null, start: 0, spent: 0 };
 let isPaused = false;
 let portalBusy = false;
-let pausedRemainingMs = 0;
-let cardGapTimeout = null;
+// Every change of card is a new deal: whatever an older one was still waiting for no longer counts.
+let deal = 0;
+// The next card, built and its pictures ready, waiting behind the scenes.
+let ready = null;
+const cardTimers = new Set();
 let wallIdleTimeout = null;
 let wallControlsBound = false;
 const backStack = [];
 // Timer bounties this screen already announced (the synced status can lag a moment behind).
 const finishedTimerIds = new Set();
+
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+function later(fn, ms) {
+    const id = setTimeout(() => { cardTimers.delete(id); fn(); }, Math.max(0, ms));
+    cardTimers.add(id);
+}
+
+function clearCardTimers() {
+    cardTimers.forEach(clearTimeout);
+    cardTimers.clear();
+}
+
+const spentOnWall = () => (isPaused ? onWall.spent : Date.now() - onWall.start);
 
 const clockHandAngles = {
     hour: null,
@@ -270,7 +284,7 @@ function startHourglass(minutes) {
     const totalMs = minutes * 60000;
     wallHourglass = { id: `hourglass-${Date.now()}`, isHourglass: true, title: `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`, totalMs, deadline: new Date(Date.now() + totalMs).toISOString() };
     if (wallpaperTimerHideTimeout) { clearTimeout(wallpaperTimerHideTimeout); wallpaperTimerHideTimeout = null; }
-    directorGameLoop();
+    syncWallTimer();
     refitFloatingCard({ glide: true });
     syncRemoteState();
 }
@@ -279,7 +293,7 @@ function stopHourglass() {
     closeTimerTray();
     if (!wallHourglass) return;
     wallHourglass = null;
-    directorGameLoop();
+    syncWallTimer();
     syncRemoteState();
 }
 
@@ -302,6 +316,8 @@ function closeTimerTray() {
     const tray = document.getElementById('wall-timer-tray');
     if (!tray || tray.hidden) return false;
     tray.hidden = true;
+    // Emptied too: two hourglasses in the page share their gradients, and a hidden one has none to lend.
+    tray.innerHTML = '';
     document.querySelector('[data-wall-action="timer"]')?.setAttribute('aria-expanded', 'false');
     return true;
 }
@@ -341,7 +357,7 @@ export function toggleWallpaperMode() {
             if (!isRunning) return;
             enterProjectorMode();
             handleWallpaperResize();
-            directorGameLoop();
+            showNextCard();
         });
 
         if (escListener) document.removeEventListener('keydown', escListener);
@@ -361,6 +377,9 @@ export function toggleWallpaperMode() {
         utils.fetchSolarCycle();
         startWallpaperClock();
 
+        // The first card is made ready while the camera flies.
+        prepareNextCard();
+
         lastWeatherRefresh = Date.now();
         initSeasonalAtmosphere();
         initializeDailyAIContent();
@@ -369,6 +388,10 @@ export function toggleWallpaperMode() {
     } else {
         isRunning = false;
         isPaused = false;
+        deal += 1;
+        ready = null;
+        document.getElementById('wall-wings')?.replaceChildren();
+        clearCardTimers();
         document.body.classList.remove('projector-mode');
         wallpaperEl.classList.remove('wallpaper-enter');
         wallpaperEl.classList.add('wallpaper-exit');
@@ -390,10 +413,7 @@ export function toggleWallpaperMode() {
             portalBusy = false;
             wallpaperEl.classList.add('hidden');
             cleanupPortal();
-            clearTimeout(directorTimeout);
-            clearTimeout(cardGapTimeout);
-            wallpaperTimerInterval?.();
-            if (wallpaperTimerHideTimeout) clearTimeout(wallpaperTimerHideTimeout);
+            if (wallpaperTimerHideTimeout) { clearTimeout(wallpaperTimerHideTimeout); wallpaperTimerHideTimeout = null; }
             clockInterval?.();
             resetWallpaperClockHandAngles();
             lastWeatherRefresh = 0;
@@ -634,8 +654,6 @@ function buildDeckPanel() {
     return `
         <div class="wall-deck" role="dialog" aria-modal="true" aria-labelledby="wall-deck-title">
             <header class="wall-deck__sign">
-                ${CARD_BOARD}
-                <span class="sky-card__crest" aria-hidden="true">${FAMILY_ART.sky.emblem}</span>
                 <h3 id="wall-deck-title">The Card Cabinet</h3>
                 <p>Open the drawers you want on the wall</p>
             </header>
@@ -645,11 +663,11 @@ function buildDeckPanel() {
                     ${CARD_FAMILIES.map((f) => `
                         <div class="wall-deck__drawer sky-fam--${f.key}">
                             <button type="button" class="wall-deck__family" data-deck-family="${f.key}">
-                                <span class="wall-deck__stack" aria-hidden="true"><i></i><i></i><b>${FAMILY_ART[f.key].emblem}</b></span>
+                                <span class="wall-deck__stack" aria-hidden="true"><i></i><i></i><b>${familyThingHtml(f.key)}</b></span>
                                 <span class="wall-deck__name">${f.label}<small>${f.blurb}</small></span>
                                 <span class="wall-deck__state" data-deck-state></span>
                             </button>
-                            <button type="button" class="wall-deck__show" data-deck-show="${f.key}" aria-label="Show one ${f.label} card now"><i class="fas fa-play" aria-hidden="true"></i><span>Show one now</span></button>
+                            <button type="button" class="wall-deck__show" data-deck-show="${f.key}" aria-label="Show one ${f.label} card now">${wallIcon('play')}<span>Now</span></button>
                         </div>`).join('')}
                 </div>
                 <div class="wall-deck__counter">
@@ -701,12 +719,11 @@ async function showCardFrom(family) {
     const types = [...new Set(buildDeckList(classId, capabilities, { ignoreFamilies: true, fullGlobal: true }))]
         .filter((type) => getCardFamilyKey(type) === family && type !== showing);
     // Cards the room has not seen lately come first.
-    types.sort((a, b) => Number(hasBeenShownRecently(a)) - Number(hasBeenShownRecently(b)));
-    for (const type of types) {
+    for (const type of orderForNow(types, classId)) {
         const card = await safeHydrate(type, classId, capabilities);
         if (!card) continue;
         closeDeckPanel();
-        await nextWallCard(card);
+        nextWallCard(card);
         return;
     }
     const btn = document.querySelector(`[data-deck-show="${family}"]`);
@@ -721,21 +738,20 @@ function getCurrentWallCardEl() {
 function clearFloatingArea() {
     const area = document.getElementById('wall-floating-area');
     if (!area) return;
-    [...area.children].forEach((child) => { if (child._blurIntervalId) clearInterval(child._blurIntervalId); });
     area.innerHTML = '';
     setCloser(false);
 }
 
+/** The card folds its stage and drifts back to where it came from. */
 async function leaveCurrentCard(fast = false) {
-    const el = getCurrentWallCardEl();
+    const el = document.getElementById('wall-floating-area')?.firstElementChild;
     if (!el) return;
-    if (el._blurIntervalId) clearInterval(el._blurIntervalId);
-    el.classList.remove('is-entering');
+    el.classList.remove('is-entering', 'is-settled');
     el.classList.add('is-leaving');
     el.classList.toggle('is-leaving-fast', fast);
     setCloser(false);
-    await new Promise((r) => setTimeout(r, fast ? 480 : 880));
-    if (el.parentElement) el.remove();
+    await wait(fast ? 480 : LEAVE_MS);
+    el.remove();
 }
 
 // ─── Closer: the card comes to the middle, big enough for the whole room ────
@@ -752,7 +768,7 @@ function toggleCloser(on = !closerOn) {
     const el = getCurrentWallCardEl();
     if (!isRunning || !el || el.classList.contains('is-leaving') || on === closerOn) return;
     setCloser(on);
-    el.classList.remove('is-entering');
+    settleCard(el);
     el.classList.toggle('is-closer', on);
     glideCard(el, () => (on ? placeCloserCard(el) : placeFloatingCard(el, { refit: true })));
     syncRemoteState();
@@ -799,34 +815,101 @@ function setCardDoor(el) {
     el.style.setProperty('--from-y', `${Math.round(y / scale)}px`);
 }
 
-/** Skip to a fresh card now, or to `chosen` (from the cabinet). */
-async function nextWallCard(chosen = null) {
+// ─── The flow of the cards ──────────────────────────────────────────────────
+
+/** Asks the Director for a card and builds it, pictures and heroes included, out of sight. */
+async function makeReady(classId, card = null) {
+    const chosen = card || await selectNextCard(classId);
+    if (!chosen) return null;
+    const el = buildSkyCardElement(chosen);
+    // In the wings: in the page, so familiars and heroes can paint themselves, but unseen.
+    const wings = document.getElementById('wall-wings');
+    wings?.replaceChildren(el);
+    await setStage(el);
+    return { card: chosen, classId, el };
+}
+
+function prepareNextCard() {
+    const classId = state.get('globalSelectedClassId');
+    if (ready?.classId === classId) return;
+    ready = { classId, made: makeReady(classId).catch((error) => { console.warn('Projector card failed:', error); return null; }) };
+}
+
+/**
+ * Sends the showing card off and brings the next one: `card` when one was asked for, else the one made ready.
+ * A newer call always wins, so quick presses never leave two cards or two clocks behind.
+ */
+async function showNextCard({ card = null, fast = false, remember = true } = {}) {
     if (!isRunning) return;
-    clearTimeout(directorTimeout);
-    clearTimeout(cardGapTimeout);
+    const mine = ++deal;
+    clearCardTimers();
     isPaused = false;
-    const session = getSession();
-    if (session?.card && session.card.id !== 'timer_end') pushBackStack(session.card);
-    localStorage.removeItem(SESSION_KEY);
-    if (chosen) {
-        setSession(chosen, Date.now());
-        addToHistory(chosen.id);
+    if (remember && onWall.card && onWall.card.id !== 'timer_end') pushBackStack(onWall.card);
+    onWall.card = null;
+    const classId = state.get('globalSelectedClassId');
+    if (card) ready = { classId, made: makeReady(classId, card) };
+    else prepareNextCard();
+    const { made } = ready;
+    const leaving = leaveCurrentCard(fast).then(() => wait(fast ? 60 : BREATH_MS));
+    syncRemoteState();
+    const [next] = await Promise.all([made.catch(() => null), leaving]);
+    if (mine !== deal || !isRunning) return;
+    if (ready?.made === made) ready = null;
+    if (!next) { later(showNextCard, 4000); return; }
+    putOnWall(next);
+}
+
+function putOnWall({ card, classId, el }, lasts = getCardDurationMs()) {
+    clearFloatingArea();
+    Object.assign(onWall, { card, classId, start: Date.now(), spent: 0 });
+    if (card.id !== 'timer_end') addToHistory(card.id);
+    raiseCard(document.getElementById('wall-floating-area'), el, card);
+    startCardClock(el, lasts);
+    const mine = deal;
+    setTimeout(() => {
+        if (mine !== deal || !el.isConnected) return;
+        settleCard(el);
+        wakeStage(el);
+    }, SETTLED_MS);
+    syncRemoteState();
+}
+
+function settleCard(el) {
+    el.classList.remove('is-entering');
+    if (!el.classList.contains('is-leaving')) el.classList.add('is-settled');
+}
+
+/** Sets everything that hangs on the card's time: its life bar, its answer, the next card, the goodbye. */
+function startCardClock(el, lasts = getCardDurationMs()) {
+    clearCardTimers();
+    const spent = Math.min(lasts, spentOnWall());
+    const life = el.querySelector('[data-sky-life]');
+    if (life) {
+        life.style.animation = 'none';
+        void life.offsetWidth;
+        life.style.animation = '';
+        // The time that is left is news, not decoration: the calm-motion rules must not cut it short.
+        life.style.setProperty('animation-duration', `${lasts}ms`, 'important');
+        life.style.setProperty('animation-delay', `-${spent}ms`, 'important');
     }
-    await leaveCurrentCard(true);
-    directorGameLoop({ skipGap: true });
+    el.classList.toggle('is-pinned', isPaused);
+    tickAnswer(el);
+    if (isPaused) return;
+    const left = lasts - spent;
+    later(prepareNextCard, left - PREPARE_AHEAD_MS);
+    if (left > 4000 && onWall.card?.id !== 'timer_end') later(() => stageActs(el, 'wave'), left - 2300);
+    later(showNextCard, left);
+}
+
+/** Skip to a fresh card now, or to `chosen` (from the cabinet). */
+function nextWallCard(chosen = null) {
+    return showNextCard({ card: chosen, fast: true });
 }
 
 /** Bring back the card shown before this one. */
-async function previousWallCard() {
+function previousWallCard() {
     if (!isRunning || backStack.length === 0) return;
-    clearTimeout(directorTimeout);
-    clearTimeout(cardGapTimeout);
-    isPaused = false;
-    const previous = backStack.pop();
-    setSession(previous, Date.now());
-    await leaveCurrentCard(true);
-    clearFloatingArea();
-    directorGameLoop();
+    showNextCard({ card: backStack.pop(), fast: true, remember: false });
 }
 
 function pushBackStack(card) {
@@ -837,62 +920,54 @@ function pushBackStack(card) {
 
 /** Pin keeps the current card on the sky until pressed again. */
 function togglePinWallCard() {
-    if (!isRunning) return;
-    const session = getSession();
-    const duration = getCardDurationMs();
+    const el = getCurrentWallCardEl();
+    if (!isRunning || !el || !onWall.card) return;
     if (!isPaused) {
-        if (!session || !getCurrentWallCardEl()) return;
+        // At least a few seconds are left when the cards flow again.
+        onWall.spent = Math.min(spentOnWall(), getCardDurationMs() - 4000);
         isPaused = true;
-        pausedRemainingMs = Math.max(4000, duration - (Date.now() - session.start));
-        clearTimeout(directorTimeout);
-        clearTimeout(cardGapTimeout);
-        const el = getCurrentWallCardEl();
-        el?.classList.add('is-pinned');
-        const hint = el?.querySelector('[data-sky-hint]');
-        if (hint && !hint.dataset.answerHint) hint.textContent = 'Pinned';
     } else {
         isPaused = false;
-        if (session) setSession(session.card, Date.now() - (duration - pausedRemainingMs));
-        const el = getCurrentWallCardEl();
-        el?.classList.remove('is-pinned');
-        const hint = el?.querySelector('[data-sky-hint]');
-        if (hint && !hint.dataset.answerHint) hint.textContent = '';
-        resyncCurrentCardClock();
-        directorGameLoop();
+        onWall.start = Date.now() - onWall.spent;
     }
+    const hint = el.querySelector('[data-sky-hint]');
+    if (hint && !el.classList.contains('has-answer')) hint.textContent = isPaused ? 'Pinned' : '';
+    startCardClock(el);
     syncRemoteState();
+}
+
+// ─── The hidden answer ──────────────────────────────────────────────────────
+
+/** Once a second: how clear the answer is by now (the glide between two seconds is CSS), and how long to wait. */
+function tickAnswer(el = getCurrentWallCardEl()) {
+    if (!el?.classList.contains('has-answer') || el.classList.contains('is-revealed') || !onWall.card) return;
+    const answer = el.querySelector('.wallpaper-card-answer-blur');
+    if (!answer) return;
+    const outAt = getAnswerOutMs();
+    const spent = spentOnWall();
+    if (spent >= outAt) { revealWallAnswer(); return; }
+    answer.style.filter = `blur(${(BLUR_MAX_PX * (1 - spent / outAt)).toFixed(2)}px)`;
+    const secs = Math.ceil((outAt - spent) / 1000);
+    const hint = el.querySelector('[data-sky-hint]');
+    if (hint) hint.textContent = isPaused ? 'Pinned. Press R for the answer' : `Answer in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 }
 
 function revealWallAnswer() {
     const el = getCurrentWallCardEl();
     const answer = el?.querySelector('.wallpaper-card-answer-blur');
-    if (!answer || answer.classList.contains('is-revealed')) return;
-    if (el._blurIntervalId) clearInterval(el._blurIntervalId);
+    if (!answer || el.classList.contains('is-leaving') || el.classList.contains('is-revealed')) return;
     answer.style.filter = '';
     answer.classList.add('is-revealed');
+    el.classList.add('is-revealed');
     const hint = el.querySelector('[data-sky-hint]');
     if (hint) hint.textContent = 'Here is the answer!';
+    stageActs(el, 'cheer');
 }
 
-/** Re-time the life bar after a pin, a resume or a new card length. */
+/** A new card length: the showing card goes on from where it is. */
 function resyncCurrentCardClock() {
     const el = getCurrentWallCardEl();
-    const session = getSession();
-    if (!el || !session) return;
-    const duration = getCardDurationMs();
-    const elapsed = Math.max(0, Math.min(duration, Date.now() - session.start));
-    const life = el.querySelector('[data-sky-life]');
-    if (life) {
-        life.style.animation = 'none';
-        void life.offsetWidth;
-        life.style.animation = '';
-        life.style.animationDuration = `${duration}ms`;
-        life.style.animationDelay = `-${elapsed}ms`;
-    }
-    if (!isPaused && session.card?.id === el.dataset.cardId) {
-        clearTimeout(directorTimeout);
-        directorGameLoop();
-    }
+    if (el && onWall.card && !el.classList.contains('is-leaving')) startCardClock(el);
 }
 
 // ─── Clock hub: digital time, day arc, analogue dial with the lesson ring ──
@@ -1038,6 +1113,9 @@ function startWallpaperClock() {
             initSeasonalAtmosphere();
         }
 
+        syncWallTimer();
+        if (!isPaused) tickAnswer();
+
         const currentClass = identifyCurrentClass();
         updateLessonRing(now, currentClass);
 
@@ -1045,7 +1123,7 @@ function startWallpaperClock() {
             if (hubName.dataset.currentId !== currentClass.id) {
                 state.setGlobalSelectedClass(currentClass.id);
                 hubName.classList.toggle('is-long', String(currentClass.name || '').length > 15);
-                hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">${currentClass.logo || '🛡️'}</span><span class="sky-hub__name">${escapeCardText(currentClass.name)}</span>`;
+                hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">${classIconHtml(currentClass.logo || '🛡️')}</span><span class="sky-hub__name">${escapeCardText(currentClass.name)}</span>`;
                 hubLevel.innerText = `Quest League · ${currentClass.questLevel}`;
                 hubName.dataset.currentId = currentClass.id;
             }
@@ -1054,10 +1132,16 @@ function startWallpaperClock() {
                 state.setGlobalSelectedClass(null);
                 const schoolName = state.get('schoolName') || constants.DEFAULT_SCHOOL_NAME;
                 hubName.classList.toggle('is-long', String(schoolName).length > 15);
-                hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">🏫</span><span class="sky-hub__name">${escapeCardText(schoolName)}</span>`;
+                hubName.innerHTML = `<span class="sky-hub__logo" aria-hidden="true">${classIconHtml('🏫')}</span><span class="sky-hub__name">${escapeCardText(schoolName)}</span>`;
                 hubLevel.innerText = 'The whole realm';
                 hubName.dataset.currentId = 'global';
             }
+        }
+        // A new class sits down: its own cards take over from the last class's.
+        const classId = state.get('globalSelectedClassId');
+        if (onWall.card && !isPaused && onWall.card.id !== 'timer_end' && onWall.classId !== classId) {
+            backStack.length = 0;
+            showNextCard({ remember: false });
         }
     };
     update();
@@ -1065,22 +1149,15 @@ function startWallpaperClock() {
     clockInterval = onSecond(update);
 }
 
+/** The class chosen in the app; else the teacher's own class in its lesson now; else the whole school. */
 function identifyCurrentClass() {
-    const manualId = state.get('globalSelectedClassId');
-    if (manualId && !state.get('isProgrammaticSelection')) return state.get('allSchoolClasses').find(c => c.id === manualId);
-
-    const todayStr = utils.getTodayDateString();
+    const all = state.get('allSchoolClasses') || [];
+    const chosen = all.find((c) => c.id === state.get('globalSelectedClassId'));
+    if (chosen || !state.get('classFollowSchedule')) return chosen;
+    const own = state.get('allTeachersClasses') || [];
     const classEndDates = state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {};
-    const todaysClasses = utils.getClassesOnDay(todayStr, state.get('allSchoolClasses'), state.get('allScheduleOverrides'), classEndDates);
-    return utils.findCurrentLessonClass(todaysClasses);
-}
-
-function getSession() {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
-}
-
-function setSession(cardData, startTime) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ card: cardData, start: startTime }));
+    const today = utils.getClassesOnDay(utils.getTodayDateString(), all, state.get('allScheduleOverrides'), classEndDates);
+    return utils.findCurrentLessonClass(own.length ? today.filter((c) => own.some((mine) => mine.id === c.id)) : today);
 }
 
 function getHistory() {
@@ -1094,25 +1171,13 @@ function addToHistory(cardId) {
     let history = getHistory();
     history.push({ id: cardId, time: Date.now() });
     if (history.length > MEMORY_LIMIT) history = history.slice(history.length - MEMORY_LIMIT);
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* full storage: a card may come back sooner */ }
 }
 
-function getCooldownForType(type) {
-    if (type.startsWith('ai_') || type === 'motivation_poster') {
-        return 10 * 60 * 1000;
-    }
-    if (type === 'tg_last_win' || type.startsWith('recent_award') || type.startsWith('log') || type.includes('bounty')) {
-        return 20 * 60 * 1000;
-    }
-    return 15 * 60 * 1000;
-}
-
-function hasBeenShownRecently(cardId) {
-    const history = getHistory();
-    const now = Date.now();
-    const duration = getCooldownForType(cardId);
-    const recent = history.find(h => h.id === cardId && (now - h.time) < duration);
-    return !!recent;
+/** The Director's order for these cards at this moment (ui/wallpaperDirector.mjs). */
+function orderForNow(types, classId) {
+    const cls = classId ? (state.get('allSchoolClasses') || []).find((c) => c.id === classId) : null;
+    return orderDeck(types, { history: getHistory(), phase: lessonPhase(cls), familyOf: getCardFamilyKey });
 }
 
 async function initializeWallpaperQuote() {
@@ -1242,185 +1307,81 @@ async function fetchRandomDailyAI(typeFilter = null) {
     return pool[Math.floor(Math.random() * pool.length)];
 }
 
-async function directorGameLoop({ skipGap = false } = {}) {
-    clearTimeout(directorTimeout);
-    if (!isRunning) return;
+// ─── Countdowns: a timer bounty, or the class hourglass ─────────────────────
 
-    const container = document.getElementById('wall-floating-area');
-    const classId = state.get('globalSelectedClassId');
-    const now = Date.now();
-
-    // --- PRIORITY 1: ACTIVE TIMER (Real-Time Logic) ---
-    // A bounty's clock comes first; the class hourglass started on this screen is next.
+function findWallTimer() {
     if (wallHourglass && finishedTimerIds.has(wallHourglass.id)) wallHourglass = null;
-    const activeTimer = state.get('allQuestBounties').find(b => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(b.id)) || wallHourglass;
-    let timerOverlay = document.getElementById('wall-timer-overlay');
+    const classId = state.get('globalSelectedClassId');
+    // A bounty's clock comes first; the class hourglass started on this screen is next.
+    return (state.get('allQuestBounties') || []).find((b) => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(b.id)) || wallHourglass;
+}
 
-    if (!timerOverlay) {
-        timerOverlay = document.createElement('div');
-        timerOverlay.id = 'wall-timer-overlay';
-        timerOverlay.className = 'pointer-events-none';
-        document.getElementById('dynamic-wallpaper-screen').appendChild(timerOverlay);
+/** Once a second: hangs, updates or takes away the countdown sign. */
+function syncWallTimer() {
+    if (!isRunning || portalBusy) return;
+    const timer = findWallTimer();
+    let sign = document.getElementById('wall-timer-overlay');
+    if (!sign) {
+        if (!timer) return;
+        sign = document.createElement('div');
+        sign.id = 'wall-timer-overlay';
+        sign.className = 'pointer-events-none';
+        document.getElementById('dynamic-wallpaper-screen').appendChild(sign);
     }
+    if (timer && new Date(timer.deadline).getTime() <= Date.now()) { finishWallTimer(timer); return; }
+    const pill = sign.querySelector('[data-wall-timer-card]');
+    if (!timer) { takeSignAway(sign, pill); return; }
+    if (wallpaperTimerHideTimeout) { clearTimeout(wallpaperTimerHideTimeout); wallpaperTimerHideTimeout = null; }
+    const view = getWallTimerState(timer);
+    if (sign.dataset.timerId !== timer.id || !pill || pill.classList.contains('wall-timer-pill--exiting')) {
+        sign.dataset.timerId = timer.id;
+        sign.innerHTML = buildWallpaperTimerPill(timer, view);
+        refitFloatingCard({ glide: true });
+        return;
+    }
+    ['calm', 'warning', 'critical'].forEach((tone) => pill.classList.toggle(`wall-timer-pill--${tone}`, tone === view.tone));
+    pill.style.setProperty('--left', view.left);
+    pill.querySelector('[data-wall-timer-countdown]').textContent = view.clock;
+}
 
-    // Clear any existing timer interval to prevent stacking
-    wallpaperTimerInterval?.();
+function takeSignAway(sign, pill) {
+    if (!pill || wallpaperTimerHideTimeout) return;
+    pill.classList.add('wall-timer-pill--exiting');
+    wallpaperTimerHideTimeout = setTimeout(() => {
+        sign.innerHTML = '';
+        sign.dataset.timerId = '';
+        wallpaperTimerHideTimeout = null;
+    }, 400);
+}
 
-    if (activeTimer) {
-        const updateTimerVisuals = async () => {
-            const currentNow = Date.now();
-            const deadline = new Date(activeTimer.deadline).getTime();
-            const timeLeftMs = deadline - currentNow;
-
-            if (timeLeftMs > 0) {
-                if (wallpaperTimerHideTimeout) {
-                    clearTimeout(wallpaperTimerHideTimeout);
-                    wallpaperTimerHideTimeout = null;
-                }
-                const view = getWallTimerState(activeTimer);
-                const mountedPill = timerOverlay.querySelector('[data-wall-timer-card]');
-                if (timerOverlay.dataset.timerId !== activeTimer.id || !mountedPill || mountedPill.classList.contains('wall-timer-pill--exiting')) {
-                    timerOverlay.dataset.timerId = activeTimer.id;
-                    timerOverlay.innerHTML = buildWallpaperTimerPill(activeTimer, view);
-                } else {
-                    ['calm', 'warning', 'critical'].forEach((tone) => mountedPill.classList.toggle(`wall-timer-pill--${tone}`, tone === view.tone));
-                    mountedPill.style.setProperty('--left', view.left);
-                    mountedPill.querySelector('[data-wall-timer-countdown]').textContent = view.clock;
-                }
-            } else {
-                // --- TIMER FINISHED ---
-                wallpaperTimerInterval?.();
-                if (finishedTimerIds.has(activeTimer.id)) return;
-                finishedTimerIds.add(activeTimer.id);
-                const pill = timerOverlay.querySelector('[data-wall-timer-card]');
-                if (pill && !pill.classList.contains('wall-timer-pill--exiting')) {
-                    pill.classList.add('wall-timer-pill--exiting');
-                    await new Promise(resolve => window.setTimeout(resolve, 400));
-                }
-                timerOverlay.innerHTML = '';
-                timerOverlay.dataset.timerId = '';
-
-                // 1. Mark a bounty complete in DB (the hourglass lives on this screen only)
-                if (activeTimer.isHourglass) {
-                    wallHourglass = null;
-                    syncRemoteState();
-                } else {
-                    const { updateDoc, doc } = await import('../firebase.js');
-                    updateDoc(doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, activeTimer.id), { status: 'completed' })
-                        .catch((e) => console.warn('Could not mark the timer bounty complete:', e));
-                }
-
-                // 2. Play Sound
-                const { playSound } = await import('../audio.js');
-                playSound('magic_chime');
-
-                // 3. Show "Time's Up" Card briefly (it outranks a pinned card)
-                isPaused = false;
-                clearFloatingArea();
-                const html = `
-                    <div class="sc-bell" aria-hidden="true">${FAMILY_ART.time.emblem}</div>
-                    <p class="sc-big">Pencils down, heroes!</p>
-                    <p class="sc-sub">${escapeCardText(activeTimer.title || 'Bounty')}</p>
-                    ${activeTimer.isHourglass ? '' : bountyAudienceTagHtml(activeTimer)}`;
-                spawnCard(container, { html, id: 'timer_end', centered: true, family: 'time', title: 'Time’s up!' });
-
-                // Let the room read it, then send it off and resume the cards.
-                clearTimeout(directorTimeout);
-                clearTimeout(cardGapTimeout);
-                directorTimeout = setTimeout(async () => {
-                    const shown = container.firstElementChild;
-                    if (shown?.dataset.cardId === 'timer_end') {
-                        shown.classList.remove('is-entering');
-                        shown.classList.add('is-leaving');
-                        await new Promise((r) => setTimeout(r, 780));
-                        shown.remove();
-                    }
-                    localStorage.removeItem(SESSION_KEY);
-                    directorGameLoop({ skipGap: true });
-                }, 8000);
-            }
-        };
-
-        // Run immediately then set interval
-        updateTimerVisuals();
-        wallpaperTimerInterval = onSecond(updateTimerVisuals);
-
+async function finishWallTimer(timer) {
+    finishedTimerIds.add(timer.id);
+    const sign = document.getElementById('wall-timer-overlay');
+    takeSignAway(sign, sign.querySelector('[data-wall-timer-card]'));
+    if (timer.isHourglass) {
+        wallHourglass = null;
     } else {
-        const pill = timerOverlay.querySelector('[data-wall-timer-card]');
-        timerOverlay.dataset.timerId = '';
-        if (pill && !wallpaperTimerHideTimeout) {
-            pill.classList.add('wall-timer-pill--exiting');
-            wallpaperTimerHideTimeout = window.setTimeout(() => {
-                timerOverlay.innerHTML = '';
-                wallpaperTimerHideTimeout = null;
-            }, 400);
-        } else if (!pill) {
-            timerOverlay.innerHTML = '';
-        }
+        import('../firebase.js')
+            .then(({ updateDoc }) => updateDoc(doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, timer.id), { status: 'completed' }))
+            .catch((e) => console.warn('Could not mark the timer bounty complete:', e));
     }
+    import('../audio.js').then(({ playSound }) => playSound('magic_chime')).catch(quietly('ui/wallpaper.js'));
 
-    // --- STANDARD CARD LOGIC (Running in background) ---
-    // A pinned card stays until the teacher lets the cards flow again.
-    if (isPaused) return;
-
-    const duration = getCardDurationMs();
-    const session = getSession();
-    let currentCardData = null;
-    let remainingTime = 0;
-
-    if (session && (now - session.start < duration)) {
-        currentCardData = session.card;
-        remainingTime = duration - (now - session.start);
-    } else {
-        // Clear previous card
-        if (container.children.length > 0 && !session) {
-            await leaveCurrentCard();
-            if (!isRunning || isPaused) return;
-        }
-
-        if (!skipGap && session && (now - session.start < duration + CARD_GAP_MS)) {
-            remainingTime = (duration + CARD_GAP_MS) - (now - session.start);
-            directorTimeout = setTimeout(directorGameLoop, remainingTime);
-            return;
-        }
-        if (session?.card && session.card.id !== 'timer_end') pushBackStack(session.card);
-        currentCardData = await selectNextCard(classId);
-        if (!isRunning || isPaused) return;
-        if (currentCardData) {
-            setSession(currentCardData, Date.now());
-            addToHistory(currentCardData.id);
-            remainingTime = duration;
-        } else {
-            remainingTime = CARD_GAP_MS;
-        }
-    }
-
-    const existingCard = container.firstElementChild;
-    if (currentCardData && (!existingCard || existingCard.dataset.cardId !== currentCardData.id)) {
-        // Don't overwrite if showing Time's Up
-        if (!existingCard || existingCard.dataset.cardId !== 'timer_end') {
-            clearFloatingArea();
-            spawnCard(container, currentCardData);
-        }
-    }
-    syncRemoteState();
-
-    // Loop logic
-    clearTimeout(directorTimeout);
-    directorTimeout = setTimeout(async () => {
-        if (isPaused) return;
-        const el = container.firstElementChild;
-        // Don't fade out if it's the timer end card, let the timeout above handle it
-        if (el && el.dataset.cardId !== 'timer_end') await leaveCurrentCard();
-        if (isPaused) return;
-        clearTimeout(cardGapTimeout);
-        cardGapTimeout = setTimeout(() => {
-            // Only clear if not timer end
-            const current = container.firstElementChild;
-            if (container && (!current || current.dataset.cardId !== 'timer_end')) clearFloatingArea();
-            directorGameLoop();
-        }, CARD_GAP_MS - 880);
-    }, remainingTime);
+    // "Time's up" outranks every card, a pinned one too; then the cards flow again.
+    const mine = ++deal;
+    clearCardTimers();
+    isPaused = false;
+    if (onWall.card) pushBackStack(onWall.card);
+    onWall.card = null;
+    const card = {
+        id: 'timer_end', centered: true, family: 'time', title: 'Time’s up!',
+        html: `<p class="sc-big">Pencils down, heroes!</p>
+            <p class="sc-sub">${escapeCardText(timer.title || 'Bounty')}</p>
+            ${timer.isHourglass ? '' : bountyAudienceTagHtml(timer)}`
+    };
+    const [bell] = await Promise.all([makeReady(state.get('globalSelectedClassId'), card), leaveCurrentCard(true)]);
+    if (mine !== deal || !isRunning) return;
+    putOnWall(bell, BELL_MS);
 }
 
 async function selectNextCard(classId) {
@@ -1432,26 +1393,17 @@ async function selectNextCard(classId) {
             const card = await safeHydrate(asked.type, classId, capabilities);
             if (card) return card;
         }
-        let potentialCards = buildDeckList(classId, capabilities);
-        potentialCards = shuffleDeck(potentialCards);
-
-        for (const cardType of potentialCards) {
-            if (!hasBeenShownRecently(cardType)) {
-                const card = await safeHydrate(cardType, classId, capabilities);
-                if (card) return card;
-            }
-        }
-
-        for (const cardType of potentialCards) {
+        // The order already puts what the room saw lately last.
+        for (const cardType of orderForNow(buildDeckList(classId, capabilities), classId)) {
             const card = await safeHydrate(cardType, classId, capabilities);
             if (card) return card;
         }
 
-        return getSchoolPulseCard();
+        return { id: 'school_pulse', family: 'realm', ...getSchoolPulseCard() };
 
     } catch (error) {
         console.error("Director Error:", error);
-        return getSchoolPulseCard();
+        return { id: 'school_pulse', family: 'realm', ...getSchoolPulseCard() };
     }
 }
 
@@ -1474,18 +1426,8 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
 
     // --- Determine lesson phase for time-aware card weighting ---
     // We detect how far into the current lesson we are
-    let lessonPhase = 'main'; // 'opening', 'main', 'winddown'
-    if (classId) {
-        const cls = state.get('allSchoolClasses').find(c => c.id === classId);
-        if (cls?.timeStart) {
-            const [sh, sm] = cls.timeStart.split(':').map(Number);
-            const lessonStartMs = sh * 60 + sm;
-            const nowMs = now.getHours() * 60 + now.getMinutes();
-            const minIntoLesson = nowMs - lessonStartMs;
-            if (minIntoLesson < 20) lessonPhase = 'opening';
-            else if (minIntoLesson >= 70) lessonPhase = 'winddown';
-        }
-    }
+    const cls = classId ? state.get('allSchoolClasses').find((c) => c.id === classId) : null;
+    const moment = lessonPhase(cls, now);
 
     // --- 1. THE "ALWAYS FRESH" GLOBAL POOL ---
     const globalPool = [
@@ -1527,12 +1469,12 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
     } else {
         // Mode: Specific Class
         // Phase-aware mixing
-        const globalSample = lessonPhase === 'opening' ? 6 :
-            lessonPhase === 'winddown' ? 10 : 8;
+        const globalSample = moment === 'opening' ? 6 :
+            moment === 'winddown' ? 10 : 8;
         // English-learning cards from this class's own lesson (see wallpaperLanguageCards.js).
         // Sample the school-wide cards from the families the teacher has switched on.
         const globalChoices = ignoreFamilies ? globalPool : filterDeckByFamilies(globalPool, wallPrefs);
-        list = [...classPool, ...getLanguageCardDeck(classId), ...getSkyCardDeck(classId), ...getAtlasCardDeck(classId), ...getQuestCardDeck(classId), ...(fullGlobal ? globalChoices : globalChoices.sort(() => 0.5 - Math.random()).slice(0, globalSample))];
+        list = [...classPool, ...getLanguageCardDeck(classId), ...getSkyCardDeck(classId), ...getAtlasCardDeck(classId), ...getQuestCardDeck(classId), ...getHeroCardDeck(classId), ...(fullGlobal ? globalChoices : globalChoices.sort(() => 0.5 - Math.random()).slice(0, globalSample))];
 
         const students = state.get('allStudents').filter(s => s.classId === classId);
 
@@ -1585,7 +1527,7 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
             if (s.nameday?.endsWith(dateMatch)) list.push(`name:${s.id}`, `name:${s.id}`);
         });
 
-        if (lessonPhase === 'opening') {
+        if (moment === 'before' || moment === 'opening') {
             list.push('mindfulness', 'context_morning');
             // Check if it's been a while since the last lesson (Holiday Welcome)
             const attendance = state.get('allAttendanceRecords').filter(r => r.classId === classId);
@@ -1596,7 +1538,7 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
                 if (diff > 7) list.push('post_holiday_welcome', 'post_holiday_welcome');
             }
         }
-        if (lessonPhase === 'winddown') {
+        if (moment === 'winddown') {
             list.push('mindfulness', 'study_tip', 'thought_experiment', 'class_season_snapshot');
         }
     }
@@ -1624,7 +1566,7 @@ function buildDeckList(classId, capabilities = getWallpaperCapabilities(), { ign
     }
 
     const allowed = filterDeckForTier(list, capabilities);
-    return shuffleDeck(ignoreFamilies ? allowed : filterDeckByFamilies(allowed, wallPrefs));
+    return ignoreFamilies ? allowed : filterDeckByFamilies(allowed, wallPrefs);
 }
 
 /** Hydrate one deck entry into a card ({ id, family, html, ... }) or null. Also used by the guidebook capture. */
@@ -1645,14 +1587,15 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
 
     if (LANGUAGE_CARD_TYPES.includes(baseType)) content = await hydrateLanguageCard(baseType, classId);
     else if (SKY_CARD_TYPES.includes(baseType)) content = hydrateSkyCard(baseType, classId, questLevel);
+    else if (HERO_CARD_TYPES.includes(baseType)) content = await hydrateHeroCard(baseType, classId, questLevel);
     else if (ATLAS_CARD_TYPES.includes(baseType)) content = hydrateAtlasCard(baseType, classId, questLevel);
     else if (QUEST_CARD_TYPES.includes(baseType)) content = await hydrateQuestCard(baseType, classId);
     else if (CALENDAR_CARD_TYPES.includes(baseType)) content = await hydrateCalendarCard(baseType, classId);
-    else if (WONDER_CARD_TYPES.includes(baseType)) content = await hydrateWonderCard(baseType, questLevel);
+    else if (WONDER_CARD_TYPES.includes(baseType)) content = await hydrateWonderCard(baseType, questLevel, dataId);
     else if (WONDER_FOR_AI_CARD[baseType]) {
         // Elite: today's AI item first; otherwise (or when the AI has none) the Wonder Library.
-        content = (canUseFeature('eliteAI') ? await getAIFromDB(baseType.slice(3)) : null)
-            || await hydrateWonderCard(baseType, questLevel);
+        content = (canUseFeature('eliteAI') && !dataId ? await getAIFromDB(baseType.slice(3)) : null)
+            || await hydrateWonderCard(baseType, questLevel, dataId);
     }
     else if (baseType === 'bday') content = getBirthdayCard(dataId);
     else if (baseType === 'name') content = getNamedayCard(dataId);
@@ -1747,7 +1690,7 @@ function animateCounter(el, target, duration = 1200) {
         const progress = Math.min(elapsed / duration, 1);
         const ease = 1 - Math.pow(1 - progress, 3);
         const current = Math.round(from + (target - from) * ease);
-        el.textContent = current.toLocaleString();
+        el.textContent = current.toLocaleString('en-GB');
         if (progress < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -1835,122 +1778,24 @@ function handleWallpaperResize() {
     wallpaperResizeTimeout = setTimeout(() => refitFloatingCard({ glide: true }), 180);
 }
 
-const SEGMENTER = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+export { buildSkyCardElement };
 
-function isSingleEmoji(text) {
-    const value = String(text || '').trim();
-    if (!value || value.length > 16 || /[A-Za-z0-9]/.test(value)) return false;
-    const graphemes = SEGMENTER ? [...SEGMENTER.segment(value)].length : [...value].length;
-    return graphemes === 1 && /\p{Extended_Pictographic}/u.test(value);
-}
-
-/**
- * Older card bodies carry their own badge and a big hero emoji. Lift them into the Sky Card's
- * title ribbon and crest so every card shares one anatomy; the rest of the body stays as it is.
- */
-export function liftCardAnatomy(bodyEl) {
-    let title = '';
-    let sigil = '';
-    const badge = bodyEl.querySelector('.badge-pill');
-    if (badge) {
-        title = badge.innerHTML.trim();
-        badge.remove();
-    }
-    const heroes = bodyEl.querySelectorAll('[class*="text-6xl"], [class*="text-7xl"], [class*="text-8xl"], [class*="text-9xl"]');
-    for (const el of heroes) {
-        if (el.closest('.absolute') || el.children.length > 0) continue;
-        if (!isSingleEmoji(el.textContent)) continue;
-        sigil = el.textContent.trim();
-        el.remove();
-        break;
-    }
-    return { title, sigil };
-}
-
-/** Builds the positioned Sky Card element (not yet in the page) for a hydrated card. */
-export function buildSkyCardElement(card) {
-    const family = card.family || getCardFamilyKey(card.id);
-    const el = document.createElement('div');
-    el.className = `wallpaper-float-card sky-card sky-card--${family} absolute`;
-    el.dataset.cardId = card.id;
-    el.dataset.family = family;
-
-    const scratch = document.createElement('div');
-    scratch.innerHTML = card.html;
-    const lifted = (card.sigil || card.title) ? { title: '', sigil: '' } : liftCardAnatomy(scratch);
-    el.innerHTML = buildSkyCardInner({
-        family,
-        sigil: card.sigil || lifted.sigil,
-        title: card.title ? escapeCardText(card.title) : lifted.title,
-        bodyHtml: scratch.innerHTML,
-        hint: card.timedBlurAnswer ? 'Think first…' : ''
-    });
-    if (card.timedBlurAnswer) el.classList.add('has-answer');
-    return el;
-}
-
-function spawnCard(container, card) {
-    const el = buildSkyCardElement(card);
+/** Puts a finished card in its place and lets it rise. */
+function raiseCard(container, el, card) {
     if (card.centered) el.classList.add('is-centered');
-
     container.appendChild(el);
-
     if (!card.centered && !placeFloatingCard(el)) {
         // Fallback when the hub cannot be measured (e.g. hidden screen): a safe corner.
         el.classList.add('is-placed');
         el.style.left = '3%';
         el.style.top = '12%';
     }
-
-    el.style.setProperty('--card-rotate', (Math.random() * 1.6 - 0.8).toFixed(2) + 'deg');
+    el.style.setProperty('--card-rotate', `${(Math.random() * 1.6 - 0.8).toFixed(2)}deg`);
     el.classList.add('is-entering');
-
-    // Life bar: drains over what is left of this card's time on the sky.
-    const session = getSession();
-    const duration = card.id === 'timer_end' ? 8000 : getCardDurationMs();
-    const elapsed = card.id !== 'timer_end' && session?.card?.id === card.id ? Math.max(0, Date.now() - session.start) : 0;
-    const life = el.querySelector('[data-sky-life]');
-    if (life) {
-        life.style.animationDuration = `${duration}ms`;
-        life.style.animationDelay = `-${Math.min(elapsed, duration)}ms`;
-    }
-    if (isPaused) el.classList.add('is-pinned');
-
-    // Animate any count-up numbers
-    const counters = el.querySelectorAll('.js-count-up');
-    counters.forEach(counter => {
+    el.querySelectorAll('.js-count-up').forEach((counter) => {
         const target = parseInt(counter.dataset.target, 10);
-        if (!isNaN(target)) animateCounter(counter, target);
+        if (!Number.isNaN(target)) setTimeout(() => animateCounter(counter, target), 700);
     });
-
-    if (card.timedBlurAnswer) {
-        const answerBlock = el.querySelector('.wallpaper-card-answer-blur');
-        const hint = el.querySelector('[data-sky-hint]');
-        if (hint) hint.dataset.answerHint = '1';
-        if (answerBlock) {
-            const tick = () => {
-                const current = getSession();
-                if (!current || isPaused) return;
-                const revealMs = getBlurRevealMs();
-                const spent = Date.now() - current.start;
-                if (spent >= revealMs) {
-                    answerBlock.style.filter = '';
-                    answerBlock.classList.add('is-revealed');
-                    if (hint) hint.textContent = 'Here is the answer!';
-                    clearInterval(el._blurIntervalId);
-                    return;
-                }
-                const blurPx = BLUR_MAX_PX * (1 - spent / revealMs);
-                answerBlock.style.filter = `blur(${blurPx}px)`;
-                const secs = Math.ceil((revealMs - spent) / 1000);
-                if (hint) hint.textContent = `Answer in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-            };
-            tick();
-            el._blurIntervalId = setInterval(tick, 1000);
-        }
-    }
-
-    return el;
 }
 
 let seasonalRun = 0;

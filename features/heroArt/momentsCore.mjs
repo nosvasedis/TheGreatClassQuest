@@ -38,8 +38,7 @@ export const MOMENTS = [
     ['.cf-promise-pic img', 'proud'],                                     // Campfire promise
     ['.pgy-stand__face img', 'proud'],                                    // Hall of Prodigies
     ['.tb-medal__face', 'smile'],                                         // boon windows
-    ['.cw-hero__face img', 'hello'], ['.hx-portrait img', 'hello'],        // School Schedule hero, Hero Stats
-    ['.sc-portrait img.sc-avatar', 'hello']                               // Projector Mode
+    ['.cw-hero__face img', 'hello'], ['.hx-portrait img', 'hello']         // School Schedule hero, Hero Stats
 ];
 export const WHERE = MOMENTS.map(([where]) => where).join(',');
 /** The feeling that belongs to a portrait: the first moment that knows it. */

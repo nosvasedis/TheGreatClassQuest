@@ -2,8 +2,8 @@
 // heroes, the school, the clock and the small daily games. Each builder reads what the app already
 // has in memory and returns { sigil, title, html, timedBlurAnswer? }, or null when there is
 // nothing true to say. Written with the shared .sc-* pieces (styles/wallpaper_sky.css) and the
-// drawings of ui/wallpaperCardArt.mjs. The Director itself lives in ui/wallpaper.js.
-import { heroFaceAttr } from './core/heroFace.mjs';
+// scene that ui/wallpaperStage.mjs gives each card: `cast` puts heroes on it, `star` its great thing.
+// The Director itself lives in ui/wallpaper.js.
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { liveMonthlyStars } from '../features/monthlyStarsCore.mjs';
@@ -15,14 +15,14 @@ import { QUEST_MAP_ZONES, getClassQuestProgressData, getQuestMapZoneForProgressP
 import { PATHFINDER_AWARD_REASON, PATHFINDER_CLASS_QUEST_BONUS_STARS, getAwardLogMonthlyStarCredit, getAwardReasonLabel } from '../features/awardLogReasonMeta.js';
 import { getLiveYearGoldFromAppState, sumLiveYearGoldFromAppState } from '../utils/yearGold.js';
 import { getGuildLeaderboardData } from '../features/guildScoring.js';
-import { getGuildById } from '../features/guilds.js';
+import { getGuildById, getGuildEmblemUrl } from '../features/guilds.js';
 import { namedaysOn, orthodoxSeasonOn } from '../features/namedayCalendar.mjs';
 import { GOLD_COIN_HTML, goldCoinHtml } from '../utils/goldCoin.js';
 import { bountyAudienceTagHtml } from './bountyAudienceTag.js';
 import { reasonLabel } from './wallpaperAtlas.mjs';
 import { escapeCardText as esc, getSeasonInfo } from './wallpaperDeck.mjs';
 import { timeInWords } from './wallpaperTimer.mjs';
-import { LAUREL, balloonsArt, cakeArt, chestArt, cloudArt, flameArt, roadArt, sceneArt, testArt, treeArt } from './wallpaperCardArt.mjs';
+import { classIconHtml } from './classIcons/index.mjs';
 import { powerIconHtml } from './powerIcons.mjs';
 import { starTierHtml } from './starTiers.mjs';
 import { charmPicture } from './dayCharms.mjs';
@@ -38,6 +38,8 @@ const plural = (n, one, many = `${one}s`) => `${n} ${Math.abs(n) === 1 ? one : m
 const firstName = (student) => String(student?.name || 'Hero').trim().split(/\s+/)[0];
 const stars = (value) => (Number(value) % 1 ? Number(value).toFixed(1) : String(Number(value) || 0));
 const countUp = (value) => `<span class="js-count-up" data-target="${Math.round(value)}">0</span>`;
+/** A class's own sign, as everywhere in the app. */
+const classLogo = (logo) => classIconHtml(logo || '🛡️', { className: 'sc-logo' });
 const quoted = (text) => `“${esc(text)}”`;
 
 const classById = (classId) => (state.get('allSchoolClasses') || []).find((c) => c.id === classId) || null;
@@ -45,11 +47,6 @@ const heroesOf = (classId) => (state.get('allStudents') || []).filter((s) => s.c
 const studentById = (id) => (state.get('allStudents') || []).find((s) => s.id === id) || null;
 const scoreMap = () => new Map((state.get('allStudentScores') || []).map((score) => [score.id, score]));
 
-function avatar(student, size = 'md') {
-    if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
-}
-const portrait = (student) => `<div class="sc-portrait">${LAUREL}${avatar(student, 'lg')}</div>`;
 const answer = (text, label = 'Answer') => `<div class="wallpaper-card-answer-blur sc-reveal"><small>${esc(label)}</small><p class="sc-answer">${esc(text)}</p></div>`;
 const chips = (items) => `<div class="sc-chips">${items.filter(Boolean).map((item) => `<span class="sc-chip">${item}</span>`).join('')}</div>`;
 
@@ -66,7 +63,7 @@ function rankClasses(valueOf) {
 const yearGold = (score) => (score ? getLiveYearGoldFromAppState(score, state) : 0);
 
 function podium(entries) {
-    return `<div class="sc-podium">${entries.map((entry, i) => `<div class="sc-podium__step sc-podium__step--${i + 1}">${entry.face}<b>${esc(entry.name)}</b><span>${entry.value}</span></div>`).join('')}</div>`;
+    return `<div class="sc-podium">${entries.map((entry, i) => `<div class="sc-podium__step sc-podium__step--${i + 1}"><i class="sc-medal sc-medal--${i + 1}">${i + 1}</i>${entry.logo ? `<span class="sc-podium__logo">${classLogo(entry.logo)}</span>` : ''}<b>${esc(entry.name)}</b><span>${entry.value}</span></div>`).join('')}</div>`;
 }
 
 // ─── Heroes ─────────────────────────────────────────────────────────────────
@@ -93,9 +90,9 @@ export function getStudentSpotlightCard(studentId) {
     const guild = hero.guildId ? getGuildById(hero.guildId) : null;
     return {
         title: 'Hero in the spotlight',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
-            ${chips([hero.heroClass ? esc(hero.heroClass) : '', guild ? `${guild.emoji} ${esc(guild.name)}` : ''])}
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
+            ${chips([hero.heroClass ? esc(hero.heroClass) : '', guild ? `<img class="sc-thing" src="${getGuildEmblemUrl(hero.guildId)}" alt=""> ${esc(guild.name)}` : ''])}
             <p class="sc-sub">${month > 0 ? `⭐ ${plural(stars(month), 'star')} this month` : `⭐ ${plural(stars(score.totalStars || 0), 'star')} so far`}</p>
             ${strength ? `<p class="sc-text">Shines brightest in <b>${strength[0]} ${esc(strength[1])}</b></p>` : ''}`
     };
@@ -120,8 +117,8 @@ export function getStudentFunFactCard(studentId, classId, questLevel) {
     const fact = facts.find((f) => f.when);
     return {
         title: 'Did you know?',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-big sc-big--sm"><b>${fact.art ? `${fact.art} ` : ''}${esc(fact.big)}</b></p>
             <p class="sc-sub">${esc(fact.sub)}</p>`
     };
@@ -137,8 +134,8 @@ export function getTopMonthlyStudentCard(classId, studentId) {
     return {
         sigil: ahead === 0 ? '👑' : ahead < 3 ? '🏅' : '🌟',
         title,
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-sub">⭐ ${plural(stars(month), 'star')} this month</p>`
     };
 }
@@ -150,8 +147,8 @@ export function getTopDailyStudentCard(classId, studentId) {
     return {
         sigil: '🌞',
         title: 'Brightest today',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-sub">⭐ ${today > 0 ? `${plural(stars(today), 'star')} today` : 'Shining today'}</p>`
     };
 }
@@ -165,8 +162,8 @@ export function getRecentAwardCard(classId, logId) {
     return {
         sigil: icon,
         title: 'Just rewarded',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-big sc-big--sm"><b>${log.reason === PATHFINDER_AWARD_REASON ? `+${PATHFINDER_CLASS_QUEST_BONUS_STARS} for the Team Quest` : `${credit > 0 ? '+' : ''}${plural(stars(credit), 'star')}`}</b>${log.reason === PATHFINDER_AWARD_REASON ? '' : ` ${starTierHtml(credit)}`}</p>
             <p class="sc-sub">for ${powerIconHtml(log.reason)} ${esc(getAwardReasonLabel(log.reason, known))}</p>`
     };
@@ -183,8 +180,8 @@ export function getReigningHeroCard(classId) {
     return {
         sigil: '👑',
         title: 'Hero of the Day',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             ${text ? `<p class="sc-quote sc-quote--sm">${quoted(text.length > 110 ? `${text.slice(0, 108).replace(/\s+\S*$/, '')}…` : text)}</p>` : ''}
             <p class="sc-by">Chosen in our adventure of ${esc(longDate(entry.date))}</p>`
     };
@@ -196,8 +193,8 @@ export function getBirthdayCard(studentId) {
     return {
         sigil: charmPicture('cake'),
         title: 'Happy birthday!',
-        html: `${cakeArt()}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-text">Shall we all sing?</p>`
     };
 }
@@ -208,8 +205,8 @@ export function getNamedayCard(studentId) {
     return {
         sigil: charmPicture('balloon'),
         title: 'Happy name day!',
-        html: `${balloonsArt()}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-sub">Χρόνια πολλά!</p>`
     };
 }
@@ -222,7 +219,8 @@ export function getClassGoldTopTrioCard(classId) {
     return {
         sigil: COIN_CREST,
         title: 'The fullest purses',
-        html: podium(ranked.map((s) => ({ face: avatar(s, 'md'), name: firstName(s), value: `${s.gold.toLocaleString('en-GB')} ${GOLD_COIN_HTML}` })))
+        cast: ranked.map((s, i) => ({ id: s.id, rank: i + 1 })),
+        html: podium(ranked.map((s) => ({ id: s.id, name: firstName(s), value: `${s.gold.toLocaleString('en-GB')} ${GOLD_COIN_HTML}` })))
     };
 }
 
@@ -249,8 +247,9 @@ export function getClassQuestCard(classId) {
     const rank = rankForLevel(utils.getHistoricalDifficultyForMonth(cls, new Date()) + 1);
     return {
         title: 'Our Team Quest',
-        html: `${roadArt(pct, esc(cls.logo || '🛡️'))}
-            <p class="sc-big">${countUp(pct)}% of the way</p>
+        road: pct,
+        logo: classLogo(cls.logo),
+        html: `<p class="sc-big">${countUp(pct)}% of the way</p>
             <p class="sc-sub">⭐ ${starsDisplay} of ${stars(goal)} this month · ${esc(rank.title)}</p>
             ${classQuestBonus > 0 ? `<p class="sc-text">with +${stars(classQuestBonus)} from our Pathfinder</p>` : ''}`
     };
@@ -280,8 +279,7 @@ export function getTreasuryCard(classId) {
     return {
         sigil: COIN_CREST,
         title: classId ? 'Our class treasure' : 'The school treasure',
-        html: `${chestArt()}
-            <p class="sc-big sc-big--xl">${countUp(total)}</p>
+        html: `<p class="sc-big sc-big--xl">${countUp(total)}</p>
             <p class="sc-sub">Gold in ${classId ? 'our purses' : 'every hero’s purse'}</p>`
     };
 }
@@ -298,7 +296,7 @@ export function getAttendanceStreakCard(classId) {
     return {
         sigil: '🔥',
         title: 'We’re on fire!',
-        html: `${flameArt(countUp(streak))}
+        html: `<p class="sc-big sc-big--xl">${countUp(streak)}</p>
             <p class="sc-big sc-big--sm">bright lessons in a row</p>
             <p class="sc-sub">5 stars or more in every one</p>`
     };
@@ -330,7 +328,7 @@ export function getClassRankVsSchoolCard(classId) {
     return {
         sigil: ['🥇', '🥈', '🥉'][index] || '🏁',
         title: 'The school race',
-        html: `<div class="sc-list">${ranked.slice(from, from + 3).map((c, i) => `<div class="sc-list__row${c.id === classId ? ' is-now' : ''}"><i class="sc-place">${from + i + 1}</i><span>${esc(c.logo)}</span><b>${esc(c.name)}</b><em>⭐ ${stars(c.total)}</em></div>`).join('')}</div>
+        html: `<div class="sc-list">${ranked.slice(from, from + 3).map((c, i) => `<div class="sc-list__row${c.id === classId ? ' is-now' : ''}"><i class="sc-rankno">${from + i + 1}</i><span>${classLogo(c.logo)}</span><b>${esc(c.name)}</b><em>⭐ ${stars(c.total)}</em></div>`).join('')}</div>
             <p class="sc-text">${ahead ? `<b>${plural(gap, 'more star')}</b> and we pass ${esc(ahead.name)}!` : 'We are in front. Can we stay there?'}</p>`
     };
 }
@@ -342,9 +340,8 @@ export function getClassGoldRankingCard(classId) {
     return {
         sigil: COIN_CREST,
         title: index === 0 ? 'The richest class' : 'Our place in Gold',
-        html: `${chestArt()}
-            <p class="sc-big">${countUp(ranked[index].total)} Gold</p>
-            <p class="sc-sub">${index === 0 ? 'More than any class in the school!' : `Number ${index + 1} of ${ranked.length}. ${esc(ranked[0].logo)} ${esc(ranked[0].name)} leads with ${ranked[0].total.toLocaleString('en-GB')}.`}</p>`
+        html: `<p class="sc-big">${countUp(ranked[index].total)} Gold</p>
+            <p class="sc-sub">${index === 0 ? 'More than any class in the school!' : `Number ${index + 1} of ${ranked.length}. ${classLogo(ranked[0].logo)} ${esc(ranked[0].name)} leads with ${ranked[0].total.toLocaleString('en-GB')}.`}</p>`
     };
 }
 
@@ -357,7 +354,7 @@ export function getClassFamiliarParadeCard(classId) {
         sigil: '🐾',
         title: 'Familiar parade',
         html: `<div class="sc-parade">${shown.map(({ s, familiar }) => `<span title="${esc(familiar.state === 'egg' ? 'Egg' : familiarStageName(familiar.typeId, familiar.level) || '')}">${renderFamiliarSprite(familiar, 'medium', s.id)}${esc(firstName(s))}</span>`).join('')}</div>
-            ${familiars.length > shown.length ? `<p class="sc-text">and ${familiars.length - shown.length} more companions</p>` : ''}`
+            ${familiars.length > shown.length ? `<p class="sc-text">and ${plural(familiars.length - shown.length, 'more companion')}</p>` : ''}`
     };
 }
 
@@ -373,7 +370,7 @@ export function getClassFamiliarHatchWatchCard(classId) {
         sigil: '🥚',
         title: 'Hatch watch',
         html: `<div class="sc-list">${eggs.slice(0, 4).map((egg) => `<div class="sc-list__row${egg.ready ? ' is-now' : ''}">${renderFamiliarSprite(egg.familiar, 'small', egg.s.id)}<b>${esc(firstName(egg.s))}</b><em>${egg.ready ? 'Ready to hatch!' : `${plural(stars(egg.remaining), 'star')} to go`}</em></div>`).join('')}</div>
-            ${eggs.length > 4 ? `<p class="sc-text">and ${eggs.length - 4} more eggs are stirring</p>` : ''}`
+            ${eggs.length > 4 ? `<p class="sc-text">${eggs.length === 5 ? 'and one more egg is stirring' : `and ${eggs.length - 4} more eggs are stirring`}</p>` : ''}`
     };
 }
 
@@ -384,8 +381,7 @@ export function getLessonMilestoneCard(classId) {
     return {
         sigil: '🌳',
         title: 'Growing together',
-        html: `${treeArt(hit >= 40 ? 3 : hit >= 20 ? 2 : hit >= 10 ? 1 : 0)}
-            <p class="sc-big">${hit} lessons</p>
+        html: `<p class="sc-big">${hit} lessons</p>
             <p class="sc-sub">of adventure, side by side</p>`
     };
 }
@@ -461,7 +457,7 @@ export function getSchoolLeaderboardCard() {
     return {
         sigil: '🏆',
         title: 'Top classes',
-        html: podium(top.map((c) => ({ face: `<i>${esc(c.logo)}</i>`, name: c.name, value: `⭐ ${stars(c.total)}` })))
+        html: podium(top.map((c) => ({ logo: c.logo, name: c.name, value: `⭐ ${stars(c.total)}` })))
     };
 }
 
@@ -472,7 +468,7 @@ export function getRandomLeagueRaceCard() {
     return {
         sigil: '🏁',
         title: 'This month’s race',
-        html: `<div class="sc-bars">${ranked.map((c, i) => `<div class="sc-bars__row"><span class="sc-bars__logo">${esc(c.logo)}</span><span class="sc-bars__name">${esc(c.name)}</span><span class="sc-bars__track"><i style="--i:${i};width:${Math.max(6, Math.round((c.total / best) * 100))}%"></i></span><b>${stars(c.total)}</b></div>`).join('')}</div>
+        html: `<div class="sc-bars">${ranked.map((c, i) => `<div class="sc-bars__row"><span class="sc-bars__logo">${classLogo(c.logo)}</span><span class="sc-bars__name">${esc(c.name)}</span><span class="sc-bars__track"><i style="--i:${i};width:${Math.max(6, Math.round((c.total / best) * 100))}%"></i></span><b>${stars(c.total)}</b></div>`).join('')}</div>
             <p class="sc-text">Who will take the lead?</p>`
     };
 }
@@ -523,8 +519,7 @@ export function getSchoolGoldLeaderCard() {
     return {
         sigil: COIN_CREST,
         title: 'The richest class',
-        html: `${chestArt()}
-            <p class="sc-big">${esc(top.logo)} ${esc(top.name)}</p>
+        html: `<p class="sc-big">${classLogo(top.logo)} ${esc(top.name)}</p>
             <p class="sc-sub">${countUp(top.total)} Gold</p>`
     };
 }
@@ -536,8 +531,8 @@ export function getSchoolTopStudentCard() {
     return {
         sigil: '👑',
         title: 'School champion',
-        html: `${portrait(hero)}
-            <p class="sc-big">${esc(hero.name)}</p>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${esc(hero.name)}</p>
             <p class="sc-sub">⭐ ${countUp(top.totalStars)} stars in all</p>`
     };
 }
@@ -567,14 +562,14 @@ export function getGuildLeaderboardCard() {
     // Same standings as the Guild Hall, so the projector never shows a different order.
     const guilds = getGuildLeaderboardData().map((row) => {
         const guild = getGuildById(row.guildId);
-        return { name: guild?.name || row.guildName || row.guildId, emoji: guild?.emoji || '⚔️', c1: guild?.primary || '#7c6ab8', c2: guild?.secondary || '#40337d', crowns: Number(row.crowns) || 0, chapter: Number(row.live?.perMember) || 0 };
+        return { name: guild?.name || row.guildName || row.guildId, crest: getGuildEmblemUrl(row.guildId), c1: guild?.primary || '#7c6ab8', c2: guild?.secondary || '#40337d', crowns: Number(row.crowns) || 0, chapter: Number(row.live?.perMember) || 0 };
     });
     if (!guilds.length) return null;
     const best = Math.max(1, ...guilds.map((g) => g.chapter));
     return {
         sigil: '👑',
         title: 'The Crown Race',
-        html: `<div class="sc-banners">${guilds.map((g) => `<div class="sc-banner"><div class="sc-banner__cloth" style="--h:${Math.round(58 + 40 * (g.chapter / best))}%;--g1:${g.c1};--g2:color-mix(in srgb, ${g.c1} 68%, #23123f)"><em>${g.emoji}</em><strong>👑 ${g.crowns}</strong></div><small>${esc(g.name)}</small></div>`).join('')}</div>
+        html: `<div class="sc-banners">${guilds.map((g) => `<div class="sc-banner"><div class="sc-banner__cloth" style="--h:${Math.round(58 + 40 * (g.chapter / best))}%;--g1:${g.c1};--g2:color-mix(in srgb, ${g.c1} 68%, #23123f)"><em><img class="sc-crest" src="${g.crest}" alt=""></em><strong>👑 ${g.crowns}</strong></div><small>${esc(g.name)}</small></div>`).join('')}</div>
             <p class="sc-text">The longest banner has the best month so far.</p>`
     };
 }
@@ -646,7 +641,7 @@ export function getContextCard(moment, questLevel) {
     return {
         sigil: { morning: '🌤️', afternoon: '☀️', night: '🌙', monday: '🚀', friday: '🎉' }[key],
         title,
-        html: `${sceneArt(key)}<p class="sc-big sc-big--sm">${esc(line)}</p>`
+        html: `<p class="sc-big sc-big--sm">${esc(line)}</p>`
     };
 }
 
@@ -667,7 +662,7 @@ export function getWeatherCard() {
     return {
         sigil: '🌤️',
         title: 'Look outside!',
-        html: `${cloudArt()}<p class="sc-big sc-big--sm">What’s the weather like?</p><p class="sc-text">“It’s <span class="sc-gap">sunny</span> today, so I’m going to <span class="sc-gap">play</span>.”</p>`
+        html: `<p class="sc-big sc-big--sm">What’s the weather like?</p><p class="sc-text">“It’s <span class="sc-gap">sunny</span> today, so I’m going to <span class="sc-gap">play</span>.”</p>`
     };
 }
 
@@ -708,8 +703,7 @@ export function getUpcomingTestCountdownCard(classId, questLevel) {
     return {
         sigil: '📝',
         title: days === 1 ? 'The test is tomorrow' : `${days} days until our test`,
-        html: `${testArt(days)}
-            <p class="sc-big sc-big--sm">${esc(upcoming.testData.title)}</p>
+        html: `<p class="sc-big sc-big--sm">${esc(upcoming.testData.title)}</p>
             <p class="sc-sub">${esc(upcoming.detailLabel)}</p>
             <p class="sc-text">${esc(tip)}</p>`
     };
@@ -730,8 +724,7 @@ export function getTestLuckCard(classId, questLevel) {
     return {
         sigil: '🍀',
         title: 'Good luck, heroes!',
-        html: `${testArt(0)}
-            <p class="sc-big sc-big--sm">${esc(test.testData.title || 'Our test')}</p>
+        html: `<p class="sc-big sc-big--sm">${esc(test.testData.title || 'Our test')}</p>
             <p class="sc-sub">${esc(line)}</p>
             ${here.length && here.length <= 8 ? `<div class="sc-chips">${here.map((name) => `<span class="sc-chip">${esc(name)}</span>`).join('')}</div>` : ''}`
     };
@@ -836,7 +829,7 @@ export function getTeacherShoutoutCard() {
         ['🎓', 'Teaching is the profession that makes all the others.'],
         ['✨', 'Your patience today is a student’s confidence tomorrow.']
     ]);
-    return { sigil: emoji, title: 'For our teacher', html: `<p class="sc-quote">${text}</p><p class="sc-sub">Thank you!</p>` };
+    return { sigil: emoji, cast: [{ id: 'teacher' }], title: 'For our teacher', html: `<p class="sc-quote">${text}</p><p class="sc-sub">Thank you!</p>` };
 }
 
 export function getMindfulnessCard(questLevel) {

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Projector Mode preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Lora:ital@0;1&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/node_modules/@fortawesome/fontawesome-free/css/all.min.css" />
+  <link rel="stylesheet" href="/styles/fa_widths.css" />
+  <link rel="stylesheet" href="/style.css" />
+  <script>
+    // ?date=YYYY-MM-DD&time=17:20: the app's clock starts there and runs on.
+    (() => {
+      const q = new URLSearchParams(location.search);
+      const Real = Date;
+      const start = new Real(`${q.get('date') || '2026-11-18'}T${q.get('time') || '17:25'}:00`).getTime() - Real.now();
+      window.Date = class extends Real {
+        constructor(...a) { if (a.length) super(...a); else super(Real.now() + start); }
+        static now() { return Real.now() + start; }
+      };
+    })();
+  </script>
+</head>
+<body class="flex flex-col h-screen">
+  <div id="toast-container" aria-live="polite"></div>
+  <div id="app-root" class="contents"></div>
+  <script type="module" src="/projector-preview.js"></script>
+</body>
+</html>

@@ -93,9 +93,10 @@ test('sun progress, seasons and daily picks', () => {
     assert.equal(pickForDay(list, new Date(2026, 8, 28, 9)), pickForDay(list, new Date(2026, 8, 28, 17)));
 });
 
-test('Sky Card frame carries crest, family label, body and life bar', () => {
-    const html = buildSkyCardInner({ family: 'puzzles', title: 'Riddle', bodyHtml: '<p>Q?</p>', hint: 'Think first…' });
-    assert.match(html, /sky-card__crest/);
+test('Sky Card frame carries its scene, seal, family label, body and life bar', () => {
+    const html = buildSkyCardInner({ family: 'puzzles', title: 'Riddle', bodyHtml: '<p>Q?</p>', scene: '<i class="s"></i>', seal: '<img alt="">', hint: 'Think first…' });
+    assert.match(html, /sky-card__scene"><i class="s">/);
+    assert.match(html, /sky-card__seal/);
     assert.match(html, /Puzzle Nook/);
     assert.match(html, /<h4 class="sky-card__title">Riddle<\/h4>/);
     assert.match(html, /data-sky-life/);

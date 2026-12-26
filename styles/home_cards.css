@@ -110,6 +110,8 @@
 .hv-page--phone .hlc-card--week .hv-card__body { padding: 0 0.9rem 1.1rem; }
 .hv-page--phone .hlc-card--wonder .hv-card__body { padding: 0 1.1rem 1.3rem; }
 .hv-page--phone .hlc-card--board .hv-card__body { padding: 0.2rem 1.3rem 1.5rem; }
+/* A phone is nobody's projector. */
+.hv-page--phone .hlc-wonder__btn--wall { display: none; }
 .hv-page--phone .hlc-wonder__say { font-size: 1.32rem; }
 .hv-page--phone .hlc-wonder__say.is-long { font-size: 1.14rem; }
 .hv-page--phone .hlc-wonder__say.is-word { font-size: 2.2rem; }

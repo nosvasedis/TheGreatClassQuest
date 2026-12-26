@@ -10,6 +10,7 @@ import { describeSchoolDay, getEffectiveHolidayRanges } from '../utils/schoolCal
 import { sealPresses } from './homeChronicleContext.js';
 import { goodNews, homeworkWaiting, nextClassOf, weekAhead } from './homeCardFacts.mjs';
 import { wonderOf } from './homeWonderCore.mjs';
+import { queueProjectorCard } from '../ui/wallpaperQueue.mjs';
 import { wonderInnerHtml } from './homeCardsView.mjs';
 import { schoolColumnsHtml, classUnderHtml, phoneListHtml } from './homeCardsPlan.mjs';
 
@@ -42,13 +43,21 @@ function wonderFor(cls, now) {
 
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** The two buttons of the wonder: the answer rises into the page, or the page turns to another one. */
+/** The class sees this very wonder on the wall, its answer hidden until they have had time to think. */
+async function sendToWall({ wonder }) {
+    queueProjectorCard(wonder.wall, null);
+    const { toggleWallpaperMode } = await import('../ui/wallpaper.js');
+    if (document.getElementById('dynamic-wallpaper-screen')?.classList.contains('hidden')) toggleWallpaperMode();
+}
+
+/** The buttons of the wonder: the answer rises into the page, the page turns to another one, or it goes to the projector. */
 export function wakeCards(root) {
     if (root.dataset.wonderAwake) return;
     root.dataset.wonderAwake = '1';
     root.addEventListener('click', (event) => {
         const button = event.target.closest('[data-home-wonder]');
         if (!button || !onScreen) return;
+        if (button.dataset.homeWonder === 'wall') { void sendToWall(onScreen).catch(quietly('features/homeCards.js')); return; }
         const page = button.closest('.hlc-wonder');
         const next = button.dataset.homeWonder === 'next';
         turns.set(onScreen.key, next ? { turn: onScreen.turn + 1, shown: false } : { turn: onScreen.turn, shown: true });

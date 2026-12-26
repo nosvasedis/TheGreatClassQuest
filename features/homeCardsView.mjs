@@ -56,7 +56,7 @@ export function boardCardHtml(notes) {
 export function wonderInnerHtml(wonder, { shown = false } = {}) {
     const long = wonder.say.length > 110;
     return `<p class="hlc-wonder__kind">${esc(wonder.name)}</p><p class="hlc-wonder__say${wonder.short ? ' is-word' : long ? ' is-long' : ''}">${esc(wonder.say)}</p>${wonder.more && !shown ? `<p class="hlc-wonder__more">${esc(wonder.more)}</p>` : ''}${wonder.answer && shown ? `<p class="hlc-wonder__answer">${esc(wonder.answer)}</p>` : ''}
-        <div class="hlc-wonder__do">${wonder.answer && !shown ? `<button type="button" class="hlc-wonder__btn is-main" data-home-wonder="show">${esc(wonder.ask)}</button>` : ''}<button type="button" class="hlc-wonder__btn" data-home-wonder="next">Another one</button></div>`;
+        <div class="hlc-wonder__do">${wonder.answer && !shown ? `<button type="button" class="hlc-wonder__btn is-main" data-home-wonder="show">${esc(wonder.ask)}</button>` : ''}<button type="button" class="hlc-wonder__btn" data-home-wonder="next">Another one</button>${wonder.wall ? `<button type="button" class="hlc-wonder__btn hlc-wonder__btn--wall" data-home-wonder="wall">On the projector</button>` : ''}</div>`;
 }
 
 /** One small wonder for the class that comes next: to open a lesson with, or to end it. */

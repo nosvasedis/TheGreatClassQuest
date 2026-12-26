@@ -109,8 +109,7 @@ function postHolidayWelcome(now = new Date()) {
     return {
         sigil: charmPicture('satchel'),
         title: 'Welcome back!',
-        html: `<div class="qc-festival"><span class="qc-festival__emoji">${charmPicture('satchel')}</span></div>
-            <p class="sc-big sc-big--sm">Great to see you again!</p>
+        html: `<p class="sc-big sc-big--sm">Great to see you again!</p>
             <p class="sc-sub">${look ? `${dayCharmHtml(look.icon)} We're back from the ${esc(look.name.replace(/^the\s+/i, ''))}.` : 'The quest missed its heroes.'}</p>
             <p class="sc-text">Ready for new adventures? Every star today counts for this month's quest!</p>`
     };

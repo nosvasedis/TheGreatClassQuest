@@ -2,7 +2,6 @@
 // Sky Watch (live weather, moon, daylight), class heroes (stars today, star of the week,
 // next birthday), the school-year journey, and quick classroom games. Every builder
 // returns null when it has nothing real to show, so the Director simply picks another card.
-import { heroFaceAttr } from './core/heroFace.mjs';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { resolveWeatherTheme } from '../features/weatherTheme.js';
@@ -92,6 +91,7 @@ export function getLiveWeatherCard() {
         : '';
     return {
         sigil: emoji,
+        star: emoji,
         title: 'Right now outside',
         html: `<div class="sc-weather">
                 <div class="sc-weather__temp">${hasTemp ? `${Math.round(temp)}°` : emoji}</div>
@@ -112,8 +112,8 @@ export function getMoonPhaseCard(now = new Date()) {
     return {
         sigil: moonPhaseSvg(moon.phase, { size: 54, className: 'sky-moon-svg sky-moon-svg--crest' }),
         title: "Tonight's Moon",
-        html: `<div class="sc-moon">${moonPhaseSvg(moon.phase, { size: 110 })}</div>
-            <p class="sc-big">${esc(moon.name)}</p>
+        art: `<div class="sc-moon">${moonPhaseSvg(moon.phase, { size: 158 })}</div>`,
+        html: `<p class="sc-big">${esc(moon.name)}</p>
             <div class="sc-meter" aria-hidden="true"><i style="width:${moon.illumination}%"></i></div>
             <p class="sc-sub">${moon.illumination}% lit${full ? '' : ` · full moon in ${moon.daysToFull} ${moon.daysToFull === 1 ? 'day' : 'days'}`}</p>
             <p class="sc-text">${esc(moon.note)}</p>`
@@ -147,13 +147,13 @@ export function getDaylightCard(now = Date.now()) {
     return {
         sigil: daytime ? '🌞' : '🌜',
         title: 'Daylight today',
-        html: `<svg class="sc-daylight" viewBox="0 0 100 60" aria-hidden="true">
+        art: `<svg class="sc-daylight" viewBox="0 0 100 60" aria-hidden="true">
                 <path d="M 8 52 A 42 42 0 0 1 92 52" class="sc-daylight__path" />
                 <path d="M 8 52 A 42 42 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" class="sc-daylight__done" />
                 <line x1="2" y1="52" x2="98" y2="52" class="sc-daylight__horizon" />
                 <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="sc-daylight__sun ${daytime ? '' : 'is-set'}" />
-            </svg>
-            <div class="sc-split">
+            </svg>`,
+        html: `<div class="sc-split">
                 <span><b>${formatClock(sunrise)}</b><small>Sunrise</small></span>
                 <span><b>${hours}h ${String(minutes).padStart(2, '0')}m</b><small>of daylight</small></span>
                 <span><b>${formatClock(sunset)}</b><small>Sunset</small></span>
@@ -163,11 +163,6 @@ export function getDaylightCard(now = Date.now()) {
 }
 
 // ─── Class heroes ───────────────────────────────────────────────────────────
-
-function avatarHtml(student, size = 'md') {
-    if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--${size}">`;
-    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--${size} sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
-}
 
 function firstName(student) {
     return esc(String(student?.name || '').split(' ')[0]);
@@ -188,11 +183,12 @@ export function getClassStarsTodayCard(classId) {
     return {
         sigil: '🌟',
         title: 'Stars so far today',
+        cast: top.map((row, i) => ({ id: row.student.id, rank: i + 1 })),
         html: `<p class="sc-big sc-big--xl"><span class="js-count-up" data-target="${total}">0</span></p>
             <p class="sc-sub">stars for the whole class<br>${rows.length} of ${students.length} heroes shining</p>
             <div class="sc-podium">
                 ${top.map((row, i) => `<div class="sc-podium__step sc-podium__step--${i + 1}">
-                    ${avatarHtml(row.student, 'sm')}
+                    <i class="sc-medal sc-medal--${i + 1}">${i + 1}</i>
                     <b>${firstName(row.student)}</b>
                     <span>+${row.stars} ⭐</span>
                 </div>`).join('')}
@@ -227,8 +223,8 @@ export function getClassStarOfWeekCard(classId) {
     return {
         sigil: '🏆',
         title: 'Star of the Week',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">👑</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <p class="sc-sub"><span class="js-count-up" data-target="${stars}">0</span> stars in the last 7 days</p>
             ${runnersUp.length ? `<p class="sc-text">Close behind: ${runnersUp.map((s) => firstName(s)).join(' and ')}</p>` : ''}`
     };
@@ -257,8 +253,8 @@ export function getClassNextBirthdayCard(classId, now = new Date()) {
     return {
         sigil: '🎁',
         title: 'Birthday coming up',
-        html: `<div class="sc-hero">${avatarHtml(student, 'lg')}<span class="sc-hero__crown">🎈</span></div>
-            <p class="sc-big">${esc(student.name)}</p>
+        cast: [{ id: student.id }],
+        html: `<p class="sc-big">${esc(student.name)}</p>
             <p class="sc-sub">has a birthday ${when}!</p>
             <p class="sc-text">Start practising: Happy birthday to you… 🎶</p>`
     };
@@ -310,8 +306,8 @@ export function getTrueOrFalseCard(questLevel) {
         sigil: '⚖️',
         title: 'True or False?',
         html: `<p class="sc-quote">${esc(item.s)}</p>
-            <div class="sc-choice sc-choice--pair"><span>👍 True</span><span>👎 False</span></div>
-            ${revealBlock(`<p class="sc-answer">${item.a ? '✅ True!' : '❌ False!'}</p><p class="sc-text">${esc(item.why)}</p>`)}`,
+            <div class="sc-choice sc-choice--pair"><span>True</span><span>False</span></div>
+            ${revealBlock(`<p class="sc-answer">${item.a ? 'True!' : 'False!'}</p><p class="sc-text">${esc(item.why)}</p>`)}`,
         timedBlurAnswer: true
     };
 }
@@ -353,7 +349,7 @@ export function getSpellItRightCard(questLevel) {
         title: 'Spell it right',
         html: `<div class="sc-choice sc-choice--pair sc-choice--words">${options.map((w, i) => `<span><small>${i ? 'B' : 'A'}</small>${esc(w)}</span>`).join('')}</div>
             <p class="sc-sub">Which one is spelled correctly?</p>
-            ${revealBlock(`<p class="sc-answer">✅ ${esc(item.right)}</p>`)}`,
+            ${revealBlock(`<p class="sc-answer">${esc(item.right)}</p>`)}`,
         timedBlurAnswer: true
     };
 }

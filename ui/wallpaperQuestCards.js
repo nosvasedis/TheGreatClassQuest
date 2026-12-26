@@ -6,7 +6,6 @@
 // a Starfall waiting for the lesson, the class's Hero Paths, and the last Crown Race chronicle.
 // Every builder returns null when it has nothing real to show, so the Director moves on.
 // Everything here is seen by the whole class: no marks, no absences, no teacher-only notes.
-import { heroFaceAttr } from './core/heroFace.mjs';
 import '../styles/wallpaper_quest_cards.css';
 import '../styles/hero_seals.css';
 import * as state from '../state.js';
@@ -56,6 +55,8 @@ export function getQuestCardDeck(classId) {
 }
 
 const BADGES = REALM_CRESTS;
+/** Emoji here and in the cards are drawn as our own sculpted things (ui/wallpaperScenes.js). */
+const RUNES = { virtues: '🏅', lanterns: '🏮', guardian: '🛡️', ownLight: '☀️' };
 
 const FESTIVALS = [
     ['halloween', '🎃'], ['christmas', '🎄'], ['newyear', '🍀'], ['carnival', '🎭'],
@@ -95,11 +96,6 @@ function studentById(id) {
 
 function firstName(student) {
     return esc(String(student?.name || '').split(' ')[0]);
-}
-
-function avatarHtml(student) {
-    if (student?.avatar) return `<img src="${esc(student.avatar)}" alt="" class="sc-avatar sc-avatar--lg">`;
-    return `<span${heroFaceAttr(student?.id)} class="sc-avatar sc-avatar--lg sc-avatar--letter">${esc((student?.name || '?').charAt(0))}</span>`;
 }
 
 function toDate(value) {
@@ -205,12 +201,9 @@ async function quizChampionWeek(classId, now = new Date()) {
     return {
         sigil: '🎯',
         title: 'Quiz Champion of the week',
-        html: `<div class="qc-champ">
-                <span class="qc-champ__crown" aria-hidden="true">👑</span>
-                ${avatarHtml(hero)}
-                <p class="sc-big">${firstName(hero)}</p>
-                ${firstTry ? `<p class="sc-sub">${firstTry} right on the first try</p>` : ''}
-            </div>
+        cast: [{ id: hero.id }],
+        html: `<p class="sc-big">${firstName(hero)}</p>
+            ${firstTry ? `<p class="sc-sub">${firstTry} right on the first try</p>` : ''}
             <div class="qc-prize">${art}<span><small>Won from the Mystic Market</small><b>${item ? esc(item.name) : `${Number(prize.gold) || 10} Gold`}</b></span></div>
             ${alsoTop.length ? `<p class="sc-text">Also at the top of the show, with a ⭐ each: <b>${alsoTop.slice(0, 5).map(firstName).join(', ')}</b></p>` : ''}`
     };
@@ -299,9 +292,9 @@ function marketFestival(now = new Date()) {
         const toFeast = daysUntil(active.feast);
         return {
             sigil: emojiFor(active.id),
+            star: emojiFor(active.id),
             title: 'Festival Stall is open',
-            html: `<div class="qc-festival qc-festival--${esc(active.id)}"><span class="qc-festival__emoji">${emojiFor(active.id)}</span></div>
-                <p class="sc-big">${esc(active.name)}</p>
+            html: `<p class="sc-big">${esc(active.name)}</p>
                 <p class="sc-sub">${toFeast > 0 ? `${toFeast} ${toFeast === 1 ? 'day' : 'days'} to the feast` : 'Feast day today!'}</p>
                 <p class="sc-text">${esc(active.tagline)}. Visit the Mystic Market before it closes!</p>`
         };
@@ -314,9 +307,9 @@ function marketFestival(now = new Date()) {
     if (!upcoming) return null;
     return {
         sigil: '🎪',
+        star: emojiFor(upcoming.id),
         title: 'A festival stall is coming',
-        html: `<div class="qc-festival qc-festival--${esc(upcoming.id)}"><span class="qc-festival__emoji">${emojiFor(upcoming.id)}</span></div>
-            <p class="sc-big">${esc(upcoming.name)}</p>
+        html: `<p class="sc-big">${esc(upcoming.name)}</p>
             <p class="sc-sub">opens in ${upcoming.days} ${upcoming.days === 1 ? 'day' : 'days'}</p>
             <p class="sc-text">Save a little Gold for ${esc(upcoming.tagline.charAt(0).toLowerCase() + upcoming.tagline.slice(1))}!</p>`
     };
@@ -351,7 +344,7 @@ async function questRankPortal(classId, now = new Date()) {
     const { rank } = status;
     const toGo = starsToReachPercent(status.totalStars, status.goal, 100);
     const runes = status.runes.map((r) => `<span class="qc-rune${r.met ? ' is-lit' : ''}" style="--rc:${rank.colors[1]}">
-            <i class="fas ${esc(r.icon)}" aria-hidden="true"></i>
+            <i aria-hidden="true">${RUNES[r.id] || '⭐'}</i>
             <b>${esc(r.short)}</b>
             <small>${r.met ? 'lit' : r.id === 'guardian' ? 'waits at the gate' : r.id === 'virtues' ? `${r.have} of 4 virtues` : r.id === 'lanterns' ? `${r.have} of ${r.need} lanterns` : 'asleep'}</small>
         </span>`).join('');
@@ -417,13 +410,13 @@ function heroDuelsToday(classId) {
     return {
         sigil: '⚔️',
         title: 'Today’s Hero Duels',
+        cast: top.map((r, i) => ({ id: r.id, rank: i + 1 })),
         html: `<p class="sc-sub">${game.duels.length} ${game.duels.length === 1 ? 'duel' : 'duels'} fought so far</p>
             <div class="qc-duel-top">
                 ${top.map((r, i) => {
                     const hero = studentById(r.id);
                     return `<div class="qc-duel-hero${i === 0 ? ' is-first' : ''}">
                         <span class="qc-duel-hero__medal qc-duel-hero__medal--${i + 1}" aria-hidden="true">${i + 1}</span>
-                        ${hero ? avatarHtml(hero).replace('sc-avatar--lg', i === 0 ? 'sc-avatar--md' : 'sc-avatar--sm') : ''}
                         <b>${firstName(hero)}</b>
                         <small>${r.points} ${r.points === 1 ? 'point' : 'points'} · <span class="qc-duel-hero__crown" role="img" aria-label="crowns">${CROWN_HTML}</span> ${r.wins}</small>
                     </div>`;
@@ -451,8 +444,7 @@ function quietDragonWeek(classId, now = new Date()) {
     return {
         sigil: '🐉',
         title: 'The Quiet Dragon',
-        html: `<div class="qc-dragon" aria-hidden="true"><span>🐉</span><i>z</i><i>z</i><i>z</i></div>
-            <p class="sc-big sc-big--sm">The dragon slept for <b>${minutes}</b> calm ${minutes === 1 ? 'minute' : 'minutes'}${today ? ' today' : ''}!</p>
+        html: `<p class="sc-big sc-big--sm">The dragon slept for <b>${minutes}</b> calm ${minutes === 1 ? 'minute' : 'minutes'}${today ? ' today' : ''}!</p>
             ${b.reward ? `<div class="qc-prize"><span class="qc-prize__icon">🎁</span><span><small>Gift from the hoard</small><b>${esc(b.reward)}</b></span></div>` : ''}
             ${sessions.length > 1 ? `<p class="sc-sub">${weekMinutes} calm minutes this week</p>` : ''}`
     };
@@ -464,12 +456,10 @@ function starfallWaiting(classId) {
     if (!Array.isArray(waiting) || !waiting.length) return null;
     const stars = waiting.reduce((sum, e) => sum + (Number(e?.bonusAmount) || 0.5), 0);
     const heroes = new Set(waiting.map((e) => e?.studentId).filter(Boolean)).size;
-    const shown = Math.min(14, Math.max(3, Math.round(stars)));
     return {
         sigil: '🌟',
         title: 'A Starfall is waiting',
-        html: `<div class="qc-starfall" aria-hidden="true">${Array.from({ length: shown }, (_, i) => `<i style="--i:${i};--y:${(i * 17) % 44}px">⭐</i>`).join('')}</div>
-            <p class="sc-big sc-big--sm"><b>${stars % 1 ? stars.toFixed(1) : stars}</b> ${stars === 1 ? 'star is' : 'stars are'} waiting in the sky</p>
+        html: `<p class="sc-big sc-big--sm"><b>${stars % 1 ? stars.toFixed(1) : stars}</b> ${stars === 1 ? 'star is' : 'stars are'} waiting in the sky</p>
             <p class="sc-sub">for ${heroes} ${heroes === 1 ? 'hero' : 'heroes'}, from our last tests and dictations</p>
             <p class="sc-text">They fall in this lesson. Who will catch them?</p>`
     };

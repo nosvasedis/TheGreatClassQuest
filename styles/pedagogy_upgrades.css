@@ -4,63 +4,6 @@
    Loaded just before polish.css.
    ========================================================================== */
 
-/* ── Adventure Log: "What we learned today" ───────────────────────────── */
-.learned-today {
-    margin-top: 0.85rem;
-    padding: 0.75rem 0.85rem;
-    border-radius: 1rem;
-    background: linear-gradient(135deg, #f0fdfa, #ecfeff);
-    border: 1.5px solid #99f6e4;
-}
-
-.learned-today-title {
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #0f766e;
-    margin-bottom: 0.45rem;
-}
-
-.learned-today-chips,
-.learned-today-words {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-}
-
-.learned-today-words { margin-top: 0.45rem; align-items: center; }
-
-.learned-today-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.6rem;
-    border-radius: 9999px;
-    background: white;
-    border: 1px solid #99f6e4;
-    color: #134e4a;
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.learned-today-words-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: #0f766e;
-    margin-right: 0.15rem;
-}
-
-.learned-today-word {
-    padding: 0.15rem 0.55rem;
-    border-radius: 0.5rem;
-    background: #ccfbf1;
-    color: #115e59;
-    font-size: 0.78rem;
-    font-weight: 700;
-    font-family: var(--gcq-font-serif);
-}
-
 /* Pick-list (manual log modal and entry editor) */
 .learned-today-picks {
     display: flex;

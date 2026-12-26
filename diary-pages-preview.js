@@ -35,6 +35,15 @@ export const logs = [
     page(25, 'Ceremony of the Month', 'We celebrated our month with a grand ceremony.', { ceremonies: S([{ title: 'Ceremony' }]) }, ['trophy']),
     page(26, 'A Kind Day', 'Respect was everywhere. Yannis helped a friend with a hard word.', { virtues: S([{ virtue: 'Respect', heroes: [{ name: 'Yannis P.', stars: 1 }] }]) }, ['flower', 'tree', 'bee'])
 ];
+// ?learn=full | homework | words | one | long : what the newest page says under its picture
+const LEARN = {
+    homework: { items: [['homework', 'Next quest: 1. Gram. Book: revision irregular verbs! 2. Stud. Book p.25 neighborhood project! 3. REVISION Unit 1 (all elabs)! MERRY']], words: [] },
+    words: { items: [], words: ['cow', 'horse', 'duck', 'sheep'] },
+    one: { items: [['quiz', 'Present Perfect']], words: [] },
+    full: { items: [['quiz', 'Present Perfect'], ['story', 'Word of the Day: luminous'], ['council', 'We talked about: my favourite animal'], ['trial', 'Dictation: Animals'], ['homework', 'Next quest: Workbook page 42, exercises 1 and 2']], words: ['cow', 'horse', 'duck', 'luminous', 'have you ever'] },
+    long: { items: [['quiz', 'Present Perfect'], ['map', 'Riddle we solved: What has four legs in the morning, two legs at noon and three legs in the evening?'], ['story', 'Word of the Day: luminous'], ['council', 'We talked about: my favourite animal'], ['hoard', 'Treasures we named: lantern, compass, rope, key'], ['quest', 'Vocabulary Vault: delicious, spicy, sour'], ['trial', 'Test: Unit 3 Past Simple'], ['teacher', 'Describing people with adjectives'], ['homework', 'Next quest: 1. Γραμματική σελ. 12 2. Λεξιλόγιο 3. Student Book p.25']], words: ['delicious', 'spicy', 'sour', 'lantern', 'compass', 'rope', 'unforgettable', 'neighbourhood'] }
+}[q.get('learn')];
+if (LEARN) logs[0].learnedToday = { words: LEARN.words, items: LEARN.items.map(([source, label]) => ({ source, label })) };
 state.set('schoolYearState', { activeYearKey: year, rolloverStatus: 'active', openedAt: '2026-09-07' }); state.set('allSchoolYears', [{ id: year, startsAt: '2026-09-07' }]);
 state.setAllTeachersClasses([cls]); state.setAllSchoolClasses([cls]); state.set('globalSelectedClassId', 'c1'); state.set('allStudents', students); state.set('allStudentScores', students.map((s, i) => ({ id: s.id, totalStars: 9 + i, monthlyStars: 3 }))); state.set('currentUserId', uid); state.set('currentUserRole', 'teacher');
 const recent = []; [...logs].reverse().forEach((log) => { log.livingPage = planLivingPage(log, { students, league, recent: recent.slice(-3), again: Number(q.get('again')) || 0 }); recent.push(log.livingPage); });
@@ -47,7 +56,7 @@ if (view === 'pictures') {
     const { raisePage } = await import('./features/livingPage/stage.js'); const log = logs[Number(q.get('n')) || 0]; const host = document.createElement('div'); host.className = 'lp'; host.style.cssText = 'width:min(94vw,136vh);margin:10px auto'; $('app-root').append(host); window.__page = raisePage(host, log.livingPage, { names: (id) => students.find((s) => s.id === id)?.name || '', draw: q.has('draw') }); await window.__page.ready;
 } else {
     const { paintPageUrl } = await import('./features/livingPage/painter.js'); if (view === 'log') { for (const log of logs.slice(0, Number(q.get('paint')) || 5)) log.imageUrl = await paintPageUrl(log.livingPage); logs.slice(Number(q.get('paint')) || 5).forEach((log) => { log.imageUrl = logs[1].imageUrl; }); } state.set('allAdventureLogs', logs);
-    await Promise.all(['quest_header', 'diary_book', 'adventure_diary', 'diary_words', 'diary_log'].map((n) => import(`./styles/${n}.css`)));
+    await Promise.all(['quest_header', 'diary_book', 'diary_learned', 'adventure_diary', 'diary_words', 'diary_log'].map((n) => import(`./styles/${n}.css`)));
     $('app-root').innerHTML = appHTML; $('app-screen').classList.remove('hidden'); document.querySelectorAll('.app-tab').forEach((t) => t.classList.toggle('hidden', t.id !== 'adventure-log-tab')); const { renderAdventureLogTab } = await import('./ui/tabs/log.js'); await renderAdventureLogTab();
     if (view === 'attendance') { // ?view=attendance&look=month
         const { attendanceModalsHTML } = await import('./templates/modals/attendance.js'); document.body.insertAdjacentHTML('beforeend', attendanceModalsHTML);

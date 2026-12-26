@@ -43,7 +43,7 @@ async function answer(word) {
     void word.offsetWidth; // start the small movement again
     word.classList.add('is-again');
     setTimeout(() => word.classList.remove('is-again'), 1100);
-    if (word.dataset.dw === 'word') {
+    if (word.dataset.dw === 'word' || word.classList.contains('lt-word')) {
         const { speakText } = await import('../features/tts.js');
         speakText(word.textContent.trim());
         return;
@@ -88,7 +88,7 @@ export function bindDiaryText(root) {
     if (!root || root.dataset.dtBound) return;
     root.dataset.dtBound = '1';
     root.addEventListener('click', (e) => {
-        const word = e.target.closest('.dw[data-dw]');
+        const word = e.target.closest('.dw[data-dw], .lt-word');
         if (word) { answer(word); return; }
         const more = e.target.closest('.dt-more');
         if (more) { openRest(more.closest('.diary-text-content').querySelector('[data-dt]')); return; }

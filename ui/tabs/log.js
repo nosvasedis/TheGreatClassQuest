@@ -10,7 +10,8 @@ import { getLeaderboardEffectiveLeague } from '../../state.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
 import '../../styles/quest_header.css';
 import { chevron, setQuestHeaderLeague } from './questHeader.mjs';
-import { renderLearnedTodayHtml } from '../../features/learnedToday.js';
+import { learnedTodayHtml } from '../../features/learnedTodayView.mjs';
+import { pageFile } from '../../features/livingPage/pictureFiles.js';
 import { monthPages, openAt, pageTurn, patchList } from './diaryBook.mjs';
 import { diarySign } from '../../features/diarySigns.mjs';
 import { ensureDeskIcons } from '../deskIcons.mjs';
@@ -644,7 +645,7 @@ function renderDiaryEntry(log) {
                         <button type="button" class="dt-btn dt-read" title="Lights one line at a time, so the class can read it aloud">${diarySign('book')}<span>Read together</span></button>
                     </div>` : '';
 
-    const learnedHtml = renderLearnedTodayHtml(log.learnedToday);
+    const learnedHtml = learnedTodayHtml(log.learnedToday, { pictureUrl: pageFile });
     const noteHtml = log.note ? `
         <aside class="diary-note" aria-label="Teacher's note">
             <span class="diary-note__pin" aria-hidden="true"></span>

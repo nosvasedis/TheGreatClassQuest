@@ -20,6 +20,7 @@ export const LEARNED_TODAY_SOURCES = Object.freeze({
 
 const MAX_ITEMS = 8;
 const MAX_WORDS = 8;
+const HOMEWORK_LABEL = 120;
 
 function clean(value, max = 140) {
     return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -106,12 +107,39 @@ export function collectLearnedToday({ quiz = null, story = null, games = [], que
         addItem('trial', `Test: ${assignment.testTitle}`);
     }
     if (assignment?.createdToday && assignment.text) {
-        addItem('homework', `Next quest: ${clean(assignment.text, 120)}`);
+        addItem('homework', `Next quest: ${clean(assignment.text, HOMEWORK_LABEL)}`);
+        // The label is short for lists and the Chronicler; the diary shows all of it.
+        const whole = clean(assignment.text, 600);
+        const last = items.at(-1);
+        if (whole.length > HOMEWORK_LABEL && last?.source === 'homework') last.detail = whole;
     }
 
     const finalItems = items.slice(0, MAX_ITEMS);
     const finalWords = words.slice(0, MAX_WORDS);
     return { items: finalItems, words: finalWords, summary: buildLearnedTodaySummary({ items: finalItems, words: finalWords }) };
+}
+
+/**
+ * The homework as the diary shows it: a numbered text ("1. … 2. … 3. …") becomes its steps, anything else stays one line.
+ * Pages saved before the whole text was kept end in the middle of a sentence: those end with "…".
+ * @returns {{ intro: string, steps: string[] }}
+ */
+export function nextQuestSteps(item) {
+    const short = clean(item?.label, 400).replace(/^Next quest:\s*/i, '');
+    const text = clean(item?.detail, 600) || (short.length >= HOMEWORK_LABEL - 1 && !/[.!?…]$/.test(short) ? `${short}…` : short);
+    const steps = [];
+    let intro = text;
+    let rest = text;
+    for (let n = 1; ; n += 1) {
+        const mark = new RegExp(`(?:^|\\s)${n}[.)]\\s*(?=\\D)`).exec(rest);
+        if (!mark) break;
+        const before = rest.slice(0, mark.index).trim();
+        if (n === 1) intro = before; else steps.push(before);
+        rest = rest.slice(mark.index + mark[0].length);
+    }
+    if (rest !== text) steps.push(rest.trim());
+    const filled = steps.filter(Boolean);
+    return filled.length > 1 ? { intro, steps: filled } : { intro: text, steps: [] };
 }
 
 /** One compact line for the AI Chronicler prompt and for plain-text displays. */

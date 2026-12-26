@@ -45,6 +45,18 @@ test('no stylesheet animates a bare state class (.is-turning): it would play on 
     assert.deepEqual(loose, []);
 });
 
+test('no stylesheet hides a bare state class (.is-tucked): Home once took the marketkeeper off the Market that way', () => {
+    const dir = new URL('../styles/', import.meta.url);
+    const loose = [];
+    for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(file.replaceAll('\\', '/'), dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const [, selectors] of css.matchAll(/(?<=^|[{}])\s*([^{}@%]+)\{[^{}]*(?:display:\s*none|visibility:\s*hidden)/g)) {
+            selectors.split(/,(?![^(]*\))/).forEach((s) => { if (/^\s*\.is-[\w-]+\s*$/.test(s)) loose.push(`${file}: ${s.trim()}`); });
+        }
+    }
+    assert.deepEqual(loose, []);
+});
+
 test('the camera keeps gliding while the page is changed underneath it', () => {
     const turn = read('features/homeTurn.js');
     const name = turn.match(/TURN_SCRIPT_CLASSES = \['([\w-]+)'\]/)[1];

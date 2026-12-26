@@ -32,7 +32,7 @@ async function cutOut(hero, { cell, lite }) {
         if (all.iris && all.eyes) { const eyes = sheet(all.eyes.bitmap.width, all.eyes.bitmap.height); eyesOf(null, all.eyes, all.iris, 1, 0, 0, eyes); all.eyes = { ...all.eyes, bitmap: eyes }; }
         const box = (names) => { const got = names.map((n) => all[n]).filter(Boolean); if (!got.length) return null; const x = Math.min(...got.map((p) => p.x)); const y = Math.min(...got.map((p) => p.y)); return { x, y, w: Math.max(...got.map((p) => p.x + p.w)) - x, h: Math.max(...got.map((p) => p.y + p.h)) - y, got }; };
         // The face is part of the head's picture, three times over: at rest, with its eyes shut, and laughing.
-        const jobs = [...['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'top', 'hold', 'upL', 'upR', 'relic'].map((n) => [n, box([n])]), ...Object.entries(FACES).map(([n, face]) => [`head-${n}`, box(['ears', 'head', ...face, 'front'])]), ['flat', box(['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'top', 'ears', 'head', ...FACES.rest, 'front', 'hold', 'relic'])]].filter(([, b]) => b);
+        const jobs = [...['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'upL', 'upR', 'top', 'hold', 'foreL', 'foreR', 'relic'].map((n) => [n, box([n])]), ...Object.entries(FACES).map(([n, face]) => [`head-${n}`, box(['ears', 'head', ...face, 'front'])]), ['flat', box(['wings', 'back', 'tail', 'hairBack', 'body', 'armL', 'armR', 'top', 'ears', 'head', ...FACES.rest, 'front', 'hold', 'relic'])]].filter(([, b]) => b);
         for (let k = (cell[0] * 0.38) / PAPER; k > 0.03; k *= 0.9) {
             const scaleOf = (n) => (n === 'flat' ? k * 0.55 : k);
             const laid = []; let x = 2; let y = 2; let row = 0; let fits = true;
@@ -83,7 +83,7 @@ export function createCampHeroes({ view, look, lite = false, calm = false, chang
         const night = look.night; const tint = [1 + warm * (0.12 + night * 1.05), 1 + warm * (0.03 + night * 0.5), 1 + warm * (night * 0.05 - 0.04), alpha];
         view.add({ x, y: y + s * 0.01, depth, w: s * 0.52, h: s * 0.13, kind: 2, tint: [0.02, 0.01, 0.05, 0.42 * alpha], seed: 1 });
         const small = lite || !kid.spots['head-rest'];
-        poseHero({ t: calm ? 0 : t, seed: kid.seed, act, actT, run, facing, flat: small || kid.far }).forEach(([name, m]) => {
+        poseHero({ t: calm ? 0 : t, seed: kid.seed, act, actT, run, facing, flat: small || kid.far, wings: !kid.spots.foreL }).forEach(([name, m]) => {
             const spot = kid.spots[name]; if (!spot) return;
             const [px, py, pw, ph] = spot.at; const cx = px + pw / 2; const cy = py + ph / 2;
             view.add({ x: x + (m[0] * cx + m[2] * cy + m[4] - 0.5) * s, y: y + (m[1] * cx + m[3] * cy + m[5] - 0.94) * s, depth, w: pw * s, h: ph * s, kind: 3, part: spot.part, plane: [m[0], m[1], m[2], m[3]], tint });

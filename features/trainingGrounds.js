@@ -30,6 +30,7 @@ import {
 } from './trainingGroundsView.mjs';
 import { milestoneHtml as storyMilestoneHtml } from './storyWeaverView.js';
 import { startClock, clockSeconds, clockIsUp, clockNextIn } from './trainingGrounds/roundClock.mjs';
+import { passTo, settlePassage } from './trainingGrounds/passage.js';
 import { morphInto } from '../utils/domMorph.mjs';
 import { restWhenCovered } from '../utils/restWhenCovered.mjs';
 import { dataPath } from '../utils/tenant.mjs';
@@ -239,7 +240,8 @@ function showActiveTab() {
         btn.tabIndex = on ? 0 : -1;
     });
     document.querySelectorAll('#reward-ideas-tab [data-tg-panel]').forEach((p) => {
-        p.classList.toggle('hidden', p.dataset.tgPanel !== tg.active);
+        // A game on its way out leaves by itself (trainingGrounds/passage.js).
+        if (!p.classList.contains('is-leaving')) p.classList.toggle('hidden', p.dataset.tgPanel !== tg.active);
     });
 }
 
@@ -717,10 +719,14 @@ function councilFinish(success) {
 
 function selectGame(key) {
     if (!TRAINING_GAME_KEYS.includes(key) || key === tg.active) return;
+    const panelOf = (game) => document.querySelector(`#reward-ideas-tab [data-tg-panel="${game}"]`);
+    const from = panelOf(tg.active); const way = TRAINING_GAME_KEYS.indexOf(key) > TRAINING_GAME_KEYS.indexOf(tg.active) ? 1 : -1;
     tg.active = key;
     writeActiveGame(key);
-    showActiveTab();
-    if (STAGE_HTML[key]) renderGame(key, { keepStage: true });
+    passTo(from, panelOf(key), { way, lite: LITE, draw: () => {
+        showActiveTab();
+        if (STAGE_HTML[key]) renderGame(key, { keepStage: true });
+    } });
 }
 
 // ─── Full screen on the board ────────────────────────────────────────────────
@@ -772,6 +778,7 @@ function exitBoard() {
 }
 
 function enterBoard(board) {
+    settlePassage();
     const pin = () => {
         board.classList.add(BOARD_CLASS);
         document.documentElement.classList.add('tg-board-open');

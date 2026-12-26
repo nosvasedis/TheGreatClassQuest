@@ -136,5 +136,5 @@ export function grownParts(list, h, { giving = true } = {}) {
     head.set('front', [...facialHair(h), ...(head.get('front') || [])]);
     const holding = !thing ? null : GM_THINGS[h.prop].held === 'cup' ? [arm('r', 'cup'), thing, [`gm_grip_${o}`, cloth]] : [thing, arm('r', 'hold')];
     const own = { body: [[`gm_body_${o}`, cloth]], armL: [arm('l', 'rest')], armR: thing ? [] : [arm('r', 'rest')], top: o === 'scholar' ? [] : [[`gm_top_${o}`, cloth]], hold: holding || [], upL: giving ? [arm('l', 'up')] : [], upR: giving && !thing ? [arm('r', 'up')] : [] };
-    return ['hairBack', 'body', 'armL', 'armR', 'top', 'ears', 'head', 'eyes', 'iris', 'lids', 'brows', 'mouth', 'blink', 'joy', 'wow', 'fierce', 'tender', 'front', 'hold', 'upL', 'upR'].map((n) => [n, own[n] || head.get(n) || []]).filter(([, l]) => l.length);
+    return ['hairBack', 'body', 'armL', 'armR', 'upL', 'upR', 'top', 'ears', 'head', 'eyes', 'iris', 'lids', 'brows', 'mouth', 'blink', 'joy', 'wow', 'fierce', 'tender', 'front', 'hold'].map((n) => [n, own[n] || head.get(n) || []]).filter(([, l]) => l.length);
 }

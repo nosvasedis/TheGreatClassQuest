@@ -181,7 +181,8 @@ export const ideasTabHTML = `
             <div id="reward-ideas-tab" class="app-tab hidden">
                 <div class="tg-tab max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
                     ${HEADER}
-${TRAINING_GAME_KEYS.map(panelHtml).join('')}
+                    <div class="tg-panels">${TRAINING_GAME_KEYS.map(panelHtml).join('')}
+                    </div>
                 </div>
             </div>
 `;

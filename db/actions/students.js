@@ -23,7 +23,8 @@ import { callGeminiApi } from '../../api.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { getUpgradeMessage } from '../../config/tiers/features.js';
-import { withActiveScoreYear, withActiveStudentYear } from '../../utils/schoolYear.js';
+import { isActiveYearDoc, withActiveScoreYear, withActiveStudentYear } from '../../utils/schoolYear.js';
+import { getUserProfileRef } from '../userProfiles.js';
 import { allocateReturningStudents, purgeStudent } from '../../utils/adminRuntime.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { findNameday, namedayToStore } from '../../features/namedayCalendar.mjs';
@@ -322,41 +323,42 @@ export async function handlePlaceReturningStudents(classId, studentIds) {
 
 export async function handleSaveTeacherName() {
     const input = document.getElementById('teacher-name-input');
-    const newName = input.value.trim();
+    const newName = input.value.trim().slice(0, 120);
     if (!newName) { showToast('Name cannot be empty.', 'error'); return; }
     if (newName === state.get('currentTeacherName')) { showToast('Name is already set to this!', 'info'); return; }
 
     const btn = document.getElementById('save-teacher-name-btn');
+    const label = btn.innerHTML;
     btn.disabled = true;
     btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Saving...';
 
     try {
+        await renameTeacherIn('classes', newName);
+        await renameTeacherIn('students', newName);
+        // Sign-in reads the name from the profile first, so it must carry the new one too.
+        await updateDoc(getUserProfileRef(auth.currentUser.uid), { displayName: newName });
         await updateProfile(auth.currentUser, { displayName: newName });
-        await updateTeacherNameInClasses(newName);
-        await updateTeacherNameInStudents(newName);
+        const profile = state.get('currentUserProfile');
+        if (profile) state.setCurrentUserProfile({ ...profile, displayName: newName });
         state.set('currentTeacherName', newName);
         showToast('Name updated successfully!', 'success');
     } catch (error) {
-        console.error("Error updating name: ", error);
-        showToast(`Error: ${error.message}`, 'error');
+        console.error('Error updating name: ', error);
+        showToast('Your name could not be saved. Please try again.', 'error');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-save mr-2"></i> Save Name';
+        btn.innerHTML = label;
     }
 }
 
-async function updateTeacherNameInClasses(newName) {
-    const q = query(collection(db, `${PUBLIC_DATA_PATH}/classes`), where("createdBy.uid", "==", state.get('currentUserId')));
-    const snapshot = await getDocs(q);
-    const batch = writeBatch(db);
-    snapshot.forEach(doc => batch.update(doc.ref, { "createdBy.name": newName }));
-    await batch.commit();
-}
-
-async function updateTeacherNameInStudents(newName) {
-    const q = query(collection(db, `${PUBLIC_DATA_PATH}/students`), where("createdBy.uid", "==", state.get('currentUserId')));
-    const snapshot = await getDocs(q);
-    const batch = writeBatch(db);
-    snapshot.forEach(doc => batch.update(doc.ref, { "createdBy.name": newName }));
-    await batch.commit();
+/** This year's records only: closed years are archived and keep the name they were closed with. */
+async function renameTeacherIn(name, newName) {
+    const mine = await getDocs(query(collection(db, `${PUBLIC_DATA_PATH}/${name}`), where('createdBy.uid', '==', state.get('currentUserId'))));
+    const year = state.get('schoolYearState')?.activeYearKey || null;
+    const open = mine.docs.filter((d) => isActiveYearDoc(d.data(), year) && isActiveYearDoc(d.data(), year, { field: 'activeSchoolYearKey' }));
+    for (let i = 0; i < open.length; i += 100) {
+        const batch = writeBatch(db);
+        open.slice(i, i + 100).forEach((d) => batch.update(d.ref, { 'createdBy.name': newName }));
+        await batch.commit();
+    }
 }

@@ -17,6 +17,7 @@ const {
   runTransaction,
   setDoc,
   updateDoc,
+  writeBatch,
   serverTimestamp,
   setLogLevel,
 } = require('firebase/firestore');
@@ -265,6 +266,32 @@ rulesTest('teacher writes stay in the active year and immutable ownership cannot
   }));
   await assertFails(updateDoc(activeClass, { createdBy: { uid: 'someone-else' } }));
   await assertFails(updateDoc(doc(teacherDb, `${DATA}/award_log/archived-log`), { stars: 2 }));
+});
+
+rulesTest('a teacher renames themself on their own open classes and students, and moves nothing else', async () => {
+  const teacherDb = env.authenticatedContext('teacher').firestore();
+  const at = (db, path) => doc(db, `${DATA}/${path}`);
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore(); const own = { uid: 'teacher', name: 'Old Name' };
+    await setDoc(at(db, 'classes/name-own'), { name: 'Class', schoolYearKey: '2026-2027', createdBy: own });
+    await setDoc(at(db, 'classes/name-other'), { name: 'Class', schoolYearKey: '2026-2027', createdBy: { uid: 'someone-else', name: 'X' } });
+    await setDoc(at(db, 'classes/name-closed'), { name: 'Class', schoolYearKey: '2025-2026', status: 'archived', createdBy: own });
+    await setDoc(at(db, 'quest_bounties/name-bounty'), { schoolYearKey: '2026-2027', createdBy: own });
+    for (let i = 0; i < 100; i += 1) await setDoc(at(db, `students/name-${i}`), { name: 'S', activeSchoolYearKey: '2026-2027', enrollmentStatus: 'active', createdBy: own });
+  });
+  const rename = (path, change = { 'createdBy.name': 'New Name' }) => updateDoc(at(teacherDb, path), change);
+  await assertSucceeds(rename('classes/name-own'));
+  const batch = writeBatch(teacherDb);
+  for (let i = 0; i < 100; i += 1) batch.update(at(teacherDb, `students/name-${i}`), { 'createdBy.name': 'New Name' });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(updateDoc(doc(teacherDb, 'user_profiles/teacher'), { displayName: 'New Name' }));
+  await assertFails(rename('classes/name-other'));
+  await assertFails(rename('classes/name-closed'));
+  await assertFails(rename('quest_bounties/name-bounty'));
+  await assertFails(rename('classes/name-own', { 'createdBy.uid': 'someone-else' }));
+  await assertFails(rename('classes/name-own', { 'createdBy.name': 'A', 'createdBy.role': 'secretary' }));
+  await assertFails(rename('classes/name-own', { 'createdBy.name': 'A', schoolYearKey: '2027-2028' }));
+  await assertFails(rename('classes/name-own', { 'createdBy.name': '' }));
 });
 
 rulesTest('a teacher puts their own figure on their own record and classes only', async () => {

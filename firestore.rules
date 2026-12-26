@@ -161,6 +161,17 @@ service cloud.firestore {
       ]);
     }
 
+    // Settings > My profile: a teacher's new name on their own classes and students. Only the name moves, never the owner.
+    function changesOwnNameOnly(collection) {
+      return collection in ['classes', 'students'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['createdBy']) &&
+        resource.data.createdBy.uid == request.auth.uid &&
+        request.resource.data.createdBy.diff(resource.data.createdBy).affectedKeys().hasOnly(['name']) &&
+        request.resource.data.createdBy.name is string &&
+        request.resource.data.createdBy.name.size() > 0 &&
+        request.resource.data.createdBy.name.size() <= 120;
+    }
+
     function isParentLinkedTo(studentId) {
       return isParent() && hasProfile() && currentProfile().linkedStudentId == studentId;
     }
@@ -595,7 +606,7 @@ service cloud.firestore {
       ));
 
       allow update: if inSchool(schoolId) && (!(collection in ['ember_oaths','campfire_sessions','quest_remote']) && hasActiveProfile() && isActiveMutableData(resource.data) &&
-        isActiveMutableData(request.resource.data) && keepsOwnershipAndYearFields() && (
+        isActiveMutableData(request.resource.data) && (keepsOwnershipAndYearFields() || changesOwnNameOnly(collection)) && (
         (isSecretary() && (hasFullSecretaryConsole() || isCoreSchoolSettingsUpdate(collection))) ||
         (isTeacher() && (
         (collection == 'classes' && resource.data.createdBy.uid == request.auth.uid) ||

@@ -24,8 +24,6 @@
     opacity: 0;
     transform: translateY(26px) scale(0.965);
     transition: opacity 0.24s ease, transform 0.46s var(--gcq-ease-out);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(168, 116, 44, 0.55) transparent;
 }
 .ssc.is-in .ssc__sheet { opacity: 1; transform: none; }
 

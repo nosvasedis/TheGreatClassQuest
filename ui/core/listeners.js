@@ -26,6 +26,7 @@ import { confirmAwardPending, markAwardPending, runAwardWriteInOrder, settleAwar
 import { confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../../features/attendancePending.mjs';
 import { updateShopStudentDisplay, isShopSeasonLive } from './shop.js';
 import { setupCloudDock, chooseCloud } from './cloudDock.js';
+import { setupQuestRail } from '../questRail.js';
 import {
   handleAddClass,
   handleAddStudent,
@@ -86,6 +87,7 @@ export function setupUIListeners() {
     });
     tabs.updateBottomNavGateState();
     setupCloudDock();
+    setupQuestRail();
     document.getElementById('back-to-classes-btn').addEventListener('click', () => tabs.showOptionsSubtab('classes'));
 
     // Auth

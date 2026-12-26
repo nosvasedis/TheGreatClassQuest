@@ -184,7 +184,7 @@
 
 /* ─── Body, footer, buttons ──────────────────────────────────────── */
 
-.qs-body { min-height: 0; overflow: hidden auto; padding: calc(var(--u) * 1) calc(var(--u) * 0.4); margin: 0 calc(var(--u) * -0.4); scrollbar-width: thin; scrollbar-color: #f3bf52 transparent; }
+.qs-body { min-height: 0; overflow: hidden auto; padding: calc(var(--u) * 1) calc(var(--u) * 0.4); margin: 0 calc(var(--u) * -0.4); }
 .qs-foot { display: flex; align-items: center; justify-content: flex-end; gap: calc(var(--u) * 1); min-height: max(3.2rem, calc(var(--u) * 4.4)); }
 .qs-keys { margin-right: auto; font-family: var(--gcq-font-display); font-weight: 500; font-size: max(0.85rem, calc(var(--u) * 1.05)); color: #fff0d2; text-shadow: 0 1px 3px #2a0b2b, 0 0 8px #2a0b2b; }
 .qs-keys kbd, .qs-answer__key { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 0.35em; border-radius: 0.4em; font-family: var(--gcq-font-display); font-size: 0.9em; font-weight: 600; color: #fff; background: rgba(38, 8, 44, 0.75); border: 1px solid rgba(255, 233, 184, 0.5); text-shadow: none; }
@@ -517,7 +517,7 @@
 .qs-ring__fill { stroke: var(--qs-first); stroke-linecap: round; stroke-dasharray: var(--ring-c); stroke-dashoffset: var(--ring-offset); }
 .qs-ring-wrap .qs-stat__value { font-size: max(1rem, calc(var(--u) * 1.6)); }
 
-.qs-ovation { min-height: 0; overflow: hidden auto; padding: calc(var(--u) * 0.6) calc(var(--u) * 1) calc(var(--u) * 1.4) calc(var(--u) * 0.6); scrollbar-width: thin; scrollbar-color: #f3bf52 rgba(38, 8, 44, 0.5); }
+.qs-ovation { min-height: 0; overflow: hidden auto; padding: calc(var(--u) * 0.6) calc(var(--u) * 1) calc(var(--u) * 1.4) calc(var(--u) * 0.6); }
 .qs-section { margin: 0 0 calc(var(--u) * 1.8); animation: qs-rise 0.6s calc(0.35s + var(--i) * 0.16s) var(--gcq-ease-out) backwards; }
 .qs-section__title { display: flex; align-items: center; gap: 0.5em; margin: 0 0 calc(var(--u) * 0.8); font-family: var(--gcq-font-title); font-weight: 400; font-size: max(1.15rem, calc(var(--u) * 1.8)); color: #ffe6b5; text-shadow: 0 2px 5px #2a0b3b, 0 0 9px #2a0b3b; }
 .qs-section__title i { font-size: 0.85em; color: var(--qs-gold); }

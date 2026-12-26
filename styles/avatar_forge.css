@@ -56,7 +56,7 @@
 .af-tab:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
 .af-tab__tick { position: absolute; top: .5rem; right: .6rem; width: .95rem; height: .95rem; border-radius: 50%; background: #e4d6b4; }
 .af-tab__tick.is-done { background: radial-gradient(circle at 35% 28%, #fff6cf, #f7bd3e 60%, #d4881a); box-shadow: 0 0 8px rgba(255, 180, 60, .8); }
-.af-panels { flex: 1; min-height: 0; padding: .9rem 1rem 1.1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+.af-panels { flex: 1; min-height: 0; padding: .9rem 1rem 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
 .af-panel.hidden { display: none; }
 .af-panel:not(.hidden) { animation: af-panel .3s var(--gcq-ease-out); }
 @keyframes af-panel { from { opacity: 0; transform: translateX(14px); } }

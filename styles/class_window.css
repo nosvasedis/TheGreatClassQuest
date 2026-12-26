@@ -31,7 +31,7 @@
 .cw-when b { padding: 0.05rem 0.7rem 0.1rem; border-radius: 99px; color: #fff; background: linear-gradient(#58b98a, #27815a); }
 .cw-head .gcq-close { position: absolute; right: 1rem; top: 1rem; z-index: 2; }
 
-.cw-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.6rem; padding: 1.2rem 1.5rem 1.4rem; overflow: auto; scrollbar-width: thin; }
+.cw-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.6rem; padding: 1.2rem 1.5rem 1.4rem; overflow: auto; }
 .cw-class__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 1rem; }
 .cw-class__head h3 { margin-right: auto; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.4rem; }
 .cw-search { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.9rem; border-radius: 99px; color: var(--ink-2); background: #fff; box-shadow: inset 0 1px 3px #7a55273d, 0 0 0 1px var(--edge); }

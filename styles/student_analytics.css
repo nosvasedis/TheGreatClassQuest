@@ -140,7 +140,7 @@
 .sf-seg__btn.is-active { background: linear-gradient(180deg, #fffefa, #fdefcf); box-shadow: inset 0 1px 0 #fff, 0 2px 5px -1px rgba(96, 58, 14, 0.45); color: #5a2c06; }
 @media (hover: hover) { .sf-seg__btn:not(.is-active):hover { color: #3b1c04; background: rgba(255, 252, 240, 0.5); } }
 
-.sf-body { position: relative; flex: 1; min-height: 0; padding: 0.85rem 1.5rem 1.1rem; overflow: hidden auto; overscroll-behavior: contain; border-radius: 0 0 1.7rem 1.7rem; scrollbar-width: thin; scrollbar-color: rgba(168, 116, 44, 0.55) transparent; }
+.sf-body { position: relative; flex: 1; min-height: 0; padding: 0.85rem 1.5rem 1.1rem; overflow: hidden auto; overscroll-behavior: contain; border-radius: 0 0 1.7rem 1.7rem; }
 .sf-panel[hidden] { display: none; }
 .sf-panel { display: grid; min-height: 100%; }
 #sf-panel-seals { display: block; max-width: 66rem; margin: 0 auto; }

@@ -20,8 +20,6 @@
     background: #86ab62;
     color: var(--plan-ink);
     font-family: var(--gcq-font-body);
-    scrollbar-width: thin;
-    scrollbar-color: #c79a55 transparent;
 }
 #subscribe-screen.hidden, #subscribe-screen .hidden { display: none; }
 :where(#subscribe-screen) :where(h1, h2, h3, p, ul) { margin: 0; padding: 0; list-style: none; }

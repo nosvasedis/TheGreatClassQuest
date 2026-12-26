@@ -94,7 +94,7 @@
 /* the homework already up */
 .qb-card { position: relative; display: flex; flex-direction: column; min-height: 0; max-height: 100%; border-radius: 1.1rem; background: radial-gradient(70% 40% at 30% 0, #fffdf0, transparent), linear-gradient(180deg, #fff6da, #fae7b8); box-shadow: var(--qb-lift); }
 .qb-card > .qb-sheet-title { padding: 0.9rem 1rem 0.2rem; }
-.qb-card__body { display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; padding: 0 1rem 1rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #c79a5a transparent; }
+.qb-card__body { display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; padding: 0 1rem 1rem; overflow: hidden auto; }
 .qb-card__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .qb-card__date { color: var(--qb-soft); font-size: 1rem; font-weight: 500; line-height: 1.25; }
 .qb-card__list { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
@@ -140,7 +140,7 @@
 .qb-import__head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding-bottom: 0.8rem; }
 .qb-import__title { margin: 0; color: var(--qb-title); font: 600 1.28rem/1.2 var(--gcq-font-round); }
 .qb-import__head p { margin: 0; color: var(--qb-soft); font-size: 0.96rem; font-weight: 500; }
-.qb-import__list { display: grid; align-content: start; gap: 0.7rem; margin: 0 -0.4rem; padding: 0.2rem 0.4rem 0.6rem; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.qb-import__list { display: grid; align-content: start; gap: 0.7rem; margin: 0 -0.4rem; padding: 0.2rem 0.4rem 0.6rem; overflow-y: auto; list-style: none; }
 .qb-import__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem 0.8rem; width: 100%; padding: 0.75rem 0.9rem 0.8rem; border: 0; border-radius: 1.1rem; background: #fff; box-shadow: var(--qb-lift); color: inherit; line-height: 1.35; text-align: left; cursor: pointer; transition: transform 0.18s var(--gcq-ease-out); animation: qb-hang 360ms var(--gcq-ease-out) calc(var(--i) * 50ms) backwards; }
 @media (hover: hover) { .qb-import__row:hover { transform: translateY(-2px); } }
 .qb-import__roof { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }

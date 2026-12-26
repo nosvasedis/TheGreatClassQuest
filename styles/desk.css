@@ -175,7 +175,7 @@
 }
 .dk-win__close:active { scale: .92; }
 .dk-win__close:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
-.dk-win__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.2rem 1.35rem; border-radius: 1.35rem 1.35rem 0 0; background: var(--dk-paper); box-shadow: inset 0 5px 9px -5px rgba(120, 70, 20, .5); scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+.dk-win__body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 1.2rem 1.35rem; border-radius: 1.35rem 1.35rem 0 0; background: var(--dk-paper); box-shadow: inset 0 5px 9px -5px rgba(120, 70, 20, .5); }
 .dk-win__foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .7rem; padding: .75rem 1.2rem .85rem; border-radius: 0 0 1.35rem 1.35rem; background: linear-gradient(180deg, rgba(200, 160, 90, .22), transparent), linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, .45)), var(--dk-parchment); }
 /* the emblem or portrait seat, a gilt ring */
 .dk-seat { flex: none; display: grid; place-items: center; width: var(--seat, 3.6rem); height: var(--seat, 3.6rem); border-radius: 50%; overflow: hidden; font-size: calc(var(--seat, 3.6rem) * .5); line-height: 1; color: var(--dk-title); font-family: var(--gcq-font-title); background: radial-gradient(circle at 36% 26%, #fff 0, #f2f6ff 45%, #bcd0f3); box-shadow: inset 0 0 0 1px #fff, 0 0 0 3px #f4d58a, 0 0 0 4px #c2903a, 0 9px 12px -5px rgba(50, 60, 120, .6); }

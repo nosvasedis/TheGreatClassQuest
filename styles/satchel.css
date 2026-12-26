@@ -58,7 +58,7 @@
 #trophy-room-modal .sat-tags__head { padding: 0.8rem 1.1rem 0.45rem; }
 #trophy-room-modal .sat-tags__head h2 { margin: 0; font-family: var(--gcq-font-title); font-weight: 400; font-size: 1.5rem; line-height: 1.1; color: #6b3d0b; }
 #trophy-room-modal .sat-tags__head p { margin: 0.1rem 0 0; font-size: 0.9rem; font-weight: 600; color: var(--sat-ink-2); }
-#trophy-room-modal .trophy-room-roster-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.6rem 0.8rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #c9952f80 transparent; }
+#trophy-room-modal .trophy-room-roster-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.3rem 0.6rem 0.8rem; overflow: hidden auto; }
 
 #trophy-room-modal .tr-roster-item {
     position: relative; flex: none; display: flex; align-items: center; gap: 0.65rem; width: 100%; padding: 0.32rem 0.7rem 0.32rem 0.4rem;
@@ -136,7 +136,7 @@
 #trophy-room-modal .sat-tab:active .sat-tab__icon { transform: scale(0.88); }
 #trophy-room-modal .sat-tab:focus-visible { outline-offset: -4px; outline-color: #8259d0; }
 
-#trophy-room-modal .sat-pockets { flex: 1; min-height: 0; overflow: hidden auto; border-radius: 1.5rem 1.5rem 0 0; background: radial-gradient(120% 100% at 22% 0%, #fffdf5 0%, #fdf5e0 50%, #f6e7c6 100%); box-shadow: 0 -4px 14px -5px #3a1a0780; scrollbar-width: thin; scrollbar-color: #c9952f80 transparent; }
+#trophy-room-modal .sat-pockets { flex: 1; min-height: 0; overflow: hidden auto; border-radius: 1.5rem 1.5rem 0 0; background: radial-gradient(120% 100% at 22% 0%, #fffdf5 0%, #fdf5e0 50%, #f6e7c6 100%); box-shadow: 0 -4px 14px -5px #3a1a0780; }
 #trophy-room-modal .sat-pocket { padding: 1.1rem 1.1rem 1.4rem; }
 #trophy-room-modal .sat-pocket[hidden] { display: none; }
 #trophy-room-modal .sat-gold-btn { border: 0; border-radius: 99px; padding: 0.4rem 1.25rem 0.52rem; color: #5b3208; background: linear-gradient(#ffefb0, #f7bf4a); box-shadow: inset 0 1px 0 #fffbe9, inset 0 -3px 0 #d98d1d, 0 6px 9px -4px #2a1807a6; font-family: var(--gcq-font-title); font-size: 1.05rem; white-space: nowrap; cursor: pointer; transition: transform 0.18s var(--gcq-ease-spring); }

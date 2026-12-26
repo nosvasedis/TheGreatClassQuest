@@ -403,11 +403,7 @@
     scroll-padding-top: 0.7rem;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(138, 90, 28, 0.45) transparent;
 }
-.mm-ledger__page::-webkit-scrollbar { width: 6px; }
-.mm-ledger__page::-webkit-scrollbar-thumb { background: rgba(138, 90, 28, 0.4); border-radius: 999px; }
 
 .mm-ledger__entry {
     position: relative;

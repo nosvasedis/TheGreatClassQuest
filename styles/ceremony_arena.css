@@ -1207,8 +1207,6 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(245, 197, 66, 0.45) transparent;
     padding: 14px 0 10px;
 }
 .cer-screen:is([data-scene="ascent"], [data-scene="moments"], [data-scene="rising"], [data-scene="honours"], [data-scene="transition"], [data-scene="outro"], [data-scene="end"], [data-scene="finale"]) .cer-stage > * {

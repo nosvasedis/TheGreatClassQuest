@@ -29,7 +29,7 @@
 /* 1a. Shared kit: buttons, close, fields, dropdowns, checkboxes, waiting line (gcq-*) */
 @import url('./styles/kit.css');
 
-/* 1b. Global fluffy scrollbars (Firefox + WebKit); light default + dark-panel variants */
+/* 1b. Scrollbars: violet glass on a gold thread, and the page's own Quest rail */
 @import url('./styles/scrollbars.css');
 
 /* App-wide native Quest cursor and decorative interaction effects. */

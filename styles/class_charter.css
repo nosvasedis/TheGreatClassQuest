@@ -53,7 +53,7 @@
 .logo-picker-tools { flex: none; display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.2rem .8rem; box-shadow: 0 9px 10px -10px rgba(110, 70, 20, .6); z-index: 2; }
 .logo-picker-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .logo-picker-chip { min-height: 2.4rem; padding: .2rem .8rem .2rem .6rem; font-size: 1rem; }
-.logo-picker-list { flex: 1; min-height: 0; padding: 0 1.2rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3b77f transparent; }
+.logo-picker-list { flex: 1; min-height: 0; padding: 0 1.2rem 1.2rem; overflow-y: auto; overscroll-behavior: contain; }
 /* off-screen groups skip layout and paint until they scroll near */
 .logo-picker-group { content-visibility: auto; contain-intrinsic-size: auto 1px auto 220px; }
 .logo-picker-group[hidden], #logo-picker-modal .logo-select-btn[hidden] { display: none !important; }

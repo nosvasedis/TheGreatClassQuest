@@ -62,8 +62,13 @@ export async function openHeroForge(o) {
     /** A ring of light for a new thing: transform and opacity only. */
     function spark() { if (calm()) return; const el = $('.hfg-spark'); el.getAnimations().forEach((a) => a.cancel()); el.animate([{ opacity: 0, transform: 'scale(.35)' }, { opacity: 0.95, transform: 'scale(.8)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 620, easing: 'ease-out' }); }
     function put(next, answer) {
-        if (!steps.push(next)) { if (answer === 'power') hero.play('power'); return; } dirty = true; const h = steps.now; o.changed?.(h); group = answer === 'ready' ? group : presetById(h.preset).group; show(); if (!answer) return;
-        if (answer === 'voice') { bubble(''); cheerFor(h, h.voice ? { greet: true, say: bubble } : {}); hero.play('wave'); return; } spark(); const play = ANSWER[answer]; if (play) hero.ready?.then(() => hero.play(play));
+        if (!steps.push(next)) {
+            if (answer === 'power') hero.play('power');
+            if (answer === 'voice') { bubble(''); cheerFor(steps.now, { say: bubble }); hero.play('cheer'); }
+            return;
+        }
+        dirty = true; const h = steps.now; o.changed?.(h); group = answer === 'ready' ? group : presetById(h.preset).group; show(); if (!answer) return;
+        if (answer === 'voice') { bubble(''); cheerFor(h, { preview: Boolean(h.voice), say: bubble }); hero.play('wave'); return; } spark(); const play = ANSWER[answer]; if (play) hero.ready?.then(() => hero.play(play));
     }
     async function close(ask = true) {
         if (busy) return;

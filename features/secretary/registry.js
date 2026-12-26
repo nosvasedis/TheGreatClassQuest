@@ -1,6 +1,7 @@
 // features/secretary/registry.js — Admin → Students & Classes.
 // One place for the whole student journey: enrol a new student, seat returning
 // students, give teachers their classes, and look after students who have left.
+import { teacherFaceHtml, teacherPortraitOf } from '../teacherHero/teacherFace.mjs';
 import * as state from '../../state.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { escapeHtml } from '../roles/shared.js';
@@ -171,7 +172,7 @@ function renderClassesLane() {
                         ${classEmblem(item)}
                         <div class="so-class__copy">
                             <strong>${name}</strong>
-                            <small>${escapeHtml(item.createdBy?.name || 'No teacher yet')} · ${count} ${count === 1 ? 'student' : 'students'}</small>
+                            <small>${teacherFaceHtml(teacherPortraitOf(item), 'so-teacher')}${escapeHtml(item.createdBy?.name || 'No teacher yet')} · ${count} ${count === 1 ? 'student' : 'students'}</small>
                             ${leagueTag(item.questLevel)}
                         </div>
                         <p class="so-class__when">${escapeHtml(formatClassSchedule(item))}</p>

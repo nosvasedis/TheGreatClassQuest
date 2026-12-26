@@ -2,6 +2,7 @@
 // its own colour. Pure markup for the computer and the phone; styles in styles/home_village.css.
 import { escapeHtml as esc } from '../utils/html.mjs';
 import { dayCharmHtml } from '../ui/dayCharms.mjs';
+import { teacherFaceHtml } from './teacherHero/teacherFace.mjs';
 
 /**
  * One note: a seal, a title, and one quiet line under it.
@@ -14,6 +15,6 @@ export function noteHtml({ tone = 'plum', icon = 'fa-star', emoji = '', sealHtml
 }
 
 /** School and teacher, embroidered on one velvet ribbon under the greeting. */
-export function nameRibbonHtml(school, teacher) {
-    return `<p class="hv-ribbon"><span data-school-name>${esc(school)}</span><i class="hv-ribbon__star" aria-hidden="true"></i><span class="hv-ribbon__teacher">${esc(teacher)}</span></p>`;
+export function nameRibbonHtml(school, teacher, portrait = '') {
+    return `<p class="hv-ribbon"><span data-school-name>${esc(school)}</span><i class="hv-ribbon__star" aria-hidden="true"></i>${teacherFaceHtml(portrait, 'hv-ribbon__face')}<span class="hv-ribbon__teacher">${esc(teacher)}</span></p>`;
 }

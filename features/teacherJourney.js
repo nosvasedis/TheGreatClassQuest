@@ -40,7 +40,8 @@ export async function loadTeacherJourneyState(user) {
     return {
         onboardingCompleted: data.onboardingCompleted === true,
         guideShownAt: toIsoString(data.guideShownAt),
-        onboardingCompletedAt: toIsoString(data.onboardingCompletedAt)
+        onboardingCompletedAt: toIsoString(data.onboardingCompletedAt),
+        questMaster: data.questMaster?.look ? data.questMaster : null
     };
 }
 

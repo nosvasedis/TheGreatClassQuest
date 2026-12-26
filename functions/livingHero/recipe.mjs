@@ -2,6 +2,7 @@
 // Pure. The server uses the same `normalizeHero`, so nothing outside the catalogue can ever be saved.
 import { AURAS, BACKS, BARE, BEARDS, BROWS, CHARMS, CHEEKS, EYES, FACES, FINS, GUILDS, HAIRS, HAIR_MIXES, HATS, IRISES, KINDS, LEDS, MAGICS, MANES, MARKS, MOODS, mouthsFor, OUTFITS, PATTERNS, POWERS, presetById, PRESETS, PROPS, RELICS, SCENES, TAILS, traitsFor, VOICES } from './catalogue.mjs';
 import { CALLINGS, dressed, withStanding } from './classClothes.mjs';
+import { grownParts } from './teacher.mjs';
 
 export { withStanding } from './classClothes.mjs';
 /** What the server saves: a checked recipe in the clothes the records give, with only a treasure the student owns. */
@@ -67,7 +68,8 @@ const tinted = (how, coat) => [0, 1, 2].map((i) => { const t = how?.[i] ?? i; re
  * how.over: only where the part is already painted (the iris on the white); how.at: moved by [x, y];
  * how.dye: { art, colour, on, where } a second colour in a pattern on the channels `on` (0 A, 1 B, 2 C, 3 the rest).
  */
-export function partsOf(hero, { giving = true } = {}) {
+export const partsOf = (hero, how) => (hero.gm ? grownParts(heroParts({ ...hero, prop: '' }, how), hero, how) : heroParts(hero, how));
+function heroParts(hero, { giving = true } = {}) {
     const h = dressed(hero); const K = KINDS[h.kind]; const coat = h.coat; const bare = BARE.has(h.outfit); const mood = MOODS[h.mood]; const led = K.eyes === 'led';
     const cloth = bare ? [coat[0], h.outfit === 'chassis' ? h.wear[1] : coat[1], h.outfit === 'chassis' ? coat[2] : h.wear[2], coat[0]] : [...h.wear, coat[0]];
     if (bare && K.darkBody) { cloth[0] = coat[1]; cloth[1] = coat[0]; cloth[3] = coat[1]; }

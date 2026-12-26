@@ -19,7 +19,7 @@ On the left stands a **wooden shelf of books**. Every book is a page of Settings
 | | **Family logins** | Parent username and password for each child (Pro) |
 | Extras | **Quiz of the Week** | Plan the quiz (Elite). You play it on **Home** |
 | | **Market stall** | Put this month’s treasures right (Elite) |
-| Me | **My profile** | Your **display name**, the **Quest cursor** switch and your plan |
+| Me | **My profile** | Your **display name**, your own **figure** (Elite), the **Quest cursor** switch and your plan |
 
 A page your plan does not include does not disappear without a word: its place says what it does and which plan opens it.
 
@@ -75,6 +75,18 @@ For Pre-Junior classes the report leaves out per-hero star counts and trial aver
 ## My profile
 
 Your **display name** is the Quest Master name on logs, ceremonies, and the Adventurer’s Guide greeting. The badge beside the box shows it as you type. **Save my name**.
+
+**Make my figure** (Elite) gives you a character of your own: a grown-up in a stone arch, not one of the children's heroes. Start from one of six ready figures, or press **Surprise me**, then change what you like on four short pages: **Start**, **Hair and face**, **Clothes** (six outfits, six sets of colours, something in the hand) and **Place and mood**. **Save my figure**. Press the figure and it waves back.
+
+Your figure then stands beside your name:
+
+- on **Home**, on the ribbon under the greeting;
+- on the school schedule, when a colleague opens one of your classes;
+- in the **School Office**, beside your classes;
+- in the **Family Portal**, beside your notes and messages;
+- in the **Teacher Boon**: you stand next to the hero and cheer.
+
+**Change my figure** opens it again. **Remove my figure** brings your initials back.
 
 **Quest cursor** switches the violet glass and gold mouse pointer on or off straight away, for this browser only. Touch screens and high-contrast mode use the normal pointer automatically.
 

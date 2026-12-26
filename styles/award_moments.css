@@ -305,6 +305,9 @@
 }
 .amx-giftstar--l { margin-left: clamp(-6.2rem, -14vh, -3.7rem); }
 .amx-giftstar--r { margin-left: clamp(0.1rem, 0.5vh, 0.2rem); }
+.amx-master { position: absolute; z-index: 2; left: calc(50% - min(37rem, 47vw)); bottom: 3vh; width: min(66vh, 40vw); aspect-ratio: 1; opacity: 0; translate: -1.5rem 0; transition: opacity .45s ease-out, translate .6s cubic-bezier(.2, 1.2, .35, 1); }
+.amx-master.is-here { opacity: 1; translate: none; }
+@media (max-width: 760px) { .amx-master { left: -6vw; bottom: 0; width: min(38vh, 62vw); } }
 .amx-gift__why { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── Hero's Boon ────────────────────────────────────────── */

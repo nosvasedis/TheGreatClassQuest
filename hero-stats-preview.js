@@ -25,7 +25,7 @@ state.setSchoolYearState({ activeYearKey: '2026-2027' });
 const classes = [
     {
         id: 'c1', name: 'The Small Dodos', logo: '🦤', questLevel: 'Junior A', scheduleDays: ['2', '4'], timeStart: '16:30', timeEnd: '18:00',
-        createdBy: { uid: 't1', name: 'Mr. Nasos' },
+        createdBy: { uid: 't1', name: 'Mr. Nasos' }, teacherPortrait: params.has('master') ? { uid: 't1', url: URL.createObjectURL(await (await import('./features/heroArt/element.js')).heroPicture({ gm: true, look: { outfit: 'story', hair: 'wavy', hairColour: 2, skin: 2, eye: 2, lash: true, glasses: 'round_glasses', cloth: 'wine', thing: 'book', place: 'gm_study', mood: 'happy' } }, 384, { frame: 'head' })) } : null,
         teacherBoons: params.has('boon') ? {} : { [monthKey]: { studentId: 'nikos', reasonText: 'Helped a new classmate all week' } },
     },
     { id: 'c2', name: 'Little Acorns', logo: '🌰', questLevel: 'Pre-Junior', scheduleDays: ['1', '3'], timeStart: '15:00', timeEnd: '16:00', createdBy: { uid: 't1', name: 'Mr. Nasos' } },

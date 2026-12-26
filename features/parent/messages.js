@@ -1,4 +1,5 @@
 // features/parent/messages.js — letters between home and school
+import { teacherFaceHtml } from '../teacherHero/teacherFace.mjs';
 import * as state from '../../state.js';
 import {
     escapeHtml,
@@ -122,7 +123,7 @@ function renderConversation() {
         <div class="fp-thread">
             <header class="fp-thread__head">
                 ${backButton()}
-                ${charm(meta.icon)}
+                ${teacherFaceHtml(getSnapshot().teacherPortrait, 'fp-teacher') || charm(meta.icon)}
                 <div>
                     <h2 class="fp-thread__title">${escapeHtml(meta.label)}</h2>
                     <p class="fp-thread__sub">${isGreek()

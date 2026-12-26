@@ -1,6 +1,7 @@
 // features/parent/home.js: the Family Portal's Home, a short letter about this week. The first
 // screen answers what families ask most: how the child is doing, the next lesson, the homework
 // and the next test. Everything else follows below (or on the right-hand page of the open book).
+import { teacherFaceHtml } from '../teacherHero/teacherFace.mjs';
 import { renderHeroPlate } from './heroPlate.js';
 import { normalizeHeroClass } from '../heroClassNames.mjs';
 import * as state from '../../state.js';
@@ -227,7 +228,7 @@ function renderLetter(snapshot) {
             <h3 class="fp-notecard__label">${escapeHtml(noteLabel(latest))}</h3>
             <blockquote class="fp-notecard__body">${escapeHtml(latest.body || latest.text || '')}</blockquote>
             <div class="fp-notecard__foot">
-                <span class="fp-notecard__sign">${escapeHtml(snapshot.teacherName ? `${snapshot.teacherName}` : tr('Your child’s teacher', 'Ο/η εκπαιδευτικός της τάξης'))}${latest.createdAt ? `<small>${escapeHtml(relativeDay(latest.createdAt))}</small>` : ''}</span>
+                ${teacherFaceHtml(snapshot.teacherPortrait, 'fp-teacher')}<span class="fp-notecard__sign">${escapeHtml(snapshot.teacherName ? `${snapshot.teacherName}` : tr('Your child’s teacher', 'Ο/η εκπαιδευτικός της τάξης'))}${latest.createdAt ? `<small>${escapeHtml(relativeDay(latest.createdAt))}</small>` : ''}</span>
                 <button type="button" class="fp-btn" data-parent-reply="${hasThread ? 'progress-share' : 'new'}">${glyph('reply')} ${tr('Reply', 'Απάντηση')}</button>
             </div>
             ${earlier.length ? `

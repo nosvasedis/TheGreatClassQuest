@@ -498,12 +498,21 @@ export function announceHeroBonus(name, avatar = '') {
 
 // ───────────── The Teacher Boon ─────────────
 
+/** The teacher's own figure stands beside the hero, points the way for the stars, then cheers. */
+async function standTeacher(scene, teacher, beat) {
+    try {
+        const [, { normalizeTeacher }] = await Promise.all([import('../features/heroArt/element.js'), import('../functions/livingHero/teacher.mjs')]); if (!scene.isConnected) return;
+        const figure = document.createElement('living-hero'); if (isLitePower()) figure.classList.add('lh--lite'); figure.hero = normalizeTeacher(teacher); figure.setAttribute('aria-hidden', 'true'); scene.querySelector('.amx-master').append(figure);
+        await figure.ready; figure.parentElement.classList.add('is-here'); figure.play('wave'); setTimeout(() => figure.isConnected && figure.play('cheer'), Math.max(0, beat.second * 1000 + 500));
+    } catch (error) { quietly('teacher figure at the boon')(error); }
+}
+
 /**
  * The month's gift from the teacher, just saved: two stars come down to the chosen hero.
  * @param {{ name: string, avatar?: string, reason?: string, stars?: number, withNotice?: boolean }} gift
  * @returns {boolean} whether a scene was drawn (never with reduced motion)
  */
-export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2, withNotice = true } = {}) {
+export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2, withNotice = true, teacher = null } = {}) {
     playSound('teacher_boon');
     const said = () => withNotice && whenStageClears(() => notify({
         type: 'praise',
@@ -532,7 +541,8 @@ export function playTeacherBoonMoment({ name, avatar, reason = '', stars = 2, wi
             </span>
             <span class="amx-ribbon"><b>${esc(firstName(name))}</b></span>
             <span class="amx-gift amx-gift--hero"><b>+${esc(stars)}</b><i class="amx-gift__star"></i>${reason ? `<span class="amx-gift__why">${esc(reason)}</span>` : ''}</span>
-        </span>`;
+        </span>${teacher?.look ? '<span class="amx-master"></span>' : ''}`;
+    if (teacher?.look) void standTeacher(scene, teacher, beat);
     const el = (selector) => scene.querySelector(selector);
     const rise = 'cubic-bezier(0.2, 1.2, 0.35, 1)';
     hold(scene, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });

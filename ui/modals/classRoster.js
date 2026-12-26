@@ -1,6 +1,7 @@
 // ui/modals/classRoster.js — Home › School Schedule class peek (lazy).
 // Shows any class on today's schedule: the teacher's own classes (with shortcuts)
 // and colleagues' classes (read-only). View-model math lives in classRosterCore.mjs.
+import { teacherFaceHtml, teacherPortraitOf } from '../../features/teacherHero/teacherFace.mjs';
 import { heroEmblemHtml } from '../heroEmblems.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import * as state from '../../state.js';
@@ -137,7 +138,7 @@ function renderHeader(ctx) {
                 <span class="cw-sign__logo" aria-hidden="true">${classLogoHtml(classData.logo || '📚')}</span>
                 <div>
                     <h2 id="crm-title" class="cw-sign__name">${escapeHtml(classData.name || 'Class')}</h2>
-                    <p>${isMine ? 'Your class' : `With ${escapeHtml(teacher)}`}${level ? ` · ${escapeHtml(level)}` : ''}</p>
+                    <p>${teacherFaceHtml(teacherPortraitOf(classData), 'cw-teacher')}${isMine ? 'Your class' : `With ${escapeHtml(teacher)}`}${level ? ` · ${escapeHtml(level)}` : ''}</p>
                 </div>
             </div>
             <p class="cw-when"><span>${escapeHtml(scheduleDaysLabel(classData))}</span><span>${escapeHtml(time)}</span>${live ? '<b>Lesson on now</b>' : ''}</p>

@@ -316,3 +316,7 @@
 @media (forced-colors: active) {
     .fp-shell button { border: 1px solid ButtonText; }
 }
+
+/* The child's teacher, in the small arch of their own figure (features/teacherHero). */
+.fp-teacher + .fp-notecard__sign { margin-right: auto; }
+.fp-teacher { flex: none; width: 3.6rem; height: 4.2rem; border-radius: 1.8rem 1.8rem .8rem .8rem; object-fit: cover; box-shadow: 0 0 0 .2rem #fff6dd, 0 0 0 .28rem #d9b36a, 0 .5rem .7rem -.3rem rgb(60 40 90 / .55); }

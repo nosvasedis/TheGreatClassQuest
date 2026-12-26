@@ -33,6 +33,8 @@ A conversation a family starts reaches the child’s teacher and the **School Of
 
 ## The hero at home
 
+If the teacher has made a figure of their own (Elite), it stands beside the teacher's notes and messages.
+
 A child with a Living Hero (Elite) greets the family on the first page. If the child owns **The Mirror of Many Faces**, the mirror stands beside the hero. The family can try on everything, leave and come back. **One final save uses the Mirror up**, and the portal says so before the save.
 
 ## Dignity

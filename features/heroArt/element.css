@@ -1,5 +1,5 @@
 /* Inside every <living-hero> (a shadow root). Only transform and opacity move. Origins are the joints on the 1080 paper. */
-:host { display: block; position: relative; width: 100%; aspect-ratio: 1; contain: layout style; container-type: inline-size; }
+:host { --lh-mid: 56%; --lh-nose: 54.3%; display: block; position: relative; width: 100%; aspect-ratio: 1; contain: layout style; container-type: inline-size; }
 .stage, .p, .rig, .up, .scene, .magic, .aura, .burst { position: absolute; inset: 0; }
 canvas { position: absolute; user-select: none; pointer-events: none; }
 .scene { scale: var(--lh-scene, 1); transform-origin: 50% 88%; } .scene img { position: absolute; left: -8%; top: -.5%; width: 116%; height: 116%; object-fit: cover; } .scene img.in { animation: lh-in .5s ease-out; }
@@ -37,6 +37,10 @@ canvas { position: absolute; user-select: none; pointer-events: none; }
 .k-dragon .puff { animation: lh-puff 8s ease-out infinite; } .k-dragon .puff--2 { animation-delay: .35s; }
 .t-lively .sway { animation-duration: 4.6s; } .t-slow .up { animation-duration: 4.8s; } .t-slow .sway { animation-duration: 9s; } .t-steady .sway { animation-name: lh-steady; }
 
+/* A Quest Master is a grown-up: the joints are higher, and every move is smaller. */
+:host([grown]) { --lh-mid: 43.4%; --lh-nose: 52.8%; }
+.grown .sway { transform-origin: 50% 49%; animation-duration: 8s; } .grown .look { transform-origin: 50% 47.5%; } .grown .up { animation-duration: 4.6s; } .grown :is(.m-hairBack, .m-ears) { transform-origin: 50% 37%; } .grown .m-eyes { transform-origin: 50% 37.6%; } .grown .m-mouth { transform-origin: 50% 46%; } .grown :is(.m-armL, .m-upL) { transform-origin: 40% 54% !important; } .grown :is(.m-armR, .m-hold, .m-upR) { transform-origin: 60% 54% !important; } .grown .shade { left: 34%; width: 32%; }
+
 /* Performances */
 :host([act="wave"]) .m-armL { opacity: 0; } :host([act="wave"]) .m-upL { opacity: 1; transform-origin: 38.5% 63.5%; animation: lh-wave 2.3s ease-in-out both; }
 :host([act="cheer"]) .m-armL, :host([act="cheer"]) .m-armR { opacity: 0; } :host([act="cheer"]) .m-upL, :host([act="cheer"]) .m-upR { opacity: 1; }
@@ -54,12 +58,12 @@ canvas { position: absolute; user-select: none; pointer-events: none; }
 :host([act="look"]) .m-brows { transform: translateY(-.8%); } :host([act="stare"]) .up { animation: lh-lean 2.8s cubic-bezier(.3, 0, .3, 1) both; } :host([act="stare"]) .m-eyes { scale: 1.05; } :host([act="stare"]) .m-brows { transform: translateY(.45%); }
 :host([act="glare"]) .up { animation: lh-loom 2.6s cubic-bezier(.3, 0, .3, 1) both; } :host(:is([act="stare"], [act="glare"], [act="look"])) :is(.m-eyes, .m-lids) { animation: none; } :host(:is([act="stare"], [act="glare"], [act="look"])) .m-blink { animation: none; opacity: 0; }
 :host([act="glare"]) :is(.m-lids, .m-brows, .m-mouth) { opacity: 0; } :host([act="glare"]) .m-fierce { opacity: 1; }
-/* Small feelings. A face can be made of two halves: 56% is the line between the eyes and the mouth, 54.3% the nose. */
+/* Small feelings. A face can be made of two halves: 56% is the line between the eyes and the mouth, var(--lh-nose) the nose. */
 :host(:is([act="tease"], [act="huff"], [act="vow"], [act="sigh"], [act="wink"])) :is(.m-eyes, .m-lids, .m-brows, .m-blink) { animation: none; } :host(:is([act="tease"], [act="huff"], [act="vow"], [act="sigh"], [act="wink"])) .m-blink { opacity: 0; }
 :host([act="smile"]) .up { animation: lh-soft 1.7s ease-in-out both; }
-:host([act="wink"]) :is(.m-eyes, .m-lids, .m-brows) { clip-path: inset(0 45.7% 0 0); } :host([act="wink"]) .m-joy { opacity: 1; clip-path: polygon(54.3% 0, 100% 0, 100% 100%, 0 100%, 0 56%, 54.3% 56%); } :host([act="wink"]) .m-mouth { opacity: 0; } :host([act="wink"]) .up { animation: lh-soft .9s ease-in-out both; }
-:host([act="tease"]) .m-mouth { opacity: 0; } :host([act="tease"]) .m-joy { opacity: 1; clip-path: inset(56% 0 0 0); } :host([act="tease"]) .m-brows { transform: translateY(-.9%); } :host([act="tease"]) .up { animation: lh-tease 2.3s ease-in-out both; }
-:host([act="huff"]) :is(.m-lids, .m-brows, .m-mouth) { opacity: 0; } :host([act="huff"]) .m-fierce { opacity: 1; clip-path: inset(0 0 44% 0); } :host([act="huff"]) .m-tender { opacity: 1; clip-path: inset(56% 0 0 0); } :host([act="huff"]) .up { animation: lh-huff 2.1s ease-in-out both; }
+:host([act="wink"]) :is(.m-eyes, .m-lids, .m-brows) { clip-path: inset(0 calc(100% - var(--lh-nose)) 0 0); } :host([act="wink"]) .m-joy { opacity: 1; clip-path: polygon(var(--lh-nose) 0, 100% 0, 100% 100%, 0 100%, 0 var(--lh-mid), var(--lh-nose) var(--lh-mid)); } :host([act="wink"]) .m-mouth { opacity: 0; } :host([act="wink"]) .up { animation: lh-soft .9s ease-in-out both; }
+:host([act="tease"]) .m-mouth { opacity: 0; } :host([act="tease"]) .m-joy { opacity: 1; clip-path: inset(var(--lh-mid) 0 0 0); } :host([act="tease"]) .m-brows { transform: translateY(-.9%); } :host([act="tease"]) .up { animation: lh-tease 2.3s ease-in-out both; }
+:host([act="huff"]) :is(.m-lids, .m-brows, .m-mouth) { opacity: 0; } :host([act="huff"]) .m-fierce { opacity: 1; clip-path: inset(0 0 calc(100% - var(--lh-mid)) 0); } :host([act="huff"]) .m-tender { opacity: 1; clip-path: inset(var(--lh-mid) 0 0 0); } :host([act="huff"]) .up { animation: lh-huff 2.1s ease-in-out both; }
 :host([act="vow"]) :is(.m-lids, .m-brows, .m-mouth) { opacity: 0; } :host([act="vow"]) .m-fierce { opacity: 1; } :host([act="vow"]) .up { animation: lh-vow 2s cubic-bezier(.3, 0, .3, 1) both; } :host([act="vow"]) .m-hold { animation: lh-lift 2s ease-in-out both; } :host([act="vow"]) .m-armR { opacity: 0; } :host([act="vow"]) .m-upR { opacity: 1; }
 :host([act="sigh"]) :is(.m-lids, .m-brows, .m-mouth) { opacity: 0; } :host([act="sigh"]) .m-tender { opacity: 1; } :host([act="sigh"]) .up { animation: lh-sigh 2.1s ease-in-out both; }
 /* The face of each performance */

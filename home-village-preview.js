@@ -33,6 +33,9 @@ import { currentRealmHtml, currentFarRealmHtml, wakeRealm } from './features/hom
 import { keepsakesMarkup } from './features/rescue/keepsakes.mjs';
 import './styles/rescue_home.css';
 import './features/homeScene.js';
+import { nameRibbonHtml } from './features/homeNotes.mjs';
+// ?master=1: the teacher has a figure of their own.
+const masterPicture = new URLSearchParams(location.search).get('master') ? URL.createObjectURL(await (await import('./features/heroArt/element.js')).heroPicture({ gm: true, look: { outfit: 'story', hair: 'wavy', hairColour: 2, skin: 2, eye: 2, lash: true, glasses: 'round_glasses', cloth: 'wine', thing: 'book', place: 'gm_study', mood: 'happy' } }, 384, { frame: 'head' })) : '';
 
 const params = new URLSearchParams(location.search);
 const num = (key, or) => (params.has(key) ? Number(params.get(key)) : or);
@@ -134,7 +137,7 @@ if (phone) {
     const edges = toolEdgesHtml(tools, oneClass ? { left: ['roll-call', 'award-stars'], right: ['team-maker', 'roster'] } : { left: tools.slice(0, 2).map((t) => t.id), right: tools.slice(2, 4).map((t) => t.id) });
     const village = villageLessonsHtml(lessons, mineIds);
     container.innerHTML = homePageHtml({
-        kind: oneClass ? 'class' : 'school', part: 'morning', greeting, ringHtml: dial, weatherHtml: weather,
+        kind: oneClass ? 'class' : 'school', part: 'morning', greeting, ringHtml: dial, ribbonHtml: nameRibbonHtml('The Great Class Quest', 'Ms. Papadaki', masterPicture), weatherHtml: weather,
         landHtml: currentFarRealmHtml(realm) + land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 4),
         life: oneClass ? '' : village.life,
         stage: currentRealmHtml(realm) + kept + (oneClass ? buildVillageHeroesHtml({ students: heroes, absentIds: new Set() }) : `<div class="hv-box hv-signs">${village.signs}</div>${buntingHtml(day)}`),

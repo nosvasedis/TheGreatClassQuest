@@ -23,6 +23,7 @@ function getDefaultState() {
     return {
         currentUserId: null,
         currentTeacherName: null,
+        teacherHero: null, // the teacher's own Quest Master: { v, look, portrait } (features/teacherHero)
         currentUserRole: "teacher",
         currentUserProfile: null,
         teacherSettings: {},

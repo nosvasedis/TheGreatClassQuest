@@ -267,6 +267,19 @@ rulesTest('teacher writes stay in the active year and immutable ownership cannot
   await assertFails(updateDoc(doc(teacherDb, `${DATA}/award_log/archived-log`), { stars: 2 }));
 });
 
+rulesTest('a teacher puts their own figure on their own record and classes only', async () => {
+  const teacherDb = env.authenticatedContext('teacher').firestore();
+  const portrait = { teacherPortrait: { uid: 'teacher', url: 'https://example.test/quest-master.webp' } };
+  await env.withSecurityRulesDisabled(async (context) => {
+    for (const [id, uid] of [['figure-own', 'teacher'], ['figure-other', 'someone-else']]) await setDoc(doc(context.firestore(), `${DATA}/classes/${id}`), { name: 'Class', schoolYearKey: '2026-2027', createdBy: { uid, name: 'Name' } });
+  });
+  await assertSucceeds(setDoc(doc(teacherDb, 'teacher_metadata/teacher'), { questMaster: { v: 1, look: { outfit: 'story' } } }, { merge: true }));
+  await assertFails(setDoc(doc(teacherDb, 'teacher_metadata/someone-else'), { questMaster: null }, { merge: true }));
+  await assertSucceeds(updateDoc(doc(teacherDb, `${DATA}/classes/figure-own`), portrait));
+  await assertSucceeds(updateDoc(doc(teacherDb, `${DATA}/classes/figure-own`), { teacherPortrait: null }));
+  await assertFails(updateDoc(doc(teacherDb, `${DATA}/classes/figure-other`), portrait));
+});
+
 rulesTest('parent cannot forge authoritative guild state while secretary retains settings access', async () => {
   const parentDb = env.authenticatedContext('parent').firestore();
   const secretaryDb = env.authenticatedContext('secretary').firestore();

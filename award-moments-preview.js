@@ -56,7 +56,7 @@ document.getElementById('pv-boon').onclick = () => boon(true);
 document.getElementById('pv-boon-fail').onclick = () => boon(false);
 document.getElementById('pv-hero').onclick = () => hero(false);
 document.getElementById('pv-hero-away').onclick = () => hero(true);
-document.getElementById('pv-teacher').onclick = () => playTeacherBoonMoment({ name: 'Eleni Dimitriou', avatar: heroes[2].avatar, reason: 'Remarkable Growth' });
+document.getElementById('pv-teacher').onclick = () => playTeacherBoonMoment({ name: 'Eleni Dimitriou', avatar: heroes[2].avatar, reason: 'Remarkable Growth', teacher: new URLSearchParams(location.search).has('master') ? { look: { outfit: 'story', hair: 'wavy', hairColour: 2, skin: 2, eye: 2, lash: true, cloth: 'wine', thing: '', place: 'gm_study', mood: 'happy' } } : null });
 document.getElementById('pv-welcome').onclick = () => showWelcomeBack('Maria', Number(params.get('stars')) || 1.5, { studentId: 'maria', avatar: heroes[0].avatar });
 
 // Every sound by name; the star sounds bring their celebration along.

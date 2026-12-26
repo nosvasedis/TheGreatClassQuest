@@ -633,6 +633,7 @@ async function showSubscribeScreen(loadingScreen, authScreen, { audience = 'staf
 
 async function routeAuthenticatedTeacher({ user, loadingScreen, authScreen, appScreen }) {
     const teacherJourney = await loadTeacherJourneyState(user);
+    state.set('teacherHero', teacherJourney.questMaster || null);
     const allSchoolClasses = state.get('allSchoolClasses') || [];
     const ownClasses = allSchoolClasses.filter((cls) => cls.createdBy?.uid === user.uid);
     let needsTeacherSetup = teacherJourney.onboardingCompleted !== true;

@@ -105,3 +105,6 @@
     .cw-foot button { flex: 1; padding-inline: 0.4rem; font-size: 0.95rem; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .cw * { transition: none !important; animation: none !important; } }
+
+/* The class's teacher, in the small arch of their own figure. */
+.cw-sign .cw-teacher { display: inline-block; width: 2.1rem; height: 2.1rem; border-radius: 1.05rem 1.05rem .5rem .5rem; object-fit: cover; vertical-align: middle; margin: -.3rem .5rem -.1rem 0; box-shadow: 0 0 0 2px #fff, 0 3px 6px -2px rgb(50 40 90 / .6); }

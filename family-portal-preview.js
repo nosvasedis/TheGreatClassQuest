@@ -40,6 +40,8 @@ state.setSchoolHolidayRanges(params.get('holiday') === '1'
     ? [{ name: 'Christmas holidays', start: iso(-2), end: iso(9) }]
     : [{ name: 'Christmas holidays', start: iso(10), end: iso(24) }]);
 
+// ?master=1: the teacher has a figure of their own.
+const teacherPortrait = params.get('master') ? URL.createObjectURL(await (await import('./features/heroArt/element.js')).heroPicture({ gm: true, look: { outfit: 'story', hair: 'wavy', hairColour: 2, skin: 2, eye: 2, lash: true, glasses: 'round_glasses', cloth: 'wine', thing: 'book', place: 'gm_study', mood: 'happy' } }, 384, { frame: 'head' })) : '';
 const snapshot = empty ? {
     studentId: 'stu_maria', studentName: 'Maria Papadopoulou', className: 'Junior B Owls', classLogo: '🦉', guildId: 'owl_wisdom', teacherName: 'Ms Eleni',
     scheduleDays: [tomorrowDay, otherDay], timeStart: '17:00', timeEnd: '18:30', progress: { totalStars: 0, monthlyStars: 0, heroLevel: 0, gold: 0 },
@@ -48,7 +50,7 @@ const snapshot = empty ? {
     studentId: 'stu_maria',
     studentName: 'Maria Papadopoulou',
     mirrors: params.get('mirror') ? 1 : 0, ...heroHere,
-    className: 'Junior B Owls',
+    teacherPortrait, className: 'Junior B Owls',
     classLogo: '🦉',
     guildId: 'owl_wisdom',
     teacherName: 'Ms Eleni',

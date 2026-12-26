@@ -1029,6 +1029,8 @@ async function buildParentSnapshot(studentId, extra = {}) {
     className: classData.name || '',
     classLogo: classData.logo || '',
     teacherName: classData.createdBy?.name || '',
+    // The teacher's own figure, only while this is still their class (features/teacherHero/teacherFace.mjs).
+    teacherPortrait: classData.teacherPortrait?.uid && classData.teacherPortrait.uid === classData.createdBy?.uid ? String(classData.teacherPortrait.url || '') : '',
     questLevel: classData.questLevel || '',
     scheduleDays: Array.isArray(classData.scheduleDays) ? classData.scheduleDays.map(String) : [],
     timeStart: classData.timeStart || '',

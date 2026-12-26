@@ -1,0 +1,13 @@
+/* The teacher's own figure (features/teacherHero): always whole, standing in a tall stone arch, never in a child's round frame. */
+.qmr-arch { position: relative; display: block; overflow: hidden; aspect-ratio: .7; padding: 0; border: 0; border-radius: 50% 50% 1rem 1rem / 36% 36% 1rem 1rem; background: #4d4378; cursor: pointer; box-shadow: 0 0 0 .32rem #f7ecd2, 0 0 0 .4rem #cdb486, 0 0 0 .72rem #e9d7ae, 0 0 0 .8rem #b9995f, 0 1.3rem 1.5rem -.5rem rgba(50, 40, 90, .6); }
+.qmr-arch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 .5rem 1.1rem rgba(30, 20, 60, .45); pointer-events: none; }
+.qmr-arch living-hero { position: absolute; left: 50%; bottom: 0; width: auto; height: 100%; translate: -50% 0; pointer-events: none; }
+.qmr-arch:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: .9rem; }
+.qmr-plate { position: relative; z-index: 1; width: fit-content; max-width: 100%; margin: -.55rem auto 0; padding: .32rem 1.25rem .4rem; border-radius: .9rem; color: #5a2f04; background: linear-gradient(180deg, #fff3c9, #f3cf78 55%, #dba943); box-shadow: inset 0 1px 0 #fffbe8, 0 .5rem .7rem -.3rem rgba(80, 50, 10, .6); font-family: var(--gcq-font-title); font-size: 1.15rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+
+/* On the staff badge of My profile */
+#options-tab .ts-profile__side { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; }
+#options-tab .ts-badge__figure { display: none; }
+#options-tab .ts-badge.has-master { width: 15rem; padding: 1.7rem 1.3rem 1rem; transform: none; }
+#options-tab .ts-badge.has-master .ts-badge__figure { display: block; width: 11rem; margin: .3rem auto 1.3rem; }
+#options-tab .ts-badge.has-master .ts-badge__photo { display: none; }

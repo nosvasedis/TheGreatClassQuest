@@ -691,6 +691,7 @@ async function drawTab(tabId) {
                 teacherInput.addEventListener('input', syncTeacherBadge);
             }
             syncTeacherBadge();
+            void import('../../features/teacherHero/profile.js').then((m) => m.drawProfileFigure()).catch(quietly('teacher figure'));
         }
         if (hasAssessmentAccess) {
             renderAssessmentOptionsUi();

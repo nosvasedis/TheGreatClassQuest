@@ -10,10 +10,13 @@ import { BACKS, MOODS, POWERS, sceneOf } from './catalogue.mjs';
 import { bustOf, eyesOf } from '../../functions/livingHero/compose.mjs';
 import { dressed } from '../../functions/livingHero/classClothes.mjs';
 import { GAZE } from '../../functions/livingHero/recipe.mjs';
+import { normalizeTeacher } from '../../functions/livingHero/teacher.mjs';
 import css from './element.css?inline';
 
 /** Goes up when the pictures or the painting change. */
-const ART = 6;
+const ART = 7;
+/** A child's hero, or a Quest Master (a teacher's own figure). */
+const whole = (raw) => (raw.gm ? normalizeTeacher(raw) : normalizeHero(raw));
 const waiting = new Map(); let worker = null; let composer = null; let asked = 0;
 async function here(m) { composer ||= import('../../functions/livingHero/compose.mjs').then((x) => x.createComposer()); const c = await composer; return m.px ? c.flat(m.hero, m.px, m.where, m) : c.full(m.hero, m.where, m.have, m.later); }
 function start() {
@@ -33,7 +36,7 @@ function ask(request) {
 }
 /** A finished picture as a Blob: the portrait that is saved, printed or shown in lists. */
 export async function heroPicture(raw, px = 512, { frame = 'bust', bare = false, keep = false } = {}) {
-    const hero = normalizeHero(raw); const { blob } = await ask({ hero, px, frame, bare, key: keep ? `${ART}|${px}|${frame}|${bare}|${JSON.stringify(hero)}` : '' }); return blob;
+    const hero = whole(raw); const { blob } = await ask({ hero, px, frame, bare, key: keep ? `${ART}|${px}|${frame}|${bare}|${JSON.stringify(hero)}` : '' }); return blob;
 }
 
 const FACE = ['eyes', 'lids', 'brows', 'mouth', 'blink', 'joy', 'wow', 'fierce', 'tender'];
@@ -66,14 +69,14 @@ class LivingHero extends Base {
     disconnectedCallback() { this.eye?.disconnect(); clearTimeout(this.after); clearTimeout(this.mind); (this.gazes || []).forEach(clearTimeout); cancelAnimationFrame(this.turning); this.turning = 0; }
     attributeChangedCallback() { try { this.hero = JSON.parse(this.getAttribute('hero') || 'null'); } catch { /* not a hero */ } }
     get hero() { return this.want; }
-    set hero(raw) { if (!raw) return; this.want = normalizeHero(raw); if (this.isConnected && this.shadowRoot) this.paint(); }
+    set hero(raw) { if (!raw) return; this.want = whole(raw); if (this.isConnected && this.shadowRoot) this.paint(); }
     paint() {
         const hero = this.want; const { aura, back, prop, outfit } = dressed(hero); const root = this.shadowRoot; const seen = this.shown; this.setAttribute('aria-label', this.getAttribute('label') || 'A hero');
         if (this.hasAttribute('scene') && seen.scene !== sceneOf(hero)) { seen.scene = sceneOf(hero); const im = new Image(); im.src = heroFile(sceneOf(hero)); im.alt = ''; im.decode().catch(() => {}).then(() => { if (seen.scene !== sceneOf(hero)) return; const box = root.querySelector('.scene'); im.className = 'in'; box.append(im); setTimeout(() => [...box.children].forEach((c) => c !== im && c.remove()), 520); }); }
         if (seen.magic !== hero.magic) { seen.magic = hero.magic; const [back, front] = root.querySelectorAll('.magic'); back.innerHTML = magicHtml(hero.magic); front.innerHTML = magicHtml(hero.magic, true); }
         if (seen.aura !== aura) { seen.aura = aura; const box = root.querySelector('.aura'); box.replaceChildren(); if (aura !== 'none') { const cv = document.createElement('canvas'); cv.width = cv.height = 560; paintAura(cv.getContext('2d'), aura, 560); cv.className = auraSpins(aura) ? 'spins' : ''; box.append(cv); } }
         this.ready = this.fill(hero, false).then((ok) => { if (!ok) return; const mood = MOODS[hero.mood];
-            this.box.className = `stage in k-${hero.kind} o-${outfit} t-${mood.pace} f-${hero.mood}${BACKS[back]?.flaps ? ' flaps' : ''}${prop ? ' holds' : ''}`; this.look(mood.look || [0, 0], true); this.idle(); this.dispatchEvent(new CustomEvent('hero-shown')); });
+            this.box.className = `stage in k-${hero.kind} o-${outfit} t-${mood.pace} f-${hero.mood}${BACKS[back]?.flaps ? ' flaps' : ''}${prop ? ' holds' : ''}${hero.gm ? ' grown' : ''}`; this.toggleAttribute('grown', Boolean(hero.gm)); this.look(mood.look || [0, 0], true); this.idle(); this.dispatchEvent(new CustomEvent('hero-shown')); });
         // The other faces and the raised arms come after the hero is on the page.
         this.able = this.ready.then(() => (this.want === hero ? this.fill(hero, true) : false)).catch(quietly('living hero')); this.ready = this.ready.catch(quietly('living hero'));
     }

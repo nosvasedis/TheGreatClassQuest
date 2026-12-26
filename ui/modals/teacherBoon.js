@@ -177,7 +177,7 @@ async function playGift() {
     try {
         const { playTeacherBoonMoment } = await import('../awardMoments.js');
         return playTeacherBoonMoment({
-            name: student?.name, avatar: student?.avatar || '', reason: boon.words.trim() || presetLabel(), stars: TEACHER_BOON_FIXED_STARS,
+            name: student?.name, avatar: student?.avatar || '', reason: boon.words.trim() || presetLabel(), stars: TEACHER_BOON_FIXED_STARS, teacher: state.get('teacherHero'),
             // An open window ends on the letter, which says it all.
             withNotice: $('teacher-boon-modal').classList.contains('hidden')
         });
@@ -228,6 +228,8 @@ async function submitTeacherBoon() {
 }
 
 export function openTeacherBoonModal() {
+    // The teacher's own figure stands in the scene after the gift: its painter is ready by then.
+    if (state.get('teacherHero')?.look) void import('../../features/heroArt/element.js').then((m) => m.heroPicture(state.get('teacherHero'), 64)).catch(quietly('teacher figure'));
     const classId = state.get('globalSelectedClassId');
     if (!classId) {
         showToast('Select a class first.', 'info');

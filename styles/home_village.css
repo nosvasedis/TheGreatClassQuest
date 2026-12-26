@@ -429,6 +429,7 @@ html[data-wx-night="1"] .hv-clear:not(.is-on) { color: #eef2ff; --pane-1: #4a56a
 .hv-ribbon::before { left: -0.9rem; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
 .hv-ribbon::after { right: -0.9rem; clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%); }
 .hv-ribbon > span { overflow: hidden; text-overflow: ellipsis; }
+.hv-ribbon > .hv-ribbon__face { flex: none; width: 2.5em; height: 2.5em; margin: -.8em -.25em -.8em 0; border-radius: 1.25em 1.25em .55em .55em; object-fit: cover; box-shadow: 0 0 0 2px #f8d98c, 0 4px 7px -2px #2f1246aa; }
 .hv-ribbon__star { flex: none; width: 0.8rem; height: 0.8rem; background: linear-gradient(135deg, #fff3bd, #eeb23c); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
 
 /* ---------- The road to the castle ---------- */

@@ -1,3 +1,4 @@
+import { teacherFaceHtml, teacherPortraitOf } from '../teacherHero/teacherFace.mjs';
 import * as state from '../../state.js';
 import {
     getLastLessonDate,
@@ -447,7 +448,7 @@ export function renderClassCockpit(classData) {
             ${classEmblem(classData)}
             <div class="so-head__copy">
                 <h2 class="so-head__title">${escapeHtml(classData.name)}</h2>
-                <p class="so-head__line">${escapeHtml(classData.createdBy?.name || 'Teacher')} · ${escapeHtml(formatClassSchedule(classData))} · ${students.length} ${students.length === 1 ? 'hero' : 'heroes'} ${leagueTag(classData.questLevel)}</p>
+                <p class="so-head__line">${teacherFaceHtml(teacherPortraitOf(classData), 'so-teacher')}${escapeHtml(classData.createdBy?.name || 'Teacher')} · ${escapeHtml(formatClassSchedule(classData))} · ${students.length} ${students.length === 1 ? 'hero' : 'heroes'} ${leagueTag(classData.questLevel)}</p>
             </div>
             ${canUseFeature('secretaryAccess') ? `
                 <div class="so-head__actions">

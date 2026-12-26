@@ -18,6 +18,11 @@ def one(a):
     s = Image.fromarray(np.vstack(parts)); s.save(f'{out}/{n}.webp', quality=86, alpha_quality=92, method=6); return n, [round(x, 1), round(y, 1), w, h, W0, H0]
 if __name__ == '__main__':
     d, sc, out = sys.argv[1:4]; os.makedirs(out, exist_ok=True); names = sorted(os.path.basename(p)[:-4] for p in glob.glob(d + '/*.png'))
+    if '--only' in sys.argv:   # new pictures beside the old ones: pack.py <png> <scenes> <out> --only gm_
+        pre = sys.argv[sys.argv.index('--only') + 1]; book = json.load(open(out + '/book.json')); new = [n for n in names if n.startswith(pre)]
+        with ThreadPoolExecutor(12) as ex: book['at'].update(ex.map(one, [(d, n, out) for n in new]))
+        for p in glob.glob(f'{sc}/{pre}*.png'): Image.open(p).convert('RGB').resize((800, 800), Image.LANCZOS).save(f'{out}/scene-{os.path.basename(p)[:-4]}.webp', quality=80, method=6)
+        json.dump(book, open(out + '/book.json', 'w'), separators=(',', ':')); print('added', len(new)); sys.exit()
     if '--thumbs' in sys.argv: at = json.load(open(out + '/book.json'))['at']   # only the small pictures again
     else:
         with ThreadPoolExecutor(12) as ex: at = dict(ex.map(one, [(d, n, out) for n in names]))

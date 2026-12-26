@@ -63,7 +63,7 @@ export function greetingGlintHtml() {
 
 /** School and teacher on one ribbon under the greeting. */
 export function greetingRibbonHtml() {
-    return nameRibbonHtml(state.get('schoolName') || DEFAULT_SCHOOL_NAME, state.get('currentTeacherName') || 'Quest Master');
+    return nameRibbonHtml(state.get('schoolName') || DEFAULT_SCHOOL_NAME, state.get('currentTeacherName') || 'Quest Master', state.get('teacherHero')?.portrait);
 }
 
 /** Classes the greeting adds for a while: a Home morph never strips them. */

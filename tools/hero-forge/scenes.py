@@ -148,6 +148,39 @@ def crystal():
     for i in range(46):
         s_ = 1 if i % 2 else -1; x = s_ * R.uniform(1.7, 5.6); y = R.uniform(.9, 11); h = R.uniform(.5, 1.6) * (1 + y * .12); c = ('#7fe6ff', '#c79bff', '#ff9fd8', '#8fb4ff')[i % 4]; tube([(x, y, -.1), (x + R.uniform(-.35, .35), y, h)], [h * .16, h * .02], m(c, rough=.08, coat=1, emit=.55, bump=0), seg=6, steps=1)
     [tube([(x, R.uniform(6, 11), 9), (x + R.uniform(-.2, .2), 9, R.uniform(5.2, 6.6))], [.32, .02], m('#8f7fe8', rough=.1, coat=1, emit=.35, bump=0), seg=6, steps=1) for x in np.linspace(-4.5, 4.5, 11)]; glow((-2.6, 2.5, 1.4), '#7fe6ff', 120); glow((2.8, 3.0, 1.6), '#ff9fd8', 120); [ball(.025, (R.uniform(-3, 3), R.uniform(1, 6), R.uniform(.3, 4)), m('#e8f8ff', emit=7)) for _ in range(40)]
+# ─── The Quest Masters' own places (assets: scene-gm_*.webp) ───
+def shelves(x, y, w, h, rot=0, rows=5):
+    W = m('#7a4e32', bump=.5, scale=6); box((w, .5, h), (x, y + .12, h / 2), (0, 0, rot), W, .03); tones = ('#a8433f', '#2f6d7a', '#d9a441', '#5a7a4a', '#5b4a86', '#e8d5b0', '#b5654a', '#34507e')
+    for r in range(rows):
+        z = .18 + r * (h - .25) / rows; box((w - .1, .62, .06), (x, y - .02, z), (0, 0, rot), m('#9a6844', bump=.4, scale=6), .015); a = -w / 2 + .15
+        while a < w / 2 - .2:
+            b = R.uniform(.07, .15); t = R.uniform(.55, .82) * (h - .25) / rows
+            if R.random() < .1: ball(.12, (x + a + .12, y - .22, z + .16), m(R.choice(('#d9a441', '#6fc3c8', '#e7a07a')), rough=.3, coat=.6)); a += .32; continue
+            box((b, .34, t), (x + a + b / 2, y - .16, z + .03 + t / 2), (0, R.uniform(-.05, .05), rot), m(R.choice(tones), rough=.7), .012); a += b + .012
+def arch(x, y, w, h, z=0, light='#ffe9b8', e=1.6, frame='#8a5a3a'):
+    P = [(p.x, p.y) for p in curve([(-w, 0, 0), (-w, h * .66, 0), (-w * .72, h * .9, 0), (0, h, 0), (w * .72, h * .9, 0), (w, h * .66, 0), (w, 0, 0)], 6)]; plate(P, .02, m(light, emit=e), .01, (x, y, z)); M = m(frame, bump=.4, scale=6)
+    tube([(x + a, y - .06, z + b) for a, b in P[::3]] + [(x + w, y - .06, z)], .10, M); [tube([(x + a, y - .05, z), (x + a, y - .05, z + h * (1 - .3 * abs(a / w)))], .035, M) for a in (-w * .33, w * .33)]; [tube([(x - w, y - .05, z + b), (x + w, y - .05, z + b)], .035, M) for b in (h * .3, h * .62)]
+def boards(a, b):
+    for i in range(-9, 10): box((.56, 16, .08), (i * .58, 3, -.05), m=m((a, b)[i % 2], bump=.4, scale=7, rough=.45, coat=.25), bevel=.012)
+@scene
+def gm_study():
+    begin('#3a2a3c', '#6a4a48', '#8a6048', '#ffd9a0', 1.9, .85, (-3, -5, 5)); boards('#a5714a', '#93633f'); box((16, .3, 9), (0, 7.4, 4), m=m('#5c4a5e', bump=.25, scale=5), bevel=.02); arch(0, 7.1, 1.25, 4.3, 1.0, '#ffe2a6', 1.5); [shelves(s * 3.15, 6.6, 2.9, 5.6) for s in (-1, 1)]
+    turned([(1.75, .0), (1.72, .03), (.01, .035)], m('#2f6d7a', rough=1, bump=.5, scale=26), (0, .5, .0)); ring(1.5, .035, (0, .5, .04), m=m('#e8c06a', rough=.9), scale=(1, 1, .4)); box((1.7, .8, .1), (-2.9, 3.0, 1.0), m=m('#7a4e32', rough=.4, coat=.3), bevel=.03); [cone(.07, .06, 1.0, (-2.9 + s * .7, 3.0 + t * .3, .5), m=m('#6a4229')) for s in (-1, 1) for t in (-1, 1)]
+    ball(.30, (-3.2, 3.0, 1.52), m('#3f9aa8', rough=.3, coat=.5, var=.5, scale=5)); ring(.36, .025, (-3.2, 3.0, 1.52), (1.3, .3, 0), m('#e8c06a', metal=.8, rough=.3)); [box((.42, .3, .08), (-2.45, 2.95, 1.09 + i * .085), (0, 0, .2 * i), m(c), .015) for i, c in enumerate(('#a8433f', '#d9a441', '#5a7a4a'))]
+    cone(.05, .05, 2.2, (2.75, 3.0, 1.1), m=m('#c9973f', metal=.8, rough=.3)); cone(.44, .22, .46, (2.75, 3.0, 2.35), m=m('#ffdf9a', emit=1.5)); cone(.26, .22, .07, (2.75, 3.0, .03), m=m('#c9973f', metal=.8, rough=.3)); glow((2.75, 2.2, 2.2), '#ffcf86', 160); glow((0, 5.6, 3.2), '#ffd9a0', 220, 1.6)
+@scene
+def gm_tower():
+    begin('#0f1640', '#28306e', '#5a56a8', '#cfd8ff', 1.5, 1.0, (-3, -4, 5)); boards('#5d6a9a', '#535f8e'); stars_(230, (1.2, 11)); ball(.85, (2.5, 21, 7.2), m('#fff2cc', emit=1.5)); W = m('#8f9ccc', bump=.5, scale=5)
+    for x in (-4.4, -2.75, 2.75, 4.4): cone(.24, .20, 5.2, (x, 5.4, 2.6), m=W, bevel=.03); cone(.36, .30, .2, (x, 5.4, .1), m=W); cone(.24, .36, .2, (x, 5.4, 5.2), m=W)
+    tube([(-6, 5.4, 5.45), (6, 5.4, 5.45)], .20, W); box((13, .22, .16), (0, 5.4, 1.02), m=W, bevel=.03); [cone(.07, .07, .95, (x, 5.4, .5), m=W, bevel=.02) for x in np.arange(-5.8, 5.9, .42)]
+    d = Vector((-.45, .5, .72)).normalized(); c = Vector((2.55, 2.7, 1.75)); [tube([c + d * a, c + d * b], r, m(t, metal=.6 if t != '#6b3f25' else 0, rough=.3)) for a, b, r, t in ((-.6, -.1, .10, '#d9a441'), (-.1, .7, .15, '#6b3f25'), (.7, 1.2, .20, '#d9a441'))]; [tube([c, (c.x + a, c.y + b, 0)], .04, m('#6b3f25')) for a, b in ((-.5, -.3), (.5, -.3), (0, .5))]
+    [ring(r, .03, (-2.7, 2.9, 1.55), q, m('#e8c06a', metal=.85, rough=.25)) for r, q in ((.55, (1.57, 0, 0)), (.50, (1.0, .5, 0)), (.45, (.3, 1.1, 0)))]; ball(.15, (-2.7, 2.9, 1.55), m('#ffd98a', emit=1.3)); cone(.25, .06, 1.0, (-2.7, 2.9, .5), m=m('#7a4e32')); glow((-2.4, 2, 2.0), '#ffd08a', 120); glow((2.4, 1.6, 2.6), '#a9b8ff', 130); turned([(1.6, .0), (1.57, .03), (.01, .035)], m('#3b3a7e', rough=1, bump=.5, scale=26), (0, .5, .0)); ring(1.38, .032, (0, .5, .04), m=m('#e8c06a', rough=.9), scale=(1, 1, .4))
+@scene
+def gm_garden():
+    begin('#8fd0ee', '#d6f0ea', '#fff6dc', '#fff0c8', 3.0, .75, (3, -3, 5)); [box((1.16, 1.16, .1), (i * 1.2, j * 1.2, -.06), m=m(('#e3cba4', '#d8bd94')[(i + j) % 2], bump=.5, scale=8), bevel=.03) for i in range(-5, 6) for j in range(-4, 7)]; hill(-6, 19, 8, 3.6, m('#86bf72', bump=.8, scale=5)); hill(6.5, 21, 9, 4.2, m('#9acb80', bump=.8, scale=5))
+    F = m('#f7f3e6', rough=.5); [tube([(x, 7, 0), (x, 7, 3.2), (x * .72, 7, 4.9), (0, 7, 5.8)], .07, F) for x in (-4.4, -2.9, -1.45, 1.45, 2.9, 4.4)]; [tube([(-4.4, 7, z), (4.4, 7, z)], .05, F) for z in (1.0, 3.2)]
+    for i in range(26): x = R.uniform(1.65, 4.6) * (1 if i % 2 else -1); y = R.uniform(2.0, 6.4); k = R.uniform(.35, .75); cone(.17 * k / .5, .24 * k / .5, .4 * k / .5, (x, y, .2 * k / .5), m=m('#c9724a', bump=.4)); ball(1, (x, y, .75 * k / .5), m(('#5f9a45', '#7bb55a', '#4f8f5a')[i % 3], bump=1, scale=8, var=.3), (.36 * k / .5, .34 * k / .5, .40 * k / .5)); [ball(.055, (x + R.uniform(-.3, .3) * k / .5, y - .30 * k / .5, (.75 + R.uniform(-.25, .3)) * k / .5), m(('#ff8fb4', '#ffd257', '#ffffff', '#b08af0')[i % 4], rough=.5)) for _ in range(6)]
+    for x in (-3.6, 3.6): [ball(.13, (x + R.uniform(-.7, .7), 6.8, R.uniform(3.2, 4.7)), m('#e88ab8' if x < 0 else '#ffc86a')) for _ in range(22)]
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; only = next((x[5:].split(',') for x in a if x.startswith('only=')), list(SC)); os.makedirs(a[0], exist_ok=True)
     for n in only: R.seed(7); SC[n](); bpy.context.scene.render.filepath = f'{a[0]}/{n}.png'; bpy.ops.render.render(write_still=True); print('SCENE', n)

@@ -765,7 +765,7 @@ const TEACHER_CHAPTERS = [
                 how: [
                     'Classes: add a class, open its students, add a new student.',
                     'Star and gold fixes: put right stars or Gold.',
-                    'My profile: your Quest Master name and the mouse pointer.',
+                    'My profile: your Quest Master name, your own figure (Elite) and the mouse pointer.',
                     'Pro and Elite add Planning, Grading, Family logins, Quiz of the Week and Market stall.'
                 ],
                 see: ['passport', 'family-portal'],

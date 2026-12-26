@@ -5,6 +5,7 @@ import { linear, paintLayer } from './paint.mjs';
 import { PAPER, partsOf, RESTING } from './recipe.mjs';
 import { paintAura, paintMagic } from './magic.mjs';
 import { dressed } from './classClothes.mjs';
+import { HEAD_PARTS, raised } from './teacher.mjs';
 import { sceneOf } from './catalogue.mjs';
 import { drawPattern } from './patterns.mjs';
 
@@ -26,14 +27,14 @@ const UNDER_HEAD = { body: 0.34, top: 0.4, armL: 0.2, armR: 0.2, hairBack: 0.25 
 
 /** The eyes: the irises on the whites, turned by dx, dy on paper. The page uses it for every glance. */
 export function eyesOf(canvas, white, iris, k, dx, dy, into = null) {
-    const from = (p) => p.cv || p.bitmap; const W = from(white); const cv = into || canvas(W.width, W.height); const g = cv.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(W, 0, 0); g.globalCompositeOperation = 'source-atop'; const kx = W.width / white.w; const I = from(iris); const half = Math.round(I.width * (NOSE - iris.x) / iris.w);
+    const from = (p) => p.cv || p.bitmap; const W = from(white); const I = from(iris); white = white.u || white; iris = iris.u || iris; const cv = into || canvas(W.width, W.height); const g = cv.getContext('2d'); g.globalCompositeOperation = 'copy'; g.drawImage(W, 0, 0); g.globalCompositeOperation = 'source-atop'; const kx = W.width / white.w; const half = Math.round(I.width * (NOSE - iris.x) / iris.w);
     for (const [sx, sw, own, far] of [[0, half, TOGETHER[0], 1], [half, I.width - half, TOGETHER[1], 0.84]]) { const u = iris.w / I.width; g.drawImage(I, sx, 0, sw, I.height, (iris.x + sx * u + own + dx * far - white.x) * kx, (iris.y + dy - white.y) * kx, sw * u * kx, iris.h * kx); } g.globalCompositeOperation = 'source-over'; return cv;
 }
 
 /** The square of paper a portrait shows: head and shoulders, centred on the face. `parts` need name, x, y and w. */
 export function bustOf(parts) {
-    const tops = parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)); const reach = 2 * Math.max(540 - Math.min(...tops.map((p) => p.x)), Math.max(...tops.map((p) => p.x + p.w)) - 540);
-    const size = Math.max(660, reach * 0.94, (850 - Math.min(...tops.map((p) => p.y))) * 1.07); return { left: 540 - size / 2, top: 850 - size, size };
+    const grown = parts.some((p) => p.u); const foot = grown ? 668 : 850; const tops = parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)); const reach = 2 * Math.max(540 - Math.min(...tops.map((p) => p.x)), Math.max(...tops.map((p) => p.x + p.w)) - 540);
+    const size = Math.max(grown ? 460 : 660, reach * 0.94, (foot - Math.min(...tops.map((p) => p.y))) * (grown ? 1.13 : 1.07)); return { left: 540 - size / 2, top: foot - size, size };
 }
 
 export function createComposer({ canvas, book: readBook, picture: readPicture, pixels, webp, Shape } = BROWSER) {
@@ -57,7 +58,8 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         if (how.dye) { g.setTransform(k, 0, 0, k, -x * k, -y * k); drawPattern(g, how.dye, Shape); g.setTransform(1, 0, 0, 1, 0, 0); dye = { data: g.getImageData(0, 0, pw, ph).data, colour: linear(how.dye.colour), on: how.dye.on }; }
         const four = [0, 1, 2, 3].map((i) => linear(tints[i] || '#ffffff')); g.putImageData(pixels(paintLayer(src, ph, [0, 0, pw, ph], four, [], false, null, dye), pw, ph), 0, 0);
         if (how.cut) { const c = how.cut; g.globalCompositeOperation = 'destination-out'; g.setTransform(k, 0, 0, k, -x * k, -y * k); g.beginPath(); g.rect(0, 0, PAPER, c.cy); g.fill(); g.beginPath(); g.ellipse(c.cx, c.cy, c.rx, c.ry, 0, 0, Math.PI); g.fill(); g.setTransform(1, 0, 0, 1, 0, 0); }
-        return { cv, x, y, w, h, shade: how.shade || 0, alpha: how.alpha || 1 };
+        const f = how.fit; const seat = f ? { x: f[0] + (x - f[0]) * f[2], y: f[1] + (y - f[1]) * f[2], w: w * f[2], h: h * f[2], fit: true } : { x, y, w, h };
+        return { cv, ...seat, shade: how.shade || 0, alpha: how.alpha || 1 };
     }
     /** A soft shadow of `from` on what is already painted in `g`. Blurred by shrinking, which every browser can do. */
     function shadow(g, from, k, x, y, strength) {
@@ -70,7 +72,7 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         const got = (await Promise.all(list.map((l) => layer(l, k)))).filter(Boolean); if (!got.length) return null;
         const x = Math.min(...got.map((l) => l.x)); const y = Math.min(...got.map((l) => l.y)); const w = Math.max(...got.map((l) => l.x + l.w)) - x; const h = Math.max(...got.map((l) => l.y + l.h)) - y;
         const cv = canvas(Math.ceil(w * k), Math.ceil(h * k)); const g = cv.getContext('2d');
-        for (const l of got) { if (l.shade) shadow(g, l, k, x, y, l.shade); g.globalAlpha = l.alpha; g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k); g.globalAlpha = 1; }
+        for (const l of got) { if (l.shade) shadow(g, l, k, x, y, l.shade); g.globalAlpha = l.alpha; if (l.fit) g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k, l.w * k, l.h * k); else g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k); g.globalAlpha = 1; }
         if (under && UNDER_HEAD[name]) shadow(g, under.part, k, x, y, UNDER_HEAD[name]);
         const made = { name, cv, x, y, w, h, key }; painted.set(key, made); if (painted.size > 110) painted.delete(painted.keys().next().value); return made;
     }
@@ -80,17 +82,17 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      */
     async function build(hero, which) {
         const { scale: k } = await openBook(); const still = which === 'still'; const all = partsOf(hero, { giving: !still }); const list = all.filter(([n]) => RESTING.has(n) === (which === 'later')); const head = await part('head', all.find(([n]) => n === 'head')[1], k);
-        const parts = (await Promise.all(list.map(([n, l]) => (n === 'head' ? head : part(n, l, k, { part: head, key: head?.key }))))).filter(Boolean);
+        const parts = (await Promise.all(list.map(([n, l]) => (n === 'head' ? head : part(n, l, k, hero.gm && !HEAD_PARTS.has(n) ? { part: raised(head), key: `gm|${head.key}` } : { part: head, key: head?.key }))))).filter(Boolean);
         if (still) { const e = parts.findIndex((p) => p.name === 'eyes'); const i = parts.findIndex((p) => p.name === 'iris'); if (i >= 0) { const [dx, dy] = list.find(([n]) => n === 'iris')[1][0][2].at; parts[e] = { ...parts[e], cv: eyesOf(canvas, parts[e], parts[i], k, dx, dy) }; parts.splice(i, 1); } }
         const front = parts.find((p) => p.name === 'front');
         if (front && head) { const i = parts.indexOf(head); const key = `shaded|${head.key}|${front.key}`; let made = painted.get(key); if (!made) { const cv = canvas(head.cv.width, head.cv.height); const g = cv.getContext('2d'); g.drawImage(head.cv, 0, 0); shadow(g, front, k, head.x, head.y, 0.34); made = { ...head, cv, key }; painted.set(key, made); } parts[i] = made; }
-        return parts;
+        return hero.gm ? parts.map((p) => (HEAD_PARTS.has(p.name) ? raised(p) : p)) : parts;
     }
 
     /** @returns the moving parts as bitmaps, `have` lists the keys the page already shows */
     async function full(hero, where, have = [], later = false) {
         Object.assign(known, where); const parts = await build(hero, later ? 'later' : 'rest');
-        return { parts: await Promise.all(parts.map(async ({ name, x, y, w, h, key, cv }) => ({ name, x, y, w, h, key, bitmap: have.includes(key) ? null : await createImageBitmap(cv) }))) };
+        return { parts: await Promise.all(parts.map(async ({ name, x, y, w, h, u, key, cv }) => ({ name, x, y, w, h, u, key, bitmap: have.includes(key) ? null : await createImageBitmap(cv) }))) };
     }
     /**
      * One finished picture. frame: 'bust' (the portrait: head and shoulders, centred on the face), 'whole', or for the
@@ -99,8 +101,8 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      */
     async function flat(hero, px, where, { frame = 'bust', bare = false } = {}) {
         Object.assign(known, where); const parts = await build(hero, 'still'); const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
-        const near = CLOSE[frame]; const all = frame === 'head' ? parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)) : parts; const x0 = Math.min(...all.map((p) => p.x)); const x1 = Math.max(...all.map((p) => p.x + p.w)); const y0 = Math.min(...all.map((p) => p.y)); const y1 = Math.max(...all.map((p) => p.y + p.h)); const reach = 2 * Math.max(540 - x0, x1 - 540);
-        const wide = frame === 'head' ? Math.max(480, reach * 0.98, (730 - y0) * 1.04) : Math.max(reach * 1.06, (y1 - y0) * 1.1); const { left, top, size } = near ? { left: near[0] - near[2] / 2, top: near[1] - near[2] / 2, size: near[2] } : frame === 'bust' ? bustOf(parts) : { left: 540 - wide / 2, top: frame === 'head' ? 730 - wide : y1 - wide * 0.955, size: wide }; const z = px / size;
+        const near = CLOSE[frame]; const all = frame === 'head' ? parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)) : parts; const x0 = Math.min(...all.map((p) => p.x)); const x1 = Math.max(...all.map((p) => p.x + p.w)); const y0 = Math.min(...all.map((p) => p.y)); const y1 = Math.max(...all.map((p) => p.y + p.h)); const reach = 2 * Math.max(540 - x0, x1 - 540); const chin = hero.gm ? 560 : 730;
+        const wide = frame === 'head' ? Math.max(hero.gm ? 330 : 480, reach * 0.98, (chin - y0) * 1.04) : Math.max(reach * 1.06, (y1 - y0) * 1.1); const { left, top, size } = near ? { left: near[0] - near[2] / 2, top: near[1] - near[2] / 2, size: near[2] } : frame === 'bust' ? bustOf(parts) : { left: 540 - wide / 2, top: frame === 'head' ? chin - wide : y1 - wide * 0.955, size: wide }; const z = px / size;
         if (!bare) { const scene = await readPicture(known[sceneOf(hero)], false); const s = frame === 'bust' ? 1.35 : 1.25; const foot = frame === 'bust' ? 1.0 : 0.93; g.drawImage(scene, (px - px * s) / 2, px * foot - px * s * 0.765, px * s, px * s); const glow = g.createRadialGradient(px / 2, px * 0.45, px * 0.1, px / 2, px * 0.45, px * 0.62); glow.addColorStop(0, 'rgb(255 250 235 / .42)'); glow.addColorStop(1, 'rgb(255 250 235 / 0)'); g.fillStyle = glow; g.fillRect(0, 0, px, px); paintAura(g, dressed(hero).aura, px, Shape, frame === 'bust' ? [0.5, 0.52, 0.62] : [0.5, 0.52, 0.5]); paintMagic(g, hero.magic, px, Shape); }
         if (frame === 'whole' || frame === 'body') { g.save(); g.translate(px / 2, (1012 - top) * z); g.scale(1, 0.2); const r = g.createRadialGradient(0, 0, 0, 0, 0, 190 * z); r.addColorStop(0, 'rgb(35 25 60 / .45)'); r.addColorStop(1, 'rgb(35 25 60 / 0)'); g.fillStyle = r; g.fillRect(-200 * z, -200 * z, 400 * z, 400 * z); g.restore(); }
         for (const p of parts) g.drawImage(p.cv, (p.x - left) * z, (p.y - top) * z, p.w * z, p.h * z);

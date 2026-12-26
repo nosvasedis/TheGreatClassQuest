@@ -375,15 +375,19 @@ export const optionsTabHTML = `
                                     <span class="ts-page__icon" data-dk-icon="profile" aria-hidden="true"></span>
                                     <div class="ts-page__heading">
                                         <h2 class="font-title ts-page__title">My profile</h2>
-                                        <p class="ts-page__lede">The name your classes, families and colleagues see.</p>
+                                        <p class="ts-page__lede">The name and the figure your classes, families and colleagues see.</p>
                                     </div>
                                 </header>
                                 <div class="ts-profile">
-                                    <div class="ts-badge" aria-hidden="true">
-                                        <span class="ts-badge__clip"></span>
-                                        <div class="ts-badge__photo" id="ts-badge-initials">?</div>
-                                        <div class="ts-badge__name font-title" id="ts-badge-name">Your name</div>
-                                        <div class="ts-badge__role">Teacher</div>
+                                    <div class="ts-profile__side">
+                                        <div class="ts-badge">
+                                            <span class="ts-badge__clip" aria-hidden="true"></span>
+                                            <button type="button" class="ts-badge__figure qmr-arch" aria-label="Say hello to your figure"></button>
+                                            <div class="ts-badge__photo" id="ts-badge-initials" aria-hidden="true">?</div>
+                                            <div class="ts-badge__name font-title" id="ts-badge-name" aria-hidden="true">Your name</div>
+                                            <div class="ts-badge__role" aria-hidden="true">Teacher</div>
+                                        </div>
+                                        <button type="button" id="teacher-hero-btn" class="dk-btn dk-btn--quiet"><b data-dk-icon="portrait" aria-hidden="true"></b><span>Make my figure</span></button>
                                     </div>
                                     <div class="ts-profile__form">
                                         <label class="ts-field" for="teacher-name-input">

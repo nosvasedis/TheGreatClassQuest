@@ -81,8 +81,8 @@ export function mountCards({ root, parties, visit }) {
                 if (!s.rx || (!busy && Math.abs(s.rx - rx) > 0.5)) { s.rx = rx; s.ry = ry; el.style.width = `${rx * 2}px`; el.style.height = `${ry * 2}px`; }
                 el.style.transform = `translate(${(spot.x - s.rx).toFixed(1)}px, ${(spot.y + (ry - s.ry) - s.ry).toFixed(1)}px)`;
                 const lit = reached >= mark.at; if (s.lit !== lit) { s.lit = lit; el.classList.toggle('is-lit', lit); }
-                // A name that would slip under the dock waits until there is room.
-                const low = spot.y + ry * 0.76 + 26 > l.height - foot * 0.8; if (s.low !== low) { s.low = low; el.classList.toggle('is-low', low); }
+                // A name that would slip under the buttons or the dock waits until there is room.
+                const low = spot.y + ry * 0.76 + 26 > l.height - foot - 54; if (s.low !== low) { s.low = low; el.classList.toggle('is-low', low); }
                 if (pointed !== mark.id) return;
                 const [w, h] = cardBox; const x = Math.max(12, Math.min(l.width - w - 12, spot.x - w / 2));
                 const above = spot.y - ry - h - 10; const y = above > 12 ? above : Math.min(l.height - h - 118, spot.y + ry + 10);

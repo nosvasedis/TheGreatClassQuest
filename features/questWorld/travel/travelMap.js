@@ -138,7 +138,8 @@ export function mountTravel(root, { memory, story, fail }) {
     }
 
     // ── What the parties stand beside ─────────────────────────────────────
-    const raft = (p) => { const at = beyondPoint(p.at, p.upLane); const down = at.normalY >= 0 ? 1 : -1; return [clamp(at.x + at.normalX * down * 78 * (p.upLane && Math.sign(p.upLane) === down ? 1.4 : 1), 90, 1510), clamp(at.y + at.normalY * down * 78 + 12, 120, 850)]; };
+    /** In the sky a camp floats on its own cloud, close under the badge and to the side the Way leaves free. */
+    const raft = (p) => { const at = beyondPoint(p.at, p.upLane); const down = at.normalY >= 0 ? 1 : -1; const far = p.upLane && Math.sign(p.upLane) === down ? 1.4 : 1; const side = Math.sign(at.normalX * down) || -1; return [clamp(at.x + at.normalX * down * 52 * far + side * 34 - 12, 90, 1510), clamp(at.y + at.normalY * down * 52 * far + 6, 120, 850)]; };
     function layCamps() {
         if (!relief) return;
         const taken = [];
@@ -176,7 +177,7 @@ export function mountTravel(root, { memory, story, fail }) {
     const lift = (zoom) => ((view.foot - view.top) * 0.4) / zoom;
     const seat = (at, step) => {
         const here = standAt(at); const ahead = standAt(Math.min(inSky() ? 200 : 100, at + (step === 'near' ? 3 : 8))); const k = step === 'near' ? 0.15 : 0.35; const zoom = wholeZoom() * DISTANCES[step];
-        return keep({ x: here.x + (ahead.x - here.x) * k, y: here.y + (ahead.y - here.y) * k - (step === 'near' ? 6 : 8) + lift(zoom), zoom });
+        return keep({ x: here.x + (ahead.x - here.x) * k, y: here.y + (ahead.y - here.y) * k - (step === 'near' ? 6 : 8) + (inSky() ? (step === 'near' ? 35 : 50) : 0) + lift(zoom), zoom });
     };
     const wholeLand = () => { const zoom = farZoom(view, place); return keep({ x: 800, y: (inSky() ? 440 : 452) + (view.foot * 0.75 - view.top) / 2 / zoom, zoom }); };
     const flyTo = (to, ms) => { chase = null; const f = flight(camera, to, view); fly = { ...f, ms: ms || f.ms, since: performance.now(), to }; goal = { ...to }; if (calm) { camera = { ...to }; fly = null; } else if (!race && phase === 'open' && Math.abs(Math.log(to.zoom / camera.zoom)) + Math.hypot(to.x - camera.x, to.y - camera.y) / 600 > 0.5) travelSound('fly'); wake(); return wait(calm ? 0 : fly?.ms || 0); };

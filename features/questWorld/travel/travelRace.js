@@ -188,8 +188,8 @@ export function playTravelRace({ root, layer, plan, news, told, parties, quietNu
     if (plan.entrance) shot(plan.entrance.at - 1, plan.climb + BEAT * 1.2, beforeFoot, 1.5, 'sky');
     const heroSpot = (key) => { const p = partyOf(key); const s = pose(key); if (s) return s; return p.up && stage.place === 'land' ? { x: PORTAL.x, y: PORTAL.y + 20 } : null; };
     const twinOf = (key) => (duel?.tie ? (key === duel.a ? duel.b : key === duel.b ? duel.a : null) : null);
-    shot(plan.finale - BEAT * 1.4, Infinity, () => { const s = heroSpot(told.hero); const t = twinOf(told.hero) && heroSpot(twinOf(told.hero)); return s && close(t ? (s.x + t.x) / 2 : s.x, t ? (s.y + t.y) / 2 : s.y, 2.9 + 0.25 * clamp((clock - plan.finale) / (BEAT * 7), 0, 1), undefined, 128); }, 1.9);
-    if (plan.own) shot(plan.own.at - BEAT * 1.6, Infinity, () => { const s = heroSpot(plan.own.key); return s && close(s.x, s.y, 3.1 + 0.25 * clamp((clock - plan.own.at) / (BEAT * 7), 0, 1), undefined, 128); }, 1.9);
+    shot(plan.finale - BEAT * 1.4, Infinity, () => { const s = heroSpot(told.hero); const t = twinOf(told.hero) && heroSpot(twinOf(told.hero)); return s && close(t ? (s.x + t.x) / 2 : s.x, t ? (s.y + t.y) / 2 : s.y, 2.9 + 0.25 * clamp((clock - plan.finale) / (BEAT * 7), 0, 1), undefined, stage.place === 'sky' ? 60 : 128); }, 1.9);
+    if (plan.own) shot(plan.own.at - BEAT * 1.6, Infinity, () => { const s = heroSpot(plan.own.key); return s && close(s.x, s.y, 3.1 + 0.25 * clamp((clock - plan.own.at) / (BEAT * 7), 0, 1), undefined, stage.place === 'sky' ? 60 : 128); }, 1.9);
     let shooting = null;
     const direct = () => {
         if (stage.passing) { shooting = null; return; }

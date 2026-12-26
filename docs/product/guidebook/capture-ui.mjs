@@ -301,6 +301,10 @@ try {
   // The living Team Quest map, from its own preview page (fake league, morning, partly cloudy).
   try {
     const mapPage = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2 });
+    // Living Heroes: the Maker as teachers see it, with an invented child.
+    await mapPage.goto(`http://127.0.0.1:${port}/living-heroes-preview.html?view=forge&hero=princess`, { waitUntil: 'load', timeout: 90000 });
+    await mapPage.waitForTimeout(5000);
+    await mapPage.screenshot({ path: path.join(OUT, 'living-heroes.png'), type: 'png' });
     await mapPage.goto(`http://127.0.0.1:${port}/quest-world-preview.html`, { waitUntil: 'load', timeout: 90000 });
     await mapPage.selectOption('#pv-time', 'morning');
     await mapPage.waitForFunction(() => document.querySelector('[data-quest-world]')?.dataset.paint, null, { timeout: 30000 });

@@ -30,6 +30,8 @@ export const studentsTabHTML = `
                         <button id="student-list-back" type="button" class="dk-btn dk-btn--quiet dk-btn--sm sa-back sa-bar__names">All names</button>
                         <button id="class-greenhouse-roster-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm"
                             title="Class Greenhouse: see how the whole class is growing, and who could use a hand"><span data-dk-icon="greenhouse"></span>Greenhouse</button>
+                        <button id="class-heroes-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm"
+                            title="Class Forge: a different hero for every student at once"><span data-dk-icon="hero"></span>Class heroes</button>
                         <button id="add-student-toggle-btn" type="button" class="dk-btn dk-btn--gold dk-btn--sm"
                             aria-controls="add-student-panel" aria-expanded="false">New student</button>
                     </div>

@@ -10,7 +10,7 @@ Typical limits: **Starter** 3 teachers / 6 classes. **Pro** 6 teachers / 10 clas
 
 **From Pro:** Guild Hall (Wheel, Ledger, sorting quiz), Hero Path, Quest Calendar / Day Planner (including all five Special Quests), Scholar’s Scroll and Starfall / make-ups, full Adventure Log (manual diary, Hero of the Day, Hall of Heroes), Hero Campfire and Ember Oaths, Quest Remote (the phone as a Wand for the projector, Showdown Arena), Attendance Chronicle, Family Access, My Planning (class end dates), class grading override.
 
-**From Elite:** Training Grounds (four class games: The Torn Map, Story Weavers, The Round Table, The Vanishing Hoard), Familiars, Quiz of the Week, School Office, and AI (chronicler, images, Avatar Forge, Oracle, Restock, nameday, certificates and reports).
+**From Elite:** Training Grounds (four class games: The Torn Map, Story Weavers, The Round Table, The Vanishing Hoard), Familiars, Quiz of the Week, School Office, Living Heroes, and AI (chronicler, images, Enchanted Portraits, Oracle, Restock, nameday, certificates and reports).
 
 ## Prices and billing
 

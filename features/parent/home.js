@@ -1,6 +1,7 @@
 // features/parent/home.js: the Family Portal's Home, a short letter about this week. The first
 // screen answers what families ask most: how the child is doing, the next lesson, the homework
 // and the next test. Everything else follows below (or on the right-hand page of the open book).
+import { renderHeroPlate } from './heroPlate.js';
 import { normalizeHeroClass } from '../heroClassNames.mjs';
 import * as state from '../../state.js';
 import { getGuildById } from '../guilds.js';
@@ -330,6 +331,7 @@ export function renderParentHome() {
                     ${letterOpening(snapshot, name)}
                     ${renderGlance(snapshot)}
                 </article>
+                ${renderHeroPlate(snapshot)}
                 ${renderAnswers(getNextLesson(snapshot), homework, parts)}
                 ${renderNews(snapshot, homework)}
                 ${renderQuickActions()}

@@ -104,7 +104,7 @@ The right page shows the portrait, guild, hero class, stars this month and Gold,
 | **Hero** | **Guild** | A student with no guild yet opens the **Sorting Ceremony**, the guild quiz (Pro). Once sorted, it shows the emblem and is no longer a button — guilds are for life. |
 | | **Hero class** | Shows the hero class and how many changes are left this school year (Pro). Press it to choose or change. See the Hero Path chapter. |
 | | **Skill tree** | Opens the Skill Tree (Pro). It says *A new skill to choose* when one is waiting. |
-| | **Portrait** | Opens the **Avatar Forge** (Elite). |
+| | **Portrait** | Opens **Living Heroes** (Elite). |
 | **At the foot** | **Move to another class** | Another class, or the waiting list. |
 | | **Delete student** | In red. Asks first and names the student, then removes them for good. Use it rarely. |
 
@@ -118,7 +118,7 @@ Whatever you change in a student’s Passport, such as their name, is what appea
 
 **Edit details** opens the student’s profile in one window.
 
-**Left:** the portrait (press it to see it large; **New portrait** opens the Avatar Forge), **Name**, **Class**, **Guild**, and the numbers: Stars, all time; This month; Gold; Hero level. Under them, **Open for this student**: Chronicle, Folio, Certificate, Portrait, Skill tree, Move class.
+**Left:** the portrait (press it to see it large; **New portrait** opens Living Heroes), **Name**, **Class**, **Guild**, and the numbers: Stars, all time; This month; Gold; Hero level. Under them, **Open for this student**: Chronicle, Folio, Certificate, Portrait, Skill tree, Move class.
 
 **Move class** asks *Where is the student going?* Choose **Another class** (search by class, league or teacher) or **Waiting list**. Stars, Gold, guild and notes go with them, and the line at the foot shows the journey before you press the button.
 
@@ -128,9 +128,27 @@ Whatever you change in a student’s Passport, such as their name, is what appea
 
 The foot says **Not saved yet** when something is waiting. **Save changes** or **Cancel**. The Escape key closes the window only when there is nothing to lose.
 
-## Avatar Forge
+## Living Heroes
 
-Elite. Open it from **Portrait** in the album, or from the Passport. The forge makes a portrait used in the album, on clouds, certificates and the Family Portal.
+Elite. Open it from **Portrait** in the album, or from the Passport. Every student gets their own **Living Hero**: a small character who blinks, looks around, holds things and has feelings. Its picture becomes the student’s portrait everywhere.
+
+1. Choose one of the ready heroes (Magic folk, Brave hearts, Dream jobs, Animals, Legends), or press **Surprise me**. You can save at once.
+2. Change anything you like in the tabs: **Body, Hair, Eyes, Face, Clothes, Treasures, Honours, Magic, World, Voice**. Press the hero to see it move. The arrows undo and redo.
+3. **Save the hero.** The old portrait is kept: **Use the old portrait** brings it back.
+
+**Class heroes** (above the student album) gives a different hero to every child of the class at once. Press a child for another hero. A child who already has a portrait keeps it, unless you press **Give a hero**.
+
+**Clothes that grow with the child.** A hero with a Hero Class wears the clothes of that class. At every level-up the clothes become richer, right there on the level-up screen. In **Clothes** you can choose other clothes at any time.
+
+**Guild things are a choice.** The guild’s emblem and colours are in **Honours** for the children who want them. Nobody wears them automatically.
+
+**Feelings.** Living Heroes react on the screens where something happens to them. One star brings a small smile, two stars a happy hop, three stars a big celebration. They answer to a Hero’s Boon, a Teacher Boon, Welcome Back, Hero of the Day, a quiz answer and a Hero Duel. On the podium of the Hero’s Challenge the first three sometimes tease each other in good humour (never in Pre-Junior). It does not happen every time, and saving never waits for it. If the computer is set to reduce motion, the portraits stay still.
+
+**At home.** With **The Mirror of Many Faces** (Mystic Market, 75 Gold) a family can change the hero **once** in the Family Portal. Trying things on is free; only the final save uses the Mirror.
+
+## Enchanted Portraits
+
+Elite. The painted portraits of the Avatar Forge. Press **Enchanted Portraits** at the top of the Living Heroes window. The forge makes a portrait used in the album, on clouds, certificates and the Family Portal.
 
 1. Choose a **Creature**, a **Colour** and a **Relic** (something to hold or wear). The forge moves on to the next choice by itself. **Make the portrait** wakes up when all three are chosen.
 2. The rest is optional and already set to good defaults: **Style**, **Mood**, **Background**, **Framing** and **Extra** (a few words, such as *freckles and a star-shaped badge*).

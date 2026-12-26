@@ -8,6 +8,7 @@ import {
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { LEGENDARY_ARTIFACTS } from '../../features/powerUps.js';
+import { canUseFeature } from '../../utils/subscription.js';
 import { withActiveScoreYear, withSchoolYear } from '../../utils/schoolYear.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { PUBLIC_DATA_PATH as publicDataPath } from '../../utils/tenant.mjs';
@@ -144,7 +145,8 @@ export async function applyWheelStudentEffects({
 
             if (artifactsGrantCount > 0) {
                 for (let i = 0; i < artifactsGrantCount; i++) {
-                    const pick = LEGENDARY_ARTIFACTS[Math.floor(Math.random() * LEGENDARY_ARTIFACTS.length)];
+                    const prizes = LEGENDARY_ARTIFACTS.filter((a) => !a.elite || canUseFeature('eliteAI'));
+                    const pick = prizes[Math.floor(Math.random() * prizes.length)];
                     if (!pick) continue;
                     nextInventory = [...nextInventory, {
                         id: pick.id,

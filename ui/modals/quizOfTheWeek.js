@@ -1,4 +1,5 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
+import { heroReacts } from '../core/heroReacts.js';
 import '../../styles/quiz_of_the_week.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { showAnimatedModal, hideModal } from './base.js';
@@ -44,6 +45,7 @@ const MODAL_ID = 'quiz-of-week-modal';
 const LETTERS = ['A', 'B', 'C', 'D'];
 let currentClassId = null;
 let _justCompleted = false; // the quiz was finished during this opening of the stage
+let answering = ''; // the hero in the spotlight
 let screen = 'idle'; // intro | turn | tally | results
 let busy = false; // an answer is being recorded
 let timers = [];
@@ -371,6 +373,7 @@ function renderTurn(turn) {
     const pool = presentContestants(qs);
     const roll = !reducedMotion() && pool.length > 1 && turn.student;
 
+    answering = turn.student?.id || '';
     const html = quizTurnHtml({
         question: q,
         questionNumber: progress.answeredCount + 1,
@@ -574,6 +577,7 @@ async function handleMcqAnswer(btn, question) {
             explanation: question.explanation
         });
     }
+    heroReacts(answering, !isCorrect ? 'wrong' : turnAttempt === 1 ? 'right' : 'rescue', stage.querySelector('.qs-podium'));
     showVerdict(verdict, isCorrect ? 'correct' : result?.questionPassedToNextStudent ? 'pass' : 'missed');
     showNextAction(result, isCorrect);
 }

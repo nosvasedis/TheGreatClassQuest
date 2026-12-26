@@ -792,7 +792,8 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['Class Grading', 'Βαθμολόγηση τμήματος'], html: uiShot('settings-grading.png', 'Class Grading: My classes, Tests or Dictations, then the School picture.') },
       { match: ['Family Access'], html: uiShot('settings-family.png', 'Family Access: pick a student; the key tag shows whether a parent login exists. One username and password per child.') },
       { match: ['Adventurer’s Passport', "Adventurer's Passport"], html: uiShot('adventurers-passport.png', 'The Adventurer’s Passport from Edit on the roster: portrait and identity, quest record, Birthday and Nameday stamps, the Hero path visa, and shortcuts to Chronicle, Certificate, Avatar Forge and more.') },
-      { match: ['Avatar Forge'], html: uiShot('avatar-forge.png', 'The Avatar Forge (Elite): choose the creature, the colour and the relic, then Strike the Anvil and keep the portrait you like.') },
+      { match: ['Living Heroes'], html: uiShot('living-heroes.png', 'Living Heroes (Elite): the hero on the left moves while you choose; the tabs change the body, hair, eyes, clothes, magic and more.') },
+      { match: ['Enchanted Portraits'], html: uiShot('avatar-forge.png', 'Enchanted Portraits (Elite): choose the creature, the colour and the relic, make the portrait and keep the one you like.') },
       { match: ['Quiz (Elite)', 'Quiz Elite'], html: uiShot('settings-quiz.png', 'Quiz setup: Junior B from the header, the topics and words you tapped, Generate, and a Ready banner. Play it on Home.') }
     ];
   }

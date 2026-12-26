@@ -15,6 +15,9 @@ import '../styles/family_portal_windows.css';
 import { charm, glyph } from './parent/icons.mjs';
 import { greetPet, wireSceneDepth } from './parent/scene.js';
 import { wireTouch } from './parent/touch.js';
+import '../styles/family_hero.css';
+import { greetHero } from './parent/heroPlate.js';
+import { openMirror } from './parent/mirror.js';
 import { showTreasureDetail, hydrateTreasures } from './parent/treasures.js';
 import { handleInstallClick, wirePullToRefresh, wireKeyboardRoom, confirmLogout, keepFocusIn } from './parent/phone.js';
 import {
@@ -140,7 +143,7 @@ export function renderParentTab(tabKey, { entering = false } = {}) {
     });
 
     if (resolved === 'progress') hydrateTreasures(section);
-    if (resolved === 'home') greetPet(section, state.get('currentParentSnapshot'));
+    if (resolved === 'home') { greetPet(section, state.get('currentParentSnapshot')); greetHero(section, state.get('currentParentSnapshot')); }
     if (resolved === 'messages') {
         const log = document.getElementById('fp-chat-log');
         if (log) log.scrollTop = log.scrollHeight;
@@ -321,6 +324,11 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
     });
 
     screen?.addEventListener('click', (event) => {
+        const mirrorBtn = event.target.closest('[data-parent-mirror]');
+        if (mirrorBtn) {
+            void openMirror(mirrorBtn, showToast);
+            return;
+        }
         const itemBtn = event.target.closest('[data-parent-item]');
         if (itemBtn) {
             showTreasureDetail(itemBtn);

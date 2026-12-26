@@ -8,7 +8,7 @@ import { escapeHtml } from '../../utils/html.mjs';
 export const CONTROL = 'button, a[href], label, summary, select, [role="button"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [data-face-hold]';
 const FACE = 'img, [data-hero-face], .enlargeable-avatar';
 /** Never here: the open card itself, what is opened from it, and pictures that are being made or printed. */
-const QUIET = '.hero-stage, .icu-overlay, .iur-overlay, .familiar-stats-overlay, #avatar-maker-modal, .gcq-cert, [data-no-hero-face], #parent-screen, #secretary-screen';
+const QUIET = '.hero-stage, .icu-overlay, .iur-overlay, .familiar-stats-overlay, #avatar-maker-modal, #hero-forge-modal, .gcq-cert, [data-no-hero-face], #parent-screen, #secretary-screen';
 
 /** For a letter that stands in for a portrait: ` data-hero-face="id"`. */
 export const heroFaceAttr = (id) => (id ? ` data-hero-face="${escapeHtml(String(id))}"` : '');

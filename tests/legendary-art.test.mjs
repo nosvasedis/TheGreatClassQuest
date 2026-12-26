@@ -5,7 +5,7 @@ import { hasLegendaryArt, legendaryArtLive, legendaryArtSvg, legendaryArtUrl } f
 import { AURORA } from '../features/relicAuroraCore.mjs';
 
 const SOLD = ['leg_aurum_silver', 'leg_gilded', 'leg_aurum', 'leg_bulwark', 'leg_glory_banner', 'leg_glory_chalice',
-    'leg_glory_crown', 'leg_hourglass', 'leg_pathfinder', 'leg_quill', 'leg_protagonist', 'leg_kindness', 'leg_compassion'];
+    'leg_glory_crown', 'leg_hourglass', 'leg_pathfinder', 'leg_quill', 'leg_mirror', 'leg_protagonist', 'leg_kindness', 'leg_compassion'];
 
 test('every Legendary Artifact, the retired ones too, has its large and small picture on disk', () => {
     [...SOLD, 'leg_clarity', 'leg_luck', 'leg_banner', 'leg_catalyst'].forEach((id) => {

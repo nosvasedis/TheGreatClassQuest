@@ -93,6 +93,13 @@ export function describeSatchelItem(inventory, index, { satchel, student = null,
             set: satchel?.charmSets?.tiers?.[t.tier] || null, status: null, action: null,
         };
     }
+    if (base.artId === 'leg_mirror') {
+        const look = riteLook({ kind: 'relic', itemId: base.artId });
+        return {
+            ...base, kind: 'treasure', look, kicker: look.kicker, ownerWord: 'relic', tags,
+            status: { tone: 'ready', title: 'Used at home', text: 'Open the Family Portal together and try on a new hero.' }, action: null,
+        };
+    }
     return {
         ...base, kind: 'treasure', look: { tone: '#fbbf24', deep: '#5b3d0e' }, kicker: `Treasure · ${t.sourceLabel || 'kept for good'}`, ownerWord: 'treasure', tags,
         status: null, action: null,

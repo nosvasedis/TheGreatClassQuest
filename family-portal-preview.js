@@ -22,6 +22,18 @@ const otherDay = String(day(4).getDay());
 const empty = params.get('empty') === '1';
 const bare = params.get('bare') === '1';
 
+// ?mirror=1: a Mirror of Many Faces waits. The school's answers are pretended here: ?mirror=changed | lost | none
+if (params.get('mirror')) {
+    let mirrors = 1; let spent = ''; let face = { avatar: null, hero: null };
+    window.__gcqMirrorPreview = async (name, data) => {
+        await new Promise((ok) => { setTimeout(ok, 350); }); if (name === 'openFamilyMirror') return { ...face, mirrors, done: Boolean(data.op) && spent === data.op };
+        const { heroPicture } = await import('./features/heroArt/element.js'); const { heroFromPreset } = await import('./features/heroArt/recipe.mjs'); const refuse = (details) => { throw Object.assign(new Error(details.reason), { details }); };
+        if (params.get('mirror') === 'none') refuse({ reason: 'no-mirror' }); if (params.get('mirror') === 'changed' && !data.seen) { const hero = heroFromPreset('robot'); face = { avatar: URL.createObjectURL(await heroPicture(hero, 256)), hero }; refuse({ reason: 'changed', ...face }); }
+        face = { avatar: URL.createObjectURL(await heroPicture(data.hero, 256)), hero: data.hero }; mirrors = 0; spent = data.op; if (params.get('mirror') === 'lost') throw new Error('lost answer'); return { ...face, mirrors, done: true };
+    };
+}
+// ?hero=fox (any of the 46): the child has a Living Hero.
+const heroHere = params.get('hero') ? await (async () => { const [{ heroPicture }, { heroFromPreset }] = await Promise.all([import('./features/heroArt/element.js'), import('./features/heroArt/recipe.mjs')]); const livingHero = heroFromPreset(params.get('hero')); return { livingHero, avatar: URL.createObjectURL(await heroPicture(livingHero, 512)) }; })() : {};
 state.setCurrentUserProfile({ role: 'parent', linkedStudentId: 'stu_maria' });
 state.setSchoolName('Rentis English School');
 state.setSchoolHolidayRanges(params.get('holiday') === '1'
@@ -35,6 +47,7 @@ const snapshot = empty ? {
 } : {
     studentId: 'stu_maria',
     studentName: 'Maria Papadopoulou',
+    mirrors: params.get('mirror') ? 1 : 0, ...heroHere,
     className: 'Junior B Owls',
     classLogo: '🦉',
     guildId: 'owl_wisdom',

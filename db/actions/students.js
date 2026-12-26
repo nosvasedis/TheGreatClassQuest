@@ -13,6 +13,7 @@ import {
   auth,
   updateProfile
 } from '../../firebase.js';
+import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import { showToast } from '../../ui/effects.js';
 import { getStartOfMonthString } from '../../utils.js';
@@ -196,6 +197,7 @@ export async function saveStudentHeroClass(studentId, heroClass) {
             : s
     ));
     state.setAllStudents(nextStudents);
+    if (student.livingHero) import('../../features/heroForge/heroClothes.js').then((m) => m.refreshHeroClothes([studentId])).catch(quietly('class clothes'));
 
     return { saved: true, heroClass: nextClass, isNowLocked: isNowLocked || false };
 }

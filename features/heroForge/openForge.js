@@ -1,0 +1,50 @@
+// features/heroForge/openForge.js: opens the Living Heroes Forge for one student and saves what it makes.
+import { auth, db, doc, functions, httpsCallable, updateDoc } from '../../firebase.js';
+import * as state from '../../state.js';
+import { AVATAR_IMAGE_CACHE_CONTROL } from '../../constants.js';
+import { showToast } from '../../ui/effects.js';
+import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
+import { normalizeHero } from '../heroArt/recipe.mjs';
+import { openClassForge } from './classForge.js';
+import { openHeroForge } from './forge.js';
+import { standingOf } from './heroFacts.mjs';
+
+const missing = (error) => ['functions/not-found', 'functions/unimplemented'].includes(String(error?.code || ''));
+const live = (id) => (state.get('allStudents') || []).find((s) => s.id === id);
+const scoreOf = (id) => (state.get('allStudentScores') || []).find((s) => s.id === id);
+const keep = (id, fields) => state.setAllStudents((state.get('allStudents') || []).map((s) => (s.id === id ? { ...s, ...fields } : s)));
+
+/** Saves a hero and its portrait for a student. Used by the Forge and the Class Forge. */
+export async function saveLivingHero(studentId, hero, imageDataUrl) {
+    let fields;
+    try {
+        const { data } = await httpsCallable(functions, 'saveLivingHero', { timeout: 60000 })({ studentId, hero, imageDataUrl });
+        if (!data?.avatar) throw new Error('No portrait came back.'); fields = { avatar: data.avatar, livingPortrait: data.avatar, livingHero: data.livingHero, portraitBefore: data.portraitBefore || null };
+    } catch (error) {
+        if (!missing(error)) throw error;
+        // The school's server does not know Living Heroes yet: the browser saves, under the same rules as a portrait.
+        const now = live(studentId) || {}; const { uploadImageToStorage } = await import('../../utils.js');
+        const avatar = await uploadImageToStorage(imageDataUrl, `avatars/${studentId}/${auth.currentUser?.uid || state.get('currentUserId')}/living.webp`, { cacheControl: AVATAR_IMAGE_CACHE_CONTROL });
+        fields = { avatar, livingPortrait: avatar, livingHero: normalizeHero(hero), portraitBefore: now.avatar && now.avatar !== now.livingPortrait ? now.avatar : now.portraitBefore || null };
+        await updateDoc(doc(db, `${PUBLIC_DATA_PATH}/students`, studentId), fields);
+    }
+    keep(studentId, fields); void import('../../ui/core/heroMoments.js').then((m) => m.startHeroMoments()).catch(() => {});
+}
+
+/** Every child of one class, by name. */
+export function openClassHeroesFor(classId, { refresh }) {
+    const cls = (state.get('allTeachersClasses') || []).find((c) => c.id === classId); const students = (state.get('allStudents') || []).filter((s) => s.classId === classId).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (!cls || !students.length) { showToast('Add your students first.', 'info'); return; }
+    openClassForge({ className: cls.name, students: students.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, standing: standingOf(s, scoreOf(s.id)) })), save: saveLivingHero, closed: (saved) => { if (!saved) return; showToast(`${saved} hero${saved === 1 ? ' is' : 'es are'} ready.`, 'success'); void refresh?.(); } });
+}
+
+export async function openLivingHeroFor(student, { refresh, portraits, remove }) {
+    const now = live(student.id) || student; const first = String(now.name || 'Hero').trim().split(/\s+/)[0]; const old = now.portraitBefore && now.avatar === now.livingPortrait ? now.portraitBefore : null; let changed = false;
+    await openHeroForge({
+        name: first, hero: now.livingHero || null, standing: standingOf(now, scoreOf(now.id)), owned: (scoreOf(now.id)?.inventory || []).map((item) => item?.id).filter(Boolean), portraits, remove: now.avatar ? remove : undefined,
+        save: async (hero, picture) => { await saveLivingHero(now.id, hero, picture); changed = true; showToast(`${first}'s hero is ready.`, 'success'); },
+        old: old ? async () => { await updateDoc(doc(db, `${PUBLIC_DATA_PATH}/students`, now.id), { avatar: old }); keep(now.id, { avatar: old }); changed = true; showToast(`${first} has the old portrait again.`, 'success'); } : undefined,
+        failed: (error) => { console.error('Living Hero not saved:', error); showToast('Could not save the hero. Please try again.', 'error'); },
+        closed: () => { if (changed) void refresh?.(); }
+    });
+}

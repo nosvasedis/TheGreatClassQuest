@@ -204,12 +204,47 @@ function setForging(on) {
 
 // --- MODAL & UI FUNCTIONS ---
 
-export function openAvatarMaker(studentId) {
+/**
+ * The Avatar Forge opens on Living Heroes; the painted Enchanted Portraits stay one press away.
+ * If the hero pictures cannot be loaded, the teacher still gets the Enchanted Portraits.
+ */
+export async function openAvatarMaker(studentId) {
+    if (!requireEliteAI({ feature: 'Avatar Forge' })) return;
+    const student = state.get('allStudents').find((s) => s.id === studentId);
+    if (!student) return;
+    try {
+        const { openLivingHeroFor } = await import('./heroForge/openForge.js');
+        await openLivingHeroFor(student, {
+            refresh: refreshVisibleStudentPortraits,
+            portraits: () => openEnchantedPortraits(studentId),
+            remove: (done) => { avatarMakerData = freshForgeState(studentId); void handleDeleteAvatar(done); }
+        });
+    } catch (error) {
+        console.error('Living Heroes could not open:', error);
+        openEnchantedPortraits(studentId);
+    }
+}
+
+/** Class Forge: a different hero for every child of a class, saved together. */
+export async function openClassHeroes(classId) {
+    if (!requireEliteAI({ feature: 'Avatar Forge' })) return;
+    try {
+        const { openClassHeroesFor } = await import('./heroForge/openForge.js');
+        openClassHeroesFor(classId, { refresh: refreshVisibleStudentPortraits });
+    } catch (error) {
+        console.error('The Class Forge could not open:', error);
+        showToast('The Class Forge could not open. Please try again.', 'error');
+    }
+}
+
+export function openEnchantedPortraits(studentId) {
     if (!requireEliteAI({ feature: 'Avatar Forge' })) return;
     const student = state.get('allStudents').find(s => s.id === studentId);
     if (!student) return;
 
     avatarMakerData = freshForgeState(studentId);
+    const heroesBtn = document.getElementById('avatar-living-btn');
+    if (heroesBtn) heroesBtn.onclick = () => { modals.hideModal('avatar-maker-modal'); void openAvatarMaker(studentId); };
 
     document.getElementById('avatar-maker-student-name').textContent = `A new portrait for ${student.name}`;
 
@@ -467,7 +502,7 @@ export async function handleGenerateAvatar() {
     }
 }
 
-async function refreshVisibleStudentPortraits() {
+export async function refreshVisibleStudentPortraits() {
     const tabs = await import('../ui/tabs/index.js');
     const activeRenderers = [
         ['award-stars-tab', () => tabs.renderAwardStarsStudentList?.(state.get('globalSelectedClassId'), false)],
@@ -525,7 +560,7 @@ export async function handleSaveAvatar() {
     }
 }
 
-export async function handleDeleteAvatar() {
+export async function handleDeleteAvatar(done) {
     const { studentId } = avatarMakerData;
     if (!studentId) return;
 
@@ -550,6 +585,7 @@ export async function handleDeleteAvatar() {
                 
                 showToast('The portrait is removed.', "success");
                 modals.hideModal('avatar-maker-modal');
+                if (typeof done === 'function') done();
             } catch (error) {
                 console.error("Error removing avatar:", error);
                 showToast('Could not remove the portrait. Please try again.', "error");

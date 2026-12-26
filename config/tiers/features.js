@@ -163,7 +163,7 @@ export function getTierSummary(rawTier) {
         return {
             badge: 'Top Tier',
             title: 'You are on Elite — the full magical toolkit.',
-            body: 'All Elite tools unlocked: Hero\'s Chronicle Oracle, Avatar Forge, AI reports & certificates, all four Training Grounds games, AI Adventure Log, Market Restock, Festival Stall, Familiars, Quiz of the Week, Family Portal, School Office, guilds, Hero Path, and every classroom ritual.',
+            body: 'All Elite tools unlocked: Hero\'s Chronicle Oracle, Living Heroes, AI reports & certificates, all four Training Grounds games, AI Adventure Log, Market Restock, Festival Stall, Familiars, Quiz of the Week, Family Portal, School Office, guilds, Hero Path, and every classroom ritual.',
             cta: 'Thank you for being a founding legend of The Great Class Quest.',
             isTopTier: true
         };
@@ -205,7 +205,7 @@ export function getTiersAtAGlance() {
         {
             tier: 'Elite',
             label: 'Elite',
-            bullets: 'Everything in Pro plus Quiz of the Week, the Training Grounds (four class games, one for each hero skill), Familiars, School Office, and AI: Oracle, Avatar Forge, reports & certificates, story images, Adventure Log writer, Market Restock, Festival Stall, Nameday Lookup.'
+            bullets: 'Everything in Pro plus Quiz of the Week, the Training Grounds (four class games, one for each hero skill), Familiars, School Office, and Living Heroes, and AI: Oracle, painted portraits, reports & certificates, story images, Adventure Log writer, Market Restock, Festival Stall, Nameday Lookup.'
         }
     ];
 }

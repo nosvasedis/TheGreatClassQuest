@@ -1,4 +1,5 @@
 // /ui/modals/reports.js
+import { hasLivingHero } from '../../features/heroForge/heroFacts.mjs';
 import '../../styles/honour_window.css';
 import '../../styles/weekly_report.css';
 import '../../styles/certificate.css';
@@ -533,11 +534,23 @@ async function drawFamiliar(student) {
     }
 }
 
+/** A Living Hero is painted anew for the paper: large, sharp, in the clothes earned until today. */
+async function drawHero(student) {
+    if (!hasLivingHero(student)) return '';
+    try {
+        const [{ heroPicture }, { heroNow }] = await Promise.all([import('../../features/heroArt/element.js'), import('../../features/heroForge/heroClothes.js')]);
+        const blob = await heroPicture(heroNow(student.id), 1000, { keep: true });
+        return await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+    } catch (_) {
+        return '';
+    }
+}
+
 async function resolveCertAssets(model, student) {
     const scene = certificateScene(model);
     const emblem = student.guildId ? getGuildEmblemUrl(student.guildId) : '';
     return {
-        avatar: model.avatar || '',
+        avatar: await drawHero(student) || model.avatar || '',
         scene: villageSrc('realm', villagePicture(scene.month, scene.light)),
         familiarSvg: await drawFamiliar(student),
         guildEmblem: emblem ? new URL(emblem, document.baseURI).href : '',

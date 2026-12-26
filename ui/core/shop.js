@@ -297,6 +297,8 @@ function ensureShopStudentDropdownListeners() {
     bindShopStorefrontListeners();
 }
 
+/** The forms of a relic this school can use: the Mirror of Many Faces needs Living Heroes (Elite). */
+const relicForms = (m, familyId) => m.legendaryFamilyVariants(familyId).filter((v) => !v.elite || canUseFeature('eliteAI'));
 /** The form each Legendary relic shows (kept across shelf redraws while the Market is open). */
 const relicFormChoice = {};
 /** The card that just replaced the one under the pointer: no hover line for it (that was a second bubble). */
@@ -311,7 +313,7 @@ function chooseRelicForm(card, variantId) {
         if (!family) return;
         relicFormChoice[familyId] = variantId;
         const holder = document.createElement('div');
-        holder.innerHTML = renderLegendaryRelicCard(family, m.legendaryFamilyVariants(familyId), variantId).trim();
+        holder.innerHTML = renderLegendaryRelicCard(family, relicForms(m, familyId), variantId).trim();
         const next = holder.firstElementChild;
         if (!next) return;
         next.classList.add('is-form-swap');
@@ -643,7 +645,7 @@ export function renderShopUI() {
     import('../../features/powerUps.js').then(m => {
         const artifacts = m.LEGENDARY_ARTIFACTS;
         const relicCards = m.LEGENDARY_FAMILIES
-            .map((family) => renderLegendaryRelicCard(family, m.legendaryFamilyVariants(family.id), relicFormChoice[family.id]))
+            .map((family) => renderLegendaryRelicCard(family, relicForms(m, family.id), relicFormChoice[family.id]))
             .join('');
         
         if (seasonalItems.length === 0 && festivalItems.length === 0 && artifacts.length === 0) {

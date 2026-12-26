@@ -11,6 +11,7 @@ import { arcStops, isFreshPress } from '../features/awardPressPlan.mjs';
 import {
     centerOf, floatLabel, getLayer, isLitePower, isOnScreen, prefersReducedMotion, run, spawn, throwPicture, throwRing
 } from './awardFx.js';
+import { heroReacts } from './core/heroReacts.js';
 
 /** A travelling picture: hung by its middle at a point, `w` px wide. */
 export function hangCharm(layer, charm, { x, y, w }) {
@@ -231,6 +232,7 @@ export function playAttendanceTurn(card, turn) {
     const hasScene = !turn.toAbsent && welcomed.id === card.dataset.studentid && performance.now() < welcomed.until;
     if (!seen || hasScene) { settleCloudContent(card, turn.toAbsent, reduce); return; }
 
+    heroReacts(card.dataset.studentid, turn.toAbsent ? 'away' : 'here', card);
     const lite = isLitePower();
     const layer = getLayer();
     const from = press ? { x: press.x, y: press.y } : { x: face.right + 20, y: face.top + 10 };

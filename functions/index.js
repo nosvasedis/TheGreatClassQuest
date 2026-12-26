@@ -903,7 +903,7 @@ function familySatchel(inventory) {
       name: familyText(item.name, 60),
       icon: familyText(item.icon, 8) || null,
       image: familyImageUrl(item.image),
-      artId: familyText(item.artId, 40) || null,
+      artId: familyText(item.artId || (String(item.id || '').startsWith('leg_') ? item.id : ''), 40) || null,
       description: familyText(item.description, 160),
       tier: familyText(item.tier, 20) || null,
       kind: familyText(item.kind, 20) || null,
@@ -1021,6 +1021,9 @@ async function buildParentSnapshot(studentId, extra = {}) {
     studentId,
     studentName: student.name || '',
     avatar: student.avatar || null,
+    // The living hero, only while it is the portrait in use (features/heroForge/forgeCore.mjs#livingHeroOf).
+    livingHero: student.livingHero && student.avatar === student.livingPortrait ? student.livingHero : null,
+    mirrors: Array.isArray(score.inventory) ? score.inventory.filter((item) => item?.id === 'leg_mirror').length : 0,
     guildId: student.guildId || null,
     classId: student.classId,
     className: classData.name || '',
@@ -3673,6 +3676,31 @@ exports.forgeStudentAvatar = callable((request) => getAvatarForge().forgeStudent
   timeoutSeconds: 180,
   memory: '1GiB',
   secrets: ['GCQ_AI_SERVICE_KEY']
+});
+exports.saveLivingHero = callable((request) => getAvatarForge().saveLivingHero(request), {
+  timeoutSeconds: 60,
+  heavy: true // holds a whole portrait in memory while it is saved
+});
+// The Mirror of Many Faces: one makeover at home, from the Family Portal (livingHero/mirror.js).
+let mirror = null;
+function getMirror() {
+  if (!mirror) {
+    const { createMirrorHandlers } = require('./livingHero/mirror');
+    const { saveHeroPortrait, dropHeroPortrait } = require('./avatarForge');
+    mirror = createMirrorHandlers({
+      db, FieldValue, HttpsError, dataRoot, requireLinkedParent, requireFeatureEnabled, allInOrder, familySatchel,
+      paintPortrait: (hero) => require('./livingHero/portrait').paintHeroPortrait(hero),
+      savePortrait: saveHeroPortrait,
+      dropPortrait: dropHeroPortrait
+    });
+  }
+  return mirror;
+}
+exports.openFamilyMirror = callable((request) => getMirror().openFamilyMirror(request));
+exports.saveFamilyMirror = callable((request) => getMirror().saveFamilyMirror(request), {
+  timeoutSeconds: 60,
+  memory: '1GiB',
+  heavy: true // paints a whole portrait
 });
 exports.saveStudentAvatar = callable((request) => getAvatarForge().saveStudentAvatar(request), {
   timeoutSeconds: 60,

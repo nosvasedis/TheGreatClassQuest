@@ -188,4 +188,4 @@ Matching awards add extra Gold to spend in the Market. Star bonuses add to Team 
 
 | Starter | Pro | Elite |
 |---------|-----|-------|
-| No vocation tree. The four life skills are still awarded | Entire Hero Path and Skill Tree | Same path. Avatar Forge can paint the face that wears the vocation |
+| No vocation tree. The four life skills are still awarded | Entire Hero Path and Skill Tree | Same path. The student’s Living Hero wears the clothes of the class, richer with every level |

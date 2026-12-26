@@ -1,5 +1,5 @@
 // Hero Duels preview: the real arena with a sample class, no Firebase writes (rewards are not paid here).
-// /hero-duels-preview.html?teams=0|2..6[&size=2][&count=22][&long=1][&faces=1][&shot=1][&wand=1]  (pick heroes and play as on
+// /hero-duels-preview.html?teams=0|2..6[&size=2][&count=22][&long=1][&faces=1][&shot=1][&wand=1][&living=1]  (pick heroes and play as on
 // the projector; long=1: long names and renamed teams; faces=1: invented drawn faces instead of letters)
 import * as state from './state.js';
 import { openHeroDuels } from './ui/modals/heroDuels.js';
@@ -27,6 +27,7 @@ state.setAllTeachersClasses([cls]);
 state.setAllSchoolClasses([cls]);
 state.setAllStudents(names.map((name, i) => ({ id: `s${i}`, name, classId: 'c1', guildId: guilds[i % 4], ...(params.has('faces') ? { avatar: drawnFace(i) } : {}) })));
 state.set('globalSelectedClassId', 'c1');
+if (params.has('living')) await (await import('./tools/livingPreview.js')).dressPreview({ count: 22 });
 document.getElementById('pv-toolbar').innerHTML = ['0', '2', '3', '4'].map((t) => `<a href="?teams=${t}">${t === '0' ? 'on their own' : `${t} teams`}</a>`).join('');
 
 openHeroDuels('c1');

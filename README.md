@@ -47,7 +47,7 @@
 | [Quest Bounties](#-quest-bounties) | Short-term group challenges |
 | [Special Quest Types](#-special-quest-types) | Vocabulary Vault, Unbroken Chain, and more |
 | [Training Grounds](#-training-grounds) | Four class games, one for each hero skill |
-| [AI & Creative Tools](#-ai--creative-tools) | Avatar Forge, Nameday lookup, reports, Training Grounds words and pictures |
+| [AI & Creative Tools](#-ai--creative-tools) | Living Heroes, Nameday lookup, reports, Training Grounds words and pictures |
 | [Tracking & Analytics](#-tracking--analytics) | Hero's Chronicle, Attendance, certificates |
 | [Teacher Settings](#-teacher-settings) | My Classes (opens first), Student Tools, planning, grading, Family Access, Quiz, Market |
 
@@ -165,6 +165,7 @@ The teacher **bottom bar has ten tabs**. **My Classes** and roster tools live un
 | **Compassion Token** | 55 | Hero's Boon costs **0 Gold** for the rest of the month. |
 | **The Pathfinder’s Map** | 60 | Instant **+10** Team Quest stars (class limit: 1/month). |
 | **Archivist's Quill** | 62 | Next Training Grounds class bonus is **1★ instead of 0.5**. |
+| **The Mirror of Many Faces** | 75 | Elite: one makeover of the student's Living Hero at home, used up only by the final save. |
 | **The Mask of the Protagonist** | 75 | Guarantees **Hero of the Day** on the next log (1/student/month). |
 | **Guild Standard** | 75 | The student’s name flies on the guild’s column for this Chapter, plus +2 Glory. |
 
@@ -251,7 +252,7 @@ The **Home** tab is your command center and adapts to **weather** and **time of 
 ## 👥 My Classes & Roster
 
 - **Classes:** Create/edit class from **Teacher Settings → My Classes** (name, logo, schedule days, Quest League). **Report**, **Overview**, **Edit** per class.
-- **Manage Students:** Click **Students** on a class to open the roster. Per student: **Choose Hero Class** (Pro; shield, only if they have no class yet), **Skill Tree** (Pro; pulses when a new branch is waiting), **Hero's Chronicle** (notes + Elite Oracle), **Avatar Forge** (Elite), **Certificate**, **Move Student**, **Guild Quiz** (Pro, if no guild). **Edit** opens Profile, Special Dates, Hero Path, Quick Hub.
+- **Manage Students:** Click **Students** on a class to open the roster. Per student: **Choose Hero Class** (Pro; shield, only if they have no class yet), **Skill Tree** (Pro; pulses when a new branch is waiting), **Hero's Chronicle** (notes + Elite Oracle), **Living Heroes** (Elite), **Certificate**, **Move Student**, **Guild Quiz** (Pro, if no guild). **Edit** opens Profile, Special Dates, Hero Path, Quick Hub.
 - **Class overview modal:** Tabs for class details, **Team History** (past performance/story), and shortcuts.
 
 ---
@@ -364,7 +365,8 @@ The **Home** tab is your command center and adapts to **weather** and **time of 
 
 | Feature | Where | What it does |
 |--------|--------|----------------|
-| **Avatar Forge** | Edit Student (or onboarding) | **Elite.** Student picks base (e.g. Wizard, Robot), color, accessory. AI generates a **Chibi-style** avatar. |
+| **Living Heroes** | Students › Portrait, or Class heroes | **Elite.** Every student gets an animated hero, sculpted for the app: 46 heroes to start from, with hair, eyes, clothes, magic and more to change. It wears its Hero Class clothes and reacts to stars, boons and quiz answers. No AI needed. |
+| **Enchanted Portraits** | Living Heroes window | **Elite.** Pick a creature, a colour and a relic; AI paints a portrait. |
 | **AI Nameday Lookup** | Edit Student → Nameday | **Elite.** Magic wand sends name to AI (Greek Orthodox Εορτολόγιο); returns suggested nameday date. |
 | **Class Report** | My Classes → Report | **Elite.** A Monday–Sunday week (step back up to three weeks): stars by day and virtue vs the week before, heroes who shone, heroes present but not yet recognised, attendance, trials, Heroes of the Day, plus the Oracle's reading, a **Mini-Quest** and a note for families. Copy as text or save as PDF. |
 | **Certificate** | Roster | AI writes a unique praise paragraph from top reason + monthly stars; PDF with avatar and age-themed style. |

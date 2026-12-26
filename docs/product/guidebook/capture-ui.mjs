@@ -305,14 +305,12 @@ try {
     await mapPage.goto(`http://127.0.0.1:${port}/living-heroes-preview.html?view=forge&hero=princess`, { waitUntil: 'load', timeout: 90000 });
     await mapPage.waitForTimeout(5000);
     await mapPage.screenshot({ path: path.join(OUT, 'living-heroes.png'), type: 'png' });
-    await mapPage.goto(`http://127.0.0.1:${port}/quest-world-preview.html`, { waitUntil: 'load', timeout: 90000 });
-    await mapPage.selectOption('#pv-time', 'morning');
-    await mapPage.waitForFunction(() => document.querySelector('[data-quest-world]')?.dataset.paint, null, { timeout: 30000 });
-    await mapPage.addStyleTag({ content: '.pv-toolbar, .pv-note { display: none !important; }' });
+    await mapPage.goto(`http://127.0.0.1:${port}/quest-travel-preview.html?race=0&light=morning&weather=partly&mine=books&month=5`, { waitUntil: 'load', timeout: 90000 });
+    await mapPage.waitForSelector('.tv.is-underway', { timeout: 60000 });
     await mapPage.mouse.move(0, 0);
-    // The land paints in from an ink sketch; let it finish, and shoot without freezing animations.
+    // The heroes take their seats round the fires and the fine painting arrives.
     await mapPage.waitForTimeout(7000);
-    await mapPage.locator('[data-quest-world]').first().screenshot({ path: path.join(OUT, 'quest-world.png'), type: 'png' });
+    await mapPage.locator('[data-travel]').first().screenshot({ path: path.join(OUT, 'quest-world.png'), type: 'png' });
     await mapPage.close();
   } catch (err) {
     console.warn('Quest World capture skipped:', err.message);

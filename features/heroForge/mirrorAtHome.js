@@ -2,7 +2,7 @@
 // device until the one save, so a child can leave and come back. The server (functions/livingHero/mirror.js)
 // paints the portrait and spends the Mirror; every save has a number, so a lost answer never spends two.
 import { openHeroForge } from './forge.js';
-import { FORGE_GREEK } from './forgeGreek.mjs';
+import { KEEP_GREEK } from './keepWords.mjs';
 
 const draftKey = (id) => `gcq-mirror-${id}`;
 const read = (id) => { try { return JSON.parse(localStorage.getItem(draftKey(id))) || {}; } catch { return {}; } };
@@ -20,8 +20,8 @@ export async function openMirrorAtHome({ studentId, name, greek, call, closed })
     if (!now.mirrors) return 'none';
     let seen = now.avatar || '';
     await openHeroForge({
-        name, hero: draft.hero || now.hero || null, standing: now.standing, owned: now.owned || [], wardrobe: now.wardrobe || [], closed, mirror: { words: greek ? FORGE_GREEK : null, before: { avatar: now.avatar, hero: now.hero } },
-        changed: (hero) => { draft = { ...draft, hero }; write(studentId, draft); },
+        name, hero: draft.hero || now.hero || null, made: draft.hero ? draft.made : null, standing: now.standing, owned: now.owned || [], wardrobe: now.wardrobe || [], treasures: now.treasures || [], stars: now.stars, kept: now.hero || null, closed, mirror: { words: greek ? KEEP_GREEK : null, before: { avatar: now.avatar, hero: now.hero } },
+        changed: (hero, made) => { draft = { ...draft, hero, made }; write(studentId, draft); },
         save: async (hero) => {
             const op = draft.op || newNumber(); draft = { hero, op }; write(studentId, draft); let answer;
             try { answer = await call('saveFamilyMirror', { studentId, op, hero, seen }); } catch (error) {

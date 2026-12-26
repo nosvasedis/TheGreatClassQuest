@@ -25,6 +25,8 @@ canvas { position: absolute; user-select: none; pointer-events: none; }
 .m-eyes, .m-lids { animation: lh-open 5.4s linear infinite; } .m-blink { animation: lh-shut 5.4s linear infinite; }
 .m-eyes { transform-origin: 50% 48%; } .m-mouth { transform-origin: 50% 60%; } .m-brows, .m-mouth { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), translate .5s cubic-bezier(.2, .7, .3, 1); }
 :host([idle="brows"]) .m-brows { transform: translateY(-1%); } :host([idle="smile"]) .m-mouth { transform: scale(1.14, 1.05); } :host([idle="smile"]) .m-brows { transform: translateY(-.5%); }
+/* A hero that is still being made sleeps until it has a face. */
+:host([asleep]) :is(.m-eyes, .m-lids, .m-brows) { animation: none; opacity: 0; } :host([asleep]) .m-blink { animation: none; opacity: 1; }
 .f-sleepy .m-eyes, .f-sleepy .m-lids, .f-sleepy .m-blink { animation-duration: 3.8s; } .f-surprised .m-eyes { scale: 1.05; } .f-excited .m-eyes { scale: 1.03; }
 .aura canvas { left: -4%; top: -2%; width: 108%; height: 108%; animation: lh-in .6s ease-out; } .aura .spins { animation: lh-in .6s ease-out, lh-turn 60s linear infinite; }
 .m-relic { transform-origin: 21% 40%; animation: lh-hover 4.6s ease-in-out infinite; }

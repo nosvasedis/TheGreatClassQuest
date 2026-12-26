@@ -41,7 +41,7 @@ function bring(img, student, stay, feeling = '') {
             clearTimeout(late); const b = el.bust; el.style.cssText = `width:${(108000 / b.size).toFixed(2)}%;left:${((-b.left / b.size) * 100).toFixed(2)}%;top:${((-b.top / b.size) * 100).toFixed(2)}%`; await world.decode().catch(() => {}); if (alive.get(img) !== life) { ok(null); return; } box.classList.add('is-in'); ok(life);
         }, { once: true });
     });
-    el.hero = hero; return life.shown;
+    el.hero = { ...hero, globe: undefined }; return life.shown;
 }
 /** Plays a feeling. A hero that is not staying goes when it is over. */
 async function feel(img, student, feeling, { stay = false, wait = 0, to = 0 } = {}) {

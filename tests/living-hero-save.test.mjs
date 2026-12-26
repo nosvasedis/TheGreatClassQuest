@@ -22,7 +22,7 @@ const fakes = {
 const load = Module._load; Module._load = function (id, ...rest) { return fakes[id] || load.call(this, id, ...rest); };
 const { createAvatarForgeHandlers } = createRequire(import.meta.url)('../functions/avatarForge.js');
 const student = { avatar: 'https://x/painted', createdBy: { uid: 't1' } };
-const make = (s = student, elite = true) => { currentStudent = structuredClone(s); currentScore = { heroLevel: 2, inventory: [] }; afterUpload = null;
+const make = (s = student, elite = true) => { currentStudent = structuredClone(s); currentScore = { heroLevel: 2, inventory: [], totalStars: 40 }; afterUpload = null;
     return createAvatarForgeHandlers({
     requireStudentManager: async (r) => { if (r.auth.uid !== s.createdBy.uid) throw new HttpsError('permission-denied', 'no'); return { student: s }; },
     requireFeatureEnabled: async () => { if (!elite) throw new HttpsError('failed-precondition', 'Elite'); }, publicDataPath: () => 'artifacts/school/public/data'

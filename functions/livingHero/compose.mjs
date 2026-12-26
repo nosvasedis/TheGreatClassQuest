@@ -8,6 +8,7 @@ import { dressed } from './classClothes.mjs';
 import { HEAD_PARTS, raised } from './teacher.mjs';
 import { sceneOf } from './catalogue.mjs';
 import { drawPattern } from './patterns.mjs';
+import { behindGlass, HOLDERS, layInGlass, pictureUrl } from './treasures.mjs';
 
 /** What the browser paints with. */
 const BROWSER = {
@@ -60,9 +61,35 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         }).catch((e) => { sheets.delete(name); throw e; });
         return entry.ready;
     }
-    const raws = new Map();
+    const raws = new Map(); const glasses = new Map();
+    /** A treasure's own picture, read once: its background in the light of the glass, and where the thing lies in it. */
+    function treasure(name, light) {
+        const key = `${light}|${name}`; let kept = glasses.get(key); if (kept) return kept;
+        kept = readPicture(known[name] || pictureUrl(name), false).then((bmp) => { const n = 320; const cv = canvas(n, n); const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; const s = Math.min(bmp.width, bmp.height); g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, n, n); bmp.close?.(); const got = g.getImageData(0, 0, n, n); const lies = behindGlass(got.data, n, light); g.putImageData(got, 0, 0); return { cv, lies }; }).catch(() => { glasses.delete(key); return null; });
+        glasses.set(key, kept); if (glasses.size > 24) glasses.delete(glasses.keys().next().value); return kept;
+    }
+    /** The round window of a holder: light, the treasure, and the shine of the glass. A picture that cannot be reached leaves a clear glass. */
+    async function window_(name, at, k) {
+        const { seat: [cx, cy, rx, ry], light, ball } = HOLDERS[at]; const pic = await treasure(name, light); const w = Math.ceil(rx * 2 * k); const h = Math.ceil(ry * 2 * k); const cv = canvas(w, h); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.setTransform(w / 2, 0, 0, h / 2, w / 2, h / 2); const round = () => { g.beginPath(); g.arc(0, 0, 0.995, 0, Math.PI * 2); }; const fill = (paint, how = 'source-over') => { g.globalCompositeOperation = how; g.fillStyle = paint; round(); g.fill(); g.globalCompositeOperation = 'source-over'; };
+        const sky = g.createLinearGradient(0, -1, 0, 1); sky.addColorStop(0, light[0]); sky.addColorStop(1, light[1]); fill(sky);
+        if (pic) {
+            const { size, x, y } = layInGlass(pic.lies); g.save(); round(); g.clip();
+            // The edge of a picture that is smaller than the glass melts into the light.
+            const n = pic.cv.width; const soft = canvas(n, n); const q = soft.getContext('2d'); q.drawImage(pic.cv, 0, 0);
+            if (pic.lies.plain) for (const [a, b, c, d] of [[0, 0, n, 0], [n, 0, 0, 0], [0, 0, 0, n], [0, n, 0, 0]]) { const f = q.createLinearGradient(a, b, c, d); f.addColorStop(0, 'rgb(0 0 0 / 0)'); f.addColorStop(0.07, 'rgb(0 0 0 / 1)'); q.globalCompositeOperation = 'destination-in'; q.fillStyle = f; q.fillRect(0, 0, n, n); }
+            // Large pictures are halved first, so a small locket stays clean.
+            let from = soft; while (from.width > size * (w / 2) * 2) { const half = canvas(Math.round(from.width / 2), Math.round(from.height / 2)); const r = half.getContext('2d'); r.imageSmoothingQuality = 'high'; r.drawImage(from, 0, 0, half.width, half.height); from = half; }
+            g.drawImage(from, x, y, size, size); g.restore();
+        }
+        const deep = g.createRadialGradient(-0.12, -0.16, ball ? 0.5 : 0.7, 0, 0, 1); deep.addColorStop(0, 'rgb(38 24 84 / 0)'); deep.addColorStop(0.75, `rgb(38 24 84 / ${ball ? 0.16 : 0.1})`); deep.addColorStop(1, `rgb(38 24 84 / ${ball ? 0.46 : 0.4})`); fill(deep);
+        if (ball) { const low = g.createRadialGradient(0.2, 0.86, 0, 0.2, 0.86, 0.75); low.addColorStop(0, 'rgb(255 255 255 / .42)'); low.addColorStop(1, 'rgb(255 255 255 / 0)'); fill(low); }
+        g.save(); round(); g.clip(); g.rotate(-0.72); const shine = g.createLinearGradient(0, -0.96, 0, -0.52); shine.addColorStop(0, `rgb(255 255 255 / ${ball ? 0.9 : 0.62})`); shine.addColorStop(1, 'rgb(255 255 255 / .04)'); g.fillStyle = shine; g.beginPath(); g.ellipse(0, -0.74, ball ? 0.46 : 0.5, 0.17, 0, 0, Math.PI * 2); g.fill(); g.restore();
+        return { cv, x: cx - rx, y: cy - ry, w: rx * 2, h: ry * 2, shade: at === 'locket' ? 0.4 : 0, alpha: 1, fit: true, missing: !pic };
+    }
     /** One picture in its colours, with its place on the paper. */
     async function layer([name, tints, how = {}], k) {
+        if (how.glass) return window_(name, how.glass, k);
         if (how.raw) { const [x, y, size] = how.raw; let pic = raws.get(name); if (!pic) { pic = readPicture(known[name], false).catch((e) => { raws.delete(name); throw e; }); raws.set(name, pic); } const cv = canvas(Math.round(size * k), Math.round(size * k)); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(await pic, 0, 0, cv.width, cv.height); return { cv, x, y, w: size, h: size, shade: 0, alpha: 1 }; }
         const at = (await openBook()).at[name]; if (!at) return null;
         const src = await sheet(name); const [x, y, w, h, pw, ph] = at; const cv = canvas(pw, ph); const g = cv.getContext('2d', how.dye ? { willReadFrequently: true } : undefined); let dye = null;
@@ -85,7 +112,7 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
         const cv = canvas(Math.ceil(w * k), Math.ceil(h * k)); const g = cv.getContext('2d');
         for (const l of got) { if (l.shade) shadow(g, l, k, x, y, l.shade); g.globalAlpha = l.alpha; if (l.fit) g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k, l.w * k, l.h * k); else g.drawImage(l.cv, (l.x - x) * k, (l.y - y) * k); g.globalAlpha = 1; }
         if (under && UNDER_HEAD[name]) shadow(g, under.part, k, x, y, UNDER_HEAD[name]);
-        const made = { name, cv, x, y, w, h, key }; remember(key, made); return made;
+        const made = { name, cv, x, y, w, h, key }; if (!got.some((l) => l.missing)) remember(key, made); return made;
     }
     // Soften the round end of the sleeve where it meets the chest. Only blend
     // over opaque clothing, leaving the outer silhouette and bare edges intact.
@@ -194,7 +221,7 @@ export function createComposer({ canvas, book: readBook, picture: readPicture, p
      * `bare` leaves the background out.
      */
     async function flat(hero, px, where, { frame = 'bust', bare = false, pose = null } = {}) {
-        Object.assign(known, where); const parts = await build(hero, 'still', pose); const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        Object.assign(known, where); const parts = (await build(hero, 'still', pose)).filter((p) => p.name !== 'globe' || ['whole', 'stand'].includes(frame)); const cv = canvas(px, px); const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
         const near = CLOSE[frame]; const all = frame === 'head' ? parts.filter((p) => ['head', 'front', 'ears'].includes(p.name)) : parts; const x0 = Math.min(...all.map((p) => p.x)); const x1 = Math.max(...all.map((p) => p.x + p.w)); const y0 = Math.min(...all.map((p) => p.y)); const y1 = Math.max(...all.map((p) => p.y + p.h)); const reach = 2 * Math.max(540 - x0, x1 - 540); const chin = hero.gm ? 560 : 730;
         const wide = frame === 'head' ? Math.max(hero.gm ? 330 : 480, reach * 0.98, (chin - y0) * 1.04) : Math.max(reach * 1.06, (y1 - y0) * 1.1); const { left, top, size } = near ? { left: near[0] - near[2] / 2, top: near[1] - near[2] / 2, size: near[2] } : frame === 'bust' ? bustOf(parts) : { left: 540 - wide / 2, top: frame === 'head' ? chin - wide : y1 - wide * 0.955, size: wide }; const z = px / size;
         if (!bare) { const scene = await readPicture(known[sceneOf(hero)], false); const s = frame === 'bust' ? 1.35 : 1.25; const foot = frame === 'bust' ? 1.0 : 0.93; g.drawImage(scene, (px - px * s) / 2, px * foot - px * s * 0.765, px * s, px * s); const glow = g.createRadialGradient(px / 2, px * 0.45, px * 0.1, px / 2, px * 0.45, px * 0.62); glow.addColorStop(0, 'rgb(255 250 235 / .42)'); glow.addColorStop(1, 'rgb(255 250 235 / 0)'); g.fillStyle = glow; g.fillRect(0, 0, px, px); paintAura(g, dressed(hero).aura, px, Shape, frame === 'bust' ? [0.5, 0.52, 0.62] : [0.5, 0.52, 0.5]); paintMagic(g, hero.magic, px, Shape); }

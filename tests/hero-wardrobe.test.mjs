@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { COLLECTIONS, collectionsFor, mayWear, quoteFor, setPrice, SLOTS, wardrobeOf, wareById, waresOf } from '../functions/livingHero/boutique.mjs';
-import { KINDS, MAGICS, PRESETS } from '../functions/livingHero/catalogue.mjs';
+import { BACKS, KINDS, MAGICS, PRESETS } from '../functions/livingHero/catalogue.mjs';
 import { magicHtml } from '../functions/livingHero/magic.mjs';
 import { heroFromPreset, settleHero } from '../functions/livingHero/recipe.mjs';
 import { inClassClothes, withStanding, wornStep } from '../functions/livingHero/classClothes.mjs';
-import { choose, dressSteps, itemsFor, surprise, tabsFor, tabName } from '../features/heroForge/forgeCore.mjs';
+import { choose, dressSteps, itemsFor, pots, surprise, tabsFor, tabName, waitsFor, wornIn } from '../features/heroForge/forgeCore.mjs';
 import { MODELS, setButton, wardrobeAisle } from '../ui/core/heroWardrobeView.mjs';
 import { SHOP_FESTIVAL_IDS } from '../utils/shopCalendar.js';
 
@@ -38,8 +38,12 @@ test('the Maker offers bought things and never deals what is for sale', () => {
     const fox = heroFromPreset('fox'); assert.ok(!itemsFor(fox, 'hat', { wardrobe: [] }).some((x) => x.sold)); assert.ok(itemsFor(fox, 'hat', { wardrobe: ['hat:toadstool'] }).some((x) => x.id === 'toadstool'));
     let n = 0; const rng = () => ((n = (n * 16807 + 11) % 2147483647) / 2147483647); for (let i = 0; i < 250; i++) { const h = surprise(rng); for (const slot of Object.keys(SLOTS)) assert.ok(!SLOTS[slot].list[h[slot]]?.sold, `${slot} ${h[slot]}`); }
 });
-test('wings live in Body for kinds that are born with them, and among the accessories for everyone else', () => {
-    for (const kind of Object.keys(KINDS)) { const h = { ...heroFromPreset('fox'), ...choose(heroFromPreset('fox'), 'kind', kind) }; const has = Boolean(KINDS[kind].wings); assert.equal(tabsFor(h, 'kind', {}).includes('wings'), has, kind); assert.equal(tabName(h, 'back'), has ? 'Capes' : 'Wings', kind); }
+test('every kind finds wings in one tab, and capes and bags in another', () => {
+    for (const kind of Object.keys(KINDS)) { const h = { ...heroFromPreset('fox'), ...choose(heroFromPreset('fox'), 'kind', kind) }; assert.ok(tabsFor(h, 'gear', {}).includes('wings') && !tabsFor(h, 'kind', {}).includes('wings'), kind); assert.equal(tabName(h, 'back'), 'Capes and bags'); const capes = itemsFor(h, 'back', {}).map((x) => x.id); const wings = itemsFor(h, 'wings', {}).map((x) => x.id); assert.ok(capes.includes('cape') && !capes.some((id) => BACKS[id]?.flaps), kind); assert.ok(wings.length > 8 && !wings.includes('cape'), kind); }
+    const fox = heroFromPreset('fox'); const flying = choose(fox, 'wings', 'raven', { keep: true }); assert.equal(flying.back, 'raven'); assert.equal(wornIn(flying, 'wings'), 'raven'); assert.equal(choose(flying, 'wings', 'raven').back, undefined);
+    const caped = choose(flying, 'back', 'cape'); assert.equal(caped.back, 'cape'); assert.equal(pots(caped, 'wings').length, 0); assert.ok(pots(caped, 'back').length); assert.equal(pots(flying, 'back').length, 0); assert.ok(pots(flying, 'wings').length);
+    const dragon = heroFromPreset('dragon'); const both = choose(choose(dragon, 'wings', 'raven', { keep: true }), 'back', 'cape', { keep: true }); assert.equal(both.wings, 'raven'); assert.equal(both.back, 'cape');
+    assert.equal(waitsFor(fox, 'wings', 'raven', { stars: 0 }), waitsFor(fox, 'back', 'raven', { stars: 0 }));
 });
 test('a hero of level 3 may wear any clothes already won, clothes of their own, or none', () => {
     const h = withStanding(heroFromPreset('cat'), { heroClass: 'Paladin', heroLevel: 3 }); const steps = dressSteps(h); assert.equal(steps.filter((s) => s.have).length, 4);

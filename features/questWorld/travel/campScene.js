@@ -83,7 +83,7 @@ export function mountCamp({ root, look, map, book, left, wake, lite = () => fals
     }
     /** The children of a class: those with a hero stand at the fire, the others are lanterns above it. */
     function gather(p) {
-        const all = p.heroes || []; const now = all.slice(0, slots); kids = now.map((h) => ({ id: h.id, name: h.name, raw: h.hero, seed: seedOf(h.id), calling: h.hero.calling || '', guild: h.hero.house || '', mood: h.hero.mood || 'happy', power: h.hero.power || '', holds: Boolean(h.hero.prop), colour: CLASS_WAYS[h.hero.calling]?.colour || GUILD_COLOURS[h.hero.house] || '#ffd76a' }));
+        const all = p.heroes || []; const now = all.slice(0, slots); kids = now.map((h) => ({ id: h.id, name: h.name, raw: h.hero, seed: seedOf(h.id), calling: h.hero.calling || '', guild: h.hero.house || '', mood: h.hero.mood || 'happy', power: h.hero.power || '', holds: Boolean(h.hero.prop || h.hero.shield), colour: CLASS_WAYS[h.hero.calling]?.colour || GUILD_COLOURS[h.hero.house] || '#ffd76a' }));
         // The same children always keep the same places.
         const across = (seats) => seats.sort((a, b) => a[0] - b[0]); const beside = across(seatsFor(kids.length, 4.2, 6)); kids.sort((a, b) => a.seed - b.seed); across(seatsFor(kids.length)).forEach(([x, z], n) => { Object.assign(kids[n], { x, z, beside: beside[n] }); });
         friends = [...(p.friends || []), ...all.slice(slots)]; play = createCampPlay({ kids, seed: 1 + Math.floor(seedOf(p.key) * 90) + new Date().getDate(), cold: map.season() === 'december' || map.season() === 'january' || realm === 'silver', late: look.night > 0.5 });

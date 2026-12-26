@@ -146,18 +146,20 @@
 .tv-mark[data-mark='portal'] { --sign: #4e59cf; --sign-lit: #8f9cff; --sign-deep: #2c3190; }
 .tv-mark--sky { --sign: #5d4cb4; --sign-lit: #9b8bea; --sign-deep: #352777; }
 /* A signpost: the crest of the place set in a carved board of its own colour, with a small gold tag for its share of the road. */
-.tv-mark__plate { position: absolute; left: 50%; top: 88%; display: flex; align-items: center; box-sizing: border-box; height: 2rem; padding: 0 0.95rem 0.1rem 0.35rem; translate: calc(-50% + 0.6rem) var(--down, 0); color: #fff; white-space: nowrap; font-size: 1rem; font-weight: 600; text-shadow: 0 1px 2px rgba(20, 8, 40, 0.55); border-radius: 0.6rem 1rem 1rem 0.6rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 34%), linear-gradient(180deg, var(--sign-lit), var(--sign) 55%, var(--sign-deep)); box-shadow: 0 0 0 1.5px rgba(255, 236, 186, 0.75), 0 4px 10px rgba(30, 14, 40, 0.42), inset 0 -3px 5px rgba(30, 10, 40, 0.22); transition: scale 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.tv-mark__plate { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; box-sizing: border-box; height: 2rem; padding: 0 0.95rem 0.1rem 0.35rem; translate: calc(-50% + 12px + var(--sx, 0px)) calc(-50% + var(--sy, 0px)); color: #fff; white-space: nowrap; font-size: 1rem; font-weight: 600; text-shadow: 0 1px 2px rgba(20, 8, 40, 0.55); border-radius: 0.6rem 1rem 1rem 0.6rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 34%), linear-gradient(180deg, var(--sign-lit), var(--sign) 55%, var(--sign-deep)); box-shadow: 0 0 0 1.5px rgba(255, 236, 186, 0.75), 0 4px 10px rgba(30, 14, 40, 0.42), inset 0 -3px 5px rgba(30, 10, 40, 0.22); transition: scale 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
 .tv-mark__plate img { flex: none; width: 3rem; height: 3rem; margin: -0.5rem 0.4rem -0.4rem -1.7rem; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(25, 10, 40, 0.5)); }
 .tv-mark__plate small { margin: 0 -0.45rem 0 0.6rem; padding: 0.04rem 0.5rem 0.1rem; color: #6a3f06; font-size: 0.86rem; font-weight: 600; text-shadow: none; border-radius: 99px; background: linear-gradient(#fff4c8, #ffcf5a); }
 /* Until somebody has been there its lamp is out. */
 .tv-mark:not(.is-lit) .tv-mark__plate { filter: saturate(0.62) brightness(0.93); }
 .tv-mark.is-lit .tv-mark__plate { box-shadow: 0 0 0 2px #ffe08a, 0 0 1rem rgba(255, 206, 90, 0.75), 0 4px 10px rgba(30, 14, 40, 0.42), inset 0 -3px 5px rgba(30, 10, 40, 0.22); }
-.tv-mark.is-low .tv-mark__plate { opacity: 0; }
-/* On the land the names belong to the view of the whole race; up close a milestone speaks for itself. While its card is up, the card has the name. */
-.tv-mark--land .tv-mark__plate { opacity: 0; transition: opacity 260ms ease, scale 200ms; }
-.tv__marks[data-far='true'] .tv-mark--land:not(.is-low) .tv-mark__plate { opacity: 1; }
-.tv__marks .tv-mark.is-pointed .tv-mark__plate { opacity: 0; }
-.tv-mark:hover .tv-mark__plate { scale: 1.07; }
+@media (max-height: 780px), (max-width: 1200px) { .tv-mark__plate { height: 1.75rem; font-size: 0.88rem; } .tv-mark__plate img { width: 2.6rem; height: 2.6rem; margin-left: -1.6rem; } .tv-mark__plate small { font-size: 0.78rem; } }
+@media (max-width: 1100px) { .tv-mark__plate small { display: none; } }
+/* On the land the signs belong to the view of the whole race; up close a milestone speaks for itself. */
+.tv__marks:not([data-far='true']) .tv-mark--land { --shown: 0; }
+.tv-mark:hover .tv-mark__plate { scale: 1.05; }
+/* One way to come and go for every sign, on the land and in the sky: it melts into its postcard and comes back when that leaves. */
+.tv-mark__plate { opacity: var(--shown, 1); transition: opacity 280ms ease, scale 380ms cubic-bezier(0.3, 1.1, 0.4, 1), translate 520ms cubic-bezier(0.3, 0, 0.2, 1); }
+.tv-mark:is(.is-pointed, .is-low) .tv-mark__plate { opacity: 0; scale: 0.88; }
 .tv__parties { z-index: 1; }
 .tv__edges, .tv__near, .tv__do, .tv__book-side { z-index: 2; }
 

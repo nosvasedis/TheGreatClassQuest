@@ -16,7 +16,7 @@ export function drawFrame(name) {
         const [, from, to, i] = match;
         return melt(form(from), form(to), ROAD_STEPS[i]);
     }
-    if ((match = name.match(/^(.+)~(\d+)$/))) return pose(form(match[1], LOOPS[match[1]]?.[0]), { size: FOLD_SIZES[match[2]], glow: [1.4, 1.9][match[2]] });
+    if ((match = name.match(/^(.+)~(\d+)$/))) return pose(form(match[1], LOOPS[match[1]]?.[0]), { size: FOLD_SIZES[match[2]], glow: 1 + (1 - FOLD_SIZES[match[2]]) * 1.6 });
     if ((match = name.match(/^(.+)\+(\d+)$/))) return pose(form(match[1]), { charm: CARRY_SIZES[match[2]] });
     if ((match = name.match(/^(.+)!(.+)$/))) return pose(form(match[1]), PRESS[match[2]] || NUDGES[match[2]]);
     if ((match = name.match(/^(.+)\*(\d+)$/))) return pose(form(match[1]), { sheen: GLINTS[match[1]][match[2]] });

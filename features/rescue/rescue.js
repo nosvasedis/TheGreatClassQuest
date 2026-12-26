@@ -100,7 +100,15 @@ export function todayInClass(classId) {
         const stars = Number(getAwardLogMonthlyStarCredit(log)) || 0;
         if (stars > 0) byHero[log.studentId] = (byHero[log.studentId] || 0) + stars;
     });
-    return { heroes: heroes.map((s) => ({ id: s.id, name: String(s.name || 'Hero'), avatar: s.avatar || '' })), byHero, stars: Object.values(byHero).reduce((a, b) => a + b, 0) };
+    const guilds = heroes.map((s) => s.guildId).filter(Boolean);
+    const guild = guilds.sort((a, b) => guilds.filter((g) => g === b).length - guilds.filter((g) => g === a).length)[0] || '';
+    return { guild, heroes: heroes.map((s) => ({ id: s.id, name: String(s.name || 'Hero'), avatar: s.avatar || '' })), byHero, stars: Object.values(byHero).reduce((a, b) => a + b, 0) };
+}
+
+/** Words and quizzes this class met in the app (its own Quiz of the Week first). */
+export async function loadWords(classId) {
+    const { loadClassMet } = await import('../classWordsSource.js');
+    return loadClassMet(classId);
 }
 
 // ─── Saving a mission ────────────────────────────────────────────────────────

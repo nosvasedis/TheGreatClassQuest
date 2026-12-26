@@ -165,6 +165,7 @@ export function mountTravel(root, { memory, story, fail }) {
         seals = [...sealLayer.querySelectorAll('.tq-wax')].map((el) => { const at = el.__at ||= { x: Number.parseFloat(el.style.left) * 16, y: Number.parseFloat(el.style.top) * 9 }; el.style.left = '0'; el.style.top = '0'; return { el, ...at }; });
     }
     /** The leading class flies its flag over the furthest realm. */
+    let clasp = null;
     const flagEl = document.createElement('span'); flagEl.className = 'tv-flag'; flagEl.setAttribute('aria-hidden', 'true'); sealLayer.after(flagEl);
     const raiseFlag = () => {
         const lead = parties.find((p) => p.leader && p.at > 0 && !p.up); const spot = lead && !root.classList.contains('is-race-ahead') && REALM_LANDMARKS[furthestRealm(Math.min(100, lead.at)) || 'bronze'];
@@ -241,7 +242,9 @@ export function mountTravel(root, { memory, story, fail }) {
 
     // ── What answers a hand ───────────────────────────────────────────────
     let peekedAt = 0;
-    cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), quiet: () => quietNumbers, peeked() { if (performance.now() - peekedAt > 500) travelSound('peek'); peekedAt = performance.now(); },
+    // What the signs of the land also keep clear of: the leader's flag and the round clasp of the header.
+    const signsKeepClear = (l) => { const boxes = clasp ? [clasp] : []; const at = !inSky() && flagEl.__at; if (at) { const f = onScreen(l, at.x, at.y, relief.at(at.x, at.y)); boxes.push({ x: f.x - 6, y: f.y - 60, w: 54, h: 62, solid: true }); } return boxes; };
+    cards = mountCards({ root, taken: signsKeepClear, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), quiet: () => quietNumbers, peeked() { if (performance.now() - peekedAt > 500) travelSound('peek'); peekedAt = performance.now(); },
         air: () => ({ ...aim, season }), records: { now: () => realmMonthKey(new Date()), read: () => import('../places/placeRecords.js').then((m) => m.readKeepers()) }, lite: () => lite, calm: () => calm,
         // Out of the place again: the camera steps back from it.
         closed(id) { if (over || race || phase !== 'open' || !shown) return; const mark = MILESTONES.find((m) => m.id === id); isCovered = false; wake(); flyTo(keep({ x: mark.x, y: mark.y + lift(wholeZoom()) * 0.2, zoom: wholeZoom() * DISTANCES.travel }), 1300); }, visit(mark, { turned = false } = {}) {
@@ -390,6 +393,7 @@ export function mountTravel(root, { memory, story, fail }) {
         if (full) view.top = 0;
         const box = root.getBoundingClientRect(); view.width = Math.max(1, root.clientWidth); view.height = Math.max(1, root.clientHeight);
         view.foot = !full && nav && nav.height && nav.top < box.bottom && getComputedStyle(document.getElementById('bottom-nav-bar')).visibility !== 'hidden' ? Math.min(150, Math.max(0, box.bottom - nav.top)) : 0;
+        const pin = !full && document.querySelector('#class-leaderboard-tab .qh__brooch')?.getBoundingClientRect(); clasp = pin && pin.height ? { x: pin.left - box.left, y: pin.top - box.top, w: pin.width, h: pin.height, solid: true } : null;
         root.style.setProperty('--tv-foot', `${Math.round(view.foot)}px`); root.style.setProperty('--tv-top', `${Math.round(view.top)}px`);
         scrollWide = Math.min(view.width * 0.86, ((view.height - view.top - view.foot * 0.8) * 0.86 * 16) / 9); scrollEl.style.width = `${scrollWide}px`;
         if (phase === 'rolled') poseScroll();

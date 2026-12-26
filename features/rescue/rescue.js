@@ -6,7 +6,7 @@
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { db, doc, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } from '../../firebase.js';
+import { db, doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, serverTimestamp } from '../../firebase.js';
 import { getAwardLogMonthlyStarCredit } from '../awardLogReasonMeta.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { dataPath } from '../../utils/tenant.mjs';
@@ -168,26 +168,39 @@ async function lockOutcome(v) {
     }
 }
 
-async function payClass(v, classId) {
+/**
+ * Pays one class. Every child has one small transaction of their own (the security rules allow too few look-ups to
+ * pay a big class at once) and remembers what this Rescue already gave them, so nobody is ever paid twice.
+ * The class's receipt comes last: a payment that was cut off simply goes on the next time the app is open.
+ */
+export async function payClass(v, classId) {
     const id = v.rescue.rescueId;
     const classRef = doc(db, dataPath('classes'), classId);
-    const students = (state.get('allStudents') || []).filter((s) => s.classId === classId);
+    const snap = await getDoc(classRef);
+    if (!snap.exists()) return null;
+    const receipt = snap.data()?.rescues?.[id] || {};
+    const owed = owedGold({ status: v.status, outcome: v.outcome, classId, receipt });
+    if (!owed.gold && (!v.outcome || receipt.outcome === v.outcome)) return null;
+    const due = owedGold({ status: v.status, outcome: v.outcome, classId }).gold;
     const goldContext = getLiveYearGoldContextFromState(state);
-    return runTransaction(db, async (transaction) => {
-        const snap = await transaction.get(classRef);
-        if (!snap.exists()) return null;
-        const receipt = snap.data()?.rescues?.[id] || {};
-        const owed = owedGold({ status: v.status, outcome: v.outcome, classId, receipt });
-        if (!owed.gold && (!v.outcome || receipt.outcome === v.outcome)) return null;
-        const reads = owed.gold ? await Promise.all(students.map(async (s) => { const ref = doc(db, dataPath('student_scores'), s.id); return { ref, snap: await transaction.get(ref) }; })) : [];
-        reads.forEach(({ ref, snap: score }) => { if (score.exists()) transaction.update(ref, { gold: getLiveYearGold(score.data(), goldContext) + owed.gold }); });
-        const base = `rescues.${id}`;
-        transaction.update(classRef, {
-            [`${base}.season`]: v.rescue.season.id, [`${base}.gold`]: (Number(receipt.gold) || 0) + owed.gold,
-            ...(v.outcome ? { [`${base}.outcome`]: v.outcome } : {}), ...(owed.part ? { [`${base}.partAt`]: serverTimestamp() } : {}), ...(owed.win ? { [`${base}.winAt`]: serverTimestamp() } : {})
-        });
-        return owed.gold ? owed : null;
+    if (owed.gold) {
+        for (const student of (state.get('allStudents') || []).filter((s) => s.classId === classId)) {
+            await runTransaction(db, async (transaction) => {
+                const ref = doc(db, dataPath('student_scores'), student.id);
+                const score = await transaction.get(ref);
+                if (!score.exists()) return;
+                const paid = Number(score.data().rescueGold?.[id]) || 0;
+                if (paid >= due) return;
+                transaction.update(ref, { gold: getLiveYearGold(score.data(), goldContext) + due - paid, [`rescueGold.${id}`]: due });
+            });
+        }
+    }
+    const base = `rescues.${id}`;
+    await updateDoc(classRef, {
+        [`${base}.season`]: v.rescue.season.id, [`${base}.gold`]: due,
+        ...(v.outcome ? { [`${base}.outcome`]: v.outcome } : {}), ...(owed.part ? { [`${base}.partAt`]: serverTimestamp() } : {}), ...(owed.win ? { [`${base}.winAt`]: serverTimestamp() } : {})
     });
+    return owed.gold ? owed : null;
 }
 
 function announce(v, name, paid) {

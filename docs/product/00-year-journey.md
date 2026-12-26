@@ -15,7 +15,7 @@ Each stop says what to bring in, which plan has it, and which part of the guideb
 
 ## What arrives by itself
 
-Some moments come on their own, on dates the Quest already knows. You do not switch them on; it helps to know they are coming. The Ceremony of the Month appears early every month, the Realm Raids arrive three times a year, and the Festival Stalls open around the holidays.
+Some moments come on their own, on dates the Quest already knows. You do not switch them on; it helps to know they are coming. The Ceremony of the Month appears early every month, the Great Rescues arrive three times a year, and the Festival Stalls open around the holidays.
 
 ## When it happens, read this
 
@@ -23,7 +23,7 @@ Other moments come when a class or a child gets there, whatever the month. When 
 
 ## If you started later
 
-Many schools start the Quest after September, and a class can join in the middle of the year. Choose the month you started in at the top of the road: the stops move with it. With fewer months left, put two small stops in one month (for example Hero's Boon with the Market), and leave the rest for next school year. The Ceremony of the Month, the Realm Raids and the Grand Guild Ceremony keep their own dates whenever you start.
+Many schools start the Quest after September, and a class can join in the middle of the year. Choose the month you started in at the top of the road: the stops move with it. With fewer months left, put two small stops in one month (for example Hero's Boon with the Market), and leave the rest for next school year. The Ceremony of the Month, the Great Rescues and the Grand Guild Ceremony keep their own dates whenever you start.
 
 ## Younger classes
 
@@ -39,4 +39,4 @@ Pre-Junior classes follow the same road at a gentler pace. Their Ceremony of the
 
 | Starter | Pro | Elite |
 |---------|-----|-------|
-| The core (stars, attendance, map, Hero's Challenge), Quest Assignment, the Ceremony of the Month, the Mystic Market relics, Hero's Boon, Teacher Boon, Bounties, Hero Duels, Fair Picker, Team Maker, the Quiet Dragon, Hero Seals and the Realm Raids | Also Crown Today's Hero and the diary, Scholar's Scroll, Hero Path, Guild Hall and Fortune's Wheel, the Hero Campfire, the Quest Calendar and Quest Remote | Also Avatar Forge, the Quiz of the Week, seasonal treasures and Festival Stalls, Familiars, the Training Grounds and the Weekly Report |
+| The core (stars, attendance, map, Hero's Challenge), Quest Assignment, the Ceremony of the Month, the Mystic Market relics, Hero's Boon, Teacher Boon, Bounties, Hero Duels, Fair Picker, Team Maker, the Quiet Dragon, Hero Seals and the Great Rescues | Also Crown Today's Hero and the diary, Scholar's Scroll, Hero Path, Guild Hall and Fortune's Wheel, the Hero Campfire, the Quest Calendar and Quest Remote | Also Avatar Forge, the Quiz of the Week, seasonal treasures and Festival Stalls, Familiars, the Training Grounds and the Weekly Report |

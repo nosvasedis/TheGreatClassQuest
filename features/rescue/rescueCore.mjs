@@ -157,14 +157,14 @@ export const MARK_DAYS = 35;
 /**
  * What the year's finished Rescues left in the Home village: [{ rescueId, season, outcome, names }], oldest first.
  * A win stays all year with the names of the classes that made a part; a loss fades after MARK_DAYS.
- * `classes` = [{ name, rescues: { <rescueId>: receipt } }].
+ * `forever` keeps the losses too (the next Rescue's story remembers them). `classes` = [{ name, rescues: { <rescueId>: receipt } }].
  */
-export function keepsakesOf({ rescues = [], classes = [], now = new Date() }) {
+export function keepsakesOf({ rescues = [], classes = [], now = new Date(), forever = false }) {
     const today = startOfDay(now);
     return rescues.map((r) => {
         const receipts = classes.map((c) => ({ name: c.name || '', receipt: c.rescues?.[r.rescueId] })).filter((x) => x.receipt);
         const outcome = receipts.find((x) => x.receipt.outcome)?.receipt.outcome;
-        if (!outcome || today < r.start || (outcome !== 'won' && today > addDays(r.end, MARK_DAYS))) return null;
+        if (!outcome || today < r.start || (!forever && outcome !== 'won' && today > addDays(r.end, MARK_DAYS))) return null;
         return { rescueId: r.rescueId, season: r.season.id, outcome, names: receipts.filter((x) => x.receipt.partAt && x.name).map((x) => x.name) };
     }).filter(Boolean);
 }

@@ -76,8 +76,8 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Showdown Arena** | Quest Remote team race on the projector; the teacher gives the points; optional Teamwork star for winners | Quiz of the Week (Elite, individual turns); Bounties (class star-vs-timer) |
 | **Ember Oath** | A small personal promise a child chooses; checked in with 🔥 / 🕯️ / 🌙 | Quest Assignment (homework); Hero’s Goal (Oracle text) |
 | **Star-Ember** | Keepsake in the Trophy Room for a kept oath (the Star Path gifts of Gold and rare stars come separately) | Stars; Starfall; Growth Starfall |
-| **Realm Raid** | Three school weeks a year (before Christmas, before Clean Monday, early June) every class fights Eldhorn the Realm Guardian together; one shield shard per class, sized to that class's own Team Quest pace | Team Quest (class vs class each month); Bounty |
-| **Raid Hero** | The child in each class who struck the Realm Raid shield in the most raid lessons; wins one festival treasure when the school wins | Quiz Champion; Prodigy |
+| **The Great Rescue** (Winter, Carnival, Summer Rescue) | Three school weeks a year when every class makes one part of a place by speaking English; 8 of every 10 parts by Friday and the school wins. Replaced the Realm Raid from January 2027 | Team Quest (class vs class each month); Bounty; Quest Event |
+| **Keepsake** (of a Rescue) | The carousel, lighthouse or Eldhorn that stands in the Home village after a Rescue | Ember Oath keepsake (in a child's Satchel) |
 | **Hero Seal** | A wax-seal milestone in a child's Seal Book (Scholar's Folio → Seals, Trophy Room); worth no stars or Gold | Hero Path seals (the stages of a Hero Path); Map Journal stamps |
 | **Class constellation** | The Campfire sky: one star per oath kept this year. The telescope zooms those same stars; each promise kind has its own figure | Team Quest map; Hall of Heroes |
 | **League topics** | The built-in word topics and grammar of each league, used by the Quiz plan, the Campfire, the Showdown’s Topic words and Ember Oaths | A coursebook: the app does not know your books or pages |

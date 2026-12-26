@@ -443,10 +443,10 @@ export const YEAR_MOMENTS = [
     go: { chapter: 'market', en: 'Festival Stall (Elite)', el: 'Festival Stall (Elite)' }
   },
   {
-    id: 'winter-raid', months: [12], plan: 'starter', icon: 'fa-snowflake',
-    name: { en: 'The Winter Raid', el: 'The Winter Raid' },
+    id: 'winter-rescue', months: [12], plan: 'starter', icon: 'fa-snowflake',
+    name: { en: 'The Winter Rescue', el: 'The Winter Rescue' },
     when: { en: 'The week before the Christmas break', el: 'Την εβδομάδα πριν τις διακοπές των Χριστουγέννων' },
-    go: { chapter: 'team-quest', en: 'Realm Raid: the whole school on one side', el: 'Realm Raid: όλο το σχολείο στην ίδια πλευρά' }
+    go: { chapter: 'team-quest', en: 'The Great Rescue: the whole school on one side', el: 'The Great Rescue: όλο το σχολείο στην ίδια πλευρά' }
   },
   {
     id: 'christmas', months: [12, 1], plan: 'elite', icon: 'fa-gifts',
@@ -456,9 +456,9 @@ export const YEAR_MOMENTS = [
   },
   {
     id: 'carnival', months: [2, 3], plan: 'starter', icon: 'fa-masks-theater',
-    name: { en: 'The Carnival Raid and stall', el: 'The Carnival Raid και ο πάγκος του' },
+    name: { en: 'The Carnival Rescue and stall', el: 'The Carnival Rescue και ο πάγκος του' },
     when: { en: 'The week before Clean Monday (the stall is Elite)', el: 'Την εβδομάδα πριν την Καθαρά Δευτέρα (ο πάγκος είναι Elite)' },
-    go: { chapter: 'team-quest', en: 'Realm Raid: the whole school on one side', el: 'Realm Raid: όλο το σχολείο στην ίδια πλευρά' }
+    go: { chapter: 'team-quest', en: 'The Great Rescue: the whole school on one side', el: 'The Great Rescue: όλο το σχολείο στην ίδια πλευρά' }
   },
   {
     id: 'easter', months: [4, 5], plan: 'elite', icon: 'fa-egg',
@@ -467,10 +467,10 @@ export const YEAR_MOMENTS = [
     go: { chapter: 'market', en: 'Festival Stall (Elite)', el: 'Festival Stall (Elite)' }
   },
   {
-    id: 'summer-raid', months: [6], plan: 'starter', icon: 'fa-sun',
-    name: { en: 'The Summer Raid', el: 'The Summer Raid' },
-    when: { en: 'The last school week', el: 'Την τελευταία εβδομάδα της χρονιάς' },
-    go: { chapter: 'team-quest', en: 'Realm Raid: the whole school on one side', el: 'Realm Raid: όλο το σχολείο στην ίδια πλευρά' }
+    id: 'summer-rescue', months: [6], plan: 'starter', icon: 'fa-sun',
+    name: { en: 'The Summer Rescue', el: 'The Summer Rescue' },
+    when: { en: 'The first week of June', el: 'Την πρώτη εβδομάδα του Ιουνίου' },
+    go: { chapter: 'team-quest', en: 'The Great Rescue: the whole school on one side', el: 'The Great Rescue: όλο το σχολείο στην ίδια πλευρά' }
   },
   {
     id: 'grand', months: [6], plan: 'pro', icon: 'fa-crown',

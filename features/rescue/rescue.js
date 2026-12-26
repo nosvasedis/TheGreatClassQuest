@@ -11,7 +11,7 @@ import { getAwardLogMonthlyStarCredit } from '../awardLogReasonMeta.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { dataPath } from '../../utils/tenant.mjs';
 import { RESCUE_NAME, FIRST_RESCUE, findRescue, rescueById, rescueOn, rescuesOfYear, addDays, dayKey, startOfDay } from './rescueDates.mjs';
-import { planParts, rescueStatus, endingAt, outcomeOf, owedGold, stepKey, daysWords } from './rescueCore.mjs';
+import { planParts, rescueStatus, endingAt, outcomeOf, owedGold, stepKey, daysWords, keepsakesOf } from './rescueCore.mjs';
 
 const SETTLE_MS = 6000;
 const DEBOUNCE_MS = 1200;
@@ -61,7 +61,8 @@ export function buildRescueView(rescue, now = new Date()) {
     const endsAt = endingAt(rescue, plan, Object.fromEntries(classes.map((c) => [c.id, c.timeEnd || ''])));
     const byId = new Map(classes.map((c) => [c.id, c]));
     const row = (id) => { const c = byId.get(id) || {}; return { classId: id, name: c.name || 'A class', logo: c.logo || '', league: c.questLevel || '', own: isMine(c), receipt: c.rescues?.[rescue.rescueId] || null }; };
-    return { rescue, record, loaded: records.has(rescue.rescueId), status, endsAt, over: now >= endsAt, outcome: record.outcome || (wasPlayed(record) ? outcomeOf(status, { now, endsAt }) : null), rows: status.parts.map((p) => ({ ...p, ...row(p.classId) })), others: classes.filter(isMine).map((c) => row(c.id)) };
+    const before = keepsakesOf({ rescues: rescuesOfYear(rescue.start, rescueOptions()).filter((r) => r.end < rescue.start), classes, now: rescue.start, forever: true }).at(-1);
+    return { rescue, record, before: before?.outcome === 'lost' ? before.season : '', loaded: records.has(rescue.rescueId), status, endsAt, over: now >= endsAt, outcome: record.outcome || (wasPlayed(record) ? outcomeOf(status, { now, endsAt }) : null), rows: status.parts.map((p) => ({ ...p, ...row(p.classId) })), others: classes.filter(isMine).map((c) => row(c.id)) };
 }
 
 export function getRescueView() { return view; }

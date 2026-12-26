@@ -102,3 +102,33 @@ test('a class gets both kinds of mission in turn', () => {
     const s = SEASONS[1];
     assert.notEqual(core.missionKind(s, { classId: 'x', played: 0 }), core.missionKind(s, { classId: 'x', played: 1 }));
 });
+
+test('a win stands in the village all year with its classes; a loss fades, and the next story remembers it', async () => {
+    const { keepsakesOf, MARK_DAYS } = await import('../features/rescue/rescueCore.mjs');
+    const { rescuesOfYear, addDays } = await import('../features/rescue/rescueDates.mjs');
+    const { keepsakesMarkup } = await import('../features/rescue/keepsakes.mjs');
+    const { openingShots } = await import('../ui/modals/rescueView.mjs');
+    const rescues = rescuesOfYear(new Date(2027, 2, 1), { from: new Date(2027, 0, 1) });
+    assert.deepEqual(rescues.map((r) => r.season.id), ['carnival', 'summer'], 'the old Winter Raid week of 2026 is not a Rescue');
+    const [carnival] = rescues;
+    const classes = [
+        { name: 'Owls <b>', rescues: { [carnival.rescueId]: { partAt: 1, outcome: 'won' } } },
+        { name: 'Bees', rescues: { [carnival.rescueId]: { outcome: 'won' } } }, { name: 'New' }
+    ];
+    const kept = keepsakesOf({ rescues, classes, now: new Date(2027, 5, 20) });
+    assert.deepEqual(kept.map((k) => [k.season, k.outcome, k.names]), [['carnival', 'won', ['Owls <b>']]]);
+    assert.ok(keepsakesMarkup(kept).includes('Owls &lt;b&gt;') && !keepsakesMarkup(kept).includes('<b>\''));
+    assert.equal(keepsakesMarkup([]), '');
+    const lost = [{ name: 'Owls', rescues: { [carnival.rescueId]: { outcome: 'lost' } } }];
+    assert.equal(keepsakesOf({ rescues, classes: lost, now: addDays(carnival.end, MARK_DAYS) }).length, 1);
+    assert.equal(keepsakesOf({ rescues, classes: lost, now: addDays(carnival.end, MARK_DAYS + 1) }).length, 0);
+    assert.equal(keepsakesOf({ rescues, classes: lost, now: addDays(carnival.end, 80), forever: true }).length, 1);
+    const view = { rescue: { season: { id: 'summer' } }, status: { needed: 8, total: 10 } };
+    assert.equal(openingShots({ ...view, before: 'carnival' }).length, openingShots(view).length + 1);
+});
+
+test('the phone alone shows the word to act', async () => {
+    const { stageHtml } = await import('../features/questRemote/remoteWandView.mjs');
+    assert.match(stageHtml({ pad: [] }, { secret: { rescueWord: 'a sleepy <cat>' } }), /a sleepy &lt;cat&gt;/);
+    assert.doesNotMatch(stageHtml({ pad: [] }, {}), /Show this only to the hero/);
+});

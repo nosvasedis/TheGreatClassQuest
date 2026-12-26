@@ -2,7 +2,7 @@
 // the preview page and the guidebook capture draw with the same functions. Styles: styles/great_rescue.css (grc-).
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { PLACES } from '../../features/rescue/places.mjs';
-import { cornersFor, cornerLight, PART_GOLD, WIN_GOLD } from '../../features/rescue/rescueCore.mjs';
+import { cornersFor, cornerLight, daysWords, PART_GOLD, WIN_GOLD } from '../../features/rescue/rescueCore.mjs';
 import { TRAITS, guestById, questionFor, starterFor, answerFor } from '../../features/rescue/guests.mjs';
 import { clueCards, currentTask, speaker } from '../../features/rescue/missions.mjs';
 import { rescueIcon } from './rescueIcons.mjs';
@@ -87,7 +87,7 @@ export function counterHtml(v) {
 export function rescueCardHtml(v) {
     const { rescue, status, outcome } = v;
     const lights = lightsOf(v);
-    const line = outcome ? rescue.season[outcome] : rescue.phase === 'news' ? `${rescue.season.news} …` : status.missing ? `${status.ready} of ${status.total} parts are ready. We need ${status.needed}.` : `${status.ready} of ${status.total} parts are ready: enough to win!`;
+    const line = outcome ? rescue.season[outcome] : rescue.phase === 'news' ? `${rescue.season.news}. It starts in ${daysWords(rescue.daysToStart)}.` : status.missing ? `${status.ready} of ${status.total} parts are ready. We need ${status.needed}.` : `${status.ready} of ${status.total} parts are ready: enough to win!`;
     return `<div class="grc-postcard">${worldHtml(rescue.season.id, lights.light, lights)}</div><p class="sc-text">${esc(line)}</p>`;
 }
 
@@ -261,7 +261,20 @@ export function outMissionUi({ season }) {
  * A film is a list of shots on the living place. A shot: { cam: [x%, y%, zoom], light: 'lost'|'live'|'saved', cast: { who: [x%, foot%, height%, pose] }, say, who (speaker) }.
  * The stage moves from one shot to the next; the teacher presses, or it goes on by itself after a calm reading time.
  */
-export function openingShots(v, { mine = '' } = {}) {
+export function openingShots(v) {
+    const shots = firstShots(v);
+    const after = v.before && AFTER_A_LOSS[v.before];
+    return after ? [{ ...shots[0], say: after }, ...shots] : shots;
+}
+
+/** The school lost the Rescue before this one: the story remembers it, and goes on. */
+const AFTER_A_LOSS = {
+    winter: 'This winter the ice was too strong. Only the spring sun let Eldhorn go. He did not forget that we tried.',
+    carnival: 'At carnival the Mask Thief got away with our colours. This time we stay closer together.',
+    summer: 'Last summer the fog came in, and we forgot many words. We found them again, one by one.'
+};
+
+function firstShots(v) {
     const { needed, total } = v.status;
     const rule = { cam: [50, 55, 1], light: 'live', say: `Every class makes one part. We need ${needed} of ${total} by the end of the week, or we lose.`, tags: true };
     const E = (x, h = 62, pose = '') => ({ eldhorn: [x, 96, h, pose] });

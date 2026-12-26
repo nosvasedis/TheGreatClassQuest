@@ -67,7 +67,7 @@ The numbers follow this month's goal, so holidays, cancelled lessons and June sh
 - **Rune of the Four Virtues** (from Level 2): the class earns stars in all four virtues, Teamwork, Creativity, Respect and Focus. Each virtue needs a sixteenth of the goal (about 13★ for 10 heroes at Level 2 in a full month). It rewards a teacher who notices all four, not only one.
 - **Rune of Lanterns** (from Level 3): almost every hero lights a lantern with their own stars this month. A lantern needs a quarter of one hero's share of the goal (about 6★ in a full month at Level 3, 3★ in June). One hero in every five may rest, so an absent or new child never holds the class back.
 - **The Guardian's Riddles** (from Level 4): once the stars and every other rune are ready, the Portal Guardian waits at the gate. Press **Face the Guardian** (on the class's page in the Party Book, in the Crystal Portal, or in the notification). The class answers aloud and you judge each riddle with **Right!** or **Not this time**; **Another riddle** swaps an unfair one, and **Show the answer** shows it. Two right out of three open the Portal (from Level 6, three out of four). The riddles come from the class's own grammar in the **Grammar Forge** and the Wheel's riddle bank, at the league's level. One try per lesson day: a miss takes nothing away, and the Guardian asks again next lesson. Only the class's own teacher can call the Guardian.
-- **Rune of Our Own Light** (from Level 5): the heroes' own stars fill 90% of the goal. Pathfinder's Map, Quiz and Raid bonuses still count for the race, but they can only light the last stretch to the Portal.
+- **Rune of Our Own Light** (from Level 5): the heroes' own stars fill 90% of the goal. Pathfinder's Map and Quiz bonuses still count for the race, but they can only light the last stretch to the Portal.
 
 ### Stepping through
 
@@ -119,43 +119,49 @@ You do not “award Team Quest points” by hand. Award Stars, Pathfinder’s Ma
 | Quiz of the Week | Extra class quest bonus by performance tier |
 | 2x Star Day / Reason Bonus Day | More stars that month, so the token moves faster |
 | Holidays / cancelled lessons | Lower goal, fairer race |
-| Realm Raid victory | **+5%** of the class's own monthly goal (another **+2.5%** for a Legendary victory) |
 
 Team Quest **resets each calendar month**. Guild Hall does **not**. Do not mix the two races in a parent meeting.
 
-## Realm Raid: the whole school on one side
+## The Great Rescue: the whole school on one side
 
-Three times a year the whole school stops racing and fights together. **Eldhorn**, a great crystal-antlered stag who guards the Realm, comes for one school week, Monday to Friday, in a festival coat:
+Three times a year the whole school stops racing and saves one place together, in one school week, Monday to Friday:
 
-| Raid | When |
-|------|------|
-| **The Winter Raid** | The week before the last school week before Christmas (from the school's holiday list) |
-| **The Carnival Raid** | The last school week before Clean Monday |
-| **The Summer Raid** | The first week of June, or earlier if the school year closes before it ends |
+| Rescue | When | The story | What the classes make |
+|--------|------|-----------|-----------------------|
+| **The Winter Rescue** | The week before the last school week before Christmas (from the school's holiday list) | Eldhorn, the great stag, is caught in a frozen waterfall | The mountain path to him |
+| **The Carnival Rescue** | The last school week before Clean Monday | The Mask Thief has stolen the carnival's colours | The corners of the carnival square |
+| **The Summer Rescue** | The first week of June, or earlier if the school year closes before it ends | The Forgetting Fog is coming in from the sea | The sea wall, the lighthouse and the boats |
 
-A week before, a **Realm Raid** pill appears on Home ("Eldhorn arrives in 5 days"). It stays for five days after the raid with the result, then leaves by itself. Once the raid is over you can also put it away with its ✕; the app remembers that for you on every computer. A small gold dot on it means there is a new story to watch. On the projector the remote gets a shield button, and the deck has a Realm Raid card.
+**The rule, to say aloud:** *Every class makes one part. We need 8 of every 10 parts by Friday, or we lose.* The school really can lose. Nothing is taken away, but the place stays grey, and the next Rescue starts from there.
 
-**The shield is fair by design.** It is a ring of glass with one **shard** per class. A shard's size is what that class's own Team Quest map expects from it in its raid lessons, at 80%: heroes × raid lessons × the class's normal stars per lesson. A class of 8 that meets once has a small shard; a class of 16 that meets twice has a big one. The same normal, good week breaks either of them. Leagues don't change it, and a cancelled lesson or a holiday shrinks the shard.
+A week before, a sealed **note** appears on Home. Once the week is over you can put it away with its ✕. **Nothing starts on its own**: press the note, the hands button on the projector remote, or the week on the Quest Calendar. You see the place with every class's part and one big button for the class chosen in the header.
 
-**Every star counts.** Every star any class earns that week sends light into its shard. Stars past a class's shard keep helping the school. When all the stars together fill the whole shield, it breaks for everyone, and the victory film waits until you press the raid pill.
+### The mission (about 5 to 8 minutes)
 
-| Spoils | Who | What |
+A class with one lesson that week plays **one mission**. A class with two or more plays **two**, half a part each. Each Rescue has two kinds:
+
+- **Ask to discover** (Carnival): one guest is hiding a colour. Heroes ask questions, and the guests who don't fit walk away.
+- **Act and guess** (Carnival): one hero sees a secret and acts it without a word. The class says it in English.
+- **Guide by voice** (Winter, Summer): heroes read the note and say the way out loud. The walker goes where they say.
+- **Build with words** (Winter, Summer): a hero answers with a full sentence, and each good sentence puts one piece in place.
+
+You listen and press **Yes** or **Not quite**. The English comes from a large bank for the class's league, mixed with the words of the class's own Quizzes of the Week, the ones it missed first. Pre-Junior plays with pictures, single words, sounds and movement, with nothing to read.
+
+**The lantern** is lit by today's stars. It always has 3 sparks, and one, two or three stars for every hero present add one, two or three more. A mistake makes something funny happen and costs a spark. If the lantern goes out, the mission stops and the class tries again next lesson.
+
+**Helping.** When a class's own part is ready, it can play one more mission for a class that is not ready. Both names stay on that part.
+
+With the **Quest Remote** the phone shows the mission's buttons, and in Act and guess the secret appears on the phone for you only.
+
+### What everyone wins
+
+| Reward | Who | What |
 |--------|-----|------|
-| **Victory** (the shield breaks) | Every class | **+5 Gold** for every hero, a **5% step** on its Team Quest map, and one **festival treasure** for its **Raid Hero** |
-| **Legendary** (120% of the shield) | Every class | **+3 Gold** more for every hero and another **2.5% step** |
-| **Valor** (a class breaks its own shard) | That class | **+2 Gold** for every hero, even if the shield holds |
+| **Our part is ready** | That class | **+4 Gold** for every hero, kept even if the school loses |
+| **The school wins** | Every class | **+8 Gold** more for every hero |
+| **The keepsake** | The school | The carousel, the lighthouse or Eldhorn stands in the Home village (the whole-school view) until the year ends, with the names of the classes that made a part. After a loss it stands there grey for five weeks |
 
-The **Raid Hero** is the child who struck the shield in the most of the class's raid lessons, then the most stars, then the fewest Raid Hero prizes before. Open the Raid Hall in the class's last raid lesson and press **Reveal our Raid Hero**. The treasure comes from the raid's own festival stall (Christmas, Carnival or the End of Year Fair) when it has stock, otherwise from this month's stall, and is taken out of stock like a purchase (10 Gold if both are empty). If nobody reveals it, the app picks the hero quietly three days after the raid.
-
-Each teacher's app pays its own classes, once, and you get the usual notification when it does. **Nothing is ever taken away**: if the shield holds, Eldhorn bows and comes back next term.
-
-**Nothing starts on its own.** Press the pill (or the shield button on the projector remote, or the raid on the Quest Calendar). If the class chosen in the header has a new story, a short film plays first, once; Skip or Esc closes it. Then the **Raid Hall** opens.
-
-In the hall Eldhorn stands inside his shield of glass. The big number is how many stars are left to break it. At the bottom is one class: its glass, its stars, and every hero by name. Press any piece of the glass, or the arrows, to see another class.
-
-- **Strike the shield!** Each hero who earned stars today steps up alone and strikes with their own hero class's move. More stars that day, a bigger move. Tap for the next hero, or press Skip all. If nobody has struck today, it shows the class's last raid day.
-- While the hall is open, new stars fly into their class's glass as you give them.
-- The buttons at the top play the story again, turn the music on or off, and open the other raids of the year, what the stars were for, and how the raid works.
+Each teacher's app pays its own classes, once, with the usual notification. There is no ranking, no best hero and no step on the Team Quest map. A week that no class played has no ending, and nobody is told they lost.
 
 ## Plan notes
 

@@ -78,7 +78,7 @@ One rule: **fill a set of one rarity and get its Gold.**
 | 2 Rare treasures | +6 Gold |
 | 2 Legendary treasures | +12 Gold |
 
-The Gold arrives by itself the moment a set fills, and the next set begins. Every full set pays, with no limit. The treasures stay in the Satchel for good, and treasures won as quiz or raid prizes count too. Each card in the Market shows its set ("Set of 3, +3"), the Keeper's receipt says how far the set is, and the **Satchel** shows all three sets filling. Charm sets never touch stars, Glory, Team Quest goals or any ranking.
+The Gold arrives by itself the moment a set fills, and the next set begins. Every full set pays, with no limit. The treasures stay in the Satchel for good, and treasures won as quiz prizes count too. Each card in the Market shows its set ("Set of 3, +3"), the Keeper's receipt says how far the set is, and the **Satchel** shows all three sets filling. Charm sets never touch stars, Glory, Team Quest goals or any ranking.
 
 Treasures collected before this rule count too. The first new treasure settles the older sets: a hero gets their Gold, less what the old Collector's Hoard had already paid.
 

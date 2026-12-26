@@ -20,7 +20,7 @@ import {
 import { buntingHtml } from '../features/homeVillage.mjs';
 import { turnStoryPage } from '../features/homeStoryPage.js';
 import { charmHtml } from '../features/homeCharms.mjs';
-import { canTurnHome, turnHome } from '../features/homeTurn.js';
+import { canTurnHome, glideCamera, homeOpening, turnHome, TURN_SCRIPT_CLASSES } from '../features/homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
 import { currentRealmHtml, currentFarRealmHtml, syncFarRealm, wakeRealm, REALM_SCRIPT_CLASSES } from '../features/homeRealmLife.js';
 import { getSkyScene, getLastSkyReading } from '../features/skyWeatherStage.js';
@@ -55,7 +55,7 @@ const MOBILE_HOME_MORPH = {
         if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
         return false;
     },
-    keepClasses: ['is-open', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES],
+    keepClasses: ['is-open', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES],
 };
 let cachedQuote = '';
 let cachedQuoteDay = null;
@@ -187,11 +187,19 @@ function renderGeneralView() {
 
 /** While one view changes into another, live refreshes wait their turn. */
 let turning = false;
+/** And while Lumi's light opens Home after loading, they wait until it has passed. */
+let waitsForLight = false;
 
 async function render() {
     const container = document.getElementById('home-dashboard-mobile');
     if (!container || !document.body.classList.contains('gcq-mobile')) return;
     if (turning) { renderMobileHome(); return; }
+    const opening = homeOpening();
+    if (opening === 'light') {
+        if (!waitsForLight) window.addEventListener('gcq:home-open', () => { waitsForLight = false; renderMobileHome(); }, { once: true });
+        waitsForLight = true;
+        return;
+    }
 
     if (!state.get('allSchoolClasses')) {
         lastHtml = '';
@@ -213,7 +221,10 @@ async function render() {
     const sameView = viewKey === lastViewKey;
     lastViewKey = viewKey;
     const page = container.querySelector(':scope > .hv-page');
-    if (sameView && container.firstElementChild?.classList.contains('hv-page')) {
+    // Before Lumi has settled nothing of Home shows but the valley: what comes in is put in place, never drawn anew.
+    const unseen = opening === 'dark' && canTurnHome(page);
+    if (unseen || (sameView && container.firstElementChild?.classList.contains('hv-page'))) {
+        if (unseen && !sameView) glideCamera(page.querySelector('.greeting-panel'));
         morphInto(container, html, MOBILE_HOME_MORPH);
     } else if (canTurnHome(page)) {
         const next = document.createElement('template');

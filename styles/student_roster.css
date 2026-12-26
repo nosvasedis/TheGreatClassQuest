@@ -156,6 +156,7 @@ button.roster-tool { cursor: pointer; transition: transform .2s var(--gcq-ease-o
 button.roster-tool:active { transform: translateY(1px) scale(.98); }
 .roster-tool:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
 div.roster-tool { background: rgba(255, 255, 255, .45); box-shadow: inset 0 0 0 1px #ead9b2; }
+.roster-tool__icon > .gcq-emblem { display: block; width: 2.6rem; height: 2.6rem; }
 .roster-tool.is-locked .roster-tool__icon > .dk-ico:first-child { opacity: .55; filter: saturate(.4); }
 /* something is ready here: gilt, with one slow light passing */
 .roster-tool:is(.is-ready, .is-todo) { background: linear-gradient(180deg, #fffdf2, #ffedb8); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1.5px #e0b048, 0 14px 18px -14px rgba(120, 84, 10, .8); }

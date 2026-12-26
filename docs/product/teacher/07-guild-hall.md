@@ -36,14 +36,14 @@ Under the progress bar, **Watch the music video** turns the anthem into a full-s
 
 From **Teacher Settings → My Classes → Students**, any student without a guild can take a **7-question**, story-style quiz. The **Guild** button on the student’s page opens it.
 
-It runs as a full-screen **Sorting Ceremony** built for the projector. It opens as a golden portal from the hat you tapped and, when closed, folds back into the orb (or the crest, after the reveal).
+It runs as a full-screen **Sorting Ceremony** built for the projector, inside the Guild Hall by night. It opens as a golden portal from the hat you tapped. A small hero in a violet cloak stands before a magic orb, under the four guild windows, which are all dark.
 
-1. **Intro** — the student's portrait and name, the four house emblems circling a glowing orb. **Begin the Sorting**.
-2. **Questions** — one tap per answer (or keys **1–4** / **A–D**). A spark flies into the orb and the next question appears. The orb and the sky slowly take on the colours the answers lean toward: a hint, never the answer. **Back** changes an earlier answer.
+1. **Intro** — the student's portrait and name. **Begin the Sorting**.
+2. **Questions** — one tap per answer (or keys **1–4** / **A–D**). A spark flies into the orb, and one of the seven candles above the question lights up. The orb slowly takes on the colours the answers lean toward: a hint, never the answer. **Back** changes an earlier answer.
 3. **Seal** — "The orb is ready…". Wait until the whole class is watching, then press **Reveal my Guild**.
-4. **Reveal** — a drum roll while a spotlight circles the four houses and slows down; a flash, then the house crest, name, motto, traits, why the stars chose it, and a small "Your answers echoed" bar. The house sound plays.
+4. **Reveal** — a drum roll while the light jumps from window to window and slows down. One window stays lit, and the hero's cloak turns to that guild's colour. The guild's banner unrolls with its name, its motto, three medals for what the guild stands for, and **What the orb saw in you**: four crests, each with a ring that shows how much the answers leaned that way. The guild's call sounds, and then its anthem plays without voices.
 
-The house is saved during the reveal. If the save fails, the ceremony says so and **Try again** keeps the answers. **Esc** or ✕ leaves at any point (nothing is saved before the reveal). Reduced motion skips the spin and the sparks.
+The guild is saved during the reveal. If the save fails, the ceremony says so and **Try again** keeps the answers. **Take my place!** sends the hero to their window and closes the ceremony; the music fades. **Esc** or ✕ leaves at any point (nothing is saved before the reveal). Reduced motion skips the jumping light and the sparks.
 
 The question pool **matches the league** — Pre-Junior language is not D language. Each answer leans toward one of the houses, and the totals decide where the student belongs. Treat it as identity, not a test. Once placed, the house is for the year (and the design is lifelong belonging).
 

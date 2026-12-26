@@ -69,7 +69,7 @@ export function writtenMark(model, trial) {
 const placeText = (t) => (t.rank ? `${t.joint ? 'joint ' : ''}${ordinal(t.rank)} of ${t.of}` : '');
 
 /** The hero class's sign. One place, so new class emblems can be dropped in here. */
-const heroClassSign = (heroClass) => (HERO_CLASSES[heroClass] ? honourIconHtml(HERO_CLASSES[heroClass].icon, 'sf-sig') : '');
+const heroClassSign = (heroClass) => (HERO_CLASSES[heroClass] ? honourIconHtml(heroClass, 'sf-sig') : '');
 
 // ─── The top of the page ─────────────────────────────────────────────────────
 

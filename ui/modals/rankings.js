@@ -1,12 +1,15 @@
 // /ui/modals/rankings.js
 import { heroFaceAttr } from '../core/heroFace.mjs';
+import '../../styles/hero_tree.css';
 import '../../styles/hero_logs.css';
+import { paintHeroLand } from '../heroLand.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { getNormalizedPercentForScore } from '../../features/assessmentConfig.js';
 import { buildHeroTieStats, rankHeroes } from '../../features/heroRanking.js';
 import { classHeroBoonEligibility } from '../../features/heroMonthStandings.js';
 import { showAnimatedModal } from './base.js';
+import { charmHtml } from '../../features/homeCharms.mjs';
 import { showToast } from '../effects.js';
 import { renderBoonSponsorPicker } from '../boonSponsorPicker.js';
 import { absentIdsOn } from '../../features/attendancePending.mjs';
@@ -51,7 +54,6 @@ let heroLogsData = null; // { monthKey, logs, scores }
 let heroLogsToken = 0;
 // Loaded lazily from constants.js the first time the modal opens.
 let heroLogsLeagues = [];
-const heroLogsLeagueHelpers = {};
 
 function escapeHl(value) {
     return String(value ?? '')
@@ -110,7 +112,6 @@ function heroLogsControlsHtml(allLeagues) {
     const index = months.findIndex((m) => utils.getMonthKey(m) === activeKey);
     const monthDisplay = rankingsViewDate.toLocaleString('en-GB', { month: 'long', year: 'numeric' });
     const { leagues, mine } = resolveHeroLogsFilters(allLeagues);
-    const { getQuestLeagueDefinition } = heroLogsLeagueHelpers;
 
     const pips = months.map((m) => {
         const key = utils.getMonthKey(m);
@@ -121,38 +122,37 @@ function heroLogsControlsHtml(allLeagues) {
     const isGlobal = heroLogsView.view === 'global';
     const picks = isGlobal
         ? leagues.map((league) => {
-            const icon = getQuestLeagueDefinition?.(league)?.pickerIcon || 'fa-shield-halved';
             const on = league === heroLogsView.league;
-            return `<button type="button" class="hl-pick${on ? ' is-active' : ''}" data-hl-league="${escapeHl(league)}" aria-pressed="${on}"><i class="fas ${escapeHl(icon)}" aria-hidden="true"></i><span>${escapeHl(league)}</span></button>`;
+            return `<button type="button" class="hl-pick${on ? ' is-active' : ''}" data-hl-league="${escapeHl(league)}" aria-pressed="${on}"><span>${escapeHl(league)}</span></button>`;
         }).join('')
         : (mine.length
             ? mine.map((c) => {
                 const on = c.id === heroLogsView.classId;
-                return `<button type="button" class="hl-pick${on ? ' is-active' : ''}" data-hl-class="${escapeHl(c.id)}" aria-pressed="${on}"><span aria-hidden="true">${escapeHl(c.logo || '🏫')}</span><span>${escapeHl(c.name)}</span></button>`;
+                return `<button type="button" class="hl-pick${on ? ' is-active' : ''}" data-hl-class="${escapeHl(c.id)}" aria-pressed="${on}"><span aria-hidden="true">${escapeHl(c.logo || '')}</span><span>${escapeHl(c.name)}</span></button>`;
             }).join('')
             : '<span class="hl-picks__none">You have no classes yet.</span>');
 
     return `
         <div class="hl-rail">
-            <button type="button" class="hl-rail__step" data-hl-step="-1" aria-label="Earlier month" ${index <= 0 ? 'disabled' : ''}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <button type="button" class="hl-rail__step" data-hl-step="-1" aria-label="Earlier month" ${index <= 0 ? 'disabled' : ''}><svg class="hl-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
             <div class="hl-rail__center">
-                <span class="hl-rail__seal" aria-hidden="true"><i class="fas fa-stamp"></i></span>
+                <span class="hl-rail__seal" aria-hidden="true">${charmHtml('medal')}</span>
                 <div class="hl-rail__label">
                     <span class="hl-rail__kicker">Sealed month</span>
                     <span class="hl-rail__month font-title">${escapeHl(monthDisplay)}</span>
                 </div>
             </div>
-            <button type="button" class="hl-rail__step" data-hl-step="1" aria-label="Later month" ${index < 0 || index >= months.length - 1 ? 'disabled' : ''}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" class="hl-rail__step" data-hl-step="1" aria-label="Later month" ${index < 0 || index >= months.length - 1 ? 'disabled' : ''}><svg class="hl-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             ${months.length > 1 ? `<div class="hl-pips" role="group" aria-label="Jump to a month">${pips}</div>` : ''}
         </div>
         <div class="hl-scope">
             <div class="hl-seg" role="group" aria-label="Which heroes" style="--seg-i:${isGlobal ? 0 : 1}">
                 <span class="hl-seg__thumb" aria-hidden="true"></span>
-                <button type="button" class="hl-seg__btn${isGlobal ? ' is-active' : ''}" data-hl-view="global" aria-pressed="${isGlobal}"><i class="fas fa-globe" aria-hidden="true"></i><span>Whole league</span></button>
-                <button type="button" class="hl-seg__btn${isGlobal ? '' : ' is-active'}" data-hl-view="class" aria-pressed="${!isGlobal}"><i class="fas fa-chalkboard-user" aria-hidden="true"></i><span>My classes</span></button>
+                <button type="button" class="hl-seg__btn${isGlobal ? ' is-active' : ''}" data-hl-view="global" aria-pressed="${isGlobal}">${charmHtml('shields')}<span>Whole league</span></button>
+                <button type="button" class="hl-seg__btn${isGlobal ? '' : ' is-active'}" data-hl-view="class" aria-pressed="${!isGlobal}">${charmHtml('cottage')}<span>My classes</span></button>
             </div>
             <label class="hl-search">
-                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                <svg class="hl-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20.500 20.500"/></svg>
                 <input type="search" class="hl-search__input" placeholder="Find a hero…" aria-label="Find a hero" autocomplete="off" value="${escapeHl(heroLogsView.query)}">
             </label>
         </div>
@@ -206,12 +206,12 @@ function hlPodiumHtml(top, showClass) {
                 const tone = metal[Math.min(s.ceremonyRank, 3) - 1] || 'bronze';
                 return `
                 <figure class="hl-spot hl-spot--${tone}">
-                    ${tone === 'gold' ? '<span class="hl-spot__crown" aria-hidden="true"><i class="fas fa-crown"></i></span>' : ''}
+                    ${tone === 'gold' ? `<span class="hl-spot__crown" aria-hidden="true">${charmHtml('crown')}</span>` : ''}
                     <div class="hl-spot__frame">${hlPortrait(s, ' hl-portrait--lg')}</div>
                     <figcaption>
                         <span class="hl-spot__name">${escapeHl(s.name)}</span>
                         ${showClass ? `<span class="hl-spot__class">${escapeHl(s.classLogo || '')} ${escapeHl(s.className || '')}</span>` : ''}
-                        <span class="hl-spot__stars"><i class="fas fa-star" aria-hidden="true"></i>${formatHlStars(s.stars)}</span>
+                        <span class="hl-spot__stars">${charmHtml('star')}${formatHlStars(s.stars)}</span>
                     </figcaption>
                     <div class="hl-spot__plinth"><span class="font-title">${s.ceremonyRank}</span></div>
                 </figure>`;
@@ -237,7 +237,7 @@ function hlRowHtml(s, topStars, showClass, myClassIds, index) {
                 ${chips ? `<div class="hl-row__chips">${chips}</div>` : ''}
                 <span class="hl-row__bar" aria-hidden="true"><span style="width:${width}%"></span></span>
             </div>
-            <span class="hl-row__stars"><span class="font-title">${formatHlStars(s.stars)}</span><i class="fas fa-star" aria-hidden="true"></i></span>
+            <span class="hl-row__stars"><span class="font-title">${formatHlStars(s.stars)}</span>${charmHtml('star')}</span>
         </li>`;
 }
 
@@ -265,7 +265,7 @@ function renderHeroLogsList() {
     if (!students.length) {
         contentEl.innerHTML = `
             <div class="hl-empty">
-                <span class="hl-empty__art" aria-hidden="true"><i class="fas fa-feather-pointed"></i></span>
+                <span class="hl-empty__art" aria-hidden="true">${charmHtml('quill')}</span>
                 <p class="hl-empty__title font-title">No heroes here yet</p>
                 <p class="hl-empty__text">${isGlobal ? 'No classes play in this league.' : 'This class has no students on its roll.'}</p>
             </div>`;
@@ -282,8 +282,8 @@ function renderHeroLogsList() {
     const summary = `
         <div class="hl-summary">
             <span class="hl-summary__scope">${escapeHl(scopeLabel)}</span>
-            <span class="hl-summary__stat"><i class="fas fa-user-shield" aria-hidden="true"></i><strong>${shining.length}</strong> of ${ranked.length} heroes ranked</span>
-            <span class="hl-summary__stat"><i class="fas fa-star" aria-hidden="true"></i><strong>${formatHlStars(totalStars)}</strong> stars</span>
+            <span class="hl-summary__stat">${charmHtml('helm')}<strong>${shining.length}</strong> of ${ranked.length} heroes ranked</span>
+            <span class="hl-summary__stat">${charmHtml('star')}<strong>${formatHlStars(totalStars)}</strong> stars</span>
         </div>`;
 
     if (query) {
@@ -297,7 +297,7 @@ function renderHeroLogsList() {
     if (!shining.length) {
         contentEl.innerHTML = summary + `
             <div class="hl-empty">
-                <span class="hl-empty__art" aria-hidden="true"><i class="fas fa-moon"></i></span>
+                <span class="hl-empty__art" aria-hidden="true">${charmHtml('skyMoonstep')}</span>
                 <p class="hl-empty__title font-title">A quiet month</p>
                 <p class="hl-empty__text">No stars were recorded for these heroes this month.</p>
             </div>`;
@@ -308,7 +308,7 @@ function renderHeroLogsList() {
     const rest = shining.slice(3);
     const waitingHtml = waiting.length ? `
         <details class="hl-waiting">
-            <summary><i class="fas fa-seedling" aria-hidden="true"></i> Still to shine <span>${waiting.length}</span><i class="fas fa-chevron-down hl-waiting__caret" aria-hidden="true"></i></summary>
+            <summary>${charmHtml('egg')} Still to shine <span>${waiting.length}</span><svg class="hl-arrow hl-waiting__caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
             <ul class="hl-waiting__list">${waiting.map((s) => `<li>${hlPortrait(s, ' hl-portrait--sm')}<span>${escapeHl(s.name)}</span></li>`).join('')}</ul>
         </details>` : '';
 
@@ -384,6 +384,7 @@ export async function openStudentRankingsModal(resetDate = true) {
     const controlsEl = document.getElementById('global-leaderboard-controls');
     const contentEl = document.getElementById('global-leaderboard-content');
     const token = ++heroLogsToken;
+    if (resetDate) paintHeroLand(document.getElementById('hl-land'));
 
     // Archives never include the in-progress month, and never last year's months.
     if (resetDate) {
@@ -397,7 +398,7 @@ export async function openStudentRankingsModal(resetDate = true) {
         if (controlsEl) controlsEl.innerHTML = '';
         contentEl.innerHTML = `
             <div class="hl-empty hl-empty--year">
-                <span class="hl-empty__art" aria-hidden="true"><i class="fas fa-hourglass-half"></i></span>
+                <span class="hl-empty__art" aria-hidden="true">${charmHtml('hourglass')}</span>
                 <p class="hl-empty__title font-title">A new year of legends</p>
                 <p class="hl-empty__text">This year's monthly ranks open after the first school month closes. Last year's logs stay in last year's archive.</p>
             </div>`;
@@ -408,7 +409,6 @@ export async function openStudentRankingsModal(resetDate = true) {
     if (!heroLogsLeagues.length) {
         const constants = await import('../../constants.js');
         heroLogsLeagues = constants.questLeagues;
-        heroLogsLeagueHelpers.getQuestLeagueDefinition = constants.getQuestLeagueDefinition;
     }
 
     bindHeroLogsControls(controlsEl);
@@ -417,7 +417,7 @@ export async function openStudentRankingsModal(resetDate = true) {
     const activeMonthKey = utils.getMonthKey(rankingsViewDate);
     contentEl.innerHTML = `
         <div class="hl-loading" aria-live="polite">
-            <p><i class="fas fa-book-open" aria-hidden="true"></i> Opening the ${escapeHl(rankingsViewDate.toLocaleString('en-GB', { month: 'long' }))} pages…</p>
+            <p>${charmHtml('book')} Opening the ${escapeHl(rankingsViewDate.toLocaleString('en-GB', { month: 'long' }))} pages…</p>
             ${'<div class="hl-skeleton"><span></span><span></span><span></span></div>'.repeat(4)}
         </div>`;
 

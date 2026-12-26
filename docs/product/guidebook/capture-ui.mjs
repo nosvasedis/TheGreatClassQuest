@@ -180,6 +180,7 @@ try {
   });
 
   const REDESIGN_SHOTS = new Set([
+    'skill-tree.png', 'hero-class.png', 'starfall.png', 'guild-sorting-quiz.png',
     'adventure-log.png', 'campfire-entry.png', 'bounty-poster.png', 'bounty-poster-timer.png',
     'adventurers-passport.png', 'avatar-forge.png', 'class-charter.png', 'class-emblem-case.png',
     'guild-banner.png', 'guild-anthem.png', 'teacher-boon-modal.png', 'heros-boon-modal.png', 'office-home.png', 'office-registry.png', 'office-class-file.png', 'adventurers-guide.png'
@@ -257,7 +258,7 @@ try {
   await captureExtra('Projector wallpaper', () => window.__gcqCapture.showProjector(), '#dynamic-wallpaper-screen.capture-wall', 'projector.png');
   await captureExtra('Certificate forge', () => window.__gcqCapture.showCertificateForge(), '#certificate-modal.capture-cert-forge > div', 'certificate-forge.png');
   await captureExtra('Certificate print', () => window.__gcqCapture.showCertificatePrint(), '#certificate-template.capture-cert', 'certificate.png');
-  await captureExtra('Hero class assignment', () => window.__gcqCapture.showHeroClass(), '#hero-class-select-modal.capture-hero-class #hcs-shell', 'hero-class.png');
+  await captureExtra('Hero class assignment', () => window.__gcqCapture.showHeroClass(), '#hero-class-select-modal.capture-hero-class #hcp-panel', 'hero-class.png');
   await captureExtra('Ember Oaths board', () => window.__gcqCapture.showOathBoard(), '#ember-oaths-modal.capture-eo .eo-shell', 'ember-oaths.png');
   await captureExtra('Campfire word embers', () => window.__gcqCapture.showCampfireScene('words'), '#hero-campfire-scene.capture-cf', 'campfire-words.png');
   await captureExtra('Campfire oath circle', () => window.__gcqCapture.showCampfireScene('circle'), '#hero-campfire-scene.capture-cf', 'campfire-scene.png');

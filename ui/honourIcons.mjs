@@ -3,6 +3,7 @@
 // here as everywhere else. The few it does not hold are drawn below in the same way: 32 x 32, flat
 // layers shaped by light, no outlines and no ids, because the same icon is on a page many times and
 // the PDF redraws every one. Loaded only with these two windows.
+import { heroEmblemHtml } from './heroEmblems.mjs';
 import { classIconBody } from './classIcons/index.mjs';
 import { escapeHtml } from '../utils/html.mjs';
 
@@ -31,8 +32,10 @@ export function honourIconBody(key) {
     return classIconBody(k) || (FOR_EMOJI[k] ? OWN[FOR_EMOJI[k]] : '') || '';
 }
 
-/** Sized by the text around it (1.4em). An emoji nobody drew stays as it was typed. */
+/** Sized by the text around it (1.4em). A Hero Class's name gives its emblem (ui/heroEmblems.mjs). An emoji nobody drew stays as it was typed. */
 export function honourIconHtml(key, className = '') {
+    const emblem = heroEmblemHtml(key, `hw-ic${className ? ` ${className}` : ''}`);
+    if (emblem) return emblem;
     const body = honourIconBody(key);
     const cls = `hw-ic${className ? ` ${className}` : ''}`;
     if (!body) return `<i class="${cls}" aria-hidden="true">${escapeHtml(String(key || ''))}</i>`;

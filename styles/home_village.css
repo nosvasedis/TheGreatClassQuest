@@ -124,7 +124,7 @@ html[data-wx-tone="fog"] :is(.hv-page, .wall-horizon, .wp-land) { --hv-land-ligh
 .hv .hv-box[data-hv-land="glade"] { transform-origin: 65.6% calc(4cqw - 0.943 * var(--hv-pic-h)); }
 .hv[data-hv-near] .hv-box { transform: scale(1.16); }
 /* The camera's glide between the school and a class (features/homeTurn.js). */
-.hv.is-turning .hv-box { transition: transform 1.5s cubic-bezier(.4, 0, .15, 1); will-change: transform; }
+.hv.is-home-turning .hv-box { transition: transform 1.5s cubic-bezier(.4, 0, .15, 1); will-change: transform; }
 
 /* ---------- Life: smoke, lit doorsteps ---------- */
 .hv-life { z-index: 1; }

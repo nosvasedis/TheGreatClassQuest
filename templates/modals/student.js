@@ -182,7 +182,7 @@ export const studentModalsHTML = `
                 placeholder="What did this hero do to earn it?"></textarea>
             <div class="diary-sticky__actions">
                 <button id="award-note-cancel-btn" type="button" class="diary-sticky__btn diary-sticky__btn--ghost">Cancel</button>
-                <button id="award-note-confirm-btn" type="button" class="diary-sticky__btn diary-sticky__btn--save"><i class="fas fa-thumbtack" aria-hidden="true"></i> Save note</button>
+                <button id="award-note-confirm-btn" type="button" class="diary-sticky__btn diary-sticky__btn--save"><svg class="diary-sticky__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.200 13h1.600l-.300 9.500h-1z" fill="#d6dbe8"/><path d="M8 2.500h8l-1.200 6.200c2.300 1 3.700 2.700 3.700 5.300h-13c0-2.600 1.400-4.300 3.700-5.300z" fill="#fff3c4"/><path d="M12.500 2.500H16l-1.200 6.200c2.300 1 3.700 2.700 3.700 5.300h-5z" fill="#e8b84a"/></svg> Save note</button>
             </div>
         </div>
     </div>
@@ -201,7 +201,7 @@ export const studentModalsHTML = `
             <p class="diary-sticky__hint">It appears on the page as a sticky note, signed with your name. Leave it empty to remove it.</p>
             <div class="diary-sticky__actions">
                 <button id="note-cancel-btn" type="button" class="diary-sticky__btn diary-sticky__btn--ghost">Cancel</button>
-                <button id="note-confirm-btn" type="button" class="diary-sticky__btn diary-sticky__btn--save"><i class="fas fa-thumbtack" aria-hidden="true"></i> Stick it on</button>
+                <button id="note-confirm-btn" type="button" class="diary-sticky__btn diary-sticky__btn--save"><svg class="diary-sticky__pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.200 13h1.600l-.300 9.500h-1z" fill="#d6dbe8"/><path d="M8 2.500h8l-1.200 6.200c2.300 1 3.700 2.700 3.700 5.300h-13c0-2.600 1.400-4.300 3.700-5.300z" fill="#fff3c4"/><path d="M12.500 2.500H16l-1.200 6.200c2.300 1 3.700 2.700 3.700 5.300h-5z" fill="#e8b84a"/></svg> Stick it on</button>
             </div>
         </div>
     </div>

@@ -272,7 +272,7 @@ function familiarHtml(view) {
 function heroRibbonHtml(view) {
     if (!view.heroClass?.title) return '';
     return `<span class="aw-ribbon" style="--aura:${esc(view.heroClass.aura || '#7c3aed')}" title="Hero Path rank">`
-        + `${view.heroClass.icon ? `<span class="aw-ribbon__icon" aria-hidden="true">${esc(view.heroClass.icon)}</span>` : ''}`
+        + `${view.heroClass.icon ? `<span class="aw-ribbon__icon" aria-hidden="true">${view.heroClass.icon}</span>` : ''}`
         + `<span class="aw-ribbon__text">${esc(view.heroClass.title)}</span></span>`;
 }
 

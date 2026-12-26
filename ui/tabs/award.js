@@ -1,11 +1,11 @@
 // /ui/tabs/award.js
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import '../../styles/award_charms.css';
 import '../../styles/award_stars.css';
 import '../../styles/award_board.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { getGuildById, getGuildEmblemUrl } from '../../features/guilds.js';
 import { renderFamiliarSprite } from '../../features/familiars.js';
 import { resolveDailyModifier, MODIFIER_TYPES } from '../../features/specialQuestEngine.js';
@@ -324,7 +324,7 @@ function getHeroClassView(student, scoreData, ctx) {
     const tree = HERO_SKILL_TREE[student.heroClass];
     return {
         title: heroLevel > 0 ? getHeroTitle(student.heroClass, heroLevel) : student.heroClass,
-        icon: HERO_CLASSES[student.heroClass]?.icon || '',
+        icon: heroEmblemHtml(student.heroClass),
         aura: tree?.auraColor || '#7c3aed'
     };
 }

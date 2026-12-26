@@ -15,12 +15,13 @@ document.getElementById('pv-root').innerHTML = miscModalsHTML;
 const names = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Kostas Ioannou', 'Sofia Alexiou',
     'Giorgos Nikolaou', 'Katerina Vlachou', 'Dimitris Pappas', 'Anna Konstantinou', 'Yannis Christou',
     'Ioanna Makri', 'Petros Karras'];
+const guilds = ['owl_wisdom', 'dragon_flame', '', 'phoenix_rising', 'grizzly_might'];
 const batch = names.slice(0, view === 'many' ? 12 : 5).map((name, i) => ({
-    studentId: `s${i}`, name, bonusAmount: i % 3 === 1 ? 0.5 : 1, trialType: i % 2 ? 'dictation' : 'test',
+    studentId: `s${i}`, name, guildId: guilds[i % 5], bonusAmount: i % 3 === 1 ? 0.5 : 1, trialType: i % 2 ? 'dictation' : 'test',
     ...(i === 2 || i === 4 || i === 9 ? { kind: 'growth', jump: 18 + i, bonusAmount: i % 2 ? 0.5 : 1, story: ['leap', 'climb', 'comeback'][[2, 4, 9].indexOf(i)] } : {}),
 }));
 const students = view === 'single'
-    ? [{ studentId: 's0', name: names[0], bonusAmount: 1, trialType: 'test', ...(params.has('growth') ? { kind: 'growth', jump: 21 } : {}) }]
+    ? [{ studentId: 's0', name: names[0], guildId: guilds[Number(params.get('guild')) || 0], bonusAmount: 1, trialType: 'test', ...(params.has('growth') ? { kind: 'growth', jump: 21 } : {}) }]
     : batch;
 
 const modal = document.getElementById('starfall-modal');

@@ -41,9 +41,9 @@ function heroHtml(s, index, { leadId, absent }) {
     const inner = s.avatar
         ? `<img src="${esc(s.avatar)}" alt="${esc(name)}" loading="lazy" decoding="async" class="home-party__avatar enlargeable-avatar" data-student-id="${esc(s.id)}" title="${esc(label)}">`
         : `<div class="home-party__avatar home-party__avatar--initial enlargeable-avatar" data-student-id="${esc(s.id)}" title="${esc(label)}">${esc(name.charAt(0))}</div>`;
-    // Same markup as ui/core/avatar.js wrapAvatarWithLevelUpIndicator.
+    // The same arrow as on the hero's own card (ui/core/heroStageView.mjs).
     const avatar = s.pendingSkillChoice
-        ? `<div class="avatar-with-level-up-wrap"><span class="level-up-badge" aria-hidden="true" title="Level up! Assign skill in Skill Tree"><i class="fas fa-arrow-up"></i></span>${inner}</div>`
+        ? `<div class="avatar-with-level-up-wrap">${inner}<span class="home-party__levelup" aria-hidden="true">${charmHtml('up')}</span></div>`
         : inner;
     const lead = s.id === leadId
         ? '<span class="home-party__lead" title="Most stars this month" aria-hidden="true"><i class="fas fa-star"></i></span>'

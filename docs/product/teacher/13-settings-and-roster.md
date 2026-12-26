@@ -124,7 +124,7 @@ Whatever you change in a student’s Passport, such as their name, is what appea
 
 **Right — Special days:** **Birthday** and **Name day** (pick day and month; **Clear** empties one). **Find it** reads the Greek name-day calendar (εορτολόγιο) built into the app, on every plan. It knows Greek, Greeklish and English spellings, and moving feasts such as Saint George and Thomas Sunday follow Easter every year. A name the calendar does not hold is asked of the AI on Elite. A new student added with no name day gets it from the calendar. On their day the class sees a celebration banner and they get bonus stars.
 
-**Right — hero class:** the current class (or none yet) with **Choose Hero Class** / **Change Hero Class** / **Your Path**. That opens the ceremony on the board — preview, then **Swear this Path**. **Skill tree** is beside it. They keep the class they have. Each school year they may change it twice; the second change locks the path until the next school year. The Hero Path chapter shows the screen.
+**Right — hero class:** the current class (or none yet) with **Choose Hero Class** / **Change Hero Class** / **Your Path**. That opens the ceremony on the board — read about a class, then **Become a …**. **Skill tree** is beside it. They keep the class they have. Each school year they may change it twice; the second change locks the path until the next school year. The Hero Path chapter shows the screen.
 
 The foot says **Not saved yet** when something is waiting. **Save changes** or **Cancel**. The Escape key closes the window only when there is nothing to lose.
 

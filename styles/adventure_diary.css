@@ -569,7 +569,8 @@ body.adventure-log-editor-open { overflow: hidden; }
 
 .diary-sticky__btn--ghost { color: #6b5307; background: rgba(255, 255, 255, 0.35); border: 1.5px solid rgba(120, 90, 0, 0.25); }
 .diary-sticky__btn--ghost:hover { background: rgba(255, 255, 255, 0.6); }
-.diary-sticky__btn--save { color: #fff; background: linear-gradient(180deg, #ef4444, #b91c1c); border: none; border-bottom: 3px solid #7f1d1d; box-shadow: 0 8px 16px -8px rgba(127, 29, 29, 0.8); }
+.diary-sticky__btn--save { color: #fff; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; border: 0; background: linear-gradient(180deg, #f58a98, #d43f59 55%, #a81f3b); box-shadow: inset 0 1.5px 0 #ffffff8c, 0 9px 13px -7px #7f1d1dcc; }
+.diary-sticky__pin { width: 1.4rem; height: 1.4rem; }
 .diary-sticky__btn--save:hover { transform: translateY(-1px); }
 
 @media (prefers-reduced-motion: reduce) {

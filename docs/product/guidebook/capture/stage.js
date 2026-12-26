@@ -14,6 +14,8 @@ import '../../../../styles/honour_window.css';
 import '../../../../styles/certificate.css';
 import '../../../../styles/weekly_report.css';
 import '../../../../styles/sorting_ceremony.css';
+import '../../../../styles/hero_stats.css';
+import '../../../../styles/starfall.css';
 import '../../../../styles/office_wizards.css';
 import '../../../../styles/secretary_office.css';
 import '../../../../styles/secretary_office_pages.css';

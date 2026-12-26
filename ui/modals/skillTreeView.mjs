@@ -1,8 +1,15 @@
-// ui/modals/skillTreeView.mjs — HTML for the Ascension Path (Skill Tree) modal.
-// Pure: no state, no DOM. The model comes from `features/skillTreeCore.mjs`;
-// `ui/modals/skillTree.js` injects the markup and wires the choices. Also used by the guidebook capture.
+// ui/modals/skillTreeView.mjs: HTML for the Skill Tree window.
+// Pure: no state, no DOM. The model comes from features/skillTreeCore.mjs; ui/modals/skillTree.js puts the
+// markup on the page and wires it. The guidebook capture draws the same markup.
+// Left, the hero's page (who, how far, and one card: the choice, a skill, or the Legend Quest); right, the tree.
 
 import { formatPathStars } from '../../features/skillTreeCore.mjs';
+import { draw, charmHtml } from '../../features/homeCharms.mjs';
+import { heroEmblemHtml, crownPart, HERO_EMBLEM_NAMES } from '../heroEmblems.mjs';
+import { heroRankBadgeHtml } from '../heroRankBadge.mjs';
+import { skillIconHtml } from '../skillIcons.mjs';
+import { goldCoinHtml } from '../../utils/goldCoin.js';
+import { treeArtHtml, treeBloom, treeRows, treePicture, TREE_TOP } from '../heroTree.mjs';
 
 export function escTree(value) {
     return String(value ?? '')
@@ -12,219 +19,242 @@ export function escTree(value) {
         .replace(/>/g, '&gt;');
 }
 
-const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+const BITS = {
+    crown: `<circle cx="32" cy="32" r="31" fill="{glow*}" opacity=".8"/>${crownPart(32, 32, 1.5)}`,
+    crownAsleep: `<g opacity=".95"><path d="M6.500 20L19.300 33.500L32 11L44.700 33.500L57.500 20L53 48.500H11Z" fill="{mist}" stroke="#cfc8e8" stroke-width="3" stroke-linejoin="round"/><rect x="9.500" y="44" width="45" height="9.700" rx="4.500" fill="{silver}"/></g>`,
+    check: '<circle cx="32" cy="32" r="29" fill="{emerald*}"/><path d="M18 33L28 43L47 22" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round" stroke-linejoin="round"/>',
+    cross: '<path d="M18 13L32 27L46 13L51 18L37 32L51 46L46 51L32 37L18 51L13 46L27 32L13 18Z" fill="{wood}" stroke="#8a5a2f" stroke-width="3" stroke-linejoin="round"/>'
+};
+const drawn = new Map();
+export function treeBit(name, cls = '') {
+    if (!drawn.has(name)) drawn.set(name, draw(BITS[name]));
+    return `<img class="skt-bit${cls ? ` ${cls}` : ''}" src="${drawn.get(name)}" alt="" draggable="false">`;
+}
 
-/** CSS custom properties that theme the whole panel from the Hero Class aura. */
+/** CSS custom properties that colour the whole window from the Hero Class. */
 export function skillTreeThemeStyle(model) {
-    return `--st-aura:${model.aura};--st-aura-rgb:${model.auraRgb};`;
-}
-
-function crestHtml(model) {
-    return `
-        <div class="st-crest" aria-hidden="true">
-            <span class="st-crest-glow"></span>
-            <svg class="st-crest-ring" viewBox="0 0 120 120">
-                <defs><path id="st-rune-circle" d="M60,60 m-47,0 a47,47 0 1,1 94,0 a47,47 0 1,1 -94,0"/></defs>
-                <circle cx="60" cy="60" r="56" class="st-crest-line"/>
-                <circle cx="60" cy="60" r="38" class="st-crest-line st-crest-line--inner"/>
-                <text class="st-crest-runes"><textPath href="#st-rune-circle">${RUNES}${RUNES.slice(0, 6)}</textPath></text>
-            </svg>
-            <span class="st-crest-core">${escTree(model.icon)}</span>
-        </div>`;
-}
-
-function headerHtml(model, legend) {
-    const isLegend = legend?.status === 'legend';
-    const rank = model.hasPath
-        ? `<span class="st-rank${isLegend ? ' is-legend' : ''}"><i class="fas fa-crown"></i> ${escTree(model.title)}${isLegend ? ' <span class="st-rank-legend">Legend</span>' : ''}</span>`
-        : '';
-    return `
-        <header class="st-head">
-            ${crestHtml(model)}
-            <div class="st-head-text">
-                <p class="st-eyebrow"><span></span>Ascension Path<span></span></p>
-                <h2 id="skill-tree-modal-title" class="st-title">${escTree(model.hasPath ? model.heroClass : 'No Path Chosen')}</h2>
-                <p id="skill-tree-student-name" class="st-hero">
-                    <span class="student-name-text">${escTree(model.studentName)}</span>
-                    ${rank}
-                </p>
-            </div>
-        </header>`;
+    return `--skt-aura:${model.aura};`;
 }
 
 /** "boons given" / "Trial stars": the name of the path's steps, singular for exactly 1. */
 function stepWord(model, n) {
-    const many = model.unitMany || `${model.reasonLabel} stars`;
-    const one = model.unitOne || `${model.reasonLabel} star`;
-    return Number(n) === 1 ? one : many;
+    return Number(n) === 1 ? model.unitOne : model.unitMany;
+}
+const stepIcon = (model) => (model.countsBoons ? heroEmblemHtml('Patron') : charmHtml('star', { cls: 'skt-bit' }));
+
+function gainsHtml(branch) {
+    return branch.gains.map((g) =>
+        `<span class="skt-gain">+${formatPathStars(g.amount)} ${g.what === 'gold' ? goldCoinHtml('skt-coin') : charmHtml('star', { cls: 'skt-bit' })} ${escTree(g.who)}</span>`).join('');
+}
+
+/* ---------- The hero's page ---------- */
+
+function headHtml(model, legend, { avatar = '' } = {}) {
+    const face = avatar
+        ? `<img src="${escTree(avatar)}" alt="" decoding="async" draggable="false">`
+        : `<span>${escTree(String(model.studentName || '?').trim().charAt(0).toUpperCase())}</span>`;
+    const isLegend = legend?.status === 'legend';
+    const title = String(isLegend ? legend.quest.legend : model.title);
+    // "Elder Sage" already says the class.
+    const cls = title.includes(model.heroClass) ? '' : `<span>${escTree(model.heroClass)}</span>`;
+    return `
+        <header class="skt-head">
+            <span class="skt-head__leaves" aria-hidden="true"><img src="${treePicture(model.hasPath ? model.heroClass : '')}" alt="" draggable="false"></span>
+            <span class="skt-face" data-no-hero-face>${face}${model.hasPath ? `${heroRankBadgeHtml({ cls: model.heroClass, level: model.level, maxLevel: model.maxLevel, legend: isLegend }, 'skt-face__badge')}` : ''}</span>
+            <div class="skt-head__words">
+                <h2 id="skill-tree-modal-title" class="skt-name"><span class="skt-sr">Skill Tree of </span><span id="skill-tree-student-name">${escTree(model.studentName)}</span></h2>
+                <p class="skt-rank">${model.hasPath
+        ? `<b>${escTree(title)}</b>${cls}`
+        : '<span>No Hero Class yet</span>'}</p>
+            </div>
+        </header>`;
+}
+
+/* The way so far is a vine: every level won is an open blossom, the next one is still a bud. */
+const VINE = { width: 320, left: 8, right: 300, low: 35, high: 25 };
+const PETAL = 'M0 -3C-7.500 -7 -7 -16.500 0 -18C7 -16.500 7.500 -7 0 -3Z';
+const petals = (turn, cls) => Array.from({ length: 6 }, (_, i) => `<path class="${cls}" d="${PETAL}" transform="rotate(${turn + i * 60})"/>`).join('');
+
+export function vineHtml(model) {
+    const step = (VINE.right - VINE.left) / model.maxLevel;
+    const spot = (n) => [VINE.left + step * n, n % 2 ? VINE.high : VINE.low];
+    const parts = model.tiers.map((tier, i) => {
+        const [x0, y0] = spot(i);
+        const [x1, y1] = spot(i + 1);
+        const grown = i < model.level ? 1 : i === model.level ? Math.max(0, Math.min(1, tier.fill || 0)) : 0;
+        const d = `M${x0} ${y0}C${x0 + step / 2} ${y0} ${x1 - step / 2} ${y1} ${x1} ${y1}`;
+        const up = i % 2 ? 1 : -1;
+        const leaf = `<path class="skt-vine__leaf${grown > 0.5 ? ' is-green' : ''}" d="M0 0C3 -9 11 -11 17 -9C15 -2 8 3 0 0Z" transform="translate(${x0 + step / 2} ${(y0 + y1) / 2}) scale(1 ${-up})"/>`;
+        const won = i < model.level;
+        return {
+            stem: `${leaf}<path class="skt-vine__stem" d="${d}"/>${grown ? `<path class="skt-vine__grown" d="${d}" pathLength="1" stroke-dasharray="${grown} 2"/>` : ''}`,
+            head: `<g class="skt-vine__level${won ? ' is-won' : i === model.level ? ' is-next' : ''}" transform="translate(${x1} ${y1})">${won ? `${petals(30, 'skt-vine__petal is-back')}${petals(0, 'skt-vine__petal')}` : ''}<circle r="${won ? 9.5 : 10.5}"/><text y="4.600">${tier.level}</text></g>`
+        };
+    });
+    return `<svg class="skt-vine" viewBox="0 0 ${VINE.width} 58" aria-hidden="true">${parts.map((p) => p.stem).join('')}${parts.map((p) => p.head).join('')}</svg>`;
 }
 
 function meterHtml(model, legend) {
     if (!model.hasPath) return '';
-    const seals = model.tiers.map((tier) => `
-        <span class="st-meter-seal${tier.state === 'sealed' ? '' : ' is-lit'}" style="left:${tier.meterPos}%"
-              title="${escTree(`${tier.title} · ${tier.threshold} ${tier.threshold === 1 ? model.unitOne : model.unitMany}`)}">
-            <span class="st-meter-seal-gem"></span>
-            <span class="st-meter-seal-num">${tier.level}</span>
-        </span>`).join('');
+    const next = `<b>${formatPathStars(model.toNext)}</b> more ${escTree(stepWord(model, model.toNext))}`;
     const caption = model.isMax
-        ? legend?.status === 'legend'
-            ? `<i class="fas fa-crown"></i> A living legend. Every seal is broken and the Legend Quest is fulfilled.`
-            : legend?.status === 'open'
-                ? `<i class="fas fa-crown"></i> Every seal is broken. One Legend Quest remains.`
-                : `<i class="fas fa-crown"></i> The path is complete. Every seal is broken.`
-        : model.level === 0
-            ? `<b>${formatPathStars(model.toNext)}</b> more ${escTree(stepWord(model, model.toNext))} to break the first seal`
-            : `<b>${formatPathStars(model.toNext)}</b> more ${escTree(stepWord(model, model.toNext))} to become <b>${escTree(model.nextTitle)}</b>`;
+        ? legend?.status === 'legend' ? 'Every level is won and the Legend Quest is done.'
+            : legend?.status === 'open' ? 'Every level is won. One Legend Quest is left!'
+                : 'Every level is won!'
+        : model.level === 0 ? `${next} to reach level 1` : `${next} to become <b>${escTree(model.nextTitle)}</b>`;
     return `
-        <div class="st-meter">
-            <div class="st-meter-top">
-                <span class="st-meter-level">Level <b>${model.level}</b><small>/ ${model.maxLevel}</small></span>
-                <span class="st-meter-stars"><i class="fas ${escTree(model.unitIcon || 'fa-star')}"></i> ${formatPathStars(model.stars)} <small>${escTree(model.unitIcon && model.unitIcon !== 'fa-star' ? stepWord(model, model.stars) : model.reasonLabel)}</small></span>
-            </div>
-            <div class="st-meter-track" style="--st-pct:${model.overallPct}%">
-                <span class="st-meter-fill"><span class="st-meter-spark"></span></span>
-                ${seals}
-            </div>
-            <p class="st-meter-caption">${caption}</p>
-        </div>`;
+        <section class="skt-meter${model.isMax ? ' is-full' : ''}" aria-label="Progress">
+            <p class="skt-meter__top"><span><b>Level ${model.level}</b> of ${model.maxLevel}</span><span class="skt-meter__stars">${stepIcon(model)} ${formatPathStars(model.stars)} ${escTree(stepWord(model, model.stars))}</span></p>
+            ${vineHtml(model)}
+            <p class="skt-meter__next">${caption}</p>
+        </section>`;
 }
 
-const BRANCH_TAGS = {
-    chosen: '<i class="fas fa-sun"></i> Awakened',
-    forsaken: 'Path not taken',
-    choosable: '<i class="fas fa-hand-sparkles"></i> Choose',
-    waiting: 'Choose the seal below first',
-    sealed: '<i class="fas fa-lock"></i> Sealed'
-};
+/** The blossom a skill (or the Legend Quest) sits in. */
+export function blossomHtml(inner) {
+    const ring = (turn, cls) => Array.from({ length: 8 }, (_, i) => `<path class="${cls}" d="M0 -20C-21 -28 -17 -57 0 -60C17 -57 21 -28 0 -20Z" transform="rotate(${turn + i * 45})"/>`).join('');
+    return `<span class="skt-bloom"><svg viewBox="-62 -62 124 124" aria-hidden="true">${ring(22.5, 'skt-bloom__petal is-back')}${ring(0, 'skt-bloom__petal')}</svg><span class="skt-skill__orb">${inner}</span></span>`;
+}
 
-function branchHtml(branch, tier) {
-    const inner = `
-        <span class="st-skill-link" aria-hidden="true"><span></span></span>
-        <span class="st-skill-orb" aria-hidden="true">
-            <span class="st-skill-halo"></span>
-            <span class="st-skill-icon">${escTree(branch.icon)}</span>
-            ${branch.state === 'chosen' ? '<span class="st-skill-check"><i class="fas fa-check"></i></span>' : ''}
-        </span>
-        <span class="st-skill-name">${escTree(branch.name)}</span>
-        <span class="st-skill-desc">${escTree(branch.desc)}</span>
-        <span class="st-skill-tag">${BRANCH_TAGS[branch.state] || ''}</span>`;
-    const cls = `st-skill st-skill--${branch.side} is-${branch.state}`;
-    const data = `data-branch-id="${escTree(branch.id)}" data-level-index="${tier.index}"`;
-    if (branch.state === 'choosable') {
-        return `<button type="button" class="${cls}" ${data} aria-label="${escTree(`Choose ${branch.name}: ${branch.desc}`)}">${inner}</button>`;
+const branchOf = (model, id) => {
+    for (const tier of model.tiers) {
+        const branch = tier.branches.find((b) => b.id === id);
+        if (branch) return { tier, branch };
     }
-    return `<div class="${cls}" ${data}>${inner}</div>`;
-}
-
-const SEAL_NOTES = {
-    awakened: '<i class="fas fa-check"></i> Awakened',
-    choosing: '<i class="fas fa-bolt"></i> Level up! Choose one',
-    waiting: '<i class="fas fa-hourglass-half"></i> Unlocked',
-    sealed: ''
+    return null;
 };
 
-function tierHtml(tier, model) {
-    const note = tier.state === 'sealed'
-        ? `<i class="fas ${escTree(model.unitIcon || 'fa-star')}"></i> ${tier.threshold} ${escTree(model.unitIcon && model.unitIcon !== 'fa-star' ? stepWord(model, tier.threshold) : model.reasonLabel)}`
-        : SEAL_NOTES[tier.state];
-    const [left, right] = tier.branches;
+function choiceHtml(tier, pick) {
+    const picked = tier.branches.find((b) => b.id === pick);
     return `
-        <li class="st-tier is-${tier.state}${tier.index === model.focusTier ? ' is-focus' : ''}" data-level="${tier.level}"
-            style="--st-i:${tier.index + 1};--st-fill:${tier.fill}">
-            <div class="st-tier-row">
-                ${left ? branchHtml(left, tier) : '<span></span>'}
-                <div class="st-seal">
-                    <div class="st-seal-gem" aria-hidden="true">
-                        <span class="st-seal-rays"></span>
-                        <span class="st-seal-num">${tier.state === 'sealed' ? '<i class="fas fa-lock"></i>' : tier.level}</span>
-                    </div>
-                    <p class="st-seal-title">${escTree(tier.title)}</p>
-                    <p class="st-seal-note">${note}</p>
-                </div>
-                ${right ? branchHtml(right, tier) : '<span></span>'}
+        <section class="skt-card skt-choice" aria-label="Choose a skill">
+            <h3 class="skt-card__title">Level ${tier.level}! Pick one skill</h3>
+            <div class="skt-options" role="radiogroup" aria-label="Skills of level ${tier.level}">
+                ${tier.branches.map((b) => `<button type="button" class="skt-option" role="radio" aria-checked="${b.id === pick}" data-pick="${escTree(b.id)}">
+                    <span class="skt-option__orb">${skillIconHtml(b.id, 'skt-option__icon')}</span>
+                    <span class="skt-option__words"><b>${escTree(b.name)}</b><span>${escTree(b.desc)}</span></span>
+                    ${b.id === pick ? treeBit('check', 'skt-option__check') : ''}
+                </button>`).join('')}
             </div>
-            <div class="st-climb" aria-hidden="true"><span class="st-climb-fill"></span></div>
-        </li>`;
+            <button type="button" class="skt-go" data-awaken="${escTree(picked?.id || '')}" data-level-index="${tier.index}"${picked ? '' : ' disabled'}>${picked ? `Wake up ${escTree(picked.name)}` : 'Tap a skill first'}</button>
+            <p class="skt-fine">The skill stays with the hero for good.</p>
+        </section>`;
 }
 
-function originHtml(model) {
+function skillHtml(model, tier, branch, canGoBack) {
+    const chosen = tier.branches.find((b) => b.state === 'chosen');
+    const where = {
+        chosen: `${treeBit('check')} Awake. ${escTree(model.studentName)} has this skill.`,
+        forsaken: `Level ${tier.level} went to ${escTree(chosen?.name || 'the other skill')}.`,
+        waiting: 'Pick the skill of the level below first.',
+        choosable: 'Ready to pick.',
+        sealed: `Opens at level ${tier.level}, with ${tier.threshold} ${escTree(stepWord(model, tier.threshold))}.`
+    }[branch.state];
     return `
-        <li class="st-origin" style="--st-i:0">
-            <div class="st-origin-orb" aria-hidden="true">${escTree(model.icon)}</div>
-            <p class="st-origin-title">The journey begins</p>
-            <p class="st-origin-note">${escTree(model.originNote || `Every ${model.reasonLabel} star climbs the path`)}</p>
-        </li>`;
+        <section class="skt-card skt-skill is-${branch.state}" aria-label="${escTree(branch.name)}">
+            ${blossomHtml(skillIconHtml(branch.id))}
+            <h3 class="skt-card__title">${escTree(branch.name)}</h3>
+            <p class="skt-skill__desc">${escTree(branch.desc)}</p>
+            <p class="skt-skill__where">${where}</p>
+            ${canGoBack ? '<button type="button" class="skt-back" data-back>Back to the choice</button>' : ''}
+        </section>`;
 }
 
-function emptyHtml() {
-    return `
-        <div class="st-empty">
-            <div class="st-empty-compass" aria-hidden="true">🧭</div>
-            <p class="st-empty-title">Path Unchosen</p>
-            <p class="st-empty-note">This hero hasn't stepped onto a Hero Path yet. Choose a Hero Class in their settings to begin the climb.</p>
-        </div>`;
-}
-
-function footerHtml(model) {
+/** What the page's card shows when nobody has pressed a skill: the choice, the Legend Quest, else the newest or the next skill. */
+export function defaultSelection(model, legend = null) {
     if (!model.hasPath) return '';
-    const pips = model.tiers.map((t) => `<span class="st-pip${t.state === 'awakened' ? ' is-on' : ''}"></span>`).join('');
-    return `
-        <footer class="st-foot">
-            <span class="st-foot-pips" aria-label="${model.awakenedCount} of ${model.maxLevel} skills awakened">${pips}</span>
-            <span>${model.awakenedCount} / ${model.maxLevel} skills awakened</span>
-            <span class="st-foot-dot" aria-hidden="true">✦</span>
-            <span>One skill per seal · each choice is permanent</span>
-        </footer>`;
+    if (model.hasChoice) return 'choice';
+    if (legend && (legend.status === 'open' || legend.status === 'legend')) return 'legend';
+    const awake = [...model.tiers].reverse().find((t) => t.state === 'awakened');
+    return (awake || model.tiers[0]).branches.find((b) => b.state === 'chosen')?.id || model.tiers[0].branches[0]?.id || '';
 }
+
+/** The one card on the hero's page. `selected`: 'choice', 'legend' or a skill's id. */
+export function renderSkillCardHtml(model, { selected = '', pick = '', legendHtml = '' } = {}) {
+    if (!model.hasPath) {
+        return `
+        <section class="skt-card skt-empty">
+            <div class="skt-empty__classes" aria-hidden="true">${HERO_EMBLEM_NAMES.map((name) => heroEmblemHtml(name)).join('')}</div>
+            <h3 class="skt-card__title">The tree is asleep</h3>
+            <p>It wakes up when ${escTree(model.studentName) || 'the hero'} chooses a Hero Class. Then the right stars make it bloom.</p>
+            <button type="button" class="skt-go" data-choose-class>Choose a Hero Class</button>
+        </section>`;
+    }
+    const choosing = model.tiers.find((t) => t.state === 'choosing');
+    if (selected === 'choice' && choosing) return choiceHtml(choosing, pick);
+    if (selected === 'legend' && legendHtml) return `${legendHtml}${choosing ? '<button type="button" class="skt-back" data-back>Back to the choice</button>' : ''}`;
+    const found = branchOf(model, selected);
+    return found ? skillHtml(model, found.tier, found.branch, Boolean(choosing)) : '';
+}
+
+/* ---------- The tree ---------- */
+
+const at = ([x, y]) => `left:${x}%;top:${y}%`;
+
+function branchNodeHtml(branch, tier, spot, { selected, pick }) {
+    const on = branch.id === selected || (branch.id === pick && branch.state === 'choosable');
+    const state = { chosen: 'awake', choosable: 'ready to pick', forsaken: 'not chosen', waiting: 'waiting', sealed: `opens at level ${tier.level}` }[branch.state];
+    return `
+        <button type="button" class="skt-node skt-node--${branch.side} is-${branch.state}${on ? ' is-on' : ''}" style="${at(spot)};--i:${tier.index}" data-skill="${escTree(branch.id)}" data-level-index="${tier.index}" aria-label="${escTree(`${branch.name}, ${state}`)}">
+            <span class="skt-orb"><span class="skt-orb__glow"></span>${skillIconHtml(branch.id)}${branch.state === 'chosen' ? treeBit('check', 'skt-orb__check') : ''}</span>
+            <span class="skt-label"><b>${escTree(branch.name)}</b>${branch.state === 'forsaken' ? '' : `<span class="skt-gains">${gainsHtml(branch)}</span>`}</span>
+        </button>`;
+}
+
+function tierHtml(tier, model, row, view) {
+    const note = tier.state === 'sealed' ? `<span class="skt-seal__need">${tier.threshold} ${stepIcon(model)}</span>` : '';
+    return `
+        <li class="skt-tier is-${tier.state}" data-level="${tier.level}">
+            ${tier.branches.map((b, i) => branchNodeHtml(b, tier, row[i % 2], view)).join('')}
+            <div class="skt-seal" style="${at(row[2])}"><span class="skt-seal__num">${tier.level}</span><span class="skt-seal__title">${escTree(tier.title)}</span>${note}</div>
+        </li>`;
+}
+
+const PETALS = Array.from({ length: 9 }, (_, i) => `<i style="left:${18 + (i * 37) % 66}%;top:${12 + (i * 23) % 42}%;--t:${9 + (i * 5) % 7}s;--w:${-((i * 3.7) % 13).toFixed(1)}s;--x:${(i % 2 ? 1 : -1) * (30 + (i * 17) % 50)}px"></i>`).join('');
+
+export const skillTreeBloom = (model) => {
+    if (!model.hasPath) return 0;
+    const next = model.tiers[model.bloomLevels];
+    return treeBloom(model.maxLevel, model.bloomLevels, next ? next.fill : 0);
+};
 
 /**
- * Everything inside the panel except the static sky and close button.
- * `legend` is the Legend Quest state and `legendHtml` its crown at the top of the path
- * (ui/modals/legendQuestView.mjs); while the quest is open or fulfilled it takes the focus.
+ * The whole window except its painted land and the close button.
+ * `view`: { selected, pick, avatar, legendHtml, bloom } (bloom: start from another height and let the page move it).
  */
-export function renderSkillTreeStage(model, { legend = null, legendHtml = '' } = {}) {
-    const legendFocus = legend && (legend.status === 'open' || legend.status === 'legend');
-    const tierModel = legendFocus ? { ...model, focusTier: -1 } : model;
-    const body = model.hasPath
-        ? `<ol class="st-path">${legendHtml}${[...model.tiers].reverse().map((t) => tierHtml(t, tierModel)).join('')}${originHtml(model)}</ol>`
-        : emptyHtml();
+export function renderSkillTreeStage(model, { legend = null, ...view } = {}) {
+    const selected = view.selected ?? defaultSelection(model, legend);
+    const state = { ...view, selected };
+    const rows = treeRows(model.maxLevel || 5);
+    const crownState = legend?.status || 'hidden';
+    const crown = !model.hasPath || crownState === 'hidden' ? '' : `
+            <button type="button" class="skt-crown is-${crownState}${selected === 'legend' ? ' is-on' : ''}" style="${at(TREE_TOP)}" data-legend-open aria-label="Legend Quest, ${{ locked: 'opens when every skill is awake', open: 'open', legend: 'done' }[crownState]}">
+                <span class="skt-crown__glow"></span>${treeBit(crownState === 'locked' ? 'crownAsleep' : 'crown')}
+                <span class="skt-crown__name">${escTree(crownState === 'legend' ? legend.quest.legend : 'Legend Quest')}</span>
+            </button>`;
     return `
-        ${headerHtml(model, legend)}
-        ${meterHtml(model, legend)}
-        <div id="skill-tree-content" class="st-scroll custom-scrollbar">${body}</div>
-        ${footerHtml(model)}`;
-}
-
-/** The "awaken this skill?" rite card. */
-export function renderSkillRiteHtml(branch, tier) {
-    return `
-        <div class="st-rite-card" role="dialog" aria-modal="true" aria-labelledby="st-rite-title">
-            <div class="st-rite-circle" aria-hidden="true">
-                <svg viewBox="0 0 120 120">
-                    <defs><path id="st-rite-rune-path" d="M60,60 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0"/></defs>
-                    <circle cx="60" cy="60" r="57"/>
-                    <text><textPath href="#st-rite-rune-path">${RUNES}${RUNES}</textPath></text>
-                </svg>
-                <span class="st-rite-orb">${escTree(branch.icon)}</span>
-            </div>
-            <p class="st-rite-eyebrow">Seal ${tier.level} · ${escTree(tier.title)}</p>
-            <h3 id="st-rite-title" class="st-rite-title">${escTree(branch.name)}</h3>
-            <p class="st-rite-desc">${escTree(branch.desc)}</p>
-            <p class="st-rite-warn">Choose wisely, hero. This skill becomes a permanent part of your legend.</p>
-            <div class="st-rite-actions">
-                <button type="button" class="st-rite-ok" data-rite="ok"><i class="fas fa-sun"></i> Awaken this skill</button>
-                <button type="button" class="st-rite-cancel" data-rite="cancel">Reconsider</button>
+        <aside class="skt-page" id="skill-tree-content">
+            ${headHtml(model, legend, view)}
+            ${meterHtml(model, legend)}
+            <div id="skt-card" class="skt-card-slot" aria-live="polite">${renderSkillCardHtml(model, state)}</div>
+        </aside>
+        <div class="skt-scene${selected === 'choice' ? ' is-choosing' : ''}">
+            <div class="skt-canvas">
+                <span class="skt-halo" aria-hidden="true"></span>
+                ${treeArtHtml(model.hasPath ? model.heroClass : '', view.bloom ?? skillTreeBloom(model))}
+                <div class="skt-petals" aria-hidden="true">${model.bloomLevels > 0 ? PETALS : ''}</div>
+                ${model.hasPath ? `<ol class="skt-tiers">${model.tiers.map((t, i) => tierHtml(t, model, rows[i], state)).join('')}</ol>` : ''}
+                ${crown}
             </div>
         </div>`;
 }
 
-/** Burst pieces for the awakening moment (positions are deterministic). */
+/** Petals and light for the moment a skill wakes up (places are fixed, so nothing is measured). */
 export function renderAwakenBurstHtml(count = 14) {
     const sparks = Array.from({ length: count }, (_, i) => {
         const angle = Math.round((360 / count) * i);
-        const dist = 70 + ((i * 37) % 40);
-        return `<span class="st-burst-spark" style="--a:${angle}deg;--d:${dist}px;--delay:${(i % 4) * 40}ms"></span>`;
+        const dist = 70 + ((i * 37) % 55);
+        return `<span class="skt-burst__petal${i % 3 ? '' : ' is-star'}" style="--a:${angle}deg;--d:${dist}px;--w:${(i % 4) * 40}ms"></span>`;
     }).join('');
-    return `<span class="st-burst" aria-hidden="true"><span class="st-burst-ring"></span><span class="st-burst-ring st-burst-ring--2"></span>${sparks}</span>`;
+    return `<span class="skt-burst" aria-hidden="true"><span class="skt-burst__ring"></span><span class="skt-burst__ring skt-burst__ring--2"></span>${sparks}</span>`;
 }

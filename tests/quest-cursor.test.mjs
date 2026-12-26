@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { ALL_FRAMES, ANIMATED_STATES, CARRIED, FIRST_FRAMES, FORMS, LOOPS, ROADS, SIZES, cursorCss, cursorPath,
-    loopFrameAt, pathLength, resolveQuestCursor, restFrame, sizeFor } from '../ui/questCursorCore.mjs';
+import postcss from 'postcss';
+import questCursorCss from '../scripts/postcss-quest-cursor.cjs';
+import { ALL_FRAMES, ANIMATED_STATES, CARRIED, EDGE, FIRST_FRAMES, FORMS, LOOPS, ROADS, SIZES, STEP_MS, cursorCss, cursorPath,
+    edgeCss, edgeCuts, edgesAt, loopFrameAt, pathLength, patience, placeOf, resolveQuestCursor, restFrame, sizeFor } from '../ui/questCursorCore.mjs';
 
 const art = Object.fromEntries(await Promise.all(SIZES.map(async size => [size, {
     first: (await import(`../ui/questCursorArt/first${size}.js`)).default,
@@ -64,28 +66,67 @@ test('every picture is on file in every size, as a real WebP cursor with an aimi
 test('the aiming point is the same in a form, its press, its gleam and its busy loop', () => {
     const all = { ...art[32].first, ...art[32].more };
     for (const [state, [x, y]] of Object.entries(FORMS)) {
-        for (const name of ALL_FRAMES.filter(frame => frame === state || new RegExp(`^${state}[.+!*]`).test(frame))) {
+        for (const name of ALL_FRAMES.filter(frame => frame === state || new RegExp(`^${state}[.+!*~]`).test(frame))) {
             assert.deepEqual(all[name].slice(0, 2), [x, y], name);
         }
     }
 });
 
-test('any form can become any other, quickly, and only through pictures that exist', () => {
+test('any form can become any other, calmly, and only through pictures that exist', () => {
     const names = Object.keys(FORMS);
     for (const from of names) for (const to of names) {
         const path = cursorPath(from, to);
-        assert.ok(path.every(frame => ALL_FRAMES.includes(frame)), `${from} to ${to}: ${path}`);
+        assert.ok(path.every(frame => ALL_FRAMES.includes(restFrame(frame))), `${from} to ${to}: ${path}`);
         assert.equal(new Set(path).size, path.length);
         if (from === to) { assert.deepEqual(path, []); continue; }
-        if (CARRIED[from] !== to) assert.ok(path.length, `${from} to ${to}`);
-        assert.ok(pathLength(path) <= 180, `${from} to ${to} takes ${pathLength(path)}ms`);
-        assert.ok(cursorPath(from, to, true).length <= 1, 'the brief way for slow machines');
+        assert.ok(path.length >= 2, `${from} to ${to} never snaps`);
+        assert.ok(pathLength(path) <= 480, `${from} to ${to} takes ${pathLength(path)}ms`);
+        assert.ok(cursorPath(from, to, true).length <= 5, 'the brief way for slow machines');
+        assert.deepEqual(path, cursorPath(to, from).reverse(), 'the way home is the same road');
     }
     for (const road of ROADS) {
         const [from, to] = road.split('>');
-        assert.deepEqual(cursorPath(from, to), cursorPath(to, from).reverse(), 'the way home is the same road');
+        assert.ok(cursorPath(from, to).every(frame => frame.startsWith(`${road}.`)), `${road} keeps its own road`);
+        assert.ok(pathLength(cursorPath(from, to)) >= 200, 'time to breathe');
     }
+    assert.ok(STEP_MS >= 40, 'the browser itself refreshes a still cursor only every 20ms or so');
     assert.deepEqual(cursorPath('native', 'pointer'), []);
+});
+
+test('a change called off halfway turns round where it is', () => {
+    const path = cursorPath('default', 'pointer');
+    assert.deepEqual(cursorPath(path[2], 'default'), [path[1], path[0]]);
+    assert.deepEqual(cursorPath(path[2], 'pointer'), path.slice(3));
+    assert.deepEqual(['pointer!press', 'default*2', 'wait.7', 'default>pointer.1', 'star+0'].map(placeOf), ['pointer', 'default', 'wait', 'default>pointer.1', 'star+0']);
+});
+
+test('the cursor waits a breath before it changes, except into and out of our care and after work', () => {
+    assert.equal(patience('native', 'pointer'), 0);
+    assert.equal(patience('default', 'native'), 0);
+    assert.equal(patience('wait', 'default'), 0);
+    for (const to of ['pointer', 'default', 'text', 'blocked']) assert.ok(patience(to === 'pointer' ? 'default' : 'pointer', to) >= 50 && patience('pointer', to) <= 120);
+});
+
+test('at every spot of the page one of the offered pictures fits, with the aiming point in place', () => {
+    const width = 400, height = 300;
+    for (const [state, hot] of Object.entries(FORMS)) {
+        for (const x of [0, 1, 3, 11, 17, 40, 200, 370, 385, 396, 399]) for (const y of [0, 1, 2, 9, 15, 150, 270, 290, 297, 299]) {
+            const sides = edgesAt({ x, y }, width, height);
+            const fits = [[0, 0, 0, 0], ...edgeCuts(hot, sides)].find(([left, top, right, bottom]) =>
+                x - hot[0] + left >= 0 && y - hot[1] + top >= 0 && x - hot[0] + 32 - right <= width && y - hot[1] + 32 - bottom <= height);
+            assert.ok(fits, `${state} at ${x},${y} (${sides})`);
+            assert.ok(hot[0] - fits[0] >= 0 && hot[1] - fits[1] >= 0 && 32 - fits[2] > hot[0] && 32 - fits[3] > hot[1], `${state}: aiming point kept`);
+        }
+    }
+    assert.equal(edgesAt({ x: EDGE, y: EDGE }, width, height), '');
+    assert.match(edgeCss([12, 3, 'AAAA'], [[12, 3, 'blob:x']], 48, 'pointer'), /^image-set\(url\("data:[^"]+"\) 1\.5x\) 12 3, image-set\(url\("blob:x#gcq-quest-cursor"\) 1\.5x\) 12 3, pointer$/);
+});
+
+test('the style sheets offer our pictures by name and keep the plain keyword', async () => {
+    const { css } = await postcss([questCursorCss()]).process('a { cursor: pointer } b { cursor: none } i { cursor: not-allowed !important }', { from: undefined });
+    assert.equal(css, 'a { cursor: var(--gcq-cursor-pointer, pointer) } b { cursor: none } i { cursor: var(--gcq-cursor-not-allowed, not-allowed) !important }');
+    const keywords = new Set(Object.entries(FORMS).filter(([name]) => !['star', 'coin', 'quill'].includes(name)).map(([, [,, keyword]]) => keyword));
+    assert.deepEqual(new Set(questCursorCss.FORMS), keywords);
 });
 
 test('the hourglass loops: sand only runs down, then the glass turns over', () => {

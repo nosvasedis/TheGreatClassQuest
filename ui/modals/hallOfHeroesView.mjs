@@ -5,6 +5,7 @@
  * styles/hall_of_heroes.css; the handbook capture draws the same markup.
  */
 
+import { heroEmblemHtml } from '../heroEmblems.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
 export const PANES = 10;
 
@@ -173,9 +174,9 @@ function nextText(row, tierOf) {
     return `${row.nextThreshold - row.wins} more to <b>${esc(next)}</b>`;
 }
 
-function heroWindow(row, i, { place = 0, newest = false, ranks, icons, tierOf }) {
+function heroWindow(row, i, { place = 0, newest = false, ranks, tierOf }) {
     const crowns = plural(row.wins, 'crown');
-    const icon = icons?.[row.student.heroClass]?.icon || '';
+    const icon = heroEmblemHtml(row.student.heroClass);
     const last = row.latestDate ? dayText(row.latestDate) : '';
     const label = [row.student.name, row.wins ? crowns : 'waiting for the first crown', ranks && row.wins ? row.tier.label : '', newest ? 'newest crown' : ''].filter(Boolean).join(', ');
     return `<button type="button" class="hoh-hero hoh-hero--${ranks ? row.tier.key : 'none'}${place ? ` hoh-hero--great hoh-hero--place${place}` : ''}${row.wins ? '' : ' is-clear'}" data-hoh-hero="${esc(row.student.id ?? row.student.name)}" style="--i:${Math.min(i, 14)}" aria-label="${esc(label)}">
@@ -195,10 +196,10 @@ function heroWindow(row, i, { place = 0, newest = false, ranks, icons, tierOf })
  * The hall itself.
  * @param {Array} legendRows  {student, wins, tier, nextThreshold, latestDate, crowns?}
  * @param {number} crownCount every crown of the year, the whole class's included
- * @param {{early?:boolean, elsewhere?:number, icons?:object, tierOf?:Function}} options
+ * @param {{early?:boolean, elsewhere?:number, tierOf?:Function}} options
  *        `early` (Pre-Junior): one wall in ABC order, no places and no ranks.
  */
-export function buildHallOfHeroesHtml(legendRows, crownCount, { early = false, elsewhere = 0, icons = null, tierOf = null } = {}) {
+export function buildHallOfHeroesHtml(legendRows, crownCount, { early = false, elsewhere = 0, tierOf = null } = {}) {
     const key = (row) => row.student.id ?? row.student.name;
     const crowned = sortHallRows(legendRows.filter((r) => r.wins > 0));
     const waiting = legendRows.filter((r) => !r.wins).sort((a, b) => String(a.student.name).localeCompare(String(b.student.name)));
@@ -208,7 +209,7 @@ export function buildHallOfHeroesHtml(legendRows, crownCount, { early = false, e
     const wall = early ? [...legendRows].sort((a, b) => String(a.student.name).localeCompare(String(b.student.name))) : crowned.filter((r) => !places.has(key(r)));
     const sole = great.filter((r) => places.get(key(r)) === 1).length === 1; // equal crowns, equal windows
     let i = 0;
-    const draw = (row) => heroWindow(row, i++, { place: places.get(key(row)) || 0, newest: row === newest, ranks: !early, icons, tierOf });
+    const draw = (row) => heroWindow(row, i++, { place: places.get(key(row)) || 0, newest: row === newest, ranks: !early, tierOf });
     const top = crowned[0]?.wins || 0;
     const sharing = crowned.filter((r) => r.wins === top).length;
     const equal = !early && !great.length && sharing > 1 && sharing === crowned.length
@@ -242,7 +243,7 @@ export function buildHallOfHeroesHtml(legendRows, crownCount, { early = false, e
 /* ─── one hero, up close ───────────────────────────────────────────────────── */
 
 /** The open book beside a big window: the way to the next rank and every crowned day of the year. */
-export function heroNearHtml(row, { early = false, icons = null, tierOf = null, canOpenPages = true, many = true } = {}) {
+export function heroNearHtml(row, { early = false, tierOf = null, canOpenPages = true, many = true } = {}) {
     const steps = tierOf ? rankSteps(tierOf) : [];
     const name = esc(row.student.name);
     const first = esc(String(row.student.name || '').trim().split(/\s+/)[0]);
@@ -253,7 +254,7 @@ export function heroNearHtml(row, { early = false, icons = null, tierOf = null, 
     const ladder = early || !steps.length ? '' : `
         <ol class="hoh-ladder" aria-label="Legend ranks">${steps.map((s) => `<li class="hoh-ladder__step hoh-ladder__step--${s.key}${row.wins >= s.crowns ? ' is-reached' : ''}"><i class="fas fa-crown" aria-hidden="true"></i><b>${esc(s.label)}</b><span>${s.crowns} crowns</span> <span>${s.extraDiscount}% off</span></li>`).join('')}</ol>`;
     return `
-        <div class="hoh-near__stage">${windowHtml(row, { ranks: !early, paneByPane: true, icon: icons?.[row.student.heroClass]?.icon || '' })}<span class="hoh-sill" aria-hidden="true"></span></div>
+        <div class="hoh-near__stage">${windowHtml(row, { ranks: !early, paneByPane: true, icon: heroEmblemHtml(row.student.heroClass) })}<span class="hoh-sill" aria-hidden="true"></span></div>
         <div class="hoh-near__book">
             <h3 class="hoh-near__name" id="hoh-near-name">${name}</h3>
             <p class="hoh-near__sum"><i class="fas fa-crown" aria-hidden="true"></i>${row.wins ? `${plural(row.wins, 'crown')} this year` : 'The first crown is still to come'}${early ? '' : ` · ${esc(row.tier.label)}`}</p>

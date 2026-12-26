@@ -78,20 +78,12 @@
 /* Shared level-up badge look (gradient, glow, pulse) */
 .level-up-badge {
     border-radius: 50%;
-    background: linear-gradient(145deg, #a855f7 0%, #7c3aed 50%, #6d28d9 100%);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow:
-        0 0 0 2px rgba(255, 255, 255, 0.9),
-        0 2px 6px rgba(124, 58, 237, 0.5),
-        0 0 12px rgba(168, 85, 247, 0.6);
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3.500 20 12h-4.600v8.500H8.600V12H4z' fill='%237a4308' opacity='.35' transform='translate(0 1)'/%3E%3Cpath d='M12 3.500 20 12h-4.600v8.500H8.600V12H4z' fill='%23fff'/%3E%3C/svg%3E") center / 66% no-repeat,
+        radial-gradient(circle at 34% 26%, #ffe9a0, #ffb52e 55%, #d9780f);
+    box-shadow: inset 0 1px 0 #fff9, 0 0 0 2px #fffaf0, 0 2px 6px #7a430880, 0 0 12px #ffc94db3;
     animation: level-up-badge-pulse 1.8s ease-in-out infinite;
     pointer-events: none;
-}
-.level-up-badge i {
-    margin-left: 0.5px;
 }
 .avatar-with-level-up-wrap .level-up-badge {
     position: absolute;
@@ -103,8 +95,7 @@
     z-index: 5;
 }
 @keyframes level-up-badge-pulse {
-    0%, 100% { box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 2px 6px rgba(124,58,237,0.5), 0 0 12px rgba(168,85,247,0.6); transform: scale(1); }
-    50%      { box-shadow: 0 0 0 2px rgba(255,255,255,0.95), 0 2px 8px rgba(124,58,237,0.6), 0 0 18px rgba(168,85,247,0.8); transform: scale(1.08); }
+    50% { transform: translateY(-2px) scale(1.08); }
 }
 
 /* Enlarged avatar (click-to-expand overlay): level-up badge on the big avatar */

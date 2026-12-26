@@ -16,6 +16,14 @@ export const GUILD_REVEAL_LINES = {
     phoenix_rising: 'You never give up. Every time you fall, you rise brighter.',
 };
 
+/** The picture sign of each trait on the winning guild's banner (drawn by ui/modals/sortingIcons.mjs). */
+export const GUILD_TRAIT_SIGNS = {
+    Courage: '🦁', Fire: '🔥', Bold: '⚡',
+    Strength: '🏋️', Teamwork: '🧩', Steadfast: '🏔️',
+    Wisdom: '📚', Curiosity: '🔭', Calm: '🌙',
+    Resilience: '🌱', Renewal: '🌞', Hope: '🌈',
+};
+
 /** Short welcome under the guild name. */
 export const GUILD_WELCOME_LINES = {
     dragon_flame: 'The dragons roar your name!',

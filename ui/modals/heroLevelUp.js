@@ -1,17 +1,16 @@
 // ui/modals/heroLevelUp.js
-// The hero level-up moment, made for the projector: the hero's medallion rises on a night sky
-// tinted with their class colour, their rank ladder climbs, and the new rung lights with a burst
-// (sparks, a shock ring, "LEVEL UP!" landing letter by letter). The new title unfurls on a
-// ribbon, then the two skill paths of the new level and the buttons.
+// The hero level-up moment, made for the projector: the hero's portrait climbs the painted Hero Tree
+// (ui/heroTree.mjs) past the levels already won, the blossom of the class follows, and the new level
+// lights with a burst while "LEVEL UP!" lands letter by letter. The new title unfurls on a ribbon,
+// then the two skills of the new level and the buttons.
 // Several level-ups at once (a batch of Scholar's bonuses) queue up and play one after another.
-// Weaker laptops (detectLowPowerTier) get fewer sparks, no star rain and a still sky; reduced
+// Weaker laptops (detectLowPowerTier) get fewer sparks, no petal rain and a tree that blooms at once; reduced
 // motion shows the last frame. Everything moves by transform and opacity; glows are gradients.
 // Markup: ui/modals/heroLevelUpView.mjs. Styles: styles/hero_level_up.css (lazy, with this module).
 // Sound: audio.js playLevelUpSfx (synthesised, no file to download).
 import { quietly } from '../../utils/runtimeMetrics.js';
 import '../../styles/hero_level_up.css';
 import * as state from '../../state.js';
-import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
 import { buildHeroLevelUpModel, buildHeroLevelUpHtml, ladderDelays, waitingText, HLU_TIMELINE } from './heroLevelUpView.mjs';
@@ -64,7 +63,7 @@ export function showHeroLevelUpCelebration(info) {
 
 /** A hero levelled up while another one is on screen: say so, and "Later" becomes "Next hero". */
 function noteWaiting() {
-    const stage = current?.modal.querySelector('.hlu-stage');
+    const stage = current?.modal.querySelector('.hlu-words');
     if (!stage) return;
     const later = stage.querySelector('[data-hlu="later"]');
     if (later) later.textContent = 'Next hero';
@@ -85,7 +84,6 @@ function showNext() {
     const model = buildHeroLevelUpModel({
         ...info,
         avatar: student?.avatar,
-        classIcon: HERO_CLASSES[info.heroClass]?.icon,
         tree: HERO_SKILL_TREE[info.heroClass],
         waiting: queue.length
     });
@@ -100,10 +98,12 @@ function showNext() {
     modal.classList.remove('hidden', 'is-leaving');
 
     current = { modal, model, mode, timers: [], burstDone: false, closing: false };
+    paintLand(modal);
     modal.onclick = onClick;
     document.addEventListener('keydown', onKey, true);
 
     if (mode === 'still') {
+        bloom(current);
         modal.classList.add('is-settled');
         current.burstDone = true;
         sfx('burst', { max: model.isMax });
@@ -115,6 +115,18 @@ function showNext() {
     requestAnimationFrame(() => modal.querySelector('[data-hlu="skills"]')?.focus({ preventScroll: true }));
 }
 
+/** The village of this month and hour behind the tree; until it comes (or without it) the painted sky stands alone. */
+function paintLand(modal) {
+    import('../core/avatar.js').then((m) => m.loadLandNow()).then(({ src, light }) => {
+        const land = modal.querySelector('.hlu-land');
+        if (!land || !src) return;
+        land.dataset.light = light || 'day';
+        land.innerHTML = `<img src="${src}" alt="" decoding="async">`;
+    }).catch(quietly('ui/modals/heroLevelUp.js'));
+}
+
+const bloom = (run) => run.modal.querySelector('.htr-art')?.style.setProperty('--htr-bloom', `${run.model.bloomTo}%`);
+
 function at(run, ms, fn) {
     run.timers.push(setTimeout(() => { if (current === run) fn(); }, ms));
 }
@@ -122,6 +134,7 @@ function at(run, ms, fn) {
 function play(run) {
     const t = HLU_TIMELINE;
     at(run, t.medal, () => sfx('rise'));
+    at(run, t.ladder, () => bloom(run));
     ladderDelays(run.model.level).slice(0, -1).forEach((ms, i) => at(run, ms, () => sfx('step', { step: i })));
     at(run, t.burst, () => burst(run));
     at(run, t.ribbon, () => sfx('ribbon', { max: run.model.isMax }));
@@ -141,12 +154,12 @@ function burst(run) {
     const cx = r.left + r.width / 2 - box.left;
     const cy = r.top + r.height / 2 - box.top;
     const lite = run.mode === 'lite';
-    const colors = ['#fef3c7', '#fde047', '#fbbf24', '#ffffff', run.model.aura];
+    const colors = ['#fff3c4', '#ffd54a', '#ffffff', `color-mix(in srgb, ${run.model.aura} 45%, #fff)`, run.model.aura];
     const sparks = lite ? 10 : 22;
     for (let i = 0; i < sparks; i += 1) {
         const angle = (i / sparks) * Math.PI * 2 + Math.random() * 0.3;
         const dist = r.width * (0.75 + Math.random() * 0.75);
-        const el = piece(fx, i % 3 === 0 ? 'hlu-spark hlu-spark--star' : 'hlu-spark', cx, cy, colors[i % colors.length]);
+        const el = piece(fx, i % 3 === 0 ? 'hlu-spark hlu-spark--star' : 'hlu-spark hlu-spark--petal', cx, cy, colors[i % colors.length]);
         flyAndFade(el, [
             { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 1 },
             { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist}px)) scale(1)`, opacity: 1, offset: 0.55 },
@@ -154,10 +167,10 @@ function burst(run) {
         ], 900 + Math.random() * 400);
     }
     if (lite) return;
-    // A gentle rain of little stars over the whole stage.
+    // A gentle rain of blossom over the whole stage.
     for (let i = 0; i < 16; i += 1) {
         const x = box.width * (0.08 + Math.random() * 0.84);
-        const el = piece(fx, 'hlu-spark hlu-spark--star hlu-spark--rain', x, -20, colors[i % 4]);
+        const el = piece(fx, 'hlu-spark hlu-spark--petal hlu-spark--rain', x, -20, colors[i % 4]);
         const drift = (Math.random() - 0.5) * 120;
         flyAndFade(el, [
             { transform: 'translate(-50%, 0) rotate(0deg)', opacity: 0 },
@@ -192,6 +205,7 @@ function settle(run) {
     }
     run.timers.forEach(clearTimeout);
     run.timers = [];
+    bloom(run);
     run.modal.classList.remove('is-playing');
     run.modal.classList.add('is-settled');
 }

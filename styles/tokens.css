@@ -172,3 +172,5 @@
 /* Custom storybook class logo SVGs (ui/classLogoRender.js + ui/classIcons/) */
 .gcq-clogo { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 svg.gcq-cico { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.18em; flex: none; }
+/* A Hero Class emblem or a skill picture (ui/heroEmblems.mjs, ui/skillIcons.mjs), as big as the words beside it. */
+img.gcq-emblem { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; flex: none; object-fit: contain; }

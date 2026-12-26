@@ -66,7 +66,7 @@ export async function syncVillage() {
         const before = land.dataset.hvPicture;
         land.dataset.hvPicture = name;
         const img = new Image();
-        img.className = first ? 'hv-pic' : 'hv-pic is-arriving'; img.alt = ''; img.draggable = false; img.decoding = 'async';
+        img.className = first ? 'hv-pic' : 'hv-pic is-arriving'; img.alt = ''; img.draggable = false; img.decoding = 'sync';
         img.src = villageSrc(land.dataset.hvLand, name);
         try { await img.decode(); } catch (_) { // offline: the old picture stays, and the next drawing tries again
             if (land.dataset.hvPicture === name) land.dataset.hvPicture = before;

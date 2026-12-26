@@ -1,10 +1,14 @@
 // ui/modals/starfall.js
-// Starfall: bonus stars fall into a jar for each scholar on a moonlit windowsill.
+// Starfall: each scholar's hero stands on the hill above the sleeping village with an empty lantern.
+// A star breaks loose and hangs over them; on "Catch" the heroes lift their lanterns and the stars fall in.
 // No Firebase here; the caller passes what happens on "bestow" and how to close.
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { playStarfallSfx } from '../../audio.js';
 import '../../styles/starfall.css';
+import { quietly } from '../../utils/runtimeMetrics.js';
+import { SNOWY, villagePicture } from '../../features/homeVillagePicture.mjs';
+import { knollSrc, starHeroSrc } from '../starHeroArt.js';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -19,32 +23,29 @@ export function formatStarAmount(amount) {
 
 const plural = (n) => (Math.round((Number(n) || 0) * 2) / 2 === 1 ? '' : 's');
 
-function jarStarPoints(cx, cy, outer, inner) {
-    return Array.from({ length: 10 }, (_, k) => {
-        const a = (-90 + k * 36) * Math.PI / 180;
-        const r = k % 2 === 0 ? outer : inner;
-        return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-    }).join(' ');
-}
-const JAR_STAR = jarStarPoints(32, 56, 11.5, 4.8);
-
-// "Maria Papadopoulou" -> first name large, surname small beneath (both fit the jar label).
-function nameHtml(name) {
-    const parts = String(name || '').trim().split(/\s+/);
-    const first = parts.shift() || '';
-    const rest = parts.join(' ');
-    return `<span class="sfl-jar__name" title="${esc(name)}">${esc(first)}</span>`
-        + (rest ? `<span class="sfl-jar__surname">${esc(rest)}</span>` : '');
-}
-
 const FACE_TONES = ['#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f97316', '#6366f1', '#e11d48'];
 
-// The scholar's portrait as a little wax-sealed sticker on the jar (initial when there is no avatar).
+// The scholar's portrait on the name plate at the hero's feet (initial when there is no avatar).
 function faceHtml(student) {
-    if (student.avatar) return `<span class="sfl-jar__face"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
+    if (student.avatar) return `<span class="sfl-hero__face"><img src="${esc(student.avatar)}" alt="" loading="lazy" decoding="async"></span>`;
     const name = String(student.name || '?').trim();
     const tone = FACE_TONES[[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % FACE_TONES.length];
-    return `<span${heroFaceAttr(student.studentId || student.id)} class="sfl-jar__face sfl-jar__face--letter" style="--tone:${tone}">${esc(name.charAt(0).toUpperCase())}</span>`;
+    return `<span${heroFaceAttr(student.studentId || student.id)} class="sfl-hero__face sfl-hero__face--letter" style="--tone:${tone}">${esc(name.charAt(0).toUpperCase())}</span>`;
+}
+
+const SPROUT = '<svg class="sfl-sprout" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V11" stroke="#2f9e57" stroke-width="3" stroke-linecap="round"/><path d="M12 13C4 13 2 8 2 3c7 0 10 4 10 10z" fill="#58cf7f"/><path d="M12 11c0-6 3-9 10-9 0 6-3 9-10 9z" fill="#9df0b4"/></svg>';
+
+const AUTUMN = new Set(['october', 'november']);
+/** This month's village by night, and the hilltop in front of it where the heroes stand. */
+function paintNight() {
+    const land = document.getElementById('starfall-land');
+    if (!land) return;
+    import('../../features/homeVillageArt.js').then(({ villageSrc }) => {
+        const month = villagePicture(new Date().getMonth(), 'night');
+        const look = month.split('-')[0];
+        const ground = SNOWY.has(look) ? 'snow' : AUTUMN.has(look) ? 'autumn' : 'grass';
+        land.innerHTML = `<img class="sfl-land__far" src="${villageSrc('realm', month)}" alt="" decoding="async"><img class="sfl-land__hill" src="${villageSrc('foot', month)}" alt="" decoding="async"><img class="sfl-land__knoll" src="${knollSrc(ground)}" alt="" decoding="async">`;
+    }).catch(quietly('starfall land'));
 }
 
 /** Why this star fell, in a few words (the chip's tooltip and the single-scholar message). */
@@ -59,33 +60,26 @@ export function starfallReason(student = {}) {
     return student.trialType === 'dictation' ? 'A brilliant dictation' : 'A test at 95% or more';
 }
 
-function jarHtml(student, index) {
+const STAR = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3.500l6.200 12.900 14.200 1.900-10.400 9.800 2.600 14.100L24 35.300l-12.600 6.900L14 28.100 3.600 18.300l14.200-1.900z" fill="url(#sfl-star-gold)" stroke="#ffd45e" stroke-width="3" stroke-linejoin="round"/><path d="M24 8l4.300 9.800L24 26zM24 26l-9.500-7.500 5-1z" fill="#fff" opacity=".45"/></svg>';
+
+function heroHtml(student, index) {
     const growth = student.kind === 'growth';
+    const pose = (name) => `<img class="sfl-hero__pose sfl-hero__pose--${name}" src="${starHeroSrc(name, student.guildId)}" alt="" decoding="async" draggable="false">`;
+    const first = String(student.name || '').trim().split(/\s+/)[0] || '';
     return `
-        <figure class="sfl-jar" style="--i:${Math.min(index, 14)}" data-kind="${growth ? 'growth' : 'shine'}">
-            <div class="sfl-jar__vessel">
-                <span class="sfl-jar__flash" aria-hidden="true"></span>
-                <span class="sfl-jar__plus" aria-hidden="true">+${formatStarAmount(student.bonusAmount)} ★</span>
-                <span class="sfl-jar__twinkle" aria-hidden="true"></span>
-                <svg class="sfl-jar__art" viewBox="0 -8 64 92" aria-hidden="true" focusable="false">
-                    <g stroke="#0c1033" stroke-width="3" stroke-linejoin="round">
-                        <path class="sfl-jar__glass" d="M20 18h24v5c0 2 2 3 5 5c5 3 7 7 7 13v28c0 7-5 11-12 11h-24c-7 0-12-4-12-11v-28c0-6 2-10 7-13c3-2 5-3 5-5z"/>
-                        <circle class="sfl-jar__glow" cx="32" cy="55" r="22" fill="url(#sfl-jar-glow)" stroke="none"/>
-                        <polygon class="sfl-jar__slot" points="${JAR_STAR}"/>
-                        <polygon class="sfl-jar__star" points="${JAR_STAR}"/>
-                        <rect x="20" y="4" width="24" height="15" rx="4" fill="#c98a4e"/>
-                    </g>
-                    <path class="sfl-jar__shine" d="M14 47c0-4.500 1.600-7.600 4.500-9.600v27.400c-2.900-1.800-4.500-4.600-4.500-8z"/>
-                    ${growth ? `<g class="sfl-jar__sprout" stroke="#0c1033" stroke-width="2" stroke-linejoin="round">
-                        <path d="M32 5V-1"/><path d="M32 0c-7 0-10-3-10-7c6 0 10 2 10 7z" fill="#86efac"/><path d="M32 -1c6 0 9-3 9-7c-6 0-9 2-9 7z" fill="#4ade80"/>
-                    </g>` : ''}
-                </svg>
+        <figure class="sfl-hero" style="--i:${Math.min(index, 14)};--sky:${(index * 5) % 3}" data-kind="${growth ? 'growth' : 'shine'}">
+            <div class="sfl-hero__body" aria-hidden="true">
+                <span class="sfl-hero__pool"></span>
+                ${pose('wait')}${pose('raise')}${pose('lit')}
+                <span class="sfl-hero__glow"></span>
+                <span class="sfl-hero__star"><i class="sfl-hero__tail"></i>${STAR}</span>
+                <span class="sfl-hero__plus">+${formatStarAmount(student.bonusAmount)} ★</span>
             </div>
-            <figcaption class="sfl-jar__label">
+            <figcaption class="sfl-hero__plate">
                 ${faceHtml(student)}
-                ${nameHtml(student.name)}
-                <span class="sfl-jar__tags">
-                    <span class="sfl-coin${growth ? ' starfall-growth-chip' : ''}" title="${esc(starfallReason(student))}">${growth ? '<span aria-hidden="true">🌱</span>' : ''}+${formatStarAmount(student.bonusAmount)} <b aria-hidden="true">★</b><span class="sr-only">${growth ? ' growth' : ''} bonus star${plural(student.bonusAmount)}</span></span>
+                <span class="sfl-hero__words">
+                    <span class="sfl-hero__name" title="${esc(student.name)}">${esc(first)}</span>
+                    <span class="sfl-coin${growth ? ' starfall-growth-chip' : ''}" title="${esc(starfallReason(student))}">${growth ? SPROUT : ''}+${formatStarAmount(student.bonusAmount)} <b aria-hidden="true">★</b><span class="sr-only">${growth ? ' growth' : ''} bonus star${plural(student.bonusAmount)}</span></span>
                 </span>
             </figcaption>
         </figure>`;
@@ -116,8 +110,13 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
     const total = list.reduce((sum, s) => sum + (Number(s.bonusAmount) || 0), 0);
     const hasGrowth = list.some((s) => s.kind === 'growth');
 
+    paintNight();
     shell.dataset.mode = single ? 'single' : 'batch';
-    shell.dataset.count = String(Math.min(list.length, 9));
+    // One row while they fit, then two, then three; the hill scrolls after that.
+    const rows = list.length > 14 ? 3 : list.length > 6 ? 2 : 1;
+    shell.dataset.rows = String(rows);
+    shell.style.setProperty('--sfl-rows', String(rows));
+    shell.style.setProperty('--sfl-cols', String(Math.max(1, Math.ceil(Math.min(list.length, 21) / rows))));
     shell.dataset.delayed = delayed ? 'true' : 'false';
     shell.classList.remove('is-catching', 'is-caught', 'is-finale');
 
@@ -140,7 +139,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
     if (waited) {
         const day = delayed?.markedDay || '';
         waited.classList.toggle('hidden', !delayed);
-        waited.querySelector('span').textContent = !day ? 'Kept safe in the sky until this lesson'
+        waited.querySelector('span:last-child').textContent = !day ? 'Kept safe in the sky until this lesson'
             : day === 'today' ? 'Kept safe in the sky since this morning\'s marking'
                 : `Kept safe in the sky since ${day}`;
     }
@@ -169,14 +168,14 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
                 ? `When your ${delayedTrialWords(delayed.trialTypes)} were marked, ${list.length === 1 ? 'one scholar' : `${list.length} scholars`} shone. The stars waited in the sky for this lesson.`
                 : `${list.length} scholar${list.length === 1 ? '' : 's'} shone so brightly that stars slipped from the sky.`;
             msg.innerHTML = lead
-                + (hasGrowth ? ' <span class="sfl-message__growth">🌱 Growth stars are for scholars who beat their own usual level.</span>' : '');
+                + (hasGrowth ? ` <span class="sfl-message__growth">${SPROUT} Growth stars are for scholars who beat their own usual level.</span>` : '');
         }
     }
 
-    const jars = document.getElementById('starfall-batch-list');
-    if (jars) {
-        jars.innerHTML = list.map(jarHtml).join('');
-        jars.scrollTop = 0;
+    const hill = document.getElementById('starfall-batch-list');
+    if (hill) {
+        hill.innerHTML = list.map(heroHtml).join('');
+        hill.parentElement.scrollTop = 0;
     }
 
     const prompt = document.getElementById('starfall-prompt');
@@ -210,7 +209,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
         if (label) label.textContent = list.length === 1 ? 'Catching the star…' : 'Catching the stars…';
         catchStars(shell, () => {
             shell.classList.add('is-caught');
-            if (label) label.textContent = list.length === 1 ? 'Caught! ✨' : 'All caught! ✨';
+            if (label) label.textContent = list.length === 1 ? 'Caught!' : 'All caught!';
             playStarfallSfx('done');
             // The bonus is saved now; the window stays a moment so the class sees the finale.
             onBestow?.();
@@ -229,7 +228,7 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
         shell.classList.add('is-arriving');
         const settle = (1.2 + shown * step + 1.4) * 1000;
         shell._sfArriveTimer = setTimeout(() => shell.classList.remove('is-arriving'), Math.max(3200, settle));
-        // A soft twinkle as each name appears on the sill.
+        // A soft twinkle as each star stops above its hero.
         for (let i = 0; i < shown; i++) {
             shell._sfRevealTimers.push(setTimeout(() => playStarfallSfx('reveal', { step: i }), (1.2 + i * step + 0.12) * 1000));
         }
@@ -237,68 +236,20 @@ export function prepareStarfall({ mode, students, onBestow, close, delayed = nul
     playStarfallSfx('open');
 }
 
-/** One falling star per visible jar, staggered; jars out of view simply light up. */
+/** The heroes lift their lanterns, then the stars fall in one after another. */
 function catchStars(shell, done) {
-    const jars = [...shell.querySelectorAll('.sfl-jar')];
-    if (!jars.length) { done(); return; }
-    const rain = shell.querySelector('.sfl-rain');
-    const shelf = shell.querySelector('.sfl-shelf');
-    const canAnimate = !reducedMotion() && rain && typeof rain.animate === 'function';
-    if (!canAnimate) {
-        jars.forEach((jar) => jar.classList.add('is-caught'));
-        setTimeout(done, 200);
-        return;
-    }
-
-    const shellBox = shell.getBoundingClientRect();
-    const shelfBox = shelf?.getBoundingClientRect() || shellBox;
-    const visible = [];
-    jars.forEach((jar) => {
-        const art = jar.querySelector('.sfl-jar__vessel') || jar;
-        const b = art.getBoundingClientRect();
-        const midY = b.top + b.height * 0.6;
-        if (midY > shelfBox.top && midY < shelfBox.bottom) visible.push({ jar, b });
-        else jar.dataset.sfLate = '1';
+    const heroes = [...shell.querySelectorAll('.sfl-hero')];
+    const still = reducedMotion();
+    const lift = still ? 0 : 420;
+    const gap = still ? 0 : Math.max(70, Math.min(300, 1500 / Math.max(1, heroes.length)));
+    const fall = still ? 0 : 520;
+    heroes.forEach((hero, i) => {
+        setTimeout(() => hero.classList.add('is-falling'), lift + i * gap);
+        setTimeout(() => {
+            hero.classList.add('is-caught');
+            if (!still || i === 0) playStarfallSfx('catch', { step: i });
+        }, lift + i * gap + fall);
     });
-
-    const gap = Math.max(60, Math.min(170, 1100 / Math.max(1, visible.length)));
-    const fall = visible.length > 8 ? 560 : 680;
-    let landed = 0;
-    let step = 0;
-    let finished = false;
-    const finish = () => {
-        if (finished) return;
-        finished = true;
-        rain.replaceChildren();
-        jars.forEach((jar) => { if (jar.dataset.sfLate) { delete jar.dataset.sfLate; jar.classList.add('is-caught'); } });
-        setTimeout(done, 380);
-    };
-    if (!visible.length) { finish(); return; }
-    // Safety net: a cancelled animation must never swallow the bonus.
-    setTimeout(() => { jars.forEach((jar) => jar.classList.add('is-caught')); finish(); }, visible.length * gap + fall + 900);
-
-    visible.forEach(({ jar, b }, i) => {
-        const ex = b.left - shellBox.left + b.width / 2;
-        const ey = b.top - shellBox.top + b.height * 0.58;
-        const sx = ex - 70 - Math.random() * 90;
-        const sy = -30 - Math.random() * 40;
-        const angle = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI;
-        const drop = document.createElement('span');
-        drop.className = 'sfl-drop';
-        drop.innerHTML = '<i></i>';
-        rain.appendChild(drop);
-        const anim = drop.animate([
-            { transform: `translate(${sx}px, ${sy}px) rotate(${angle}deg)`, opacity: 0 },
-            { opacity: 1, offset: 0.12 },
-            { transform: `translate(${ex}px, ${ey}px) rotate(${angle}deg)`, opacity: 1 }
-        ], { duration: fall, delay: i * gap, easing: 'cubic-bezier(0.45, 0, 0.85, 0.55)', fill: 'both' });
-        anim.onfinish = () => {
-            if (finished) return;
-            drop.remove();
-            jar.classList.add('is-caught');
-            playStarfallSfx('catch', { step: step++ });
-            landed += 1;
-            if (landed === visible.length) finish();
-        };
-    });
+    // Plain timers, so nothing on screen can swallow the bonus.
+    setTimeout(done, lift + Math.max(0, heroes.length - 1) * gap + fall + (still ? 200 : 520));
 }

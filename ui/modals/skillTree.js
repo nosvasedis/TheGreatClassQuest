@@ -1,28 +1,32 @@
-// /ui/modals/skillTree.js — Ascension Path (Skill Tree) modal: open, render, choose + awaken a skill.
-// Model: features/skillTreeCore.mjs · Markup: ui/modals/skillTreeView.mjs · Styles: styles/skill_tree.css
+// /ui/modals/skillTree.js: the Skill Tree window: open, draw, pick and wake a skill, mark the Legend Quest.
+// Model: features/skillTreeCore.mjs. Markup: ui/modals/skillTreeView.mjs. Tree: ui/heroTree.mjs. Styles: styles/skill_tree.css
 import '../../styles/skill_tree.css';
 import * as state from '../../state.js';
 import { showToast } from '../effects.js';
-import { showAnimatedModal } from './index.js';
-import { playSound, playHeroFanfare } from '../../audio.js';
+import { showAnimatedModal, hideModal } from './index.js';
+import { playSound, playHeroFanfare, playLevelUpSfx } from '../../audio.js';
 import { HERO_SKILL_TREE, getHeroPathLabel, getHeroPathUnit } from '../../features/heroSkillTree.js';
-import { HERO_CLASSES } from '../../features/heroClasses.js';
 import { buildSkillTreeModel } from '../../features/skillTreeCore.mjs';
 import {
     renderSkillTreeStage,
-    renderSkillRiteHtml,
+    renderSkillCardHtml,
     renderAwakenBurstHtml,
-    skillTreeThemeStyle
+    skillTreeThemeStyle,
+    skillTreeBloom,
+    defaultSelection
 } from './skillTreeView.mjs';
 import { legendQuestState, addLegendStep, removeLatestLegendStep } from '../../features/legendQuestCore.mjs';
-import { renderLegendCrownHtml, renderLegendBornHtml } from './legendQuestView.mjs';
+import { renderLegendCardHtml, renderLegendBornHtml } from './legendQuestView.mjs';
 import { db, doc, updateDoc } from '../../firebase.js';
 import { requireProHeroProgression } from '../../utils/upgradePrompt.js';
+import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
+import { quietly } from '../../utils/runtimeMetrics.js';
+import { paintHeroLand } from '../heroLand.js';
 import { PUBLIC_DATA_PATH as publicDataPath } from '../../utils/tenant.mjs';
 
-
-let legendStylesLoaded = null;
-const loadLegendStyles = () => (legendStylesLoaded ||= import('../../styles/legend_quest.css').catch(() => { legendStylesLoaded = null; }));
+/** The open window: whose tree, which card its page shows ('choice', 'legend' or a skill's id) and the skill picked so far. */
+let view = null;
+let saving = false;
 
 /** Local calendar day as YYYY-MM-DD (one Legend Quest step per lesson day). */
 function localDayKey(d = new Date()) {
@@ -70,7 +74,6 @@ function modelFor(student, scoreData) {
     return buildSkillTreeModel({
         heroClass,
         tree,
-        classIcon: HERO_CLASSES[heroClass]?.icon || '⭐',
         studentName: student.name,
         heroSkills: scoreData.heroSkills || [],
         starsInReason: tree ? (scoreData.starsByReason || {})[tree.reason] || 0 : 0,
@@ -81,96 +84,121 @@ function modelFor(student, scoreData) {
     });
 }
 
-// ─── OPEN ─────────────────────────────────────────────────────────────────────
+// ─── OPEN AND DRAW ────────────────────────────────────────────────────────────
+
+const heroNow = (studentId) => ({
+    student: state.get('allStudents').find((s) => s.id === studentId),
+    scoreData: state.get('allStudentScores').find((s) => s.id === studentId)
+});
 
 export function openSkillTreeModal(studentId) {
     if (!requireProHeroProgression({ feature: 'Skill Tree' })) return;
 
-    const student = state.get('allStudents').find(s => s.id === studentId);
-    const scoreData = state.get('allStudentScores').find(s => s.id === studentId);
+    const { student, scoreData } = heroNow(studentId);
     if (!student || !scoreData) {
         showToast('Student data not found.', 'error');
         return;
     }
 
-    loadLegendStyles();
-    _renderTree(student, scoreData, { entering: true });
+    view = { studentId, selected: null, pick: '' };
+    saving = false;
+    const panel = document.getElementById('skill-tree-modal-panel');
+    panel?.querySelector('.skt-born')?.remove();
+    wire(panel);
+    paintHeroLand(document.getElementById('skill-tree-land'));
+    _renderTree(student, scoreData);
+    panel?.classList.add('is-entering');
+    clearTimeout(panel?._enter);
+    if (panel) panel._enter = setTimeout(() => panel.classList.remove('is-entering'), 1600);
     showAnimatedModal('skill-tree-modal');
-    _scrollToFocus(false);
 }
 
-// ─── RENDER ───────────────────────────────────────────────────────────────────
-
-function _renderTree(student, scoreData, { entering = false } = {}) {
+function _renderTree(student, scoreData, { bloom } = {}) {
     const model = modelFor(student, scoreData);
     const panel = document.getElementById('skill-tree-modal-panel');
     const stage = document.getElementById('skill-tree-stage');
     if (!panel || !stage) return model;
+    const legend = legendFor(student, scoreData, model);
+    view.drawn = drawnKey(model);
+    view.selected ??= defaultSelection(model, legend);
 
     panel.setAttribute('style', skillTreeThemeStyle(model));
-    panel.classList.toggle('is-pathless', !model.hasPath);
-    panel.classList.toggle('is-entering', entering && !prefersReducedMotion());
-    const sigil = document.getElementById('skill-tree-class-bg-icon');
-    if (sigil) sigil.textContent = model.icon;
-
-    const legend = legendFor(student, scoreData, model);
-    stage.innerHTML = renderSkillTreeStage(model, { legend, legendHtml: renderLegendCrownHtml(legend, model) });
-    if (entering) {
-        clearTimeout(panel._stEnterTimer);
-        panel._stEnterTimer = setTimeout(() => panel.classList.remove('is-entering'), 2400);
-    }
-
-    stage.querySelectorAll('.st-skill.is-choosable').forEach(card => {
-        card.addEventListener('click', () => {
-            _handleChooseSkill(student.id, card.dataset.branchId, parseInt(card.dataset.levelIndex, 10), card);
-        });
-    });
-    stage.querySelectorAll('[data-legend]').forEach(btn => {
-        btn.addEventListener('click', () => _handleLegendStep(student.id, btn.dataset.legend, btn));
+    panel.classList.toggle('is-lite', detectLowPowerTier());
+    stage.innerHTML = renderSkillTreeStage(model, {
+        legend, legendHtml: renderLegendCardHtml(legend, model), avatar: student.avatar, selected: view.selected, pick: view.pick, bloom
     });
     return model;
 }
 
-function _scrollToFocus(smooth) {
-    requestAnimationFrame(() => {
-        const scroller = document.getElementById('skill-tree-content');
-        const focus = scroller?.querySelector('.st-tier.is-focus, .st-legend.is-focus');
-        if (!scroller || !focus) return;
-        const top = focus.offsetTop - (scroller.clientHeight - focus.offsetHeight) / 2;
-        scroller.scrollTo({ top: Math.max(0, top), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+/** What the tree on screen shows; stars or a class that change behind the open window ask for a new drawing. */
+const drawnKey = (model) => [model.heroClass, model.level, model.stars, ...model.tiers.map((t) => t.state)].join('|');
+
+/** Another card on the hero's page, without touching the tree's pictures. */
+function showCard(selected, pick = '') {
+    const { student, scoreData } = heroNow(view.studentId);
+    const stage = document.getElementById('skill-tree-stage');
+    const slot = document.getElementById('skt-card');
+    if (!student || !scoreData || !stage || !slot) return;
+    const model = modelFor(student, scoreData);
+    const legend = legendFor(student, scoreData, model);
+    if (view.drawn !== drawnKey(model)) {
+        const known = selected === 'choice' ? model.hasChoice : selected === 'legend' || model.tiers.some((t) => t.branches.some((b) => b.id === selected));
+        const stillOpen = model.tiers.some((t) => t.state === 'choosing' && t.branches.some((b) => b.id === pick));
+        Object.assign(view, { selected: known ? selected : null, pick: stillOpen ? pick : '' });
+        _renderTree(student, scoreData);
+        return;
+    }
+    view.selected = selected;
+    view.pick = pick;
+    slot.innerHTML = renderSkillCardHtml(model, { selected, pick, legendHtml: renderLegendCardHtml(legend, model) });
+    stage.querySelectorAll('.skt-node').forEach((node) => node.classList.toggle('is-on', node.dataset.skill === (pick || selected)));
+    stage.querySelector('.skt-crown')?.classList.toggle('is-on', selected === 'legend');
+    stage.querySelector('.skt-scene')?.classList.toggle('is-choosing', selected === 'choice');
+}
+
+function wire(panel) {
+    if (!panel || panel._wired) return;
+    panel._wired = true;
+    panel.addEventListener('click', (e) => {
+        if (!view || saving) return;
+        const hit = (selector) => e.target.closest(selector);
+        const pick = hit('[data-pick]');
+        if (pick) {
+            showCard('choice', pick.dataset.pick);
+            document.querySelector(`#skt-card [data-pick="${CSS.escape(pick.dataset.pick)}"]`)?.focus({ preventScroll: true });
+            return;
+        }
+        const wake = hit('[data-awaken]');
+        if (wake) { _handleChooseSkill(view.studentId, wake.dataset.awaken, Number(wake.dataset.levelIndex)); return; }
+        if (hit('[data-choose-class]')) {
+            const { studentId } = view;
+            hideModal('skill-tree-modal');
+            import('./heroClass.js').then((m) => m.openHeroClassSelectModal(studentId)).catch(quietly('open hero classes'));
+            return;
+        }
+        if (hit('[data-back]')) { showCard('choice'); return; }
+        const step = hit('[data-legend]');
+        if (step) { _handleLegendStep(view.studentId, step.dataset.legend, step); return; }
+        if (hit('[data-legend-open]')) { showCard('legend'); return; }
+        const node = hit('.skt-node');
+        if (node) {
+            if (node.classList.contains('is-choosable')) showCard('choice', node.dataset.skill);
+            else showCard(node.dataset.skill);
+        }
+    });
+    // The two skills of a choice are one group: the arrow keys move between them.
+    panel.addEventListener('keydown', (e) => {
+        if (!e.target.closest?.('[data-pick]') || !/^Arrow/.test(e.key)) return;
+        const other = [...panel.querySelectorAll('[data-pick]')].find((b) => b !== e.target.closest('[data-pick]'));
+        if (!other) return;
+        e.preventDefault();
+        other.click();
     });
 }
 
-// ─── CHOOSE SKILL ─────────────────────────────────────────────────────────────
+// ─── WAKE A SKILL ─────────────────────────────────────────────────────────────
 
-function _askRite(branch, tier) {
-    const panel = document.getElementById('skill-tree-modal-panel');
-    const rite = document.createElement('div');
-    rite.className = 'st-rite';
-    rite.innerHTML = renderSkillRiteHtml(branch, tier);
-    panel.appendChild(rite);
-    requestAnimationFrame(() => rite.classList.add('is-open'));
-    rite.querySelector('[data-rite="ok"]')?.focus({ preventScroll: true });
-
-    return new Promise(resolve => {
-        const close = (result) => {
-            document.removeEventListener('keydown', onKey, true);
-            rite.classList.remove('is-open');
-            setTimeout(() => { rite.remove(); resolve(result); }, prefersReducedMotion() ? 0 : 260);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(false); }
-        };
-        document.addEventListener('keydown', onKey, true);
-        rite.addEventListener('click', (e) => {
-            if (e.target === rite) return close(false);
-            const action = e.target.closest('[data-rite]')?.dataset.rite;
-            if (action) close(action === 'ok');
-        });
-    });
-}
-
-async function _handleChooseSkill(studentId, branchId, levelIndex, card) {
+async function _handleChooseSkill(studentId, branchId, levelIndex) {
     const student = state.get('allStudents').find(s => s.id === studentId);
     const scoreData = state.get('allStudentScores').find(s => s.id === studentId);
     if (!student || !scoreData) return;
@@ -179,11 +207,9 @@ async function _handleChooseSkill(studentId, branchId, levelIndex, card) {
     const branch = tier?.branches.find(b => b.id === branchId);
     if (!branch || branch.state !== 'choosable') return;
 
-    card?.classList.add('is-considered');
-    const confirmed = await _askRite(branch, tier);
-    card?.classList.remove('is-considered');
-    if (!confirmed) return;
-
+    saving = true;
+    const button = document.querySelector('#skt-card [data-awaken]');
+    if (button) button.disabled = true;
     try {
         const scoreRef = doc(db, `${publicDataPath}/student_scores`, studentId);
         const latest = state.get('allStudentScores').find(s => s.id === studentId) || scoreData;
@@ -201,39 +227,39 @@ async function _handleChooseSkill(studentId, branchId, levelIndex, card) {
         syncLocalStudentScore(studentId, updatedScore);
         refreshVisibleSkillIndicators().catch((error) => console.warn('Could not refresh skill indicators:', error));
 
-        playSound('magic_chime');
-        showToast(`Skill awakened: ${branch.name}!`, 'success');
-
-        // Re-render with the new state (the listener still reconciles allStudentScores), then play the awakening.
-        _renderTree(student, updatedScore);
-        _playAwakening(branchId, levelIndex);
+        // The teacher may have closed the window, or opened another hero's, while it was saving.
+        if (view?.studentId !== studentId) return;
+        // Draw the new tree with its old bloom, then let it climb.
+        view = { studentId, selected: branchId, pick: '' };
+        const fresh = _renderTree(student, updatedScore, { bloom: skillTreeBloom(model) });
+        _playAwakening(branchId, fresh);
     } catch (err) {
         console.error('Failed to save skill choice:', err);
         showToast('Failed to save skill. Please try again.', 'error');
+        if (button?.isConnected) button.disabled = false;
+    } finally {
+        saving = false;
     }
 }
 
-function _playAwakening(branchId, levelIndex) {
+function _playAwakening(branchId, model) {
     const stage = document.getElementById('skill-tree-stage');
-    const tierEl = stage?.querySelector(`.st-tier[data-level="${levelIndex + 1}"]`);
-    const node = tierEl?.querySelector(`.st-skill[data-branch-id="${CSS.escape(branchId)}"]`);
-    const scroller = document.getElementById('skill-tree-content');
-    if (!tierEl || !node || !scroller) return;
-
-    const top = tierEl.offsetTop - (scroller.clientHeight - tierEl.offsetHeight) / 2;
-    scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
-    if (prefersReducedMotion()) return;
-
-    tierEl.classList.add('is-just-awakened');
-    node.classList.add('is-just-awakened');
-    node.querySelector('.st-skill-orb')?.insertAdjacentHTML('beforeend', renderAwakenBurstHtml());
+    const node = stage?.querySelector(`.skt-node[data-skill="${CSS.escape(branchId)}"]`);
+    const art = stage?.querySelector('.htr-art');
+    if (!node || !art) return;
+    playLevelUpSfx('burst', { max: model.bloomLevels === model.maxLevel });
+    requestAnimationFrame(() => requestAnimationFrame(() => art.style.setProperty('--htr-bloom', `${skillTreeBloom(model)}%`)));
+    if (!prefersReducedMotion()) {
+        node.classList.add('is-waking');
+        node.querySelector('.skt-orb')?.insertAdjacentHTML('beforeend', renderAwakenBurstHtml(detectLowPowerTier() ? 8 : 16));
+    }
+    const open = view;
     setTimeout(() => {
-        tierEl.classList.remove('is-just-awakened');
-        node.classList.remove('is-just-awakened');
-        node.querySelector('.st-burst')?.remove();
-        // If another seal is already open, glide up to it.
-        if (stage.querySelector('.st-tier.is-choosing')) _scrollToFocus(true);
-    }, 1900);
+        node.classList.remove('is-waking');
+        node.querySelector('.skt-burst')?.remove();
+        // Another level is waiting for its skill: its choice comes next.
+        if (view === open && view.selected === branchId && model.hasChoice) showCard('choice');
+    }, 2200);
 }
 
 // ─── LEGEND QUEST ─────────────────────────────────────────────────────────────
@@ -254,12 +280,14 @@ async function _handleLegendStep(studentId, action, btn) {
     if (!result.changed) return;
 
     if (btn) btn.disabled = true;
+    saving = true;
     try {
         await updateDoc(doc(db, `${publicDataPath}/student_scores`, studentId), { legendQuest: result.record });
         const updatedScore = { ...scoreData, legendQuest: result.record };
         syncLocalStudentScore(studentId, updatedScore);
+        if (view?.studentId !== studentId) return;
+        view.selected = 'legend';
         _renderTree(student, updatedScore);
-        _scrollToFocus(false);
         if (result.fulfilled) {
             refreshVisibleSkillIndicators().catch((error) => console.warn('Could not refresh legend titles:', error));
             const fresh = modelFor(student, updatedScore);
@@ -273,6 +301,8 @@ async function _handleLegendStep(studentId, action, btn) {
         console.error('Failed to save Legend Quest step:', err);
         showToast('Could not save the Legend Quest. Please try again.', 'error');
         if (btn?.isConnected) btn.disabled = false;
+    } finally {
+        saving = false;
     }
 }
 
@@ -280,22 +310,22 @@ function _showLegendBorn(legend, model) {
     const panel = document.getElementById('skill-tree-modal-panel');
     if (!panel || legend.status !== 'legend') return;
     playHeroFanfare();
-    const rite = document.createElement('div');
-    rite.className = `st-rite lq-born${prefersReducedMotion() ? ' is-still' : ''}`;
-    rite.innerHTML = renderLegendBornHtml(legend, model);
-    panel.appendChild(rite);
-    requestAnimationFrame(() => rite.classList.add('is-open'));
-    rite.querySelector('[data-rite="ok"]')?.focus({ preventScroll: true });
+    const born = document.createElement('div');
+    born.className = 'skt-born';
+    born.innerHTML = renderLegendBornHtml(legend, model);
+    panel.appendChild(born);
+    requestAnimationFrame(() => born.classList.add('is-open'));
+    born.querySelector('[data-born-ok]')?.focus({ preventScroll: true });
     const close = () => {
         document.removeEventListener('keydown', onKey, true);
-        rite.classList.remove('is-open');
-        setTimeout(() => rite.remove(), prefersReducedMotion() ? 0 : 260);
+        born.classList.remove('is-open');
+        setTimeout(() => born.remove(), prefersReducedMotion() ? 0 : 260);
     };
     const onKey = (e) => {
         if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); }
     };
     document.addEventListener('keydown', onKey, true);
-    rite.addEventListener('click', (e) => {
-        if (e.target === rite || e.target.closest('[data-rite]')) close();
+    born.addEventListener('click', (e) => {
+        if (e.target === born || e.target.closest('[data-born-ok]')) close();
     });
 }

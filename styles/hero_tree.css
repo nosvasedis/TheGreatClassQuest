@@ -1,0 +1,22 @@
+/* The Hero Tree's two pictures (ui/heroTree.mjs), used by the Skill Tree window and the level-up moment.
+ * --htr-bloom is the height of the bloom from the foot of the picture; changing it lets the colour climb. */
+@property --htr-bloom { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+.htr-art { position: absolute; inset: 0; pointer-events: none; }
+.htr-art img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; }
+.htr-awake {
+    -webkit-mask: linear-gradient(to top, #000 calc(var(--htr-bloom) - 6%), transparent calc(var(--htr-bloom) + 2%));
+    mask: linear-gradient(to top, #000 calc(var(--htr-bloom) - 6%), transparent calc(var(--htr-bloom) + 2%));
+}
+
+/* ---------- The land behind the tree (ui/heroLand.js) ---------- */
+.htr-land { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #58a7e6 0%, #9bd1f4 45%, #e4f4fb 74%); }
+.htr-land::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 75% at 66% 48%, #ffffffa6, #ffffff47 55%, transparent 80%); }
+.htr-land__pic { position: absolute; left: 0; bottom: 0; width: 100%; height: 78%; object-fit: cover; object-position: 50% 100%; opacity: 0.8; }
+.htr-cloud { position: absolute; top: 4%; left: 30%; width: 17rem; opacity: 0.9; animation: htr-drift 60s ease-in-out infinite alternate; }
+.htr-cloud--2 { top: 15%; left: 74%; width: 13rem; animation-duration: 80s; animation-direction: alternate-reverse; }
+@keyframes htr-drift { to { transform: translateX(5rem); } }
+.htr-land[data-light="golden"] { background: linear-gradient(180deg, #8b7cc4 0%, #ee9f88 42%, #ffd69a 74%); }
+.htr-land[data-light="golden"]::after { background: radial-gradient(60% 75% at 66% 48%, #fff3d3b8, #ffe9b84d 55%, transparent 80%); }
+.htr-land[data-light="night"] { background: linear-gradient(180deg, #1a1c52 0%, #323a86 52%, #6a6fbd 82%); }
+.htr-land[data-light="night"]::after { background: radial-gradient(60% 75% at 66% 48%, #b9c4ff75, #8f9bea33 55%, transparent 80%); }
+.htr-land[data-light="night"] .htr-cloud { filter: brightness(0.5) hue-rotate(20deg); opacity: 0.6; }

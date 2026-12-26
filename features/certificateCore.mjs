@@ -238,7 +238,7 @@ export function buildCertificateModel(input) {
         hero = {
             className: heroClass,
             legend: legendInScope ? { name: legendDef.legend, quest: legendDef.quest, completedAt: legendRecord.completedAt } : null,
-            icon: heroDef.icon || '🛡️',
+            icon: heroClass, // its emblem (honourIconHtml)
             level,
             maxLevel,
             title: level > 0 ? (titles[level - 1] || heroClass) : `Apprentice ${heroClass}`,

@@ -86,6 +86,7 @@ async function playInnerClassSwap(inner, runRender) {
 }
 
 // --- IMPORTS ---
+import { heroEmblemHtml } from '../ui/heroEmblems.mjs';
 import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/bulk_trial.css';
 import '../styles/quest_header.css';
@@ -97,7 +98,6 @@ import * as utils from '../utils.js';
 import { showToast, showUndoToast } from '../ui/effects.js';
 import * as modals from '../ui/modals/index.js';
 import { wrapAvatarWithLevelUpIndicator } from '../ui/core/avatar.js';
-import { HERO_CLASSES } from '../features/heroClasses.js';
 import {
     getAssessmentSchemeForClass,
     getAssessmentValueLabel,
@@ -542,7 +542,7 @@ function shortDate(date, withYear = false) {
 }
 
 function heroIconFor(student) {
-    return student?.heroClass && HERO_CLASSES[student.heroClass] ? HERO_CLASSES[student.heroClass].icon : '';
+    return heroEmblemHtml(student?.heroClass);
 }
 
 function avatarMarkup(student, cls = 'ss-av', { enlargeable = false } = {}) {

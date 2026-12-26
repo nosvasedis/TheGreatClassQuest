@@ -17,6 +17,10 @@ function loadRecipe() {
 // browser when an older deployment answers.
 const FORGE_VERSION = 2;
 
+// A Living Hero is a small recipe (livingHero/recipe.mjs); the browser uses the same rules.
+let heroRecipe = null;
+const loadHeroRecipe = () => (heroRecipe ||= import('./livingHero/recipe.mjs'));
+
 const MAX_IMAGE_BYTES = 1024 * 1024;
 
 // Portraits are immutable per download token: every save mints a fresh token, so a
@@ -39,9 +43,9 @@ function parseImageDataUrl(value) {
   return { contentType, bytes };
 }
 
-async function uploadPortrait(studentId, bytes, contentType) {
+async function uploadPortrait(studentId, bytes, contentType, name = 'avatar') {
   const extension = contentType === 'image/webp' ? 'webp' : (contentType === 'image/jpeg' ? 'jpg' : 'png');
-  const path = `avatars/${studentId}/avatar.${extension}`;
+  const path = `avatars/${studentId}/${name}.${extension}`;
   const { getStorage } = require('firebase-admin/storage');
   const bucket = getStorage().bucket();
   const file = bucket.file(path);
@@ -111,7 +115,42 @@ function createAvatarForgeHandlers({ requireStudentManager, requireFeatureEnable
     return { avatar };
   }
 
-  return { forgeStudentAvatar, saveStudentAvatar };
+  // The hero's recipe and its portrait are saved together. The portrait has its own file, so an
+  // Enchanted Portrait made earlier is never overwritten and can be brought back (portraitBefore).
+  async function saveLivingHero(request) {
+    await requireFeatureEnabled('eliteAI');
+    const studentId = String(request.data?.studentId || '').trim();
+    if (!studentId) throw new HttpsError('invalid-argument', 'Choose a student first.');
+    const { student } = await requireStudentManager(request, studentId);
+    if (!request.data?.hero || typeof request.data.hero !== 'object') throw new HttpsError('invalid-argument', 'There is no hero to save.');
+    // Class clothes, guild and treasures come from the school's records, never from the request.
+    const score = await getFirestore().doc(`${publicDataPath()}/student_scores/${studentId}`).get();
+    const livingHero = (await loadHeroRecipe()).settleHero(request.data.hero, student, score.exists ? score.data() : {});
+    const { contentType, bytes } = parseImageDataUrl(request.data?.imageDataUrl);
+    let avatar;
+    try {
+      avatar = await uploadPortrait(studentId, bytes, contentType, `living-${crypto.randomUUID()}`);
+    } catch (error) {
+      console.error('saveLivingHero upload failed:', error?.message || error);
+      throw new HttpsError('unavailable', 'The hero could not be stored. Try again in a moment.');
+    }
+    const portraitBefore = student.avatar && student.avatar !== student.livingPortrait ? student.avatar : student.portraitBefore || null;
+    await getFirestore().doc(`${publicDataPath()}/students/${studentId}`).update({
+      avatar, livingHero, livingPortrait: avatar, portraitBefore, updatedAt: FieldValue.serverTimestamp()
+    });
+    return { avatar, livingHero, portraitBefore };
+  }
+
+  return { forgeStudentAvatar, saveStudentAvatar, saveLivingHero };
 }
 
-module.exports = { createAvatarForgeHandlers };
+/** The Mirror of Many Faces keeps its portraits the same way (livingHero/mirror.js). */
+async function saveHeroPortrait(studentId, bytes, name) {
+  return { avatar: await uploadPortrait(studentId, bytes, 'image/webp', name), path: `avatars/${studentId}/${name}.webp` };
+}
+async function dropHeroPortrait(path) {
+  const { getStorage } = require('firebase-admin/storage');
+  await getStorage().bucket().file(path).delete({ ignoreNotFound: true });
+}
+
+module.exports = { createAvatarForgeHandlers, saveHeroPortrait, dropHeroPortrait };

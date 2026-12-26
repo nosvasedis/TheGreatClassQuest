@@ -87,9 +87,9 @@ export const YEAR_STAGES = [
       },
       {
         plan: 'elite', icon: 'fa-hammer',
-        name: { en: 'Avatar Forge, with the children', el: 'Avatar Forge, μαζί με τα παιδιά' },
-        what: { en: 'Forge the portraits in class: each child chooses a creature, a colour and a relic while the others watch. A few each lesson until everyone has one.', el: 'Φτιάξτε τα πορτρέτα μέσα στην τάξη: κάθε παιδί διαλέγει πλάσμα, χρώμα και αντικείμενο ενώ οι άλλοι παρακολουθούν. Λίγα σε κάθε μάθημα, ώσπου να έχουν όλοι.' },
-        go: { chapter: 'settings', en: 'Avatar Forge', el: 'Avatar Forge' }
+        name: { en: 'Living Heroes, with the children', el: 'Living Heroes, μαζί με τα παιδιά' },
+        what: { en: 'Make the heroes in class: each child chooses a hero and changes what they like while the others watch. A few each lesson until everyone has one.', el: 'Φτιάξτε τους ήρωες μέσα στην τάξη: κάθε παιδί διαλέγει έναν ήρωα και αλλάζει ό,τι θέλει ενώ οι άλλοι παρακολουθούν. Λίγα σε κάθε μάθημα, ώσπου να έχουν όλοι.' },
+        go: { chapter: 'settings', en: 'Living Heroes', el: 'Living Heroes' }
       },
       {
         plan: 'starter', icon: 'fa-dice',

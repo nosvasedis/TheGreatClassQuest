@@ -16,6 +16,8 @@ import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 import { hasSprite, prepareAwardSprites } from './awardFxSprites.js';
 import { VIRTUE_RING, hasGesture, virtueGesturePieces } from './awardVirtueFx.js';
 import { playAwardWave, readWaveClouds } from './awardWave.js';
+import { heroReacts } from './core/heroReacts.js';
+import { thanksFor } from '../features/heroArt/momentsCore.mjs';
 
 const RING_TONES = {
     sky: ['rgba(56, 189, 248, 0.9)', 'rgba(186, 230, 253, 0.8)'],
@@ -327,6 +329,7 @@ export function triggerAwardEffects(button, starCount, virtue) {
     // Pressed by the Quest Remote under a window: the class cannot see the cloud, so praise stays a notice.
     const inSight = byHand || !isCovered(origin);
     nextShow = inSight ? show : null;
+    if (inSight && card) heroReacts(card.dataset.studentid, thanksFor(stars, virtue), card);
 
     // The cloud seals in this same moment. The show is drawn on the next frame, where every place is read
     // in one go before anything is added, so the page is measured once.

@@ -29,7 +29,7 @@ function hexToRgb(hex) {
  * Everything the moment shows, from the level-up info and the hero's skill tree.
  * `tree` is HERO_SKILL_TREE[heroClass] (titles, levels, auraColor).
  */
-export function buildHeroLevelUpModel({ studentId = '', studentName, newHeroLevel, heroClass, avatar = '', tree = null, waiting = 0 } = {}) {
+export function buildHeroLevelUpModel({ studentId = '', studentName, newHeroLevel, heroClass, avatar = '', living = false, tree = null, waiting = 0 } = {}) {
     const name = String(studentName || 'Hero').trim() || 'Hero';
     const levels = Math.max(1, tree?.levels?.length || tree?.titles?.length || 1);
     const level = Math.min(levels, Math.max(1, Math.floor(Number(newHeroLevel) || 1)));
@@ -41,6 +41,7 @@ export function buildHeroLevelUpModel({ studentId = '', studentName, newHeroLeve
         name,
         initial: name.charAt(0).toUpperCase(),
         avatar: String(avatar || ''),
+        living: Boolean(living),
         heroClass: String(heroClass || ''),
         aura: tree?.auraColor || '#7c3aed',
         auraRgb: hexToRgb(tree?.auraColor),
@@ -122,6 +123,7 @@ export function buildHeroLevelUpHtml(model, t = HLU_TIMELINE) {
                         <span class="hlu-gem" aria-hidden="true"><span class="hlu-gem__old">${m.level - 1 || ''}</span><span class="hlu-gem__new">${m.level}</span></span>
                     </div>
                 </div>
+                ${m.living ? '<div class="hlu-hero" data-hlu-backdrop></div>' : ''}
             </div>
             <div class="hlu-words" data-hlu-backdrop>
                 <p class="hlu-kicker" aria-hidden="true">${kicker}</p>

@@ -12,6 +12,7 @@
 import '../../styles/class_tools.css';
 import '../../styles/hero_duels.css';
 import * as utils from '../../utils.js';
+import { heroReacts } from '../core/heroReacts.js';
 import { playDuelSfx, setDuelMusic, stopDuelMusic, warmDuelAudio } from '../../features/heroDuelsAudio.js';
 import { makeTeams, teamsForDay, teamBanner, TEAM_MODES, MAX_TEAMS } from '../../features/teamMakerCore.mjs';
 import {
@@ -798,6 +799,12 @@ function givePoint(id, delta, from = null) {
     const ti = teamOf(id);
     const slot = game.current.ids.indexOf(id);
     const color = lookOf(id, slot).primary;
+    if (delta > 0) {
+        heroReacts(id, delta > 1 ? 'right' : 'point', isleOf(id));
+        // Now and then the ones across the sky answer: a little cross, or already making up their mind.
+        const other = game.current.ids.filter((o) => o && o !== id)[Math.floor(Math.random() * (game.current.ids.length - 1))];
+        if (other && !reached && Math.random() < 0.4) heroReacts(other, 'rival', isleOf(other), { late: 750, to: Math.sign((boxOf(isleOf(id))?.left || 0) - (boxOf(isleOf(other))?.left || 0)) });
+    }
     if (delta > 0) playDuelSfx('point', { key: ti >= 0 ? ti : slot, delta });
     else playDuelSfx('minus');
     if (delta > 0 && !reached) {

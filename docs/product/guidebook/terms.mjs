@@ -823,10 +823,10 @@ export const TERMS = [
     chapter: 'settings',
     widget: 'none',
     names: { en: 'Avatar Forge', el: 'Avatar Forge' },
-    aliases: ['avatar forge', 'avatar maker', 'portrait', 'forge'],
+    aliases: ['avatar forge', 'living heroes', 'living hero', 'enchanted portraits', 'avatar maker', 'portrait', 'forge'],
     def: {
-      en: 'Elite. Forge a student portrait from a creature, a colour and a relic, with optional tempering; Strike the Anvil, then Keep this portrait.',
-      el: 'Elite. Σφυρηλατεί πορτρέτο μαθητή από ένα πλάσμα, ένα χρώμα και ένα κειμήλιο, με προαιρετικό «τέμπερινγκ»· Strike the Anvil και μετά Keep this portrait.'
+      en: 'Elite. The place where a student gets a Living Hero (a small character who moves and has feelings) or an Enchanted Portrait (a painted picture from a creature, a colour and a relic).',
+      el: 'Elite. Εκεί ο μαθητής αποκτά έναν Living Hero (μικρό χαρακτήρα που κινείται και έχει συναισθήματα) ή ένα Enchanted Portrait (ζωγραφισμένη εικόνα από ένα πλάσμα, ένα χρώμα και ένα κειμήλιο).'
     },
     confuse: { en: 'Familiars', el: 'Familiars' }
   },

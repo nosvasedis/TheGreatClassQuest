@@ -13,6 +13,7 @@ import '../../styles/hero_level_up.css';
 import * as state from '../../state.js';
 import { HERO_SKILL_TREE } from '../../features/heroSkillTree.js';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
+import { hasLivingHero } from '../../features/heroForge/heroFacts.mjs';
 import { buildHeroLevelUpModel, buildHeroLevelUpHtml, ladderDelays, waitingText, HLU_TIMELINE } from './heroLevelUpView.mjs';
 
 const MODAL_ID = 'hero-level-up-modal';
@@ -84,6 +85,7 @@ function showNext() {
     const model = buildHeroLevelUpModel({
         ...info,
         avatar: student?.avatar,
+        living: hasLivingHero(student),
         tree: HERO_SKILL_TREE[info.heroClass],
         waiting: queue.length
     });
@@ -99,6 +101,7 @@ function showNext() {
 
     current = { modal, model, mode, timers: [], burstDone: false, closing: false };
     paintLand(modal);
+    if (model.living) current.hero = standHero(current, info);
     modal.onclick = onClick;
     document.addEventListener('keydown', onKey, true);
 
@@ -125,6 +128,30 @@ function paintLand(modal) {
     }).catch(quietly('ui/modals/heroLevelUp.js'));
 }
 
+/**
+ * A Living Hero stands beside the tree in the clothes of the old level and is dressed for the new one at the burst.
+ * Both are drawn beforehand, so the change is only light. The new portrait is painted and saved in the background.
+ */
+async function standHero(run, info) {
+    try {
+        const [{ heroNow, refreshHeroClothes }] = await Promise.all([import('../../features/heroForge/heroClothes.js'), import('../../features/heroArt/element.js')]);
+        const box = run.modal.querySelector('.hlu-hero'); if (!box || current !== run) return null;
+        const facts = { heroClass: run.model.heroClass }; const now = heroNow(info.studentId, { ...facts, heroLevel: run.model.level }); const old = heroNow(info.studentId, { ...facts, heroLevel: run.model.level - 1 });
+        if (!info.preview) void refreshHeroClothes([info.studentId], { ...facts, heroLevel: run.model.level });
+        const make = (hero, look) => { const el = document.createElement('living-hero'); el.className = `${look}${run.mode === 'lite' ? ' lh--lite' : ''}`; el.setAttribute('label', `${run.model.name}'s hero`); box.append(el); el.hero = hero; return el; };
+        const after = make(now, 'is-after'); if (run.mode === 'still') { box.classList.add('is-dressed'); return { box, after }; }
+        const before = make(old, 'is-before'); before.addEventListener('hero-shown', () => { box.classList.add('is-here'); if (!run.burstDone) before.play('wow'); }, { once: true });
+        await after.ready; return { box, after };
+    } catch (error) { quietly('hero at the level-up')(error); return null; }
+}
+/** The light closes round the hero; inside it the clothes change. */
+async function dressHero(run) {
+    const hero = await run.hero; if (!hero || current !== run || hero.box.classList.contains('is-dressed')) return;
+    hero.box.classList.add('is-here', 'is-changing');
+    at(run, run.mode === 'still' ? 0 : 420, () => { hero.box.classList.add('is-dressed'); hero.after.play(run.model.isMax ? 'cheer' : 'proud'); });
+    at(run, 1300, () => { hero.box.classList.remove('is-changing'); hero.box.querySelector('.is-before')?.remove(); });
+}
+
 const bloom = (run) => run.modal.querySelector('.htr-art')?.style.setProperty('--htr-bloom', `${run.model.bloomTo}%`);
 
 function at(run, ms, fn) {
@@ -146,6 +173,7 @@ function burst(run) {
     run.burstDone = true;
     sfx('burst', { max: run.model.isMax });
     if (run.mode === 'still') return;
+    void dressHero(run);
     const fx = run.modal.querySelector('.hlu-fx');
     const medal = run.modal.querySelector('.hlu-medal');
     if (!fx || !medal || typeof fx.animate !== 'function') return;
@@ -199,12 +227,14 @@ function flyAndFade(el, keyframes, duration, delay = 0) {
 /** Jumps to the last frame (a tap during the sequence). */
 function settle(run) {
     if (current !== run || run.modal.classList.contains('is-settled')) return;
-    if (!run.burstDone) {
+    const late = !run.burstDone;
+    if (late) {
         run.burstDone = true;
         sfx('burst', { max: run.model.isMax });
     }
     run.timers.forEach(clearTimeout);
     run.timers = [];
+    if (late) void dressHero(run); else void run.hero?.then((h) => { if (current !== run || !h) return; h.box.classList.add('is-here', 'is-dressed'); h.box.classList.remove('is-changing'); });
     bloom(run);
     run.modal.classList.remove('is-playing');
     run.modal.classList.add('is-settled');
@@ -223,6 +253,7 @@ function close({ openSkills = false } = {}) {
         modal.classList.add('hidden');
         modal.classList.remove('is-playing', 'is-settled', 'is-leaving');
         modal.querySelector('.hlu-fx')?.replaceChildren();
+        modal.querySelector('.hlu-hero')?.replaceChildren();
         current = null;
         if (openSkills && studentId) {
             import('./skillTree.js').then((m) => {

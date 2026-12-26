@@ -31,6 +31,10 @@ A conversation a family starts reaches the child’s teacher and the **School Of
 - Homework here is **the next lesson’s quest**, not a government worksheet dump.
 - Messages are for meetings, questions and absences, not for arguing a Prodigy result in the last week of the month.
 
+## The hero at home
+
+A child with a Living Hero (Elite) greets the family on the first page. If the child owns **The Mirror of Many Faces**, the mirror stands beside the hero. The family can try on everything, leave and come back. **One final save uses the Mirror up**, and the portal says so before the save.
+
 ## Dignity
 
 The portal is **parent-safe by design**. Do not publish notes you would not read aloud at a desk with the child present. Star moments and kept promises belong here; Skill Tree tactics do not. Corrections you make, such as repairing a score, never appear as star moments.

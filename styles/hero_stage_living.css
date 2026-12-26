@@ -1,0 +1,11 @@
+/* A Living Hero in front of its medal on the Hero Stage (ui/core/heroStageLiving.js). */
+.hs-living { position: absolute; z-index: 3; left: -21%; bottom: -9%; width: 142%; aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; transform: translateY(8%) scale(.8); transform-origin: 50% 90%; pointer-events: none; }
+.has-living > .hs-living { opacity: 1; transform: none; pointer-events: auto; transition: transform .5s var(--gcq-ease-spring), opacity .2s ease-out; }
+.hs-living:focus-visible { outline: 3px solid var(--gcq-ring); border-radius: 50%; }
+.hs-living__world { position: absolute; inset: 0; animation: hs-living-world .35s ease-out; }
+@keyframes hs-living-world { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .has-living > .hs-living { transition: none; } .hs-living__world { animation: none; } }
+/* The Familiar beside the medal answers its hero. */
+.hs-familiar--answers { z-index: 4; animation: hs-familiar-answer .62s cubic-bezier(.3, 0, .5, 1) 2; }
+@keyframes hs-familiar-answer { 45% { transform: translateY(-16%) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .hs-familiar--answers { animation: none; } }

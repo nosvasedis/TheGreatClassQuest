@@ -3607,18 +3607,19 @@ body.projector-mode .hcs-row {
 /* ─── The familiar on its cushion ───────────────────────────────────────── */
 
 /* The new familiars are drawn whole, with air for ears, wings and tails, so nothing clips them: they sit
-   beside the portrait on a velvet cushion, feet on the velvet. */
-.hcs-pet { --pet: 3.5rem; position: absolute; z-index: 8; right: -2.2rem; bottom: -0.55rem; width: var(--pet); height: var(--pet); }
+   beside the portrait on a velvet cushion, feet on the velvet. A companion is about as tall as its hero's head,
+   never taller: --pet stays near half of the portrait. */
+.hcs-pet { --pet: 2.35rem; position: absolute; z-index: 8; right: -1.5rem; bottom: -0.3rem; width: var(--pet); height: var(--pet); }
 .hcs-pet::before { content: ''; position: absolute; left: 3%; right: 3%; bottom: -13%; aspect-ratio: 2; background: url('../assets/hero-challenge/cushion.avif') center / contain no-repeat; }
 .hcs-pet .hero-challenge-familiar-chip { position: absolute; inset: 0; transform: none; pointer-events: auto; }
 .hcs-pet .familiar-container { width: 100% !important; height: 100% !important; transition: transform 0.25s cubic-bezier(0.34, 1.5, 0.64, 1); transform-origin: 50% 90%; }
 .hcs-pet .familiar-container.fam-live { animation: none; }
 .hcs-pet .familiar-container:hover { filter: none; transform: scale(1.12); }
 .hcs-pet .familiar-container:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; border-radius: 1rem; }
-.hcs-row__portrait { margin: 0 2.1rem 0 0.75rem; }
-.hcs-figure__portrait > .hcs-pet { --pet: 4.9rem; right: -3.3rem; bottom: -0.5rem; }
-.hcs-spot--gold .hcs-figure__portrait > .hcs-pet { --pet: 5.4rem; }
-.hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 3.4rem; right: -1.7rem; bottom: -0.45rem; }
+.hcs-row__portrait { margin: 0 1.6rem 0 0.75rem; }
+.hcs-figure__portrait > .hcs-pet { --pet: 2.9rem; right: -1.75rem; bottom: -0.2rem; }
+.hcs-spot--gold .hcs-figure__portrait > .hcs-pet { --pet: 3.4rem; right: -1.95rem; }
+.hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 2.2rem; right: -1.15rem; bottom: -0.25rem; }
 
 /* ─── The bare stage ────────────────────────────────────────────────────── */
 
@@ -3680,11 +3681,11 @@ html[data-wx-lite='1'] .hcs-podium__motes { display: none; }
     .hcs-spot--silver .hcs-emblem__tip { left: -0.5rem; }
     .hcs-spot--gold .hcs-emblem__tip { left: -5rem; }
     .hcs-spot--bronze .hcs-emblem__tip { left: auto; right: -5rem; }
-    .hcs-pet { --pet: 2.7rem; right: -1.15rem; }
+    .hcs-pet { --pet: 1.9rem; right: -0.85rem; }
     .hcs-row__portrait { margin: 0 1rem 0 0.3rem; }
     .hcs-row__gap > i { display: none; }
     .hcs-row__gap { padding-left: 0.5rem; max-width: 7.6rem; overflow-wrap: anywhere; font-size: 0.7rem; }
-    .hcs-figure__portrait > .hcs-pet, .hcs-spot--gold .hcs-figure__portrait > .hcs-pet, .hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 2.8rem; right: -1.15rem; bottom: -0.5rem; }
+    .hcs-figure__portrait > .hcs-pet, .hcs-spot--gold .hcs-figure__portrait > .hcs-pet, .hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 2.1rem; right: -0.9rem; bottom: -0.3rem; }
     .hcs-open-race p { font-size: 1.3rem; }
 }
 @media (prefers-reduced-motion: reduce) {

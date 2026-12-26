@@ -1,0 +1,14 @@
+/* The Class Forge (features/heroForge/classForge.js): every child of a class with the hero they were dealt. */
+.cfg-win { max-width: 72rem; }
+.cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 1rem .8rem; }
+.cfg-kid { display: grid; justify-items: center; align-content: start; gap: .1rem; min-width: 0; text-align: center; }
+.cfg-kid h3 { margin: .35rem 0 0; color: var(--dk-ink); font-family: var(--gcq-font-display); font-size: 1.08rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; } .cfg-what { margin: 0; color: var(--dk-soft); font-size: .97rem; line-height: 1.2; }
+.cfg-face { position: relative; width: 7.4rem; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #ecdfbd); box-shadow: 0 0 0 .28rem #ffe7a6, 0 0 0 .4rem #d9992f, 0 14px 16px -8px rgb(80 50 20 / .6); cursor: pointer; transition: translate .18s var(--gcq-ease-out); }
+.cfg-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; opacity: 0; scale: .8; transition: opacity .2s ease-out, scale .35s var(--gcq-ease-spring); } .is-ready > .cfg-face img { opacity: 1; scale: 1; }
+.cfg-again { position: absolute; right: -.3rem; bottom: -.1rem; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: linear-gradient(180deg, #fff, #f3eddd); box-shadow: 0 3px 6px -2px rgb(60 40 20 / .6); }
+.is-kept > .cfg-face .cfg-again, .is-saved > .cfg-face .cfg-again { display: none; } .is-kept > .cfg-face { box-shadow: 0 0 0 .28rem #e9e4d6, 0 10px 14px -8px rgb(80 50 20 / .5); }
+.is-saved .cfg-what { color: #26734a; font-weight: 600; } .cfg-take { min-height: 2.2rem; margin-top: .25rem; font-size: .95rem; }
+.cfg-face:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 7px; } @media (hover: hover) { .cfg-face:hover { translate: 0 -3px; } }
+.cfg-count { flex: 1; margin: 0; color: var(--dk-soft); font-size: 1.05rem; font-weight: 600; } .cfg-win .hfg-i { width: 1.5rem; height: 1.5rem; }
+@media (max-width: 640px) { .cfg-grid { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); } .cfg-face { width: 6.2rem; } .cfg-win .dk-win__foot { flex-wrap: wrap; } .cfg-count { flex-basis: 100%; } .cfg-count:empty { display: none; } .cfg-win .dk-win__foot .dk-btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .cfg-face, .cfg-face img { transition: none; } }

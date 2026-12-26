@@ -1,0 +1,6 @@
+/* A Living Hero over its own portrait (ui/core/heroMoments.js). The frame around it belongs to the screen. */
+.hal { position: absolute !important; display: block !important; margin: 0 !important; overflow: hidden; pointer-events: none; opacity: 0; contain: strict; }
+.hal.is-in { opacity: 1; transition: opacity .22s ease-out; } .hal:not(.is-in) { transition: opacity .22s ease-in; }
+.hal__world { position: absolute; left: -17.5%; top: -3.3%; width: 135% !important; height: 135% !important; max-width: none; object-fit: cover; border-radius: 0 !important; }
+.hal::before { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(circle at 50% 45%, rgb(255 250 235 / .42), transparent 62%); }
+.hal living-hero { position: absolute; z-index: 2; max-width: none; }

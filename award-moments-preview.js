@@ -18,10 +18,16 @@ const heroes = [
     { id: 'nikos', name: 'Nikos Georgiou' },
     { id: 'eleni', name: 'Eleni Dimitriou' }
 ];
+// ?living=1: Living Heroes, who answer in the scenes.
+if (params.has('living')) {
+    const [state, { dressPreview }] = await Promise.all([import('./state.js'), import('./tools/livingPreview.js')]);
+    state.setAllStudents(heroes); await dressPreview();
+    state.get('allStudents').forEach((s, i) => { heroes[i].avatar = s.avatar; });
+}
 // ?cards=9 fills the sky, to see how neighbouring clouds pass each other under the mouse.
 for (let i = heroes.length; i < Number(params.get('cards') || 0); i += 1) heroes.push({ id: `hero${i}`, name: `Hero ${i + 1}` });
 document.getElementById('pv-grid').innerHTML = heroes.map((h, i) => buildAwardCloudCardHtml({
-    id: h.id, name: h.name, firstName: h.name.split(' ')[0], avatar: null, guild: null,
+    id: h.id, name: h.name, firstName: h.name.split(' ')[0], avatar: h.avatar || null, guild: null,
     heroClass: { title: 'Scout', icon: '🛡️', aura: '#16a34a' },
     gold: 20 + i * 7, today: h.hero ? 3 : 0, month: 10 + i * 4, total: 60 + i * 9, todayReason: h.hero ? 'teamwork' : null,
     locked: Boolean(h.hero), isAbsent: false, attendanceMode: 'none', boon: { eligible: !h.hero },
@@ -31,8 +37,8 @@ bindAwardCloudPass(document.getElementById('pv-grid'));
 
 function boon(ok) {
     const moment = startBoonMoment({
-        giver: { id: 'nikos', name: 'Nikos Georgiou' },
-        receiver: { id: 'eleni', name: 'Eleni Dimitriou' },
+        giver: { id: 'nikos', name: 'Nikos Georgiou', avatar: heroes[1].avatar },
+        receiver: { id: 'eleni', name: 'Eleni Dimitriou', avatar: heroes[2].avatar },
         origin: { x: window.innerWidth * 0.6, y: window.innerHeight * 0.75 }
     });
     setTimeout(() => {
@@ -44,14 +50,14 @@ function boon(ok) {
 }
 function hero(away) {
     if (away) document.querySelector('[data-studentid="maria"]').style.visibility = 'hidden';
-    playHeroBonusMoment({ studentId: away ? 'nobody' : 'maria', name: 'Maria Papadopoulou' });
+    playHeroBonusMoment({ studentId: away ? 'nobody' : 'maria', name: 'Maria Papadopoulou', avatar: heroes[0].avatar });
 }
 document.getElementById('pv-boon').onclick = () => boon(true);
 document.getElementById('pv-boon-fail').onclick = () => boon(false);
 document.getElementById('pv-hero').onclick = () => hero(false);
 document.getElementById('pv-hero-away').onclick = () => hero(true);
-document.getElementById('pv-teacher').onclick = () => playTeacherBoonMoment({ name: 'Eleni Dimitriou', reason: 'Remarkable Growth' });
-document.getElementById('pv-welcome').onclick = () => showWelcomeBack('Maria', Number(params.get('stars')) || 1.5);
+document.getElementById('pv-teacher').onclick = () => playTeacherBoonMoment({ name: 'Eleni Dimitriou', avatar: heroes[2].avatar, reason: 'Remarkable Growth' });
+document.getElementById('pv-welcome').onclick = () => showWelcomeBack('Maria', Number(params.get('stars')) || 1.5, { studentId: 'maria', avatar: heroes[0].avatar });
 
 // Every sound by name; the star sounds bring their celebration along.
 document.addEventListener('pointerdown', () => ensureAudioReady().then(() => prepareAwardSounds(SOUND_NAMES)), { once: true });

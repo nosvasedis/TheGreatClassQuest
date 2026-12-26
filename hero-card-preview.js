@@ -38,6 +38,12 @@ const scores = [
     { id: 'nikos', monthlyStars: 11.5, totalStars: 64, gold: 40, heroLevel: 5, starsByReason: { creativity: 140 }, inventory: [keepsake] },
     { id: 'empty', monthlyStars: 0, totalStars: 3, gold: 5, inventory: [] },
 ];
+// ?living=fox: Helen has a Living Hero (features/heroArt), who steps out of the medal.
+if (params.has('living')) {
+    const [{ heroFromPreset }, { heroPicture }] = await Promise.all([import('./features/heroArt/recipe.mjs'), import('./features/heroArt/element.js')]);
+    const hero = heroFromPreset(params.get('living')); const url = URL.createObjectURL(await heroPicture(hero, 512));
+    Object.assign(students[0], { avatar: url, livingPortrait: url, livingHero: hero });
+}
 state.setAllStudents(students);
 state.setAllStudentScores(scores);
 state.setAllTeachersClasses([{ id: 'c1', name: 'The A Crowns', logo: '👑' }]);

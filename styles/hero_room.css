@@ -1,0 +1,27 @@
+/* The dressing room of the Living Heroes (features/heroForge/forgeRoom.mjs): a silk valance above, the light of the
+   hero's own world behind, a thin gold edge around. Used by the Hero Maker, the Class Forge and the Mirror. */
+.dk-win.hfr { position: relative; isolation: isolate; padding: 0 .75rem .75rem; border-radius: 2rem; overflow: hidden; background: #5b48b4; box-shadow: 0 0 0 2px #ffe9ac, 0 0 0 4px #d59a36, 0 34px 60px -18px rgb(12 6 48 / .85); }
+.dk-win.hfr::before, .dk-win.hfr::after { content: none; }
+.hfr-light, .hfr-light::after { position: absolute; inset: 0; z-index: -1; } .hfr-light::after { content: ""; z-index: 1; background: linear-gradient(180deg, rgb(70 48 160 / .5), rgb(62 46 150 / .58) 60%, rgb(44 30 118 / .72)); }
+.hfr-light canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .hfr-light canvas + canvas { animation: hfr-dawn .6s ease-out; }
+@keyframes hfr-dawn { from { opacity: 0; } }
+
+.hfr-top { position: relative; flex: none; display: grid; grid-template-columns: 28% 44% 28%; height: 5.7rem; margin: 0 -.75rem .15rem; }
+.hfr-valance, .hfr-cloth, .hfr-silk, .hfr-braid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .hfr-cloth, .hfr-braid { overflow: visible; }
+.hfr-silk { background: url("../assets/tab-headers/silk-wide.webp") center / 100% 100% no-repeat; } .hfr-silk--phone { background-image: url("../assets/tab-headers/silk-phone.webp"); }
+.hfr-gold, .hfr-gleam { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; } .hfr-gold { stroke: #e5a93c; stroke-width: 5px; } .hfr-gleam { stroke: #fff0b8; stroke-width: 1.6px; }
+.hfr-cloth--phone, .hfr-silk--phone, .hfr-braid--phone { display: none; }
+.hfr-star { position: absolute; top: 58%; width: 2.1rem; height: 2.1rem; translate: -50% -50%; } .hfr-star--left { left: 28%; } .hfr-star--right { left: 72%; }
+.hfr-door, .hfr-title, .hfr-close { position: relative; min-width: 0; } .hfr-door { padding: .85rem 0 0 1.1rem; } .hfr-close { display: flex; justify-content: flex-end; padding: .7rem 1rem 0 0; }
+.hfr-title { display: grid; align-content: center; justify-items: center; padding: 0 1.5rem .1rem; text-align: center; }
+.hfr-title h2 { margin: 0; color: #fff8dc; font-family: var(--gcq-font-title); font-size: 1.9rem; font-weight: 400; line-height: 1.1; text-shadow: 0 2px 5px rgb(30 12 90 / .6); } .hfr-title p { margin: .1rem 0 0; color: #fff; font-family: var(--gcq-font-display); font-size: 1.05rem; font-weight: 500; line-height: 1.2; text-shadow: 0 1px 3px rgb(30 12 90 / .7); }
+
+@media (max-width: 1023px) {
+    .dk-win.hfr, body.gcq-mobile [id$="-modal"] > .dk-win.hfr:not(.hidden) { padding: 0 .5rem calc(.5rem + env(safe-area-inset-bottom)); border-radius: 1.6rem; }
+    .hfr-top { grid-template-columns: auto minmax(0, 1fr) auto; height: auto; min-height: 5rem; margin: 0 -.5rem .3rem; padding-bottom: .9rem; }
+}
+@media (max-width: 760px) {
+    .hfr-cloth--wide, .hfr-silk--wide, .hfr-braid--wide, .hfr-star { display: none; } .hfr-cloth--phone, .hfr-silk--phone, .hfr-braid--phone { display: block; }
+    .hfr-title { padding: .45rem .3rem .3rem 1rem; justify-items: start; text-align: left; } .hfr-title h2 { font-size: 1.35rem; } .hfr-title p { font-size: .97rem; } .hfr-door { order: 2; padding: .75rem 0 0; } .hfr-close { order: 3; padding: .6rem .6rem 0 .5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hfr-light canvas + canvas { animation: none; } }

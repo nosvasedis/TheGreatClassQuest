@@ -107,4 +107,4 @@ Familiar growth and Hero Path auras **show** here so that identity is public and
 
 | Starter | Pro | Elite |
 |---------|-----|-------|
-| Leaderboard, Trophy Room, Ceremony of the Month | Hero Path aura and titles on the row | Familiars on the row. The Oracle's certificate citation and PDF, and Avatar Forge |
+| Leaderboard, Trophy Room, Ceremony of the Month | Hero Path aura and titles on the row | Familiars on the row. The Oracle's certificate citation and PDF, and Living Heroes, who sometimes tease each other on the podium |

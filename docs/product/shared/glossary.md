@@ -65,7 +65,9 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Seat returning students** | School Office → Students & Classes: seat last year’s heroes | Enrol a new student; Student setup |
 | **Student setup** | Teacher roster: the collapsible Returning adventurers panel to seat last year’s heroes in this class | Seat returning students (School Office); Enrol a new student |
 | **Adventurer’s Passport** | The student’s profile, opened with Edit on the roster: identity, quest record, Birthday and Nameday stamps, Hero path visa | Hero’s Chronicle |
-| **Avatar Forge** | Elite: forge a student portrait from a creature, a colour and a relic | Familiar |
+| **Living Hero** | Elite: the student’s own small character. It moves, has feelings and wears the clothes of its Hero Class. Its picture is the student’s portrait | Familiar, Hero Class |
+| **Enchanted Portrait** | Elite: a painted portrait from a creature, a colour and a relic (the older Avatar Forge) | Living Hero |
+| **The Mirror of Many Faces** | Legendary Artifact, 75 Gold: one change of the Living Hero at home | Mask of the Protagonist |
 | **Hero Certificate** | Illuminated A4 certificate: Monthly Quest or Legend’s Journey, with an Oracle citation (Elite) | Hall of Prodigies plaque |
 | **Teacher Settings** | Cog: sheets on the teacher’s desk for classes, tools, Family Access, Quiz setup | School Office Admin |
 | **Cloud dock** | The ten classroom tabs as clouds along the bottom; on a mouse PC they sink away when idle | Header tools (Settings is the cog) |

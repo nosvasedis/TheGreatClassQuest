@@ -66,6 +66,16 @@
 .hlu-gem span { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; color: #fff; background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--hlu-aura) 32%, #fff), var(--hlu-aura) 58%, var(--hlu-deep)); box-shadow: inset 0 1px 0 #fff9, 0 0 0 3px #ffe9a8, 0 0 0 4.5px #b97a1c, 0 6px 8px -2px #2a180780; font-family: var(--gcq-font-title); font-size: calc(var(--m) * 0.23); text-shadow: 0 2px 2px #0006; }
 .hlu.is-playing .hlu-gem__new { animation: hlu-pop 0.5s var(--gcq-ease-spring) var(--hlu-burst) both; }
 
+/* ---------- A Living Hero beside the tree: old clothes, a burst of light, the clothes of the new level ---------- */
+.hlu-hero { position: absolute; z-index: 4; right: -9%; bottom: -1.5%; width: min(52%, 66dvh); aspect-ratio: 1; opacity: 0; transition: opacity 0.35s ease-out; pointer-events: none; }
+.hlu-hero:is(.is-here, .is-dressed) { opacity: 1; }
+.hlu-hero living-hero { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hlu-hero:not(.is-dressed) .is-after, .hlu-hero.is-dressed .is-before { opacity: 0; }
+.hlu-hero::after { content: ''; position: absolute; z-index: 2; inset: -6% 4% -4%; border-radius: 50%; background: radial-gradient(closest-side, #fff 34%, #fff3bfee 56%, #ffd35c88 74%, transparent); opacity: 0; }
+.hlu-hero.is-changing::after { animation: hlu-dress 1.15s ease-in-out both; }
+@keyframes hlu-dress { 0% { opacity: 0; transform: scale(0.3); } 32%, 46% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+.hlu:has(.hlu-hero) .hlu-canvas { left: 42%; }
+
 /* ---------- The words ---------- */
 .hlu-words { position: relative; display: flex; flex-direction: column; align-items: center; gap: clamp(0.5rem, 1.7vh, 1.1rem); max-height: 100%; padding: 1rem 2.2rem 1rem 0.5rem; text-align: center; }
 .hlu-kicker { font-family: var(--gcq-font-title); font-size: clamp(2.6rem, min(5.4vw, 11vh), 6.2rem); line-height: 1; letter-spacing: 0.01em; white-space: nowrap; color: #ffe27a; filter: drop-shadow(0 3px 0 #a55c0e) drop-shadow(0 8px 12px #1a0d2e80); }
@@ -107,6 +117,7 @@
     .hlu-scene { flex: 1 1 0; align-self: auto; width: 100%; min-height: 15rem; }
     .hlu-canvas { width: auto; height: 100%; }
     .htr-art { -webkit-mask: linear-gradient(#000 88%, transparent); mask: linear-gradient(#000 88%, transparent); }
+    .hlu-hero { right: 0; bottom: 0; width: min(54%, 34dvh); }
     .hlu-words { flex: none; max-height: none; width: 100%; padding: 0.2rem 0.9rem 1.1rem; }
     .hlu-kicker { font-size: clamp(2.4rem, 11vw, 5rem); }
     .hlu-sky::after { background: radial-gradient(90% 50% at 50% 30%, #fff6d8cc, #ffe9b566 42%, transparent 74%), linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--hlu-deep) 74%, transparent) 62%); }

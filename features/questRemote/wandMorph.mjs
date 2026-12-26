@@ -26,7 +26,7 @@ function syncAttributes(from, to) {
 }
 
 /** A node the phone added for a moment (a ping on the map, a spark) is left alone. */
-const isTransientNode = (n) => n.nodeType === 1 && n.hasAttribute('data-qw-transient');
+const isTransientNode = (n) => n.nodeType === 1 && (n.hasAttribute('data-qw-transient') || n.classList.contains('hal')); // .hal: a Living Hero over its portrait
 
 /** Returns the node that now stands for `to` (the old one updated, or `to` itself). */
 function morphNode(from, to) {

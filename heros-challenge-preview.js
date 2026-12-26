@@ -115,6 +115,8 @@ if (q.has('sheet')) {
         state.set('allStudentScores', scores.map((s, i) => (i === 6 ? { ...s, monthlyStars: 21, totalStars: 90 } : i === 3 ? { ...s, monthlyStars: 26 } : s)));
         board.renderStudentLeaderboardTab();
     }, Number(q.get('after') || 2600));
+    // ?living=1: the heroes are Living Heroes and the podium comes alive.
+    if (q.has('living')) await (await import('./tools/livingPreview.js')).dressPreview({ before: () => board.renderStudentLeaderboardTab() });
     window.__hc = { board, state, scores };
 }
 window.__pvReady = true;

@@ -1,5 +1,5 @@
 // Dev-only preview of the Hero of the Day show with made-up children, no Firebase, nothing saved.
-// /hero-of-the-day-preview.html[?play=1][&n=14][&act=flight|carousel|ray][&month=0-11][&long=1|0][&calm=1][&lite=1][&mute=1][&hero=2][&wait=ms][&cancel=ms]
+// /hero-of-the-day-preview.html[?play=1][&n=14][&act=flight|carousel|ray][&month=0-11][&long=1|0][&calm=1][&lite=1][&mute=1][&hero=2][&wait=ms][&cancel=ms][&living=1]
 import './style.css';
 import { heroModalsHTML } from './templates/modals/hero.js';
 import { openHeroOfDayShow, stopHeroOfDayReveal, warmHeroOfDayShow } from './ui/modals/heroOfDayReveal.js';
@@ -15,6 +15,12 @@ const NAMES = ['Maria Papadopoulou', 'Nikos Georgiou', 'Eleni Dimitriou', 'Konst
 const children = NAMES.map((name, i) => ({ id: `made-up-${i}`, name, avatar: i % 5 === 3 || i === 7 ? null : face(...LOOKS[(i * 3 + (i >> 2)) % LOOKS.length]) }));
 const AWARDS = [[{ reason: 'teamwork', stars: 2 }, { reason: 'focus', stars: 1 }], [{ reason: 'creativity', stars: 1 }], [], [{ reason: 'story_weaver', stars: 1 }], [{ reason: 'respect', stars: 1 }], [{ reason: 'welcome_back', stars: 0.5 }]];
 
+// ?living=1: Living Heroes, who come alive when the crown finds them.
+if (params.has('living')) {
+    const [state, { dressPreview }] = await Promise.all([import('./state.js'), import('./tools/livingPreview.js')]);
+    state.setAllStudents(children); await dressPreview();
+    children.splice(0, children.length, ...state.get('allStudents'));
+}
 const pick = {
     n: Number(params.get('n') || 14), act: params.get('act') || 'any', month: Number(params.get('month') ?? new Date().getMonth()),
     long: params.has('long') ? params.get('long') === '1' : null, calm: params.get('calm') === '1', lite: params.get('lite') === '1', mute: params.get('mute') === '1'

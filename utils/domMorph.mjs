@@ -63,7 +63,8 @@ function morphNode(from, to, opts) {
 function withDefaults(opts = {}) {
     return {
         keep: opts.keep || (() => false),
-        isForeign: opts.isForeign || (() => false),
+        // .hal: a Living Hero laid over its own portrait (ui/core/heroMoments.js)
+        isForeign: (n) => Boolean(n.classList?.contains('hal') || opts.isForeign?.(n)),
         keepClasses: opts.keepClasses || [],
         keyOf: opts.keyOf || defaultKeyOf,
     };

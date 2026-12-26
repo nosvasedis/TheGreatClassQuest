@@ -1,6 +1,6 @@
 // Dev-only preview: the real Award Stars tab and its two boon windows with sample heroes. Nothing is
 // ever saved: the presses are answered here instead of by ui/core/listeners.js.
-// /award-press-preview.html[?night=1][&mobile=1][&nolead=1][&lesson=makeup|off|ask][&many=1]; the page always lives on the 27th (Teacher Boon week).
+// /award-press-preview.html[?night=1][&mobile=1][&nolead=1][&lesson=makeup|off|ask][&many=1][&living=1]; the page always lives on the 27th (Teacher Boon week).
 import * as state from './state.js';
 import * as utils from './utils.js';
 import { applySubscriptionPreview } from './utils/subscription.js';
@@ -56,6 +56,7 @@ state.setAllAttendanceRecords(['iris', 'danae'].map((id) => ({ id: `a-${id}`, st
 const LOGGED = [['teamwork', 0.4, '25-11-2026'], ['creativity', 0.15, '25-11-2026'], ['focus', 0.25, '20-11-2026'], ['respect', 0.1, '18-11-2026'], ['peer_boon', 0.1, '18-11-2026']];
 state.setAllAwardLogs(people.flatMap(([id, , stars]) => LOGGED.map(([reason, part, date], i) => ({ id: `${id}-${i}`, studentId: id, classId: 'c1', reason, date, stars: Math.round(stars * part * 2) / 2 }))).filter((log) => log.stars));
 state.setGlobalSelectedClass('c1');
+if (params.has('living')) await (await import('./tools/livingPreview.js')).dressPreview();
 tab.renderAwardStarsTab();
 wireTeacherBoonModal();
 document.getElementById('boon-close-btn').onclick = () => hideModal('bestow-boon-modal');

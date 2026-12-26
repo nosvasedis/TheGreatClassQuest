@@ -322,6 +322,7 @@ function openHeroStage(el, studentId) {
     let slot = null;
     let docked = false;
     let comeBack = stepAside(el);
+    let restHero = null; // a Living Hero that stepped out of the medal
     const stage = openStage = { closing: false, close, drop };
 
     /** Everything off the screen at once, whatever was moving. */
@@ -347,6 +348,11 @@ function openHeroStage(el, studentId) {
         container.classList.add('is-landed');
         if (!still) playSound('magic_chime');
         countUp(container);
+        if (student?.livingHero && student.avatar && student.avatar === student.livingPortrait) {
+            Promise.all([import('./heroStageLiving.js'), import('../../features/heroForge/heroClothes.js')]).then(([m, c]) => {
+                if (!stage.closing && container.isConnected) restHero = m.wakeHero(slot, c.heroNow(student.id) || student.livingHero, String(student.name || 'Hero').trim().split(/\s+/)[0]);
+            }).catch(quietly('living hero on the stage'));
+        }
     };
 
     const showCard = () => {
@@ -411,6 +417,7 @@ function openHeroStage(el, studentId) {
         if (stage.closing) return;
         stage.closing = true;
         window.removeEventListener('keydown', onKey, true);
+        restHero?.();
         const now = (docked ? slot : flyer).getBoundingClientRect();
         flyer.classList.remove('is-docked');
         container.append(flyer);

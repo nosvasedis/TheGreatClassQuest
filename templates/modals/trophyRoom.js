@@ -28,10 +28,11 @@ export const trophyRoomModalsHTML = `
         <div class="af-card pop-in">
             <header class="dk-win__head">
                 <div class="dk-win__copy">
-                    <h2 id="avatar-maker-title" class="dk-win__title">Avatar Forge</h2>
+                    <h2 id="avatar-maker-title" class="dk-win__title">Enchanted Portraits</h2>
                     <p id="avatar-maker-student-name" class="dk-win__sub"></p>
                 </div>
-                <button id="avatar-maker-close-btn" type="button" class="dk-win__close" aria-label="Close the Avatar Forge">&times;</button>
+                <button id="avatar-living-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm">Living Heroes</button>
+                <button id="avatar-maker-close-btn" type="button" class="dk-win__close" aria-label="Close Enchanted Portraits">&times;</button>
             </header>
 
             <div class="af-body">

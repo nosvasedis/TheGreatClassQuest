@@ -48,6 +48,7 @@ Always in stock. The shelf shows **five relics**, each with a drawn picture. Mos
 | **The Wayfinder's Kit** | **Time Warp Hourglass** | 25 | **+5 minutes** on every live **Race the Clock** bounty in the class (it cannot be used when no bounty is running) | — |
 | | **The Pathfinder's Map** | 60 | Instant **+10 Team Quest stars** for the class | **1 use per class per month** (and not while a classmate still holds an unused Pathfinder's Map bought this month) |
 | **The Storyteller's Relics** | **Archivist's Quill** | 40 | The student's next **Training Grounds** class bonus is **1 star instead of 0.5**, in any of the four games | — |
+| | **The Mirror of Many Faces** (Elite) | 75 | One makeover of the child’s own **Living Hero** at home, in the Family Portal | **Used up by one save.** Opening it and trying things on costs nothing |
 | | **The Mask of the Protagonist** | 75 | Guarantees **Hero of the Day** on the next crowning | **1 buy per student per month** |
 | **The Hero's Heart** | **Kindness Locket** | 28 | The student's next **3** Hero's Boons cost **0 Gold** | — |
 | | **Compassion Token** | 55 | Hero's Boon costs **0 Gold** for the rest of this month | — |

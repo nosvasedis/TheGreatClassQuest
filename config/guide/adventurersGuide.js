@@ -394,7 +394,7 @@ const TEACHER_CHAPTERS = [
                 how: [
                     'Portrait, name, class, guild and quest record, all on one page.',
                     'Set the Birthday and Name day here.',
-                    'Shortcuts lead to the Chronicle, certificate, Avatar Forge and Skill Tree.'
+                    'Shortcuts lead to the Chronicle, certificate, Living Heroes and Skill Tree.'
                 ],
                 see: ['special-days', 'chronicle'],
                 keys: 'student profile edit student roster dates διαβατήριο μαθητής'
@@ -439,16 +439,17 @@ const TEACHER_CHAPTERS = [
                 keys: 'sorting quiz sorting ceremony guild placement hat καπέλο επιλογή'
             },
             {
-                id: 'avatar-forge', art: 'portrait', name: 'Avatar Forge', tier: 'elite', feature: 'eliteAI',
+                id: 'avatar-forge', art: 'portrait', name: 'Living Heroes', tier: 'elite', feature: 'eliteAI',
                 where: 'My Classes: Students, Portrait', go: 'options:classes',
-                line: 'A painted portrait that belongs to one child.',
+                line: 'Every child gets a small hero who moves and has feelings.',
                 how: [
-                    'Choose a creature, a colour and a relic.',
-                    'Press Make the portrait. Keep it, or try again.',
-                    'It appears on clouds, boards, certificates and the Family Portal.'
+                    'Choose a ready hero, change what you like, and save.',
+                    'Class heroes gives a different hero to the whole class at once.',
+                    'With a Hero Class the hero wears its clothes, and they grow with every level.',
+                    'Painted portraits are still there: press Enchanted Portraits.'
                 ],
                 see: ['passport'],
-                keys: 'avatar portrait ai image forge εικόνα πορτρέτο'
+                keys: 'avatar portrait ai image forge living hero mirror enchanted εικόνα πορτρέτο ήρωας'
             },
             {
                 id: 'certificate', art: 'award', name: 'Hero Certificate', tier: 'starter',
@@ -966,9 +967,9 @@ const CLASS_CHAPTERS = [
                 see: ['campfire'], keys: 'crown daily ήρωας'
             },
             {
-                id: 'avatar', art: 'portrait', name: 'Your avatar', tier: 'elite', feature: 'eliteAI',
-                line: 'A painted portrait that is only yours.',
-                how: ['Pick a creature.', 'Pick a colour.', 'Pick something to hold.', 'The Avatar Forge paints it for you.'],
+                id: 'avatar', art: 'portrait', name: 'Your Living Hero', tier: 'elite', feature: 'eliteAI',
+                line: 'A small hero that is only yours.',
+                how: ['Choose who you want to be.', 'Choose the hair, the eyes, the clothes and the magic.', 'Your hero smiles, cheers and jumps when you earn stars.', 'New level? New clothes!'],
                 see: ['hero-class'], keys: 'avatar portrait'
             }
         ]

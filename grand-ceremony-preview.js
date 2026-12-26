@@ -2,7 +2,7 @@
 // school year, no Firestore. Open /grand-ceremony-preview.html under `npm run dev`.
 //   ?classes=1..8   how many classes are on stage (default 3)
 //   ?tie=1          the top two guilds finish level on Crowns (the year's Glory decides)
-//   ?quiet=1        a year with no Wheel, familiars or raids (Wonders is skipped)
+//   ?quiet=1        a year with no Wheel, familiars or Rescues (Wonders is skipped)
 //   ?lite=1         the weak-laptop look; ?auto=1 starts at once
 import * as state from './state.js';
 import { applySubscriptionPreview } from './utils/subscription.js';
@@ -40,7 +40,7 @@ const classes = CLASS_DEFS.slice(0, classCount).map((c, i) => ({
     id: `c${i}`, ...c,
     portalCrossings: i === 1 ? { '2026-11': true, '2027-03': true } : i === 0 ? { '2027-02': true } : {},
     teamQuestBonuses: { '2026-12': 6 },
-    realmRaids: quiet ? {} : { winter_2026: { victoryAt: 1, hero: { name: 'Maria P.' } }, ...(i === 1 ? { carnival_2027: { victoryAt: 1, legendaryAt: 1 } } : {}) }
+    rescues: quiet ? {} : { winter_2026: { outcome: 'won' }, carnival_2026: { outcome: 'won' } }
 }));
 // Other classes of the school, so guild sizes look like a real school.
 const others = [{ id: 'x1', name: 'Other class', logo: '📚' }];

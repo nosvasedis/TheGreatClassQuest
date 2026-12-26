@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { finalCrownStandings, wheelYearSummary, raidYearSummary, ceremonyChapterKeys } from '../features/grandCeremonyCore.mjs';
+import { finalCrownStandings, wheelYearSummary, rescueYearSummary, ceremonyChapterKeys } from '../features/grandCeremonyCore.mjs';
 
 const year = '2026-2027';
 const ids = ['dragon_flame', 'grizzly_might', 'owl_wisdom', 'phoenix_rising'];
@@ -76,12 +76,12 @@ test('the Wheel summary counts every guild turn, Omens, storms braved and Glory 
     assert.equal(wheelYearSummary([], ['c1']).luckiestGuild, null);
 });
 
-test('Realm Raids count once per raid however many classes won it', () => {
-    const r = raidYearSummary([
-        { id: 'c1', realmRaids: { winter: { victoryAt: 1, hero: { name: 'Mia' } }, spring: { victoryAt: 1, legendaryAt: 2 } } },
-        { id: 'c2', realmRaids: { winter: { victoryAt: 1 }, summer: {} } },
+test('a won Rescue counts once however many classes were in it, and the old raids still count', () => {
+    const r = rescueYearSummary([
+        { id: 'c1', realmRaids: { winter_2026: { victoryAt: 1 } }, rescues: { carnival_2026: { outcome: 'won' }, summer_2026: { outcome: 'lost' } } },
+        { id: 'c2', realmRaids: { winter_2026: { victoryAt: 1 }, old: {} }, rescues: { carnival_2026: { outcome: 'won' } } },
+        {}
     ]);
-    assert.equal(r.victories, 2);
-    assert.equal(r.legendary, 1);
-    assert.equal(r.raidHeroes[0].name, 'Mia');
+    assert.deepEqual(r, { victories: 2 });
+    assert.deepEqual(rescueYearSummary(), { victories: 0 });
 });

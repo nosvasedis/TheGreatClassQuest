@@ -15,7 +15,7 @@ import { canUseFeature } from '../utils/subscription.js';
 import * as utils from '../utils.js';
 import { GUILDS, GUILD_IDS, getGuildById } from './guilds.js';
 import { getFirstCrownChapter } from './guildScoring.js';
-import { finalCrownStandings, wheelYearSummary, raidYearSummary } from './grandCeremonyCore.mjs';
+import { finalCrownStandings, wheelYearSummary, rescueYearSummary } from './grandCeremonyCore.mjs';
 import { getAwardLogMonthlyStarCredit } from './awardLogReasonMeta.js';
 import { getYearScopedHeroOfDayWinsFromAppState } from '../utils/yearLegend.js';
 import { createCeremonyFx } from '../ui/ceremonyFx.js';
@@ -339,7 +339,7 @@ async function gatherAllData(classIds) {
         prodigies,
         wheel,
         familiars,
-        raids: raidYearSummary(classes),
+        rescues: rescueYearSummary(classes),
         guilds,
         chronicles: await import('./guildChronicleCore.js').then((m) => m.yearChronicles()).catch(() => [])
     };
@@ -851,7 +851,7 @@ function renderProdigyRoad() {
 }
 
 function wonderTiles() {
-    const { wheel, familiars, raids } = ceremony.data;
+    const { wheel, familiars, rescues } = ceremony.data;
     const tiles = [];
     if (wheel.totalSpins > 0) {
         tiles.push({ tone: 'wheel', icon: '🎡', value: wheel.totalSpins, label: "Fortune's Wheel spins" });
@@ -869,7 +869,7 @@ function wonderTiles() {
         if (familiars.finalForm > 0) tiles.push({ tone: 'legend', icon: '🐉', value: familiars.finalForm, label: 'Familiars at their final form' });
         else if (familiars.highestForm > 1) tiles.push({ tone: 'legend', icon: '🐉', value: `Form ${familiars.highestForm}`, label: 'Highest familiar form' });
     }
-    if (raids.victories > 0) tiles.push({ tone: 'raid', icon: '🦌', value: raids.victories, label: raids.victories === 1 ? 'Realm Raid won' : 'Realm Raids won', note: raids.legendary ? `${raids.legendary} legendary` : 'Eldhorn bowed' });
+    if (rescues.victories > 0) tiles.push({ tone: 'rescue', icon: '🦌', value: rescues.victories, label: rescues.victories === 1 ? 'Rescue won' : 'Rescues won', note: 'by the whole school, together' });
     return tiles;
 }
 
@@ -1185,7 +1185,7 @@ function buildSummary() {
         wheelSpins: d.wheel?.totalSpins || 0,
         wheelOmens: d.wheel?.omens || 0,
         familiarsHatched: d.familiars?.totalHatched || 0,
-        realmRaidsWon: d.raids?.victories || 0
+        rescuesWon: d.rescues?.victories || 0
     };
 }
 

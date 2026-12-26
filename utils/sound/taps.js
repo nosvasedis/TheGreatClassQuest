@@ -12,7 +12,7 @@ export const OWN_SOUND = [
     '#award-stars-tab', '#teacher-boon-modal', '#bestow-boon-modal', '[data-own-sound]',
     '#bottom-nav-bar', '#header-class-selector-btn', '#header-class-selector-panel', '#starfall-modal', '#celebration-bonus-modal', '.qs-backdrop', '#sorting-quiz-modal',
     '#fortunes-wheel-modal', '#ceremony-screen', '#grand-guild-ceremony-screen', '#hero-campfire-scene', '#anthem-video',
-    '.qdr-stage', '.rr-host', '.rc-host', '.hd', '.dt-stage', '.qr-sd', '.fam-hab-overlay', '.pt-stage', '.ps-frame', '.ssc', '.tq-stage', '.gcq-update-ready-button'
+    '.qdr-stage', '.hd', '.dt-stage', '.qr-sd', '.fam-hab-overlay', '.pt-stage', '.ps-frame', '.ssc', '.tq-stage', '.gcq-update-ready-button'
 ].join(',');
 
 const CONTROL = 'button, a[href], summary, select, label, input, [role="button"], [role="tab"], [role="radio"], [role="switch"], [role="checkbox"], [role="option"], [role^="menuitem"]';

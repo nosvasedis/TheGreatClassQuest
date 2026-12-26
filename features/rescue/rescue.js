@@ -10,8 +10,8 @@ import { db, doc, getDoc, setDoc, onSnapshot, runTransaction, serverTimestamp } 
 import { getAwardLogMonthlyStarCredit } from '../awardLogReasonMeta.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../../utils/yearGold.js';
 import { dataPath } from '../../utils/tenant.mjs';
-import { RESCUE_NAME, findRescue, rescueById, rescueOn, rescuesOfYear, addDays, dayKey, startOfDay } from './rescueDates.mjs';
-import { planParts, rescueStatus, endingAt, outcomeOf, owedGold, stepKey, daysWords, markOnHome } from './rescueCore.mjs';
+import { RESCUE_NAME, FIRST_RESCUE, findRescue, rescueById, rescueOn, rescuesOfYear, addDays, dayKey, startOfDay } from './rescueDates.mjs';
+import { planParts, rescueStatus, endingAt, outcomeOf, owedGold, stepKey, daysWords } from './rescueCore.mjs';
 
 const SETTLE_MS = 6000;
 const DEBOUNCE_MS = 1200;
@@ -32,7 +32,7 @@ const recordRef = (rescueId) => doc(db, dataPath('world_boss'), `great_rescue_${
 const uid = () => state.get('currentUserId') || '';
 
 export function rescueOptions() {
-    return { holidays: state.get('schoolHolidayRanges') || [], closeDate: state.get('schoolYearState')?.closeDate || null };
+    return { holidays: state.get('schoolHolidayRanges') || [], closeDate: state.get('schoolYearState')?.closeDate || null, from: FIRST_RESCUE };
 }
 
 function schoolClasses() { return (state.get('allSchoolClasses') || []).filter((c) => c?.id && c.status !== 'archived'); }
@@ -43,6 +43,9 @@ function heroCounts() {
     (state.get('allStudents') || []).forEach((s) => { if (s?.classId) counts[s.classId] = (counts[s.classId] || 0) + 1; });
     return counts;
 }
+
+/** A week nobody played has no ending: the school is never told it lost something it did not try. */
+const wasPlayed = (record) => Boolean(Object.keys(record?.parts || {}).length || Object.keys(record?.tries || {}).length);
 
 // ─── The view ────────────────────────────────────────────────────────────────
 
@@ -58,7 +61,7 @@ export function buildRescueView(rescue, now = new Date()) {
     const endsAt = endingAt(rescue, plan, Object.fromEntries(classes.map((c) => [c.id, c.timeEnd || ''])));
     const byId = new Map(classes.map((c) => [c.id, c]));
     const row = (id) => { const c = byId.get(id) || {}; return { classId: id, name: c.name || 'A class', logo: c.logo || '', league: c.questLevel || '', own: isMine(c), receipt: c.rescues?.[rescue.rescueId] || null }; };
-    return { rescue, record, loaded: records.has(rescue.rescueId), status, endsAt, over: now >= endsAt, outcome: outcomeOf(status, { now, endsAt }), rows: status.parts.map((p) => ({ ...p, ...row(p.classId) })), others: classes.filter(isMine).map((c) => row(c.id)) };
+    return { rescue, record, loaded: records.has(rescue.rescueId), status, endsAt, over: now >= endsAt, outcome: record.outcome || (wasPlayed(record) ? outcomeOf(status, { now, endsAt }) : null), rows: status.parts.map((p) => ({ ...p, ...row(p.classId) })), others: classes.filter(isMine).map((c) => row(c.id)) };
 }
 
 export function getRescueView() { return view; }
@@ -252,15 +255,8 @@ export function rescueNote(v = view) {
     const { rescue, status, outcome } = v;
     if (rescue.phase === 'news') return { title: rescue.season.news, line: `${RESCUE_NAME} starts ${daysWords(rescue.daysToStart)}`, story: false, tone: 'news' };
     if (outcome) return { title: rescue.season[outcome], line: waitingStory(v) ? 'Watch how it ended' : RESCUE_NAME, story: Boolean(waitingStory(v)), tone: outcome };
-    if (!status.total) return null;
+    if (!status.total || rescue.phase !== 'active') return null;
     return { title: `${status.ready} of ${status.total} parts are ready`, line: status.missing ? `${RESCUE_NAME} · we need ${status.needed}` : `${RESCUE_NAME} · enough to win!`, story: Boolean(waitingStory(v)), tone: 'live' };
-}
-
-/** What the last finished Rescue left in the village, from the classes' own receipts (no extra reads). */
-export function rescueMark(now = new Date()) {
-    const outcomes = {};
-    schoolClasses().forEach((c) => Object.entries(c.rescues || {}).forEach(([id, r]) => { if (r?.outcome) outcomes[id] = r.outcome; }));
-    return markOnHome({ rescues: rescuesOfYear(now, rescueOptions()), outcomes, now });
 }
 
 let chip = { uid: '', closed: '', ready: false };
@@ -305,7 +301,7 @@ function evaluate() {
     emit();
     if (Date.now() - startedAt < SETTLE_MS) { schedule(SETTLE_MS); return; }
     if (view?.loaded && view.rescue.phase !== 'news' && (state.get('allStudents') || []).length) {
-        if (view.over && !view.record.outcome && view.status.total && state.get('currentUserRole') === 'teacher') lockOutcome(view);
+        if (view.over && !view.record.outcome && view.outcome && view.status.total && state.get('currentUserRole') === 'teacher') lockOutcome(view);
         // Gold for the ending waits for the locked word, so two apps can never disagree.
         settle({ ...view, outcome: view.record.outcome || null });
     }

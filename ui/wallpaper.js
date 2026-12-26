@@ -306,12 +306,12 @@ function closeTimerTray() {
     return true;
 }
 
-/** The remote's shield button shows only while a Realm Raid is near (herald, raid week, aftermath). */
-function syncRaidButton() {
-    const btn = document.querySelector('[data-wall-action="raid"]');
+/** The remote's lantern button shows only while a Great Rescue is near (the week before, the week, some days after). */
+function syncRescueButton() {
+    const btn = document.querySelector('[data-wall-action="rescue"]');
     if (!btn) return;
-    import('../features/realmRaid.js')
-        .then(({ currentRaid }) => btn.classList.toggle('hidden', !currentRaid()))
+    import('../features/rescue/rescue.js')
+        .then(({ getRescueView }) => btn.classList.toggle('hidden', !getRescueView()))
         .catch(() => btn.classList.add('hidden'));
 }
 
@@ -335,7 +335,7 @@ export function toggleWallpaperMode() {
         // page styles (they hide the app header and reflow the tabs) switch on only once the
         // journey covers the screen, so Home never jumps while it is still in view.
         const enterProjectorMode = () => document.body.classList.add('projector-mode', 'projector-resting');
-        syncRaidButton();
+        syncRescueButton();
         playPortalOpen(wallpaperEl, { onCovered: enterProjectorMode }).finally(() => {
             portalBusy = false;
             if (!isRunning) return;
@@ -411,8 +411,8 @@ export function toggleWallpaperMode() {
 
 function handleWallpaperKeydown(e) {
     if (!isRunning) return;
-    // The Realm Raid hall (or its victory moment) is open over the projector: its own keys win.
-    if (document.querySelector('.rr-host')) return;
+    // The Great Rescue is open over the projector: its own keys win.
+    if (document.querySelector('#great-rescue')) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const panelOpen = !document.getElementById('wall-deck-panel')?.classList.contains('hidden');
     switch (e.key) {
@@ -468,7 +468,7 @@ function bindWallControls() {
             else if (action === 'deck') openDeckPanel();
             else if (action === 'fullscreen') toggleWallFullscreen();
             else if (action === 'dragon') openQuietDragonFrom('wallpaper');
-            else if (action === 'raid') import('../features/realmRaid.js').then(({ openRealmRaid }) => openRealmRaid());
+            else if (action === 'rescue') import('../features/rescue/rescue.js').then(({ openRescue }) => openRescue());
             else if (action === 'wand') openQuestRemoteFromWall();
         });
     });

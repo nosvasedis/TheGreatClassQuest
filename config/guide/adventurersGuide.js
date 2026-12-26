@@ -173,7 +173,7 @@ const TEACHER_CHAPTERS = [
                     'Click a class for its Party Book, or a realm to see who is there. Past races opens the League Archive.'
                 ],
                 why: 'Every star moves the whole class, so nobody is a lonely high scorer.',
-                see: ['portal', 'realm-raid', 'ceremony'],
+                see: ['portal', 'great-rescue', 'ceremony'],
                 keys: 'league map class race monthly goal party book league archive past races history realms journal χάρτης τάξη αγώνας'
             },
             {
@@ -191,19 +191,19 @@ const TEACHER_CHAPTERS = [
                 keys: 'portal runes rank ranks crystal sky starward way beyond keepers πύλη ρούνοι'
             },
             {
-                id: 'realm-raid', art: 'raid', name: 'Realm Raid', tier: 'starter',
-                where: 'Home, the Realm Raid pill, from a week before', go: 'tab:about-tab',
-                line: 'Three weeks a year, the whole school is on one side.',
+                id: 'great-rescue', art: 'rescue', name: 'The Great Rescue', tier: 'starter',
+                where: 'Home, the sealed note, from a week before', go: 'tab:about-tab',
+                line: 'Three weeks a year, the whole school saves one place together.',
                 how: [
-                    'Every class fills its own shard of Eldhorn\'s shield. Each shard is sized to that class.',
-                    'If the whole shield fills, every hero gets 5 Gold and every class a step on the map.',
-                    'At 120% it is Legendary: 3 Gold more and another step.',
-                    'A class that fills its own shard gets 2 Gold for every hero, whatever happens.',
-                    'Nothing starts by itself. Press the pill when the class is ready.'
+                    'Every class makes one part. We need 8 of every 10 parts by Friday, or we lose.',
+                    'Press the note, then Our mission: about seven minutes of speaking English. You press Yes or Not quite.',
+                    'Today\'s stars light the lantern. More stars mean more sparks, and a mistake costs one.',
+                    'A class with two lessons that week plays two missions. When our part is ready we can help another class.',
+                    'Our own part brings 4 Gold to every hero, and a win brings 8 more. Its keepsake stands in the village all year.'
                 ],
-                why: 'The rivals become allies, and nothing is ever taken away.',
+                why: 'The rivals become one team, and every class is needed. Nothing starts by itself.',
                 see: ['team-quest', 'projector'],
-                keys: 'realm raid guardian eldhorn shield shard school co-op festival raid hero alliance valor legendary winter carnival summer επιδρομή ασπίδα'
+                keys: 'great rescue realm raid eldhorn mask thief fog lighthouse mission lantern school co-op winter carnival summer together διάσωση αποστολή καρναβάλι'
             },
             {
                 id: 'heros-challenge', art: 'crown', name: "Hero's Challenge", tier: 'starter',
@@ -873,13 +873,13 @@ const CLASS_CHAPTERS = [
                 id: 'team-quest', art: 'map', name: 'Team Quest', tier: 'starter',
                 line: 'Our class travels a map with other classes.',
                 how: ['Every star that anyone earns moves us all forward.', 'We cross Bronze Meadows, Silver Peaks, Golden Citadel and Crystal Realm.', 'Light the runes and the Crystal Portal opens.', 'A new race starts every month.'],
-                see: ['ceremony', 'realm-raid'], keys: 'map class race portal runes χάρτης'
+                see: ['ceremony', 'great-rescue'], keys: 'map class race portal runes χάρτης'
             },
             {
-                id: 'realm-raid', art: 'raid', name: 'Realm Raid', tier: 'starter',
-                line: 'Three times a year, the whole school plays together.',
-                how: ['Eldhorn the great stag guards the Realm with a shield.', 'Every star we earn that week fills our piece of it.', 'If the whole shield fills, everyone wins Gold.', 'Nothing is ever taken away.'],
-                see: ['team-quest'], keys: 'raid guardian shield school together ασπίδα'
+                id: 'great-rescue', art: 'rescue', name: 'The Great Rescue', tier: 'starter',
+                line: 'Three times a year, the whole school saves a place together.',
+                how: ['Every class makes one part of the place.', 'We play a short mission and speak English to win it.', 'Our stars today light the lantern.', 'We need 8 of every 10 parts, so we help each other.'],
+                see: ['team-quest'], keys: 'rescue eldhorn school together mission διάσωση'
             },
             {
                 id: 'heros-challenge', art: 'crown', name: "Hero's Challenge", tier: 'starter',
@@ -1074,7 +1074,7 @@ export const CLASS_DAY = [
 export const PLAN_TIERS = [
     {
         tier: 'starter', name: 'Starter', art: 'star', line: 'A beautiful star classroom.',
-        entries: ['award-stars', 'team-quest', 'heros-challenge', 'realm-raid', 'ceremony', 'market', 'bounties', 'team-maker', 'fair-picker', 'hero-duels', 'hero-seals', 'projector', 'quiet-dragon', 'greenhouse']
+        entries: ['award-stars', 'team-quest', 'heros-challenge', 'great-rescue', 'ceremony', 'market', 'bounties', 'team-maker', 'fair-picker', 'hero-duels', 'hero-seals', 'projector', 'quiet-dragon', 'greenhouse']
     },
     {
         tier: 'pro', name: 'Pro', art: 'castle', line: 'Adds houses, a calendar and the class diary.',

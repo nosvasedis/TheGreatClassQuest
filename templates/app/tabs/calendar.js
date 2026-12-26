@@ -15,7 +15,7 @@ const header = questHeaderHtml({
     who: `<button id="calendar-today-btn" type="button" class="qh__pick qa-today hidden"><span class="qh__league" aria-hidden="true">${headerCharm('sun')}</span><span class="qh__word">Back to today</span></button>`
 });
 
-const key = (mark, label) => `<li><span class="qa-key qa-key--${mark}" aria-hidden="true">${{ stars: charmPicture('star'), event: charmPicture('wand'), test: charmPicture('scroll'), raid: charmPicture('swords'), off: charmPicture('parasol'), special: charmPicture('pumpkin') }[mark] || ''}</span>${label}</li>`;
+const key = (mark, label) => `<li><span class="qa-key qa-key--${mark}" aria-hidden="true">${{ stars: charmPicture('star'), event: charmPicture('wand'), test: charmPicture('scroll'), rescue: charmPicture('mask'), off: charmPicture('parasol'), special: charmPicture('pumpkin') }[mark] || ''}</span>${label}</li>`;
 
 export const calendarTabHTML = `
             <div id="calendar-tab" class="app-tab hidden">
@@ -32,7 +32,7 @@ export const calendarTabHTML = `
                             <div id="calendar-grid" class="qc-grid" role="grid" aria-label="Quest Calendar month"></div>
                         </div>
                         <ul class="qa-legend" aria-label="Calendar key">
-                            ${key('today', 'Today')}${key('stars', 'Stars')}${key('event', 'Quest Event')}${key('test', 'Test')}${key('raid', 'Realm Raid')}${key('off', 'No lessons')}${key('special', 'Special day')}
+                            ${key('today', 'Today')}${key('stars', 'Stars')}${key('event', 'Quest Event')}${key('test', 'Test')}${key('rescue', 'The Great Rescue')}${key('off', 'No lessons')}${key('special', 'Special day')}
                             <li class="qa-legend__hint">Past days open the log, the others open the planner.</li>
                         </ul>
                         <div id="m-calendar-day" class="m-calendar-day" hidden aria-live="polite"></div>

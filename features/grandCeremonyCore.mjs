@@ -4,7 +4,7 @@
 //   finalCrownStandings  the Crown Race as the ceremony crowns it: every Chapter of the year
 //                        (sealed, or ranked as it stands when it was never sealed, June included)
 //   wheelYearSummary     Fortune's Wheel over the whole year, for the Wonders chapter
-//   raidYearSummary      Realm Raids the classes won, from their receipts
+//   rescueYearSummary    Great Rescues (and the Realm Raids before them) the school won, from the classes' receipts
 
 import {
     CHAPTER_CROWNS,
@@ -142,15 +142,12 @@ export function wheelYearSummary(entries = [], classIds = []) {
     };
 }
 
-/** Realm Raids won by the classes (a raid counts once however many classes struck it). */
-export function raidYearSummary(classes = []) {
+/** Weeks the whole school won together: The Great Rescue, and the Realm Raids played before 2027. Each counts once. */
+export function rescueYearSummary(classes = []) {
     const won = new Set();
-    const legendary = new Set();
-    const heroes = [];
-    (classes || []).forEach((c) => Object.entries(c?.realmRaids || {}).forEach(([raidId, receipt]) => {
-        if (receipt?.victoryAt) won.add(raidId);
-        if (receipt?.legendaryAt) legendary.add(raidId);
-        if (receipt?.hero?.name) heroes.push({ name: receipt.hero.name, studentId: receipt.hero.studentId || null, classId: c.id });
-    }));
-    return { victories: won.size, legendary: legendary.size, raidHeroes: heroes };
+    (classes || []).forEach((c) => {
+        Object.entries(c?.rescues || {}).forEach(([id, receipt]) => { if (receipt?.outcome === 'won') won.add(id); });
+        Object.entries(c?.realmRaids || {}).forEach(([id, receipt]) => { if (receipt?.victoryAt) won.add(id); });
+    });
+    return { victories: won.size };
 }

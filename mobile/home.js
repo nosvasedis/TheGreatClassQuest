@@ -22,6 +22,7 @@ import { turnStoryPage } from '../features/homeStoryPage.js';
 import { charmHtml } from '../features/homeCharms.mjs';
 import { canTurnHome, glideCamera, homeOpening, turnHome, TURN_SCRIPT_CLASSES } from '../features/homeTurn.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from '../features/homeScene.js';
+import { rescueNoteHtml, keepsakesHtml, wireRescueHome } from '../features/rescue/rescueHome.js';
 import { currentRealmHtml, currentFarRealmHtml, syncFarRealm, wakeRealm, REALM_SCRIPT_CLASSES } from '../features/homeRealmLife.js';
 import { getSkyScene, getLastSkyReading } from '../features/skyWeatherStage.js';
 import { weatherThemeForReading } from '../features/weatherTheme.js';
@@ -120,6 +121,9 @@ const WAX = { '🎂': 'rose', '🎈': 'sky', '📜': 'berry', '✨': 'gold' };
 function todayNotesHtml(soon, dayName = '') {
     const notes = soon.filter((x) => x.inDays <= 0 && !(dayName && dayName.startsWith(x.title))).slice(0, 4)
         .map((x) => noteHtml({ tone: WAX[x.icon] || 'honey', emoji: x.icon, title: x.title, line: ['Today', x.detail].filter(Boolean).join(' · '), today: true }));
+    wireRescueHome(renderMobileHome);
+    const rescue = rescueNoteHtml();
+    if (rescue) notes.unshift(rescue);
     return notes.length ? `<div class="hv-notes">${notes.join('')}</div>` : '';
 }
 
@@ -169,7 +173,7 @@ function renderClassView(classData) {
 function renderGeneralView() {
     const home = gatherSchoolHome();
     return `
-        ${sceneHtml(home.rest ? 'rest' : 'school', '🏫', `${currentRealmHtml(home.realm, 'tall')}${buntingHtml(home.day, { slots: 0 })}${greetingRibbonHtml()}`, home)}
+        ${sceneHtml(home.rest ? 'rest' : 'school', '🏫', `${currentRealmHtml(home.realm, 'tall')}${keepsakesHtml('tall')}${buntingHtml(home.day, { slots: 0 })}${greetingRibbonHtml()}`, home)}
         <div class="hv-flow">
             ${dayTaleHtml(home.day)}
             ${todayNotesHtml(home.soon, home.day?.name)}

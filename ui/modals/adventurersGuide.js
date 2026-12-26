@@ -9,7 +9,7 @@ import { getTier, canUseFeature } from '../../utils/subscription.js';
 import { isTeacherBoonWindow, getLocalMonthKey } from '../../utils/teacherBoonWindow.mjs';
 import { getLastLessonOfWeek } from '../../utils/fortuneWheelEligibility.mjs';
 import { detectLowPowerTier } from '../../utils/devicePerformance.mjs';
-import { findRaid, raidCountdown } from '../../features/realmRaidCore.mjs';
+import { findRescue, FIRST_RESCUE } from '../../features/rescue/rescueDates.mjs';
 import { resolvePendingCeremonyMonth } from '../../features/ceremonyDomain.js';
 import { getCeremonyStarVerdict } from '../../features/ceremonyStarCheck.js';
 import { villagePicture } from '../../features/homeVillage.mjs';
@@ -79,7 +79,7 @@ function readMoments(now = new Date()) {
     const classId = state.get('globalSelectedClassId');
     const cls = (state.get('allSchoolClasses') || []).find((item) => item.id === classId) || null;
     const holidays = state.get('schoolHolidayRanges') || [];
-    const raid = findRaid(now, { holidays, closeDate: state.get('schoolYearState')?.closeDate || null });
+    const rescue = findRescue(now, { holidays, closeDate: state.get('schoolYearState')?.closeDate || null, from: FIRST_RESCUE });
     const pending = cls ? resolvePendingCeremonyMonth(now) : null;
     const ceremonyDue = pending && !cls.ceremonyHistory?.[pending.monthKey]?.complete
         && getCeremonyStarVerdict(classId, pending.monthKey) === true;
@@ -87,7 +87,7 @@ function readMoments(now = new Date()) {
         holidays, now, state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {}) : null;
     return guideMoments({
         tabId: view.tabId,
-        raid: raid && { phase: raid.phase, countdown: raidCountdown(raid) },
+        rescue,
         ceremonyMonth: ceremonyDue ? pending.monthName : '',
         boonOpen: Boolean(cls) && isTeacherBoonWindow(now) && !cls.teacherBoons?.[getLocalMonthKey(now)],
         wheelToday: lastLesson?.toDateString() === now.toDateString()

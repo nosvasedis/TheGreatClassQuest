@@ -3,7 +3,7 @@
    A wall calendar hangs under the header: the month's own picture on top (features/calendarScene.mjs, styles/month_scene.css),
    the ring-bound page of days below. Imported by ui/tabs/calendarAlmanac.js.
    Holiday colours and the little drawings in a day: styles/calendar_holidays.css.
-   Realm Raid marks: styles/realm_raid_calendar.css. Phone day view: mobile/styles/calendar.css.
+   The Great Rescue marks: styles/rescue_calendar.css. Phone day view: mobile/styles/calendar.css.
    ========================================================================== */
 
 #calendar-tab {
@@ -75,7 +75,7 @@
 .qc-stat:first-child .qc-tip { left: -0.2rem; translate: 0 0; }
 .qc-stat:last-child:not(:first-child) .qc-tip { right: -0.2rem; left: auto; translate: 0 0; }
 :is(.qc-stat:hover, .qc-stat:focus-visible) .qc-tip,
-:is(.qc-special-chip, .qc-raid-chip):is(:hover, :focus-within) .qc-special-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0.1s, 0.1s, 0s; }
+:is(.qc-special-chip, .qc-rescue-chip):is(:hover, :focus-within) .qc-special-tip { opacity: 1; visibility: visible; transform: none; transition-delay: 0.1s, 0.1s, 0s; }
 .qc-tip__title { color: #2b3f9e; font-family: var(--gcq-font-title); font-size: 1.18rem; font-weight: 400; line-height: 1.2; }
 .qc-tip__rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0.2rem 0 0; padding: 0; list-style: none; }
 .qc-tip__rows li { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.22rem 0; border-top: 1.5px solid #ece2c6; font-weight: 600; }
@@ -109,22 +109,22 @@
 .qc-specials { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem 0.6rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
 .qc-specials[hidden] { display: none; }
 .qc-special-chip { position: relative; }
-.qc-special-chip__btn, .qc-raid-chip .qc-raid-chip__btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 1rem 0 0.35rem; border: 1px solid color-mix(in srgb, var(--hol-ink, #97763a) 38%, transparent); border-radius: 0.9rem; background: radial-gradient(3.4rem 2.2rem at 6.2rem 100%, var(--hol-hill), transparent), linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.25) 70%, rgba(120, 80, 30, 0.08)), var(--hol-b); box-shadow: var(--qa-lit), var(--qa-lift); color: var(--hol-ink); font: 600 1rem/1.1 var(--gcq-font-display); cursor: pointer; transition: transform 0.16s ease; }
-.qc-raid-chip .qc-raid-chip__btn { border-color: rgba(255, 255, 255, 0.28); background: radial-gradient(4rem 2.4rem at 6.2rem 100%, var(--raid-b), transparent), linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 50%, rgba(0, 0, 0, 0.18)), var(--raid-a); box-shadow: 0 0 0 1px rgba(20, 24, 70, 0.4), var(--qa-lift); color: #fff; }
+.qc-special-chip__btn, .qc-rescue-chip .qc-rescue-chip__btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; padding: 0 1rem 0 0.35rem; border: 1px solid color-mix(in srgb, var(--hol-ink, #97763a) 38%, transparent); border-radius: 0.9rem; background: radial-gradient(3.4rem 2.2rem at 6.2rem 100%, var(--hol-hill), transparent), linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.25) 70%, rgba(120, 80, 30, 0.08)), var(--hol-b); box-shadow: var(--qa-lit), var(--qa-lift); color: var(--hol-ink); font: 600 1rem/1.1 var(--gcq-font-display); cursor: pointer; transition: transform 0.16s ease; }
+.qc-rescue-chip .qc-rescue-chip__btn { border-color: rgba(255, 255, 255, 0.28); background: radial-gradient(4rem 2.4rem at 6.2rem 100%, var(--rescue-b), transparent), linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 50%, rgba(0, 0, 0, 0.18)), var(--rescue-a); box-shadow: 0 0 0 1px rgba(20, 24, 70, 0.4), var(--qa-lift); color: #fff; }
 /* the picture is a little too big for its tag, like a charm tied to it */
-:is(.qc-special-chip__icon, .qc-raid-chip .qc-raid-chip__icon) { margin: -0.7rem -0.1rem -0.45rem; font-size: 1.75rem; line-height: 1; filter: drop-shadow(0 2px 2px rgba(50, 32, 16, 0.3)); transition: transform 0.24s var(--gcq-ease-spring); }
-@media (hover: hover) { :is(.qc-special-chip__btn, .qc-raid-chip__btn):hover :is(.qc-special-chip__icon, .qc-raid-chip__icon) { transform: translateY(-0.15rem) rotate(-7deg) scale(1.12); } }
-@media (hover: hover) { .qc-special-chip__btn:hover, .qc-raid-chip .qc-raid-chip__btn:hover { transform: translateY(-2px); } }
+:is(.qc-special-chip__icon, .qc-rescue-chip .qc-rescue-chip__icon) { margin: -0.7rem -0.1rem -0.45rem; font-size: 1.75rem; line-height: 1; filter: drop-shadow(0 2px 2px rgba(50, 32, 16, 0.3)); transition: transform 0.24s var(--gcq-ease-spring); }
+@media (hover: hover) { :is(.qc-special-chip__btn, .qc-rescue-chip__btn):hover :is(.qc-special-chip__icon, .qc-rescue-chip__icon) { transform: translateY(-0.15rem) rotate(-7deg) scale(1.12); } }
+@media (hover: hover) { .qc-special-chip__btn:hover, .qc-rescue-chip .qc-rescue-chip__btn:hover { transform: translateY(-2px); } }
 .qc-special-chip__btn:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
-.qc-special-chip__date, .qc-raid-chip .qc-raid-chip__date { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 0.5rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 55%, rgba(0, 0, 0, 0.16)), var(--hol-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(40, 24, 20, 0.3); color: #fff; }
-.qc-raid-chip .qc-raid-chip__date { background: var(--raid-b); }
-.qc-special-chip__date b, .qc-raid-chip .qc-raid-chip__date b { font-family: var(--gcq-font-title); font-size: 1.05rem; font-weight: 400; }
-.qc-special-chip__date small, .qc-raid-chip .qc-raid-chip__date small { font-size: 0.88rem; font-weight: 600; text-transform: none; opacity: 1; }
+.qc-special-chip__date, .qc-rescue-chip .qc-rescue-chip__date { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 0.5rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 55%, rgba(0, 0, 0, 0.16)), var(--hol-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(40, 24, 20, 0.3); color: #fff; }
+.qc-rescue-chip .qc-rescue-chip__date { background: var(--rescue-b); }
+.qc-special-chip__date b, .qc-rescue-chip .qc-rescue-chip__date b { font-family: var(--gcq-font-title); font-size: 1.05rem; font-weight: 400; }
+.qc-special-chip__date small, .qc-rescue-chip .qc-rescue-chip__date small { font-size: 0.88rem; font-weight: 600; text-transform: none; opacity: 1; }
 .qc-special-chip__tag { font-weight: 500; }
-.qc-raid-chip .qc-raid-chip__tag { padding: 0.1rem 0.5rem; font-size: 0.88rem; letter-spacing: 0; text-transform: none; }
+.qc-rescue-chip .qc-rescue-chip__tag { padding: 0.1rem 0.5rem; font-size: 0.88rem; letter-spacing: 0; text-transform: none; }
 .qc-special-tip { left: 0; width: 20rem; padding: 0.4rem 0.4rem 0; }
-:is(.qc-special-chip, .qc-raid-chip):nth-child(n+3) .qc-special-tip { right: 0; left: auto; }
-.qc-raid-tip { --hol-sky: var(--raid-a); --hol-haze: var(--raid-b); --hol-hill: #7f8ac6; --hol-hill-deep: #3d4785; }
+:is(.qc-special-chip, .qc-rescue-chip):nth-child(n+3) .qc-special-tip { right: 0; left: auto; }
+.qc-rescue-tip { --hol-sky: var(--rescue-a); --hol-haze: var(--rescue-b); --hol-hill: #7f8ac6; --hol-hill-deep: #3d4785; }
 .qc-special-tip__land { position: relative; display: grid; place-items: end center; height: 6.4rem; padding-bottom: 0.85rem; border-radius: 0.8rem; box-shadow: inset 0 2px 5px rgba(30, 30, 70, 0.28), inset 0 0 0 1px rgba(120, 86, 34, 0.25); font-size: 3.1rem; line-height: 1; }
 .qc-special-tip__land::before { content: ''; position: absolute; bottom: 0.65rem; width: 3.8rem; height: 0.7rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 36, 20, 0.42), transparent); }
 .qc-special-tip__land > * { position: relative; vertical-align: top; }
@@ -206,8 +206,8 @@
 @media (hover: hover) { .calendar-day-cell.qc-day:hover .qc-day__hint { opacity: 1; transform: none; } }
 .calendar-day-cell.qc-day:focus-visible .qc-day__hint { opacity: 1; transform: none; }
 
-/* Realm Raid ribbon: only made to fit the tile */
-#calendar-tab .qc-day__raid { min-height: 1.65rem; border: 1px solid color-mix(in srgb, var(--raid-b) 70%, #0a1230); border-radius: 0.55rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 48%, rgba(0, 0, 0, 0.16)), var(--raid-b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 1px rgba(40, 24, 40, 0.24), 0 3px 4px -2px rgba(40, 24, 40, 0.4); font-size: 0.92rem; font-weight: 600; }
+/* The Great Rescue ribbon: only made to fit the tile */
+#calendar-tab .qc-day__rescue { min-height: 1.65rem; border: 1px solid color-mix(in srgb, var(--rescue-b) 70%, #0a1230); border-radius: 0.55rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 48%, rgba(0, 0, 0, 0.16)), var(--rescue-b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 1px rgba(40, 24, 40, 0.24), 0 3px 4px -2px rgba(40, 24, 40, 0.4); font-size: 0.92rem; font-weight: 600; }
 
 /* ---------- Days with a name ---------- */
 
@@ -264,7 +264,7 @@
 .qa-key--today { border-color: #c98a1c; background: linear-gradient(180deg, #fff0ab, #f8c750); }
 .qa-key--event { border-color: #6a259c; background: linear-gradient(180deg, #ab62e0, #7a2bb6); }
 .qa-key--test { box-shadow: inset 0 0 0 1.5px #e4576b; }
-.qa-key--raid { border-color: #17456a; background: linear-gradient(180deg, #4189ba, #1b5079); color: #fff; }
+.qa-key--rescue { border-color: #17456a; background: linear-gradient(180deg, #4189ba, #1b5079); color: #fff; }
 .qa-key--off { background: linear-gradient(180deg, #7cc9f0, #dff6fb 60%, #ffe9b0 62%); }
 .qa-key--special { background: linear-gradient(180deg, #fff, #e6dcfb); }
 
@@ -299,7 +299,7 @@
     #calendar-tab .qc-grid { gap: 0.2rem; }
     .qc-day { min-height: 5rem; padding: 0.2rem; border-radius: 0.6rem; }
     .qc-lesson { justify-content: center; padding: 0; }
-    :is(.qc-lesson__name, .qc-ribbon__title, .qc-day__special-name, .qc-day__stamp-label, .qc-day__raid-name, .qc-day__today-tag, .qc-day__edge span:last-child) { display: none; }
+    :is(.qc-lesson__name, .qc-ribbon__title, .qc-day__special-name, .qc-day__stamp-label, .qc-day__rescue-name, .qc-day__today-tag, .qc-day__edge span:last-child) { display: none; }
 }
 @media (hover: none) { .qc-ribbon__delete.delete-event-btn { opacity: 1; } .qc-day__hint { display: none; } }
 @media (prefers-reduced-motion: reduce) {

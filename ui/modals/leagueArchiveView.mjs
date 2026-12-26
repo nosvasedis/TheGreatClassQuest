@@ -18,7 +18,7 @@ import { placeParties } from '../../features/questWorld/realmWindowCore.mjs';
 
 export const ALL = 'all';
 const RIMS = ['gold', 'silver', 'bronze'];
-const TEAM_GIFTS = 'Pathfinder’s Map, Realm Raid, Fortune’s Wheel and Ember Oaths';
+const TEAM_GIFTS = 'Pathfinder’s Map, Fortune’s Wheel and Ember Oaths';
 
 const dateOf = (monthKey) => {
     const [year, month] = String(monthKey || '').split('-').map(Number);

@@ -83,6 +83,14 @@ export function counterHtml(v) {
         <b>${esc(line)}</b></div>`;
 }
 
+/** The projector card: the place as it is now and one line of words. */
+export function rescueCardHtml(v) {
+    const { rescue, status, outcome } = v;
+    const lights = lightsOf(v);
+    const line = outcome ? rescue.season[outcome] : rescue.phase === 'news' ? `${rescue.season.news} …` : status.missing ? `${status.ready} of ${status.total} parts are ready. We need ${status.needed}.` : `${status.ready} of ${status.total} parts are ready: enough to win!`;
+    return `<div class="grc-postcard">${worldHtml(rescue.season.id, lights.light, lights)}</div><p class="sc-text">${esc(line)}</p>`;
+}
+
 const btn = (action, label, { icon = '', cls = '', attrs = '', remote = '' } = {}) => `<button type="button" class="grc-btn ${cls}" data-grc="${action}" data-remote="${esc(remote || label)}" ${attrs}>${icon ? rescueIcon(icon) : ''}<span>${esc(label)}</span></button>`;
 
 /** The first view: the place, the counter, one big button. `me`: { row, next, story } of the class in the header. */

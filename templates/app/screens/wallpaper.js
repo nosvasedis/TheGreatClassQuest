@@ -118,7 +118,7 @@ export const wallpaperHTML = `
             ${remoteButton('timer', 'fa-hourglass-half', 'Hourglass', 'Class hourglass', ' aria-expanded="false" aria-controls="wall-timer-tray"', 'T')}
             ${remoteButton('dragon', 'fa-dragon', 'Quiet Dragon', 'The Quiet Dragon', '', 'Q')}
             ${remoteButton('wand', 'fa-wand-magic-sparkles', 'Quest Remote', 'Quest Remote: your phone runs this screen', ' class="hidden" aria-pressed="false"', 'W')}
-            ${remoteButton('raid', 'fa-shield-halved', 'Realm Raid', 'Realm Raid', ' class="hidden"')}
+            ${remoteButton('rescue', 'fa-hand-holding-heart', 'The Great Rescue', 'The Great Rescue', ' class="hidden"')}
             <span class="wall-remote__sep" aria-hidden="true"></span>
             ${remoteButton('deck', 'fa-layer-group', 'Cards', 'Choose the cards', '', 'D')}
             ${remoteButton('fullscreen', 'fa-expand', 'Full screen', 'Full screen', '', 'F')}

@@ -1,7 +1,7 @@
 // /ui/wallpaperQuestCards.js — Projector Mode (The Director): cards for the newer quests.
 // Training Grounds knots this week and the class's last win there, the Quiz Champion of the week, Ember Oaths kept this month
 // (a count only, never names), the class's Map Journal stamps, and the Mystic Market's festival
-// stall, today's Team Maker teams, and the school's Realm Raid. Then the class's quest rank and
+// stall, today's Team Maker teams, and The Great Rescue. Then the class's quest rank and
 // Portal runes, Hero Seals pressed this week, today's Hero Duels, the Quiet Dragon's last gift,
 // a Starfall waiting for the lesson, the class's Hero Paths, and the last Crown Race chronicle.
 // Every builder returns null when it has nothing real to show, so the Director moves on.
@@ -36,7 +36,7 @@ const CLASS_QUEST_CARDS = [
     'tg_knots_week', 'tg_last_win', 'quiz_champion_week', 'oaths_kept_month', 'realm_journal_month', 'class_teams_today',
     'quest_rank_portal', 'hero_seals_week', 'hero_duels_today', 'quiet_dragon_week', 'starfall_waiting', 'hero_paths_class'
 ];
-const SHARED_QUEST_CARDS = ['market_festival', 'realm_raid', 'guild_chapter_chronicle'];
+const SHARED_QUEST_CARDS = ['market_festival', 'great_rescue', 'guild_chapter_chronicle'];
 
 export const QUEST_CARD_TYPES = Object.freeze([...CLASS_QUEST_CARDS, ...SHARED_QUEST_CARDS]);
 
@@ -322,17 +322,13 @@ function marketFestival(now = new Date()) {
     };
 }
 
-/** The Realm Raid: the Guardian, the school's shield and this class's shard (herald to aftermath). */
-async function realmRaidCard(classId) {
-    const { getRaidView } = await import('../features/realmRaid.js');
-    const view = getRaidView();
-    if (!view || view.loading) return null;
-    const [{ raidCardHtml }] = await Promise.all([import('./modals/realmRaidView.mjs'), import('../styles/realm_raid_world.css')]);
-    return {
-        sigil: '🛡️',
-        title: view.raid.season.name,
-        html: raidCardHtml(view, { focusId: classId || '' })
-    };
+/** The Great Rescue: the place as it is now, from the week before to the days after. */
+async function rescueCard() {
+    const { getRescueView } = await import('../features/rescue/rescue.js');
+    const view = getRescueView();
+    if (!view || (view.rescue.phase !== 'news' && (!view.loaded || !view.status.total))) return null;
+    const [{ rescueCardHtml }] = await Promise.all([import('./modals/rescueView.mjs'), import('../styles/great_rescue.css')]);
+    return { sigil: view.rescue.season.emoji, title: view.rescue.season.name, html: rescueCardHtml(view) };
 }
 
 function classStudents(classId) {
@@ -535,7 +531,7 @@ export async function hydrateQuestCard(baseType, classId) {
         case 'realm_journal_month': return realmJournalMonth(classId);
         case 'class_teams_today': return teamsToday(classId);
         case 'market_festival': return marketFestival();
-        case 'realm_raid': return realmRaidCard(classId);
+        case 'great_rescue': return rescueCard();
         case 'quest_rank_portal': return questRankPortal(classId);
         case 'hero_seals_week': return heroSealsWeek(classId);
         case 'hero_duels_today': return heroDuelsToday(classId);

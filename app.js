@@ -1401,10 +1401,10 @@ async function initApp() {
         import('./features/heroSeals.js')
             .then(({ startHeroSeals }) => startHeroSeals())
             .catch((e) => console.warn('Hero Seals failed to start', e));
-        // Realm Raid: the school's shared Guardian three times a year; pays each class its spoils.
-        import('./features/realmRaid.js')
-            .then(({ startRealmRaid }) => startRealmRaid())
-            .catch((e) => console.warn('Realm Raid failed to start', e));
+        // The Great Rescue: watches the week, keeps the shared record and pays each class its Gold. Opens nothing by itself.
+        import('./features/rescue/rescue.js')
+            .then(({ startRescue }) => startRescue())
+            .catch((e) => console.warn('The Great Rescue failed to start', e));
         // Audio is initialized on first user gesture (mousedown/touchstart) to satisfy browser autoplay policy
 
         // Solar sync should wait for school settings so we do not

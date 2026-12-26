@@ -83,7 +83,7 @@ const FAMILY_OF_TYPE = {
         'school_adventure_count', 'school_gold_leader', 'school_avg_attendance', 'guild_leaderboard',
         'league_race',
         'realm_stars_today', 'realm_class_league', 'realm_in_numbers', 'realm_guild_banners',
-        'realm_raid', 'guild_chapter_chronicle'
+        'great_rescue', 'guild_chapter_chronicle'
     ]
 };
 

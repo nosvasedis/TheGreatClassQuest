@@ -18,6 +18,7 @@
 .grc-land img { position: absolute; display: block; }
 .grc-land__lost, .grc-land__saved { inset: 0; width: 100%; height: 100%; }
 .grc-part, .grc-land__saved { opacity: var(--on, 0); transition: opacity 2.2s ease; }
+.grc-postcard { position: relative; width: 100%; aspect-ratio: 1920 / 914; border-radius: 1.1rem; overflow: hidden; box-shadow: 0 6px 16px -6px #2b1a3d90; }
 .is-draining .grc-part, .is-draining .grc-land__saved { transition-duration: 3.4s; }
 .grc-view::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 100% at 50% 42%, transparent 55%, rgba(24, 10, 58, .5)); pointer-events: none; }
 .grc-air { pointer-events: none; overflow: hidden; }

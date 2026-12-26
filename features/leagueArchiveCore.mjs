@@ -222,7 +222,7 @@ export function collectArchiveCrossings(classes = [], questHistory = []) {
 /**
  * A party's closed month, put together from the month's own facts.
  *   heroStars   the heroes' stars that month (resolveArchiveHeroStars, summed)
- *   classBonus  Team Quest stars given to the class itself (Pathfinder's Map, Realm Raid,
+ *   classBonus  Team Quest stars given to the class itself (Pathfinder's Map,
  *               Fortune's Wheel, Ember Oaths: classes.teamQuestBonuses[month])
  *   goal        the goal worked out for that month (roster, level, lessons that ran)
  *   crossing    the Portal crossing record of that month, if the party stepped through

@@ -580,7 +580,7 @@ html.cer-open #app-screen { visibility: hidden; }
 .grd-wonder--luck { --wt: rgba(134, 239, 172, 0.26); }
 .grd-wonder--hatch { --wt: rgba(253, 186, 116, 0.28); }
 .grd-wonder--legend { --wt: rgba(252, 165, 165, 0.28); }
-.grd-wonder--raid { --wt: rgba(165, 243, 252, 0.3); }
+.grd-wonder--rescue { --wt: rgba(165, 243, 252, 0.3); }
 .grd-wonder.is-shown { opacity: 1; transform: none; }
 .grd-wonder__icon { position: relative; font-size: clamp(1.9rem, 5vh, 2.6rem); line-height: 1; display: grid; place-items: center; min-height: 44px; }
 .grd-wonder__value { position: relative; font-family: var(--grd-title-font); font-weight: 400; font-size: clamp(1.5rem, 4.4vh, 2.1rem); color: #fde68a; line-height: 1.1; }
@@ -985,7 +985,7 @@ html.cer-open #app-screen { visibility: hidden; }
 .grd-wonder--luck { --wm: #d3f7df; --wd: #58c98a; }
 .grd-wonder--hatch { --wm: #ffe2c2; --wd: #f2a05a; }
 .grd-wonder--legend { --wm: #ffd9d9; --wd: #ef7d7d; }
-.grd-wonder--raid { --wm: #cdf5f5; --wd: #4fc0c4; }
+.grd-wonder--rescue { --wm: #cdf5f5; --wd: #4fc0c4; }
 .grd-wonder__value { font-size: clamp(1.7rem, 5vh, 2.6rem); color: #a04e06; }
 .grd-wonder__label { font-weight: 600; font-size: 1.05rem; }
 .grd-wonder__note { font-family: var(--gcq-font-display); font-weight: 500; font-size: 0.92rem; }

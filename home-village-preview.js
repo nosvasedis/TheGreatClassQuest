@@ -1,7 +1,7 @@
 // Dev-only: Home's village and sundial with made-up classes, at any hour, month and point of the race.
 // /home-village-preview.html under `npm run dev`. ?time=09:40 &month=12 &code=0 (weather) &cls=1 (one class)
 // &at=34 (that class's %) &lead=64 (the leader's %) &feast=1 &lite=1 &phone=1 &shot=1 &intro=1.
-// &race=mix|locked|sky &story=0|long &step=now|next|tell|done &rest=1 (holidays: no lessons this week) &bare=1 (new school).
+// &race=mix|locked|sky &story=0|long &step=now|next|tell|done &rest=1 (holidays: no lessons this week) &bare=1 (new school) &keep=won|lost (what the Rescues left).
 // Nothing is read from or written to a school.
 import { headerHTML, svgFiltersHTML } from './templates/app/header.js';
 import { resolveWeatherTheme, headerClassesForTheme, withNightWeatherText } from './features/weatherTheme.js';
@@ -30,6 +30,8 @@ import { SEALS } from './features/heroSealsCore.mjs';
 import './styles/home_cards.css';
 import { realmParty } from './features/homeRealm.mjs';
 import { currentRealmHtml, currentFarRealmHtml, wakeRealm } from './features/homeRealmLife.js';
+import { keepsakesMarkup } from './features/rescue/keepsakes.mjs';
+import './styles/rescue_home.css';
 import './features/homeScene.js';
 
 const params = new URLSearchParams(location.search);
@@ -68,6 +70,7 @@ const lead = num('lead', 64);
 const open = { open: true, completed: true };
 const SCHOOL = [['Sky Foxes', '🦊', lead], ['River Owls', '🦉', lead * 0.84], ['Junior B', '🐼', num('at', 34)], ['Star Lions', '🦁', lead * 0.4], ['Little Bears', '🐻', lead * 0.38], ['Moon Cats', '🐱', 9]]
     .map(([name, logo, share], i) => ({ id: `pv-${i}`, name, logo, league: 'A', mine: i === 2, heroes: 10, stars: Math.round(share * GOAL / 100), goal: GOAL, portal: share >= 100 ? open : null }));
+const kept = params.get('keep') ? keepsakesMarkup(['winter', 'carnival', 'summer'].map((season) => ({ rescueId: `${season}_2026`, season, outcome: params.get('keep'), names: SCHOOL.slice(0, 4).map((c) => c.name) })), on('phone') ? 'tall' : 'wide') : '';
 // ?race=mix: one class in every place the race knows. ?race=locked: the leader in front of a locked gate.
 const locked = { open: false, completed: false, state: 'sealed', runes: [] };
 if (params.get('race') === 'mix') [[137, open], [104, open], [118, locked], [101, { open: true, completed: false, runes: [] }], [72, null], [9, null]].forEach(([share, portal], i) => Object.assign(SCHOOL[i], { stars: share * 2, portal }));
@@ -124,7 +127,7 @@ if (phone) {
     container.innerHTML = `<div class="hv-page hv-page--phone hv-page--school">${villageEarthHtml(villageSrc('foot', picture), picture)}
         <section class="greeting-panel hv hv--${oneClass ? 'class' : 'school'}">${getGreetingSkyHtml({ landHtml: currentFarRealmHtml(realm, 'tall') + land('tall') + land('glade') })}
             <div class="hv-words"><div class="hv-hello">${dial}<h1 class="greeting-title font-title">${greetingTitleInnerHtml(greeting)}</h1></div><p class="greeting-line">${greetingLineInnerHtml(greeting)}</p>${weather}</div>
-            ${currentRealmHtml(realm, 'tall')}${buntingHtml(day, { slots: 0 })}</section>
+            ${currentRealmHtml(realm, 'tall')}${kept}${buntingHtml(day, { slots: 0 })}</section>
         <div class="hv-flow">${step}${oneClass ? buildRoadPlaqueHtml(oneClass) : schoolMedalsHtml(numbers)}${raceCardHtml(home.race)}${story ? storyCardHtml(story, home.storyHtml, { landHtml: land('wide'), open: false }) : ''}${phoneListHtml(facts, { stepKind, oneClass: !!oneClass })}${soonCardHtml(home.soon, now)}</div></div>`;
 } else {
     const tools = oneClass ? [awardStarsTool('pv-2'), ...getHomeClassActions({ classId: 'pv-2', heroCount: 8, absentToday: 1 })] : getHomeGlobalTools({ canUseFeature: () => true, myLessonsToday: 1, myClassCount: 1 });
@@ -134,7 +137,7 @@ if (phone) {
         kind: oneClass ? 'class' : 'school', part: 'morning', greeting, ringHtml: dial, weatherHtml: weather,
         landHtml: currentFarRealmHtml(realm) + land('wide') + land('glade'), earthHtml: villageEarthHtml(villageSrc('foot', picture), picture, villageSrc('glade', picture), 4),
         life: oneClass ? '' : village.life,
-        stage: currentRealmHtml(realm) + (oneClass ? buildVillageHeroesHtml({ students: heroes, absentIds: new Set() }) : `<div class="hv-box hv-signs">${village.signs}</div>${buntingHtml(day)}`),
+        stage: currentRealmHtml(realm) + kept + (oneClass ? buildVillageHeroesHtml({ students: heroes, absentIds: new Set() }) : `<div class="hv-box hv-signs">${village.signs}</div>${buntingHtml(day)}`),
         words: `${oneClass ? buildRoadPlaqueHtml(oneClass) : schoolMedalsHtml(numbers)}<div class="hv-do">${step}</div>`, ...edges,
         cards: oneClass
             ? `<div class="hv-main"><section class="hv-chronicle" aria-label="The Chronicle"><p class="hv-card hv-card__body">The Chronicle's six pages</p></section>${classUnderHtml(facts, stepKind)}</div><div class="hv-aside">${soonCardHtml(home.soon, now)}</div>`

@@ -1,6 +1,6 @@
 // The picture card that opens under a day on the Quest Calendar's month strip: the day standing in its
 // own little land, then what it is and whether the school is open. Used by ui/tabs/selectors.js and
-// ui/tabs/raidCalendar.js; styles in styles/quest_almanac.css (.qc-special-tip).
+// ui/tabs/rescueCalendar.js; styles in styles/quest_almanac.css (.qc-special-tip).
 import { escapeHtml as esc } from '../utils/html.mjs';
 
 /** `picture` is trusted markup (ui/dayCharms.mjs); every other text is escaped here. */

@@ -7,6 +7,8 @@
 /** The one place that holds the name. */
 export const RESCUE_NAME = 'The Great Rescue';
 export const WEEK_DAYS = 5;
+/** The first Rescue the app ever plays. Earlier weeks (the old Winter Raid of 2026) are left in peace. */
+export const FIRST_RESCUE = new Date(2027, 0, 1);
 /** A note on Home tells the news this many days before. */
 export const NEWS_DAYS = 7;
 /** The ending can be watched from Home this long after the last day. */
@@ -114,12 +116,12 @@ function lastWeekdayBefore(date) {
 
 /**
  * The Rescue window for one season of the school year that starts in `startYear` (September).
- * Always a Monday-to-Friday school week:
+ * Null for a week before `from`. Always a Monday-to-Friday school week:
  * - Winter: the week before the last school week before the Christmas holiday.
  * - Carnival: the last school week before Clean Monday (or the holiday around it).
  * - Summer: the week of the first Monday of June (earlier if the school year closes before its Friday).
  */
-export function rescueWindow(seasonId, startYear, { holidays = [], closeDate = null } = {}) {
+export function rescueWindow(seasonId, startYear, { holidays = [], closeDate = null, from = null } = {}) {
     const season = getSeason(seasonId);
     if (!season || !Number.isFinite(startYear)) return null;
     const ranges = holidayRanges(holidays);
@@ -145,6 +147,7 @@ export function rescueWindow(seasonId, startYear, { holidays = [], closeDate = n
         }
     }
     start = startOfDay(start);
+    if (from && start < from) return null;
     const end = addDays(start, WEEK_DAYS - 1);
     return {
         rescueId: `${season.id}_${startYear}`,

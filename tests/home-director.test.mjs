@@ -54,7 +54,7 @@ test('Roll Call and Award Stars never leave the edge', () => {
 });
 
 test('notes: the weightiest that fit, in page order', () => {
-    const { shown, hidden } = directNotes([N.raid, N.hero, N.bounty, N.soon, N.today], { room: 3, most: 3 });
+    const { shown, hidden } = directNotes([N.rescue, N.hero, N.bounty, N.soon, N.today], { room: 3, most: 3 });
     assert.deepEqual(shown, [true, false, true, false, true]);
     assert.equal(hidden, 2);
 });

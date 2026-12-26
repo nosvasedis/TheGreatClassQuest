@@ -151,8 +151,20 @@ export function cornerLight(status, corners = 12) {
 /** "Tomorrow", "in 3 days", for the note on Home. */
 export function daysWords(days) { return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`; }
 
-/** The mark on Home: what the last finished Rescue of the year left behind, or null. `receipts` = classes' `rescues` maps. */
-export function markOnHome({ rescues = [], outcomes = {}, now = new Date() }) {
-    const past = rescues.filter((r) => startOfDay(now) > r.end && outcomes[r.rescueId]).sort((a, b) => b.end - a.end)[0];
-    return past ? { rescueId: past.rescueId, season: past.season.id, outcome: outcomes[past.rescueId] } : null;
+/** A lost Rescue leaves its grey mark in the village for this many days. */
+export const MARK_DAYS = 35;
+
+/**
+ * What the year's finished Rescues left in the Home village: [{ rescueId, season, outcome, names }], oldest first.
+ * A win stays all year with the names of the classes that made a part; a loss fades after MARK_DAYS.
+ * `classes` = [{ name, rescues: { <rescueId>: receipt } }].
+ */
+export function keepsakesOf({ rescues = [], classes = [], now = new Date() }) {
+    const today = startOfDay(now);
+    return rescues.map((r) => {
+        const receipts = classes.map((c) => ({ name: c.name || '', receipt: c.rescues?.[r.rescueId] })).filter((x) => x.receipt);
+        const outcome = receipts.find((x) => x.receipt.outcome)?.receipt.outcome;
+        if (!outcome || today < r.start || (outcome !== 'won' && today > addDays(r.end, MARK_DAYS))) return null;
+        return { rescueId: r.rescueId, season: r.season.id, outcome, names: receipts.filter((x) => x.receipt.partAt && x.name).map((x) => x.name) };
+    }).filter(Boolean);
 }

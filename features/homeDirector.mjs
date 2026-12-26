@@ -28,7 +28,7 @@ const WANTED = {
 };
 
 /** How much a note matters. From `mustSee` up it waits for a press today and is never tucked away. */
-export const NOTE_WEIGHT = { ready: 100, start: 95, mustSee: 90, bounty: 85, test: 80, birthday: 75, raid: 65, today: 60, soon: 40, hero: 30, seen: 10 };
+export const NOTE_WEIGHT = { ready: 100, start: 95, mustSee: 90, bounty: 85, test: 80, birthday: 75, rescue: 65, today: 60, soon: 40, hero: 30, seen: 10 };
 const LESSON_NOTE = 60;
 
 /** Room in pixels taken by each piece, open and small, on a low screen and on a tall one (with the gap under it). */

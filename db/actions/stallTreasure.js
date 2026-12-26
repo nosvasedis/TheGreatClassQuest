@@ -1,5 +1,5 @@
 // db/actions/stallTreasure.js — a free treasure from the Mystic Market stall, taken out of its
-// stock exactly like a purchase for 0 Gold. Used by the Quiz Champion and the Realm Raid Hero.
+// stock exactly like a purchase for 0 Gold. Used by the Quiz Champion.
 import { db, doc, getDocs, collection, runTransaction, where, query } from '../../firebase.js';
 import * as state from '../../state.js';
 import { isCompleteShopItem, isCurrentStallItem, shopItemInStock, shopItemShelf, shopItemStock, visibleStallItems } from '../../utils/shopRestock.js';

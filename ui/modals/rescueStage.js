@@ -116,7 +116,7 @@ function nameTarget(next) { return next.target ? { ...next, target: { ...next.ta
 
 function ctx() {
     const known = new Map((plan?.heroes || []).map((h) => [h.id, h]));
-    return { season: v.rescue.season.id, help, hero: (id) => known.get(id) || { name: 'Hero' }, walker: starHeroSrc('stand', plan?.guild || ''), wand: Boolean(api.wandIsNear?.()) };
+    return { season: v.rescue.season.id, help, hero: (id) => known.get(id) || { name: 'Hero' }, walker: starHeroSrc('stand', plan?.guild || ''), wand: Boolean(api.wandIsNear ? api.wandIsNear() : document.querySelector('.is-wand-bound')) };
 }
 
 function draw() {

@@ -1,5 +1,5 @@
 """Turns the renders into the app's pictures (assets/rescue) and writes features/rescue/places.mjs.
-python tools/rescue-art/pack.py <rendered-dir> <carnival|summer|winter|cast|guests|theatre|crowd|ways> ..."""
+python tools/rescue-art/pack.py <rendered-dir> <carnival|summer|winter|cast|guests|theatre|crowd|ways|keepsakes> ..."""
 import sys, os, json, re, numpy as np
 from PIL import Image, ImageFilter
 A, KINDS = sys.argv[1], sys.argv[2:]; ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); O = os.path.join(ROOT, 'assets', 'rescue')
@@ -20,7 +20,7 @@ def sky(season, saved, w=W, h=H, moonlit=True):
         n = 140 if saved else 50; t = Image.new('RGBA', (w, h)); p = t.load()
         for _ in range(n): x, z = r.integers(w), int(r.random() ** 1.6 * h * .2); p[int(x), z] = (255, 246, 220, int(r.integers(90, 255) * (1 if saved else .5)))
         o.alpha_composite(t.filter(ImageFilter.GaussianBlur(1.1))); o.alpha_composite(t)
-    cx, cy, rad, col = {'carnival': (590 * w / W, 65 * h / H, 33 * h / H, (255, 243, 214)), 'summer': (1500 * w / W, 120 * h / H, 46 * h / H, (255, 250, 224)), 'winter': (1430 * w / W, 120 * h / H, 40 * h / H, (255, 243, 214))}[season]
+    cx, cy, rad, col = {'carnival': (1300 * w / W, 118 * h / H, 36 * h / H, (255, 243, 214)), 'summer': (1500 * w / W, 120 * h / H, 46 * h / H, (255, 250, 224)), 'winter': (1430 * w / W, 120 * h / H, 40 * h / H, (255, 243, 214))}[season]
     Y, X = np.mgrid[0:h * 2, 0:w * 2]; m = np.clip(rad * 2 - np.hypot(X - cx * 2, Y - cy * 2), 0, 1); q = np.zeros((h * 2, w * 2, 4), np.uint8); q[..., :3] = col; q[..., 3] = (m * (255 if saved else 120)).astype(np.uint8)
     if not moonlit or (season == 'carnival' and not saved): return o
     moon = Image.fromarray(q).resize((w, h), Image.LANCZOS); glow = moon.filter(ImageFilter.GaussianBlur(26)); o.alpha_composite(glow); o.alpha_composite(moon)
@@ -80,6 +80,9 @@ for k in KINDS:
     if k in ('summer', 'winter'):
         frame(f'fork-{k}', k, f'{k}/fork.webp', 74)
         for n in range(7): frame(f'build-{k}-{n}', k, f'{k}/build-{n}.webp')
+    if k == 'keepsakes':
+        for f in sorted(os.listdir(A)):
+            if f.startswith('keep-'): i = cut(load(f[:-4]), 2); save(i.resize((260, round(i.height * 260 / i.width)), Image.LANCZOS), f'keepsakes/{f[5:-4]}.webp', 86)
     if k == 'ways':
         for f in sorted(os.listdir(A)):
             if f.startswith('way-'):

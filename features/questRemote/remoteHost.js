@@ -1449,6 +1449,11 @@ async function publishStage() {
         ? (await import('../../ui/modals/heroDuels.js')).getHeroDuelsPanel?.() : null;
     if (duelsPanel) panel = duelsPanel;
     const show = sdPanel || duelsPanel;
+    // The Great Rescue, "act and guess": what to act is told to the phone only, never to the class.
+    if (!show && document.getElementById('great-rescue')) {
+        const word = (await import('../../ui/modals/rescueStage.js')).getRescueSecret();
+        if (word) secret = { rescueWord: String(word).slice(0, 80) };
+    }
 
     const stage = buildStageSummary({
         surface: sdPanel ? 'showdown' : duelsPanel ? 'duels' : surface.kind === 'tab' ? 'tab' : 'overlay',

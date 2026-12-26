@@ -15,9 +15,9 @@ import { dealAlmanacDays, holdAlmanacPage, landAlmanacStars, paintAlmanac, turnA
 import { charmPicture, dayCharmHtml, quietCharmHtml } from '../dayCharms.mjs';
 import { dayTipHtml } from '../dayTip.mjs';
 import { dayCardHtml } from '../daySceneHeader.js';
-import { raidDayOf } from '../../features/realmRaidCore.mjs';
+import { rescueDayOf } from '../../features/rescue/rescueDates.mjs';
 import { classLogoHtml } from '../classLogoRender.js';
-import { raidCalendarOptions, raidRibbonHtml, raidDayClasses, raidChipsHtml, raidDayBannerHtml, wireRaidClicks } from './raidCalendar.js';
+import { rescueCalendarOptions, rescueRibbonHtml, rescueDayClasses, rescueChipsHtml, rescueDayBannerHtml, wireRescueClicks } from './rescueCalendar.js';
 
 export function findAndSetCurrentClass(targetSelectId = null) {
     if (state.get('globalSelectedClassId')) return;
@@ -205,11 +205,11 @@ function renderMobileCalendarDay(customLogs = null) {
         : '';
 
     paintAlmanac({ year: calendarCurrentDate.getFullYear(), month: calendarCurrentDate.getMonth(), today });
-    wireRaidClicks();
-    const raidBanner = raidDayBannerHtml(calendarCurrentDate);
+    wireRescueClicks();
+    const rescueBanner = rescueDayBannerHtml(calendarCurrentDate);
     dayRoot.innerHTML = `
         <div class="m-cal-day-card">
-            ${raidBanner}
+            ${rescueBanner}
             ${holidayHtml}
             ${emptyHtml}
             ${lessonsSection}
@@ -338,7 +338,7 @@ function holidayRunEdges(range, dateString) {
 }
 
 /** The month's holidays and special days, as a strip of chips under the month title. */
-function renderMonthSpecials(items, raidMonth = null) {
+function renderMonthSpecials(items, rescueMonth = null) {
     const host = document.getElementById('qc-month-specials');
     if (!host) return;
     // A break shows once (its first day in this month), single days each get a chip.
@@ -379,9 +379,9 @@ function renderMonthSpecials(items, raidMonth = null) {
             })}
         </li>`;
     });
-    const raidChips = raidMonth ? raidChipsHtml(...raidMonth) : '';
-    host.innerHTML = raidChips + chips.join('');
-    host.hidden = chips.length === 0 && !raidChips;
+    const rescueChips = rescueMonth ? rescueChipsHtml(...rescueMonth) : '';
+    host.innerHTML = rescueChips + chips.join('');
+    host.hidden = chips.length === 0 && !rescueChips;
     host.onclick = (e) => {
         const btn = e.target.closest('[data-special-day]');
         if (!btn || !btn.dataset.specialDay) return;
@@ -601,8 +601,8 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
         today,
     };
 
-    const raidOptionsForMonth = raidCalendarOptions();
-    wireRaidClicks();
+    const rescueOptionsForMonth = rescueCalendarOptions();
+    wireRescueClicks();
 
     const leadingBlanks = firstDayIndex;
     for (let i = 0; i < leadingBlanks; i++) {
@@ -616,7 +616,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
         const day = new Date(year, month, i);
         const dateString = utils.getDDMMYYYY(day);
         const agenda = getDayAgenda({ dateString, ...agendaSlices });
-        const raidDay = raidDayOf(day, raidOptionsForMonth);
+        const rescueDay = rescueDayOf(day, rescueOptionsForMonth);
         const weekdayIndex = (day.getDay() + 6) % 7;
         const isWeekend = weekdayIndex >= 5;
         const longDate = day.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -658,13 +658,13 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
                 edge.first ? 'qc-day--run-first' : '',
                 edge.last ? 'qc-day--run-last' : '',
                 quiet ? 'qc-day--run-quiet' : '',
-                ...raidDayClasses(raidDay),
+                ...rescueDayClasses(rescueDay),
             ].filter(Boolean).join(' ');
             dayCell.setAttribute('aria-label', `${longDate}: ${agenda.holidayLabel}${special?.also ? ` and ${special.also.name}` : ''}${runNote ? ` (${runNote})` : ''}. No lessons. ${opensPlanner ? 'Open planner' : 'Open quest log'}`);
             if (special?.blurb) dayCell.title = `${agenda.holidayLabel}${subName ? ` · ${subName}` : ''}\n${special.blurb}${special.also ? `\n\n${special.also.icon} ${special.also.name}${special.also.blurb ? `: ${special.also.blurb}` : ''}` : ''}`;
             dayCell.innerHTML = `
                 <div class="qc-day__head">${dayNumber}${starBadge}</div>
-                ${raidRibbonHtml(raidDay)}
+                ${rescueRibbonHtml(rescueDay)}
                 <div class="qc-day__stamp">
                     <span class="qc-day__stamp-icon" aria-hidden="true">${quiet ? quietCharmHtml(themeKey, i, agenda.holidayIcon || '📅') : dayCharmHtml(agenda.holidayIcon || '📅', { key: special?.key })}</span>
                     <span class="qc-day__stamp-label">${escapeHtml(agenda.holidayLabel || 'No School')}</span>
@@ -717,7 +717,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
             tests ? `${tests} test${tests === 1 ? '' : 's'}` : '',
             agenda.starTotal > 0 ? `${formatStarCount(agenda.starTotal)} stars` : '',
         ].filter(Boolean).join(', ');
-        dayCell.setAttribute('aria-label', `${longDate}: ${summaryBits}.${raidDay ? ` ${raidDay.raid.season.name}, day ${raidDay.dayNumber}.` : ''} ${opensPlanner ? 'Open planner' : 'Open quest log'}`);
+        dayCell.setAttribute('aria-label', `${longDate}: ${summaryBits}.${rescueDay ? ` ${rescueDay.rescue.season.name}, day ${rescueDay.dayNumber}.` : ''} ${opensPlanner ? 'Open planner' : 'Open quest log'}`);
 
         const quiet = !agenda.classes.length && !events.length && !(agenda.cancelledLessons || []).length;
         dayCell.className = [
@@ -727,7 +727,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
             isWeekend ? 'qc-day--weekend' : '',
             quiet ? 'qc-day--quiet' : '',
             agenda.starTotal > 0 ? 'qc-day--starred' : '',
-            ...raidDayClasses(raidDay),
+            ...rescueDayClasses(rescueDay),
         ].filter(Boolean).join(' ');
 
         const hint = opensPlanner
@@ -768,7 +768,7 @@ export function renderCalendarTab(customLogs = null, { starsState = '', quick = 
         dayCell.innerHTML = `
             ${celebrationArt}
             <div class="qc-day__head">${dayNumber}${starBadge}</div>
-            ${raidRibbonHtml(raidDay)}${specialRibbon}${edgeTag}
+            ${rescueRibbonHtml(rescueDay)}${specialRibbon}${edgeTag}
             ${events.length ? `<div class="qc-day__events">${events.map(renderQuestEventRibbon).join('')}</div>` : ''}
             <div class="qc-day__lessons custom-scrollbar">${dayLessonChipsHtml(agenda)}</div>
             ${hint}`;

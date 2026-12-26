@@ -22,15 +22,15 @@ export const screenEntry = (tabId) => SCREEN_ENTRY[tabId] || null;
 
 /**
  * [{ entry, text }], the most pressing first.
- * raid: { phase, countdown } or null; ceremonyMonth: 'November' when the open class has not held it;
+ * rescue: findRescue() of features/rescue/rescueDates.mjs, or null; ceremonyMonth: 'November' when the open class has not held it;
  * boonOpen: the month's Teacher Boon is still to give; wheelToday: this is the class's last lesson of the week.
  */
-export function guideMoments({ tabId = '', raid = null, ceremonyMonth = '', boonOpen = false, wheelToday = false } = {}, isOpen = () => true) {
+export function guideMoments({ tabId = '', rescue = null, ceremonyMonth = '', boonOpen = false, wheelToday = false } = {}, isOpen = () => true) {
     const found = [];
-    if (raid?.phase === 'active') found.push({ entry: 'realm-raid', text: `The Realm Raid is on: ${raid.countdown}` });
+    if (rescue?.phase === 'active') found.push({ entry: 'great-rescue', text: rescue.daysLeft ? 'The Great Rescue is on this week' : 'The Great Rescue ends today' });
     if (ceremonyMonth) found.push({ entry: 'ceremony', text: `${ceremonyMonth}'s ceremony is waiting` });
     if (wheelToday) found.push({ entry: 'fortunes-wheel', text: 'This is the class\'s last lesson of the week' });
-    if (raid?.phase === 'herald') found.push({ entry: 'realm-raid', text: `The Realm Raid ${raid.countdown}` });
+    if (rescue?.phase === 'news') found.push({ entry: 'great-rescue', text: rescue.daysToStart > 1 ? `The Great Rescue starts in ${rescue.daysToStart} days` : 'The Great Rescue starts tomorrow' });
     if (boonOpen) found.push({ entry: 'teacher-boon', text: 'Your 2-star gift is ready to give' });
     const here = screenEntry(tabId);
     if (here && !found.some((moment) => moment.entry === here)) {

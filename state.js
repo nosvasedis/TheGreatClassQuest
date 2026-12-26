@@ -405,7 +405,7 @@ export function setAllStudentScores(scores) {
 export function setAllAwardLogs(logs) {
     if (state.allAwardLogs === logs) return;
     state.allAwardLogs = logs;
-    // Hero Seals, Realm Raid, the Campfire "ready" badges and the Scholar's Folio listen for this.
+    // Hero Seals, The Great Rescue, the Campfire "ready" badges and the Scholar's Folio listen for this.
     _notify("allAwardLogs");
 }
 export function setAllAdventureLogs(logs) {

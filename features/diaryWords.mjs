@@ -39,7 +39,7 @@ export const WORD_KINDS = {
     starfall: { color: '#4f46e5', icon: 'fa-star', label: 'Starfall', about: 'Bonus stars that fall from the sky.' },
     ceremony: { color: '#a16207', icon: 'fa-trophy', label: 'Ceremony of the Month', about: 'The class celebrates its month.' },
     realm: { color: '#0e7490', icon: 'fa-mountain-sun', label: 'Team Quest', about: 'A realm on our Team Quest road.' },
-    raid: { color: '#b91c1c', icon: 'fa-shield-halved', label: 'Realm Raid', about: 'The guilds stand together against a boss.' },
+    rescue: { color: '#7a3fb4', icon: 'fa-hand-holding-heart', label: 'The Great Rescue', about: 'The whole school saves one place together.' },
     portal: { color: '#6d28d9', icon: 'fa-door-open', label: 'The Portal', about: 'The gate at the end of the road.' },
     event: { color: '#a21caf', icon: 'fa-flag', label: 'Special Quest', about: 'A special quest from our calendar.' },
     training: { color: '#0f766e', icon: 'fa-dumbbell', label: 'Training Grounds', about: 'One of our training games.' },
@@ -139,7 +139,7 @@ const RULES = [
     ['ceremony', phrase("ceremony of the month|grand guild ceremony")],
     ['ceremony', phrase('ceremony'), (e) => e.kinds.ceremony],
     ...QUEST_MAP_ZONES.map((zone) => ['realm', phrase(`(?:the )?${escapeRe(zone.label)}`), null, { sub: zone.id, title: `The ${zone.label}` }]),
-    ['raid', phrase('realm raid')],
+    ['rescue', phrase('great rescue')], ['rescue', phrase('realm raid')],
     ['portal', named('the Portal', 'The Portal')],
     ['event', phrase(EVENTS.map(escapeRe).join('|'))],
     ['training', named('The Torn Map', 'the Torn Map', 'Torn Map', 'Story Weavers', 'The Round Table', 'the Round Table', 'Round Table', 'The Vanishing Hoard', 'the Vanishing Hoard', 'Vanishing Hoard', 'Showdown Arena', 'Training Grounds'), null, { ownTitle: true }],
@@ -178,7 +178,7 @@ const RULES = [
 ];
 
 /** When a page has more than it can carry, these stay lit first. */
-const ORDER = ['hero', 'ceremony', 'realm', 'raid', 'portal', 'starfall', 'event', 'quiz', 'training', 'campfire', 'ember', 'dragon', 'bounty', 'boon', 'cake', 'seal', 'wheel', 'story', 'dictation', 'test', 'focus', 'creativity', 'teamwork', 'respect', 'guild', 'familiar', 'artifact', 'homework'];
+const ORDER = ['hero', 'ceremony', 'realm', 'rescue', 'portal', 'starfall', 'event', 'quiz', 'training', 'campfire', 'ember', 'dragon', 'bounty', 'boon', 'cake', 'seal', 'wheel', 'story', 'dictation', 'test', 'focus', 'creativity', 'teamwork', 'respect', 'guild', 'familiar', 'artifact', 'homework'];
 const RANK = Object.fromEntries(ORDER.map((kind, i) => [kind, i]));
 /** Names that are also English words are not lit at the start of a sentence, where every word has a capital. */
 const WORDY_NAMES = new Set(['angel', 'april', 'art', 'bill', 'daisy', 'dawn', 'faith', 'grace', 'hope', 'iris', 'ivy', 'joy', 'june', 'lily', 'mark', 'may', 'melody', 'olive', 'pat', 'rose', 'ruby', 'sky', 'star', 'sunny', 'violet', 'will']);

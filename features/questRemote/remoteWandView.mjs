@@ -425,6 +425,7 @@ export function stageHtml(stage, { secret = null, castAllowed = () => true, padO
     const scrolls = scroll.canUp || scroll.canDown;
     return `<section class="qw-stage">
         ${screensHtml(stage, castAllowed)}
+        ${secret?.rescueWord ? `<section class="qw-panel qw-panel--secret"><p class="qw-quiz__secret"><i class="fas fa-eye-slash" aria-hidden="true"></i> Show this only to the hero who acts</p><p class="qw-quiz__q">${esc(secret.rescueWord)}</p></section>` : ''}
         ${panelHtml(stage?.panel, secret)}
         <div class="qw-remote" role="group" aria-label="Move around the screen">
             <button type="button" class="qw-remote__btn qw-remote__btn--back" data-qw-cmd="key" data-key="Escape"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Back</span></button>

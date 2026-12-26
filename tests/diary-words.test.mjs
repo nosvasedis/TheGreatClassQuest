@@ -57,12 +57,12 @@ test('new words are found in their forms, names gently, and the hero wears gold'
 });
 
 test('restraint: each meaning once, four to eight words, the important ones first', () => {
-    const text = 'Starfall! Focus, Teamwork, Respect and Creativity met at Fortune’s Wheel, the Quiz of the Week, Realm Raid, The Torn Map, our dictation and our homework. Maria was Hero of the Day. Starfall again, and our homework again.';
+    const text = 'Starfall! Focus, Teamwork, Respect and Creativity met at Fortune’s Wheel, the Quiz of the Week, The Great Rescue, The Torn Map, our dictation and our homework. Maria was Hero of the Day. Starfall again, and our homework again.';
     const lit = chooseDiaryWords(text, diaryEvidence({ hero: 'Maria Vale' }));
     assert.ok(lit.length <= 8 && lit.length >= 4);
     assert.equal(lit.length, litLimit(text));
     assert.equal(new Set(lit.map((f) => f.key)).size, lit.length);
-    for (const kind of ['hero', 'starfall', 'raid', 'quiz']) assert.ok(lit.some((f) => f.kind === kind), kind);
+    for (const kind of ['hero', 'starfall', 'rescue', 'quiz']) assert.ok(lit.some((f) => f.kind === kind), kind);
     assert.ok(!lit.some((f) => f.kind === 'homework'));
     assert.equal(litLimit('one two three'), 4);
 });

@@ -222,8 +222,8 @@ export function arenaClassChipsHtml(entry, { compact = false } = {}) {
     if (entry.zone && compact) chips.push(chip(`zone-${esc(entry.zone.id || 'bronze')}`, { gem: esc(entry.zone.icon || '⛰️'), value: compact ? '' : (entry.zone.label || ''), title: entry.zone.desc || entry.zone.label || '' }));
     if (!compact && Number(entry.avgPerHero) > 0) chips.push(chip('avg', { gem: icon('fa-user-group'), value: Number(entry.avgPerHero).toFixed(1), label: 'per hero', title: 'Average stars per hero' }));
     if (Number(entry.teamBonus) > 0) {
-        // Stars given to the class itself: Pathfinder's Map, Realm Raid, Fortune's Wheel, Ember Oaths.
-        chips.push(chip('bonus', { gem: icon('fa-gift'), value: `+${Number(entry.teamBonus)}★`, label: compact ? '' : 'team gifts', title: "Team Quest stars given to the whole class (Pathfinder's Map, Realm Raid, Fortune's Wheel, Ember Oaths)" }));
+        // Stars given to the class itself: Pathfinder's Map, Fortune's Wheel, Ember Oaths.
+        chips.push(chip('bonus', { gem: icon('fa-gift'), value: `+${Number(entry.teamBonus)}★`, label: compact ? '' : 'team gifts', title: "Team Quest stars given to the whole class (Pathfinder's Map, Fortune's Wheel, Ember Oaths)" }));
     }
     if (entry.topSkill) {
         const info = ARENA_REASON_INFO[entry.topSkill] || { icon: 'fa-star', tone: 'neutral', name: 'Strength' };

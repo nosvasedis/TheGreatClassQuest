@@ -2,7 +2,7 @@
 import { charmPicture, dayCharmHtml } from '../dayCharms.mjs';
 import { classLogoHtml } from '../classLogoRender.js';
 import { paintDayScene, turnDayPages, dayCardHtml, specialDayFor, dayLook } from '../daySceneHeader.js';
-import { raidDayBannerHtml, wireRaidClicks } from '../tabs/raidCalendar.js';
+import { rescueDayBannerHtml, wireRescueClicks } from '../tabs/rescueCalendar.js';
 import * as constants from '../../constants.js';
 import { treasureNameFor } from '../../features/dayTreasureCore.mjs';
 import { treasureDayNear, treasureForSpecial, lessonClassIdsOn, eventWindow, isTreasureOpened, shortDay } from '../../features/dayTreasureDays.js';
@@ -163,10 +163,10 @@ function renderPlannerGlance(dateString) {
            </div>`
         : '';
 
-    wireRaidClicks();
+    wireRescueClicks();
     host.innerHTML = `
         ${holidayStory}
-        ${raidDayBannerHtml(agenda.day, { compact: true })}
+        ${rescueDayBannerHtml(agenda.day, { compact: true })}
         ${statsHtml ? `<div class="qc-glance__stats">${statsHtml}</div>` : ''}
         ${eventsHtml}`;
 

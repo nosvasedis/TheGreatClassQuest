@@ -153,10 +153,10 @@ test('the start page puts the moment first, three things at most', () => {
     assert.deepEqual(guideMoments(), []);
     assert.deepEqual(guideMoments({ tabId: 'shop-tab' }).map((m) => m.entry), ['market']);
     const busy = guideMoments({
-        tabId: 'about-tab', raid: { phase: 'active', countdown: 'last day!' }, ceremonyMonth: 'November', boonOpen: true, wheelToday: true
+        tabId: 'about-tab', rescue: { phase: 'active', daysLeft: 0 }, ceremonyMonth: 'November', boonOpen: true, wheelToday: true
     });
-    assert.deepEqual(busy.map((m) => m.entry), ['realm-raid', 'ceremony', 'home']);
+    assert.deepEqual(busy.map((m) => m.entry), ['great-rescue', 'ceremony', 'home']);
     assert.ok(!guideMoments({ wheelToday: true }, (id) => id !== 'fortunes-wheel').length, 'nothing the plan does not open');
-    assert.deepEqual(guideMoments({ raid: { phase: 'aftermath', countdown: 'the raid is over' } }), []);
+    assert.deepEqual(guideMoments({ rescue: { phase: 'after' } }), []);
     for (const tab of ['about-tab', 'shop-tab', 'options-tab', 'calendar-tab', 'reward-ideas-tab']) assert.ok(findGuideEntry(teacher, screenEntry(tab)), tab);
 });

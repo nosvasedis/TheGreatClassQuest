@@ -46,7 +46,7 @@ import { getNextAssessmentOccurrenceForToday } from './assessmentConfig.js';
 import { shouldShowQuizButton } from './quizOfTheWeek.js';
 import { quizLaunchButtonHtml } from '../ui/modals/quizStageMarkup.js';
 import { escapeHtml } from './roles/shared.js';
-import { getRaidView, raidPill, subscribeRaid, openRealmRaid, hasNewRaidStory, canCloseRaidChip, isRaidChipClosed, closeRaidChip } from './realmRaid.js';
+import { rescueNoteHtml, rescueNoteKey, keepsakesHtml, wireRescueHome } from './rescue/rescueHome.js';
 import { upcomingSchoolDays, toIsoDay, describeSchoolDay } from '../utils/schoolCalendar.mjs';
 import { activeClassTreasure, treasureForSpecial, eventWindow } from './dayTreasureDays.js';
 import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from './homeSundial.js';
@@ -518,7 +518,7 @@ function getGeneralDashboard(theme) {
     return getLayout(theme, {
         kind: lessons.length ? 'school' : 'rest', lessons, mineIds, realm: home.realm,
         life: village.life,
-        stage: `${currentRealmHtml(home.realm)}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
+        stage: `${currentRealmHtml(home.realm)}${keepsakesHtml()}<div class="hv-box hv-signs" role="group" aria-label="Today's lessons">${village.signs}</div>${buntingHtml(home.day)}`,
         dayName: home.day?.name || '',
         words: `${foldHtml('medals', schoolMedalsHtml(home.numbers))}<div class="hv-do">${nextStepHtml(home.step)}${foldHtml('tale', dayTaleHtml(home.day))}</div>`,
         ...edges,
@@ -1070,45 +1070,14 @@ function wireCeremonySeenPill(classId) {
     }, midnight - now);
 }
 
-/** The Realm Raid pill: the whole school's raid, from its herald week to a few days after it. Once the raid is over it has a ✕. */
-function raidPillHtml() {
-    const pill = raidPill(getRaidView());
-    if (!pill || isRaidChipClosed()) return '';
-    const closable = canCloseRaidChip();
-    const story = hasNewRaidStory();
-    const chip = noteHtml({
-        tone: 'night', icon: 'fa-shield-halved', title: pill.title, line: [pill.eyebrow, pill.tag].filter(Boolean).join(' · '), tagName: 'button',
-        extraClass: `${pill.won ? 'is-won' : ''}${closable ? ' has-close' : ''}${story ? ' has-story' : ''}`,
-        attrs: `data-home-raid aria-label="${escapeHtml(`Open the Realm Raid. ${pill.title}${story ? '. A new story is waiting' : ''}`)}"`
-    });
-    return `<span id="home-raid-pill" class="raid-chip" data-sig="${escapeHtml(raidPillSig(pill))}">${chip}${closable
-        ? '<button type="button" class="raid-chip__close" data-home-raid-close aria-label="Hide the Realm Raid result" title="Hide"><i class="fas fa-xmark" aria-hidden="true"></i></button>' : ''}</span>`;
-}
-
-function raidPillSig(pill) {
-    return pill ? [pill.eyebrow, pill.title, pill.won ? 1 : 0, hasNewRaidStory() ? 1 : 0, canCloseRaidChip() ? 1 : 0].join('|') : '';
-}
-
-let raidPillWatch = false;
-function watchRaidPill() {
-    if (raidPillWatch) return;
-    raidPillWatch = true;
-    document.addEventListener('click', (event) => {
-        if (event.target.closest?.('[data-home-raid-close]')) {
-            closeRaidChip();
-            toast('The raid result is put away. You can still open the raid from the Quest Calendar.', 'info');
-        } else if (event.target.closest?.('[data-home-raid]')) openRealmRaid();
-    });
-    subscribeRaid(() => {
-        const html = raidPillHtml().trim();
-        const current = document.getElementById('home-raid-pill');
-        if (current) {
-            if (!html) current.remove();
-            else if (current.dataset.sig !== raidPillSig(raidPill(getRaidView()))) current.outerHTML = weighNote(NOTE_WEIGHT.raid, html);
-            return;
-        }
-        if (html) document.getElementById('home-reminders-container')?.insertAdjacentHTML('afterbegin', weighNote(NOTE_WEIGHT.raid, html));
-    });
+/** The Great Rescue changes by itself while Home is open: only its own note is touched. */
+function refreshRescueNote() {
+    const html = rescueNoteHtml().trim();
+    const current = document.getElementById('home-rescue-note');
+    if (current) {
+        if (!html) current.remove();
+        else if (current.dataset.sig !== rescueNoteKey()) current.outerHTML = weighNote(NOTE_WEIGHT.rescue, html);
+    } else if (html) document.getElementById('home-reminders-container')?.insertAdjacentHTML('afterbegin', weighNote(NOTE_WEIGHT.rescue, html));
 }
 
 /** `dayName` is the special day already hanging over the village: it gets no note of its own, unless its treasure waits there. */
@@ -1120,9 +1089,9 @@ export function getReminderPills(classId, { dayName = '' } = {}) {
 
     let pills = [];
 
-    watchRaidPill();
-    const raid = raidPillHtml();
-    if (raid) pills.push(weighNote(NOTE_WEIGHT.raid, raid));
+    wireRescueHome(refreshRescueNote);
+    const rescue = rescueNoteHtml();
+    if (rescue) pills.push(weighNote(NOTE_WEIGHT.rescue, rescue));
 
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');

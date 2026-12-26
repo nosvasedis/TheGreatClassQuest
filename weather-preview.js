@@ -137,7 +137,7 @@ const PV_PILLS = {
     star: pvPill({ tone: 'star-day', icon: 'fa-bolt-lightning', eyebrow: 'Quest Event', title: '2x Star Day', tag: 'Today!', extraClass: 'star-day-glow' }),
     nameday: pvPill({ tone: 'nameday', emoji: '🎈', eyebrow: 'Name day', title: "Dimitris's Nameday!" }),
     birthday: pvPill({ tone: 'birthday', emoji: '🎂', eyebrow: 'Birthday', title: 'Happy Birthday, Eleni!', extraClass: 'home-pill--party' }),
-    raid: pvPill({ tone: 'raid', icon: 'fa-shield-halved', eyebrow: 'Realm Raid', title: 'Eldhorn stirs', tag: 'in 5 days' }),
+    rescue: pvPill({ tone: 'berry', icon: 'fa-hand-holding-heart', eyebrow: 'The Great Rescue', title: 'Somebody is stealing the carnival', tag: 'in 5 days' }),
     hero: pvPill({ tone: 'hero', avatarHtml: '<span class="home-pill__avatar home-pill__avatar--initial">M</span>', eyebrow: 'Reigning Hero', title: 'Maria',
         trailingHtml: '<span class="home-pill__perks"><i class="fas fa-shield-alt"></i><i class="fas fa-tags"></i></span>' }),
 };

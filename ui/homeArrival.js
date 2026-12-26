@@ -12,7 +12,7 @@ import '../styles/home_arrival.css';
 // can be forgotten and stand there before Lumi has come.
 const ALONE = [
     '.greeting-emblem', '.hv-ribbon', '.hv-medals > *', '.hv-road', '.hv-do > *', '.hv-side__top > *', '#home-reminders-container > *',
-    '.hv-orb', '.hv-tray', '.home-party__hero', '.hv-sign', '.hv-flag', '.hv-bunting svg', '.hv-cards > *', '.hv-flow > *'
+    '.hv-orb', '.hv-tray', '.home-party__hero', '.hv-sign', '.hv-flag', '.hv-bunting svg', '.hv-cards > *', '.hv-flow > :not(.hv-notes)', '.hv-notes > *'
 ].join(',');
 // The painted land and its life, and the greeting's words, which write themselves (styles/home_greeting.css).
 const NOT_WOKEN = '.greeting-sky, .hv-life, .hr, .greeting-glint, .hv-more, .hv-earth, .greeting-title, .greeting-line, .hidden, [hidden], script, style';
@@ -23,6 +23,9 @@ const HOLDS = 'is-lumi-on-her-way';
 /** ...and while her light crosses it: a redraw then would blink, so it waits (features/homeTurn.js#homeOpening). */
 const CROSSES = 'is-lumi-crossing';
 const LAST_PIECE_MS = 850;
+const GLIDE_MS = 520;
+/** The school's data keeps coming in for a while after Home has opened: so long it is still put in softly. */
+const FOLLOW_MS = 6000;
 // The header: what the edge of the light itself uncovers, and what opens as it passes.
 const HEADER_DRAWN = '.gcq-title-wrap > h1, .gcq-swash, .gcq-header-trim';
 const HEADER_PIECES = '.gcq-quote, .gcq-header-date .gcq-glyph-cell, .gcq-twinkle, .gcq-header-controls, .gcq-header-controls > *, .gcq-time-halo, .gcq-header-time .gcq-glyph-cell, .gcq-sunarc';
@@ -51,7 +54,17 @@ function piecesOf(root, out = []) {
     return out;
 }
 
-const nameOf = (el, box) => `${el.className?.baseVal ?? el.className}|${Math.round(box.left / 12)}|${Math.round(box.top / 12)}`;
+const restless = (name) => /^(is-|has-|hidden$)/.test(name);
+/** What a piece is, however often it is drawn anew: never where it stands or what it says at the moment. Only a note is its title. */
+const nameOf = (el) => [el.tagName, el.id || el.dataset.morphKey || el.dataset.fold || (el.matches('.hv-note') && el.querySelector('b')?.textContent) || '', ...String(el.className?.baseVal ?? el.className).split(/\s+/).filter((c) => c && !restless(c)).slice(0, 2)].join('|');
+
+/** Where a piece rests inside `root`, whatever is moving it just now (null for drawings, which have no such place). */
+function restOf(el, root) {
+    if (el.offsetTop === undefined) return null;
+    let x = 0; let y = 0;
+    for (let at = el; at && at !== root; at = at.offsetParent) { x += at.offsetLeft; y += at.offsetTop; }
+    return { x, y };
+}
 
 /**
  * Wakes Home from Lumi. `star` is where she settles ({ x, y }), `lands` the ms until she does: nothing of Home shows
@@ -64,8 +77,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     const html = document.documentElement;
     const wide = window.innerWidth;
     const high = window.innerHeight;
-    const began = performance.now();
-    const known = new Set();
+    const pieces = []; // every piece she wakes: { el, name, at, rest }
     const woken = new WeakSet();
 
     html.classList.add(WAKING, HOLDS);
@@ -82,34 +94,49 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     flare.style.cssText = glow.style.cssText;
     light.append(glow, flare);
     const full = reach * 2 / 480 / 0.86; // 480 px wide, its edge at 86%
-    glow.animate([{ transform: 'scale(0.05)' }, { transform: `scale(${full})` }], { duration: WAVE_MS, delay: lands, fill: 'backwards', easing: 'linear' });
+    const crossing = glow.animate([{ transform: 'scale(0.05)' }, { transform: `scale(${full})` }], { duration: WAVE_MS, delay: lands, fill: 'backwards', easing: 'linear' });
     glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.75, offset: 0.55 }, { opacity: 0 }], { duration: WAVE_MS, delay: lands, fill: 'both' });
     flare.animate([{ opacity: 0, transform: 'scale(0.2)' }, { opacity: 1, transform: 'scale(1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1.7)' }],
         { duration: 1100, delay: lands - 160, fill: 'both', easing: 'cubic-bezier(.3, .6, .4, 1)' });
 
-    const wake = (els) => {
-        const now = performance.now() - began;
+    /** From where a piece stood to where it now stands, on top of whatever is moving it already: two changes in a row become one path. */
+    const glideFrom = (el, from, to) => {
+        const x = from.x - to.x; const y = from.y - to.y;
+        if (Math.abs(x) + Math.abs(y) < 2) return;
+        el.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], { duration: GLIDE_MS, easing: 'cubic-bezier(.3, .1, .2, 1)', composite: 'add' });
+    };
+    // One clock for everything: the light's own. A busy start of the app holds the light back, and with it every piece.
+    const clock = () => (crossing.startTime === null ? 0 : document.timeline.currentTime - crossing.startTime);
+    const wake = (els, root) => {
+        const now = clock();
         // Read every place first, then move anything: one layout for all of them.
-        const places = els.map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none' }))
-            .filter(({ box }) => box.width && box.top < high && box.bottom > 0);
-        places.forEach(({ el, box, placed }) => {
+        const places = els.map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none', rest: restOf(el, root) }))
+            .filter(({ box }) => box.width);
+        places.forEach(({ el, box, placed, rest }) => {
             woken.add(el);
-            const name = nameOf(el, box);
-            const again = known.has(name);
-            known.add(name);
+            const name = nameOf(el);
             const x = Math.max(8, Math.min(wide - 8, box.left + box.width / 2));
-            const y = Math.min(box.top + box.height / 2, high - 12);
-            const at = waveMoment(star, { x, y }, { from: lands, wide, high });
-            // Drawn anew by fresh data: it keeps its moment. Only just arrived: it opens softly now.
-            let delay = at - now;
-            if (delay < 0) { if (again) return; delay = 0; }
+            const y = Math.max(8, Math.min(box.top + box.height / 2, high - 12));
+            // Drawn anew by fresh data: it takes over the moment of the one it replaces, and goes on from there.
+            const old = pieces.find((p) => p.name === name && !p.el.isConnected);
+            const at = old ? old.at : Math.max(now, waveMoment(star, { x, y }, { from: lands, wide, high }));
+            const delay = at - now;
+            if (old) {
+                if (old.rest && rest) glideFrom(el, old.rest, rest);
+                Object.assign(old, { el, rest });
+                if (delay < -LAST_PIECE_MS) return;
+            } else pieces.push({ el, name, at, rest, root });
+            // Far below the screen nobody sees it open: it simply stands there.
+            if (box.top > high * 1.3 || box.bottom < 0) return;
+            // A badge that swings in by itself (features/homeGreeting.js) needs no second entrance.
+            if (el.matches('.is-pill-arrive')) return;
 
             if (el.matches('.hv-bunting svg')) {
                 // The cord runs out from house to house a step ahead of its flags.
                 const start = waveMoment(star, { x: box.left, y }, { from: lands, wide, high });
                 const end = Math.max(start + 400, waveMoment(star, { x: box.right, y }, { from: lands, wide, high }));
                 el.animate([{ clipPath: 'inset(-40% 100% -40% 0)' }, { clipPath: 'inset(-40% 0 -40% 0)' }],
-                    { duration: end - start, delay: Math.max(0, start - now - 80), easing: 'linear', fill: 'backwards' });
+                    { duration: end - start, delay: start - now - 80, easing: 'linear', fill: 'backwards' });
                 return;
             }
             const flag = el.matches('.hv-flag');
@@ -119,7 +146,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             if (!placed && !flag) { from0.translate = big ? '0 22px' : '0 16px'; to.translate = '0 0'; }
             el.animate([from0, { opacity: 1, offset: 0.4 }, to],
                 { duration: big ? 760 : 620, delay, easing: big ? 'cubic-bezier(.2, .9, .25, 1.08)' : SPRING, fill: 'backwards' });
-            if (lite) return;
+            if (lite || old || box.top > high) return; // her touch falls on a piece once
             const size = Math.min(210, Math.max(box.width, box.height) * 1.5);
             light.insertAdjacentHTML('beforeend', `<i class="gcq-waking__touch" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${size.toFixed(0)}px;animation-delay:${Math.max(0, delay - 90).toFixed(0)}ms"></i>`);
             for (let i = 0; i < (flag ? 1 : 2); i += 1) {
@@ -128,38 +155,84 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             }
         });
     };
-    wake(piecesOf(page));
+    // The golden cord the notes hang on is drawn by the stylesheet: it comes down as the light gets there.
+    const wakeCord = () => {
+        const cord = page.querySelector('#home-reminders-container');
+        if (!cord || woken.has(cord)) return;
+        const box = cord.getBoundingClientRect();
+        if (!box.width) return;
+        woken.add(cord);
+        const delay = Math.max(0, waveMoment(star, { x: box.left, y: box.top }, { from: lands, wide, high }) - clock());
+        cord.animate([{ clipPath: 'inset(0 -4px 100% -4px)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { clipPath: 'inset(0 -4px 0 -4px)', opacity: 1 }],
+            { duration: 620, delay, easing: 'ease-out', fill: 'backwards', pseudoElement: '::before' });
+    };
+    wakeCord();
+    wake(piecesOf(page), page);
     const bar = document.querySelector(header ? '#app-screen header.gcq-sky-header' : '#m-teacher-header');
     if (bar) {
         const drawn = [...bar.querySelectorAll(header ? HEADER_DRAWN : '.m-header__title-wrap, .m-header__trim')].map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => box.width);
-        const parts = [...bar.querySelectorAll(header ? HEADER_PIECES : '.m-header__logo, .m-class-pill, .m-header__clock, .m-header__actions')].map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none' })).filter(({ box }) => box.width);
         drawn.forEach(({ el, box }) => {
             const at = `at ${(star.x - box.left).toFixed(0)}px ${(star.y - box.top).toFixed(0)}px`;
             el.animate([{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${reach.toFixed(0)}px ${at})` }], { duration: WAVE_MS, delay: lands, fill: 'backwards', easing: 'linear' });
         });
+    }
+    // The header's parts, now and whenever one is drawn anew or arrives late (the day's saying, the minute, a button).
+    const lightBar = () => {
+        if (!bar) return;
+        const now = clock();
+        const parts = [...bar.querySelectorAll(header ? HEADER_PIECES : '.m-header__logo, .m-class-pill, .m-header__clock, .m-header__actions')].filter((el) => !woken.has(el))
+            .map((el) => ({ el, box: el.getBoundingClientRect(), placed: getComputedStyle(el).translate !== 'none' })).filter(({ box }) => box.width);
         parts.forEach(({ el, box, placed }) => {
+            woken.add(el);
             const pill = el.matches('.gcq-quote, .gcq-header-controls');
             // A pill opens where the light first touches it.
             const x = pill ? Math.max(box.left, Math.min(box.right, star.x)) : box.left + box.width / 2;
             const inside = !pill && el.closest('.gcq-header-controls');
             const at = waveMoment(star, { x, y: box.top + box.height / 2 }, { from: lands, wide, high }) + (inside ? 90 : 0);
+            const name = nameOf(el);
+            const old = pieces.some((p) => p.name === name && !p.el.isConnected);
+            pieces.push({ el, name });
+            // A letter of the clock or the date that changes later on has its own small roll (ui/headerClock.js).
+            if (now > at && (old || el.matches('.gcq-glyph-cell'))) return;
             const start = { opacity: 0, scale: pill ? '0.86 1' : 0.7 };
-            const end = { opacity: 1, scale: 1 };
+            const end = { scale: 1 }; // only `opacity: 0` is ours: what it glows up to stays the part's own
             if (!placed) { start.translate = pill ? '-14px 0' : '0 5px'; end.translate = '0 0'; }
-            // Only `opacity: 0` is ours: what it glows up to stays the part's own.
-            delete end.opacity;
-            el.animate([start, end], { id: 'gcq-lit', duration: pill ? 720 : 560, delay: at, easing: pill ? 'cubic-bezier(.2, .8, .25, 1)' : SPRING, fill: 'backwards' });
+            el.animate([start, end], { id: 'gcq-lit', duration: pill ? 720 : 560, delay: Math.max(0, at - now), easing: pill ? 'cubic-bezier(.2, .8, .25, 1)' : SPRING, fill: 'backwards' });
         });
-    }
+    };
+    lightBar();
     document.body.append(light);
 
-    // Home is brought up to date as the school's data comes in: what is new waits for her too, and so does what was
-    // there but folded away (a note that comes out must not stand in the valley before her).
-    const watch = new MutationObserver(() => {
-        const fresh = piecesOf(page).filter((el) => !woken.has(el));
-        if (fresh.length) wake(fresh);
-    });
-    watch.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-state'] });
+    // Home is brought up to date as the school's data comes in, whoever draws it: what is new waits for her too (or
+    // opens softly once she has passed), so does what was there but folded away, and what has to make room glides.
+    const follow = (records) => {
+        const added = records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === 1);
+        const turning = !html.classList.contains(HOLDS) && page.querySelector('.is-home-turning'); // features/homeTurn.js moves it all itself
+        // Read first, then move: what has to make room, and what was folded away and is back.
+        const standing = pieces.filter((p) => p.rest && p.el.isConnected).map((p) => ({ p, to: p.el.offsetWidth ? restOf(p.el, p.root) : null }));
+        standing.forEach(({ p, to }) => { if (to && p.away) woken.delete(p.el); });
+        const fresh = piecesOf(page).filter((el) => {
+            if (woken.has(el)) return false;
+            // A piece that has only been cut up or put together differently is on show already; one put into a piece that stands is not.
+            const isNew = added.some((n) => n.contains(el));
+            const shown = pieces.some((p) => p.root === page && p.el !== el && p.el.isConnected && !p.away && ((!isNew && p.el.contains(el)) || el.contains(p.el)));
+            if (shown || turning) { woken.add(el); return false; }
+            return true;
+        });
+        standing.forEach(({ p, to }) => {
+            if (to && !p.away && !turning) glideFrom(p.el, p.rest, to);
+            p.away = !to;
+            if (to) p.rest = to;
+        });
+        wakeCord();
+        if (fresh.length) wake(fresh, page);
+        // Whatever has gone without a successor is gone: something new later on is not mistaken for it.
+        for (let i = pieces.length - 1; i >= 0; i -= 1) if (pieces[i].root === page && !pieces[i].el.isConnected) pieces.splice(i, 1);
+    };
+    const watch = new MutationObserver(follow);
+    watch.observe(page, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-state', 'data-no-line', 'data-no-names'] });
+    const watchBar = new MutationObserver(lightBar);
+    if (bar) watchBar.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
 
     // The phone island includes its own background and selection marker. Raise it as one piece.
     const dock = !header && document.getElementById('m-teacher-dock');
@@ -193,6 +266,6 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
     const greetingAt = greeting ? waveMoment(star, { x: greeting.left + greeting.width / 2, y: greeting.top }, { from: lands, wide, high }) : lands;
     glow.animate([{ offset: 0 }, { offset: 1 }], { duration: greetingAt }).finished.then(settle, settle);
     setTimeout(settle, lands + 2500);
-    setTimeout(() => watch.disconnect(), lands + 1800);
+    setTimeout(() => { watch.disconnect(); watchBar.disconnect(); }, lands + WAVE_MS + FOLLOW_MS);
     setTimeout(() => { html.classList.remove(WAKING); light.remove(); }, lands + 2800);
 }

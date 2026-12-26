@@ -68,3 +68,19 @@ test('the painted land is unpacked before it is drawn, so a redraw never shows i
     assert.doesNotMatch(read('features/homeVillage.mjs').match(/fetchpriority="high"[^\n]*/)[0], /decoding="async"/);
     assert.doesNotMatch(read('features/homeRealmLife.js'), /replaceWith/);
 });
+
+test('Lumi knows every piece by what it is, moves all by her light\'s own clock, and lets nobody cut in before Home is open', () => {
+    const js = read('ui/homeArrival.js');
+    const name = js.match(/const nameOf = .*/)[0];
+    assert.doesNotMatch(name, /index|children|offset/, 'a piece named by its place fades in again when something is put in front of it');
+    assert.match(js, /document\.timeline\.currentTime - crossing\.startTime/);
+    const app = read('app.js');
+    const wait = app.slice(app.indexOf('function waitForLoadingScreenSettled'));
+    assert.match(wait.slice(0, 1800), /gcq:home-open/);
+});
+
+test('the first live sky never writes the greeting a second time while it is being lit', () => {
+    const js = read('features/homeGreeting.js');
+    const body = js.slice(js.indexOf('export function refreshGreetingsInPlace'));
+    assert.ok(body.indexOf("opening === 'light'") > 0 && body.indexOf("opening === 'light'") < body.indexOf('querySelectorAll'));
+});

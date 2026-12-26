@@ -11,6 +11,7 @@ import { escapeHtml } from './roles/shared.js';
 import { composeHomeGreeting } from './homeGreetingWords.mjs';
 import { nameRibbonHtml } from './homeNotes.mjs';
 import { getSkyScene, getLastSkyReading } from './skyWeatherStage.js';
+import { homeOpening } from './homeTurn.js';
 
 const INTRO_MS = 2600;
 const SHIFT_MS = 1500;
@@ -100,7 +101,10 @@ export function playGreetingIntro(panel) {
         }
         panel.classList.remove('is-greeting-await');
         panel.classList.add('is-greeting-intro');
-        setTimeout(() => panel.classList.remove('is-greeting-intro', 'is-from-story', 'is-lumi-lit'), INTRO_MS);
+        const over = () => panel.classList.remove('is-greeting-intro', 'is-from-story', 'is-lumi-lit');
+        // Lumi's light has passed and the page may be redrawn from now on: words that come in then must not enter again.
+        if (panel.classList.contains('is-lumi-lit')) window.addEventListener('gcq:home-open', over, { once: true });
+        setTimeout(over, INTRO_MS);
     };
     if (!loadingScreenShowing()) {
         requestAnimationFrame(start);
@@ -171,8 +175,19 @@ function swapLine(lineEl, g, animate) {
     setTimeout(() => { old.remove(); lineEl.classList.remove('is-shifting'); }, SHIFT_MS);
 }
 
-/** Brings every greeting on screen up to date; animates only what really changed. */
-export function refreshGreetingsInPlace({ animate = true } = {}) {
+let waitsForLight = false;
+
+/** Brings every greeting on screen up to date; animates only what really changed. `sheen`: a light goes over the scene too. */
+export function refreshGreetingsInPlace({ animate = true, sheen = true } = {}) {
+    // The first live weather often lands while Lumi opens Home (ui/homeArrival.js). Not lit yet: the words change
+    // unseen. Being lit: they wait, or they would go out and write themselves a second time.
+    const opening = homeOpening();
+    if (opening === 'light') {
+        if (!waitsForLight) window.addEventListener('gcq:home-open', () => { waitsForLight = false; refreshGreetingsInPlace({ sheen: false }); }, { once: true });
+        waitsForLight = true;
+        return;
+    }
+    if (opening === 'dark') animate = false;
     const panels = document.querySelectorAll('.greeting-panel[data-greeting-key]');
     if (!panels.length) return;
     const g = currentHomeGreeting();
@@ -194,7 +209,7 @@ export function refreshGreetingsInPlace({ animate = true } = {}) {
             }
         }
         if (line) swapLine(line, g, motion);
-        if (motion) {
+        if (motion && sheen) {
             panel.classList.remove('is-sky-shift');
             void panel.offsetWidth;
             panel.classList.add('is-sky-shift');

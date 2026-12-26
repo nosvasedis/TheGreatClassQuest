@@ -246,7 +246,7 @@ html[data-wx-night="1"] .hv-smoke { filter: brightness(0.6); }
     background: linear-gradient(160deg, var(--pane-1), var(--pane-2));
     box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff94, 0 1px 2px #1f3a701f, 0 14px 28px -14px #1f3a7080;
 }
-.hv-weather .weather-glyph { position: static; width: 3.4rem; height: 3.4rem; margin: 0; }
+.hv-weather .weather-glyph { position: relative; width: 3.4rem; height: 3.4rem; margin: 0; }
 .hv-weather .weather-glyph svg { width: 100%; height: 100%; }
 .hv-weather .weather-temp { margin: 0; font-size: 1.75rem; white-space: nowrap; line-height: 1; color: inherit; text-shadow: none; letter-spacing: 0; }
 .hv-weather .weather-cond { margin: 0.15rem 0 0; font-weight: 700; font-size: 0.92rem; line-height: 1.2; color: inherit; text-shadow: none; opacity: 0.9; }
@@ -292,6 +292,10 @@ html[data-wx-night="1"] .hv-clear:not(.is-on) { color: #eef2ff; --pane-1: #4a56a
 @media (hover: hover) { .hv-notes-more:hover { transform: translateY(-2px); } }
 .hv-fold--weather[data-state="small"] .hv-weather { grid-template-columns: auto auto; padding: 0.15rem 1rem 0.2rem 0.5rem; border-radius: 99px; }
 .hv-fold--weather[data-state="small"] .hv-weather :is(.weather-meta, .weather-info, .weather-cond) { display: none; }
+/* Whoever unfolds the plaque (the teacher, the director, the first live sky): its words come up softly. */
+.hv-fold--weather[data-state="open"] .hv-weather :is(.weather-meta, .weather-info, .weather-cond) { animation: hv-weather-words 0.5s ease-out backwards; }
+@keyframes hv-weather-words { from { opacity: 0; } }
+.weather-glyph__old { position: absolute; inset: 0; pointer-events: none; }
 .hv-fold--weather[data-state="small"] .hv-weather .weather-glyph { width: 2.3rem; height: 2.3rem; }
 .hv-fold--weather[data-state="small"] .hv-weather .weather-temp { font-size: 1.15rem; }
 .hv-words .hv-fold--road[data-state="small"] .hv-road { display: grid; grid-template-columns: 13rem auto; align-items: center; gap: 1.1rem; width: auto; margin-top: 0.9rem; padding: 0.3rem 1rem 0.35rem 0.9rem; border-radius: 99px; }

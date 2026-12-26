@@ -374,7 +374,14 @@ function animateLoadingScreenOut(loadingScreen) {
 // so they never pop up on top of the loading/welcome moment.
 function waitForLoadingScreenSettled(loadingScreen) {
     const EXTRA_SETTLE_MS = 600;
-    return new Promise((resolve) => {
+    return new Promise((done) => {
+        // Lumi may still be on her way to the header, or her light crossing Home (ui/homeArrival.js): nothing cuts in.
+        const resolve = () => {
+            const html = document.documentElement.classList;
+            if (!html.contains('is-lumi-on-her-way') && !html.contains('is-lumi-crossing')) { done(); return; }
+            window.addEventListener('gcq:home-open', () => done(), { once: true });
+            setTimeout(done, 9000);
+        };
         if (!loadingScreen) { resolve(); return; }
         if (loadingScreen.classList.contains('hidden')) { setTimeout(resolve, EXTRA_SETTLE_MS); return; }
         const observer = new MutationObserver(() => {

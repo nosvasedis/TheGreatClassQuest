@@ -78,9 +78,20 @@ export function refreshWeatherCardInPlace(card, theme, scene, { reading = null, 
     const glyph = weatherGlyphSvg(scene, { moonPhase: moonPhase(now.getTime()) });
     const glyphKey = hashText(glyph);
     if (glyphEl && glyphEl.dataset.glyphKey !== glyphKey) {
-        const hadGlyph = glyphEl.children.length > 0;
+        const old = [...glyphEl.childNodes];
+        const melts = glyphEl.offsetWidth > 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         glyphEl.dataset.glyphKey = glyphKey;
-        glyphEl.innerHTML = hadGlyph ? `<span class="weather-glyph__swap">${glyph}</span>` : glyph;
+        glyphEl.innerHTML = glyph;
+        if (melts && old.some((n) => n.nodeType === 1)) {
+            // The new sky comes up over the old one, which goes only once it is covered: never an empty moment between.
+            const under = document.createElement('span');
+            under.className = 'weather-glyph__old';
+            under.append(...old.filter((n) => !n.classList?.contains('weather-glyph__old')));
+            const over = [...glyphEl.children];
+            glyphEl.prepend(under);
+            over.forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in-out' }));
+            under.animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 1200, fill: 'forwards' }).finished.then(() => under.remove(), () => under.remove());
+        }
     }
     const meta = card.querySelector('.weather-meta');
     const chips = metaChipsHtml(theme, reading);

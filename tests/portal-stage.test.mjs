@@ -6,8 +6,6 @@ import { portalBeats, portalNotes } from '../features/portalStage/portalTimeline
 import { buildPortalStory, isGrowthClass, normalizeCrossing } from '../features/portalStoryCore.mjs';
 import { evaluatePortal } from '../features/questRanksCore.mjs';
 import { endHtml, guardianSceneHtml, guardianWords, pipsHtml, riddleHtml } from '../features/portalGuardianView.mjs';
-import { portalPiecesHtml } from '../ui/modals/crystalPortalView.mjs';
-import { buildPortalView } from '../features/crystalPortalCore.mjs';
 
 const roster = (n) => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, name: `Hero${String.fromCharCode(65 + (i % 26))} Last`, classId: 'c1' }));
 const growthClass = { id: 'c1', name: 'Tiny Dragons', logo: '🐉', questLevel: 'Pre-Junior' };
@@ -94,23 +92,6 @@ test('a growth league hears the whole story without a number or a rank', () => {
     const session = { classData: growthClass, status: statusOf(4, 90), questions: 3, toPass: 2, results: [true], growth: true, challenge: { text: 'Say hello!', answer: '' } };
     const seen = [guardianSceneHtml(session, { stage: '' }), riddleHtml(session), pipsHtml(session), endHtml(session, true), endHtml(session, false), ...['hello', 'right', 'wrong', 'pass', 'fail'].map((m) => guardianWords(session, m))].map(spoken).join(' ');
     assert.doesNotMatch(seen, /\d/, seen);
-});
-
-test('the Portal window keeps numbers, order and ranks from a growth league, and shows them to the others', () => {
-    const party = (id, stars, completedAt) => ({ id, name: `Class ${id}`, logo: '🐝', level: 4, stars, goal: 300, progress: (stars / 300) * 100, completedAt, portal: statusOf(4, 1), owned: true });
-    const parties = [party('Bees', 320, null), party('Foxes', 290, null), party('Cats', 330, new Date(2026, 9, 6).getTime()), party('Owls', 100, null)];
-    const html = (league, activeClassId) => {
-        const view = buildPortalView({ parties, activeClassId, history: [], monthKey: '2026-10', monthKeys: ['2026-09', '2026-10'] });
-        return portalPiecesHtml(view, { league, monthKey: '2026-10', activeClassId, parties });
-    };
-    for (const id of ['Bees', 'Foxes', 'Cats', 'Owls']) {
-        const { plate, list } = html('Pre-Junior', id);
-        // The date a class stepped through is a date, not a score.
-        const seen = spoken(plate + list).replace(/\w{3},? \d+ Oct/g, '');
-        assert.doesNotMatch(seen, /\d|First|Quest Level|Starseekers|Stormriders/, seen.match(/.{0,60}(\d|First|Quest Level|Starseekers|Stormriders).{0,40}/)?.[0]);
-    }
-    assert.match(spoken(html('A', 'Foxes').list), /10 ★/);
-    assert.match(spoken(html('A', 'Cats').list), /Quest Level/);
 });
 
 test('the riddle and the class name are escaped', () => {

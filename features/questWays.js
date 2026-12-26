@@ -82,8 +82,8 @@ const PLACES = {
     async portal(classData) {
         await stepAsideProjector();
         await lookAt(classData);
-        const { openCrystalPortalModal } = await import('../ui/modals/crystalPortal.js');
-        await openCrystalPortalModal();
+        const { openQuestPlace } = await import('../ui/modals/questPlace.js');
+        openQuestPlace('portal');
     },
     async journal(classData) {
         await stepAsideProjector();

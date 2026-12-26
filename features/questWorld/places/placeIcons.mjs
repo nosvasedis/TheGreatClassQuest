@@ -1,0 +1,25 @@
+/** The drawings of the milestones' pages: the four Portal runes, the ranks' road and small signs. Light-shaped, no outlines, no ids. Pure. */
+const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
+const star = (x, y, r, fill, k = 0.5) => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5; const d = i % 2 ? r * k : r; return `${(x + Math.cos(a) * d).toFixed(1)} ${(y + Math.sin(a) * d).toFixed(1)}`; }).join('L')}Z" fill="${fill}" stroke="${fill}" stroke-width="1" stroke-linejoin="round"/>`;
+/** A rune: a standing stone with its sign cut in, glowing once it is lit. */
+const SIGNS = {
+    stars: (a, b) => star(24, 24.5, 10.5, b) + star(24, 23.500, 8.500, a),
+    virtues: (a, b) => [0, 90, 180, 270].map((t) => `<g transform="rotate(${t} 24 24)"><path d="M24 23c-5.500-2-6.500-6-4.500-8.500 1.500-1.800 3.700-1.300 4.500.5.8-1.800 3-2.300 4.500-.5 2 2.500 1 6.500-4.500 8.500Z" fill="${t % 180 ? b : a}"/></g>`).join('') + `<circle cx="24" cy="24" r="1.900" fill="#fff"/>`,
+    lanterns: (a, b) => `<path d="M20.500 14.500a3.500 3.500 0 0 1 7 0" fill="none" stroke="${b}" stroke-width="2"/><path d="M18 15h12l1.500 3h-15zM17.500 31.500h13l-1.500 3h-10z" fill="${b}"/><path d="M17.500 18.500h13v12.500h-13z" fill="${b}" opacity=".45"/><path d="M24 20.500c3 3 3.600 5 2.500 7.200a2.900 2.900 0 0 1-5 0c-1.100-2.200-.5-4.200 2.500-7.200Z" fill="${a}"/>`,
+    guardian: (a, b) => `<path d="M13 24q11-12 22 0-11 12-22 0Z" fill="${b}"/><circle cx="24" cy="24" r="5.300" fill="${a}"/><path d="M24 19.700q2.200 4.300 0 8.600-2.200-4.300 0-8.600Z" fill="#33255f"/><path d="M15 15.500q9-6 18 0" fill="none" stroke="${b}" stroke-width="2.200" stroke-linecap="round"/>`,
+    ownLight: (a, b) => Array.from({ length: 8 }, (_, i) => `<path d="M22.600 14.500 24 10l1.400 4.500Z" fill="${i % 2 ? b : a}" stroke="${i % 2 ? b : a}" stroke-width="1.200" stroke-linejoin="round" transform="rotate(${i * 45} 24 24)"/>`).join('') + `<circle cx="24" cy="24" r="7" fill="${b}"/><circle cx="24" cy="23.400" r="5.800" fill="${a}"/><path d="M20.600 22.300q1-2.600 3.400-2.900" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round"/>`
+};
+export const runeStone = (id, lit) => svg(`${lit ? '<circle cx="24" cy="24" r="23.500" fill="#ffd976" opacity=".28"/><circle cx="24" cy="24" r="20.500" fill="#ffe59a" opacity=".35"/>' : ''}
+    <path d="M12 43q-3.500-1-3.300-5L10 15q.6-6 5.500-8.500Q24 2.500 32 6q5.300 2.500 6.200 8.500l1.500 23q.3 4.500-3.700 5.500Z" fill="${lit ? '#6b4fc0' : '#77718f'}"/>
+    <path d="M12.500 39.500q-1.900-.4-1.700-3l1.300-21q.4-5 4.600-7Q24 5.200 31.300 8q4.300 2 5 7l1.400 21q.2 3-2 3.500Z" fill="${lit ? '#9272ea' : '#a7a2bb'}"/>
+    <path d="M14.500 15.500q.4-3.700 3.600-5.200 4.800-2.100 9.500-1.300-8.500 1.200-9.800 7L16.500 30l-2.500 5Z" fill="#fff" opacity="${lit ? 0.4 : 0.32}"/>
+    <path d="m34 37 2.300-1.500-1.300-6-1.500 3.500ZM14 38l3.500-1.500 3 2Z" fill="#241a4a" opacity=".2"/>
+    <g transform="translate(24 24.500) scale(.86) translate(-24 -24)">${(SIGNS[id] || SIGNS.stars)(lit ? '#fff6c9' : '#e7e4f0', lit ? '#ffc93f' : '#d0ccdf')}</g>`);
+export const lantern = (lit) => `<svg class="qpl-lantern${lit ? ' is-lit' : ''}" viewBox="0 0 24 32" aria-hidden="true">${lit ? '<ellipse cx="12" cy="17.500" rx="12" ry="13" fill="#ffd35e" opacity=".36"/>' : ''}<path d="M9 5.500a3 3 0 0 1 6 0" fill="none" stroke="#9c6b2c" stroke-width="1.600"/><path d="M6.500 6h11l2 3.500h-15zM5 25.500h14l-2 3.500H7z" fill="${lit ? '#c2862e' : '#8d8799'}"/><path d="M5.500 9.500h13l1 8-1 8h-13l-1-8z" fill="${lit ? '#ffb52e' : '#c5c0d2'}"/><path d="M8 9.500h8l.5 8-.5 8H8l-.5-8z" fill="${lit ? '#fff0a6' : '#dad6e3'}"/>${lit ? '<path d="M12 12c2.800 3 3.300 5.200 2.300 7.300a2.600 2.600 0 0 1-4.600 0c-1-2.100-.5-4.300 2.300-7.300Z" fill="#ff8f2e"/><path d="M12 16c1.300 1.500 1.500 2.600 1 3.500a1.200 1.200 0 0 1-2 0c-.5-.9-.3-2 1-3.500Z" fill="#fff7cf"/>' : ''}</svg>`;
+export const PLACE_ICONS = Object.freeze({
+    close: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    back: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.500 4 6.500 10l6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    star: svg(star(24, 25, 20, '#e8952a') + star(24, 24, 17, '#ffd04a') + '<path d="M14 22q4-2 5.500-8" fill="none" stroke="#fff6cf" stroke-width="3" stroke-linecap="round"/>'),
+    up: svg('<path d="M24 5 41 23H31.500v18h-15V23H7z" fill="#2f8f66"/><path d="M24 7 38 21.500h-8.500V38H24z" fill="#54c78f"/><path d="M24 7v31h-5V21.500h-8.500z" fill="#8be3b4"/>'),
+    road: svg('<path d="M3 41Q9 20 24 15t20-8v34Z" fill="#7fc367"/><path d="M14 43q1-13 11-17t6-9q-1-2-5-2 12-2 11 4t-9 10-3 14Z" fill="#ffe2a0"/><path d="M34 5v12" stroke="#8a5a28" stroke-width="2.400" stroke-linecap="round"/><path d="m35 5 9 3.500L35 12Z" fill="#e85a50"/>')
+});

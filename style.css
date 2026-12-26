@@ -226,9 +226,6 @@
 /* 44. Team Quest living storybook map */
 @import url('./styles/team_quest_map_living.css');
 
-/* 44a. Realm Overview modal (tap a realm crest on the Team Quest map) */
-/* styles/realm_overview.css loads with ui/modals/realmOverview.js (lazy, not first paint) */
-
 /* 45. Teacher Team Quest phone/tablet race overview */
 
 

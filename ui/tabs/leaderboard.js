@@ -490,13 +490,13 @@ function bindTeamQuestBoard(board) {
         }
         if (target.closest('.portal-trigger')) {
             playPlaceSound('portal');
-            import('../modals/crystalPortal.js').then((m) => m.openCrystalPortalModal());
+            import('../modals/questPlace.js').then((m) => m.openQuestPlace('portal')).catch(quietly('ui/tabs/leaderboard.js portal'));
             return;
         }
         const zone = target.closest('.zone-trigger');
         if (zone) {
             playPlaceSound(zone.dataset.zone);
-            import('../modals/realmOverview.js').then((m) => m.openZoneOverviewModal(zone.dataset.zone)).catch(quietly('ui/tabs/leaderboard.js realm window'));
+            import('../modals/questPlace.js').then((m) => m.openQuestPlace(zone.dataset.zone)).catch(quietly('ui/tabs/leaderboard.js milestone'));
             return;
         }
         const jump = target.closest('[data-tqp-jump]');

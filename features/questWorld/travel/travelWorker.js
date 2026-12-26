@@ -1,12 +1,13 @@
 /** Paints away from the page: the wide land for the travelling view with its relief, or the clearing round one class's campfire and the leaves before it. */
 import { createLandRenderer } from '../land/landRenderer.js';
 import { CAMP_EYE, buildCampPlan, campLight } from '../land/campPlan.mjs';
+import { PLACE_EYE } from '../land/placePlan.mjs';
 
-async function paintCamp({ season, realm, cloth, light, soft, width, detail }) {
+async function paintCamp({ season, realm, place, cloth, light, soft, width, detail }) {
     const renderer = createLandRenderer(); const height = Math.round((width * 9) / 16);
     const layer = (front) => {
         const canvas = new OffscreenCanvas(width, height);
-        const picture = renderer.renderPlan(buildCampPlan({ season, realm, cloth, front }), { ...CAMP_EYE, light, soft, width, height, detail, shadow: 2048, sprite: true, lights: campLight, sun: { centre: [0, 2, -12], w: 44, h: 30 } });
+        const picture = renderer.renderPlan(buildCampPlan({ season, place, realm, cloth, front }), { ...(place ? PLACE_EYE : CAMP_EYE), light, soft, width, height, detail, shadow: 2048, sprite: true, lights: campLight, sun: { centre: [0, 2, -12], w: 44, h: 30 } });
         canvas.getContext('2d').drawImage(picture, 0, 0); picture.close?.(); return canvas;
     };
     const both = [layer(false), layer(true)]; renderer.destroy();

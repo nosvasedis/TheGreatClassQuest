@@ -40,18 +40,30 @@
 .tv-party__rose { position: absolute; inset: -17%; width: 134%; height: 134%; }
 .tv-party.is-mine .tv-party__rose { animation: tv-turn 26s linear infinite; }
 @keyframes tv-turn { to { rotate: 360deg; } }
-.tv-party__logo { position: absolute; left: 50%; top: 50%; display: grid; width: 66%; height: 66%; place-items: center; overflow: hidden; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #fff6dc 70%, #f3e2b8); font-size: calc(var(--size) * 0.36); line-height: 1; }
+.tv-party__logo { position: absolute; left: 50%; top: 50%; display: grid; width: 64%; height: 64%; place-items: center; overflow: hidden; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #fff6dc 70%, #f3e2b8); font-size: calc(var(--size) * 0.36); line-height: 1; }
 .tv-party__logo svg { width: 82%; height: 82%; }
-.tv-party[data-rim='gold'] .tv-party__logo { top: 57%; width: 58%; height: 58%; }
-.tv-party[data-rim='gold'] .tv-party__rose { top: -10%; }
-.tv-party__rim { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tv-party__name { position: absolute; left: 50%; bottom: 112%; padding: 0.14em 0.75em 0.18em; translate: -50% 0; color: #55310f; white-space: nowrap; font-size: clamp(0.8rem, calc(var(--size) * 0.2), 1.15rem); font-weight: 600; border-radius: 99px; background: linear-gradient(#fffaf0, #f7e6bd); box-shadow: 0 2px 7px rgba(50, 25, 5, 0.38), inset 0 -1px 0 rgba(150, 95, 30, 0.35); }
-.tv-party.is-mine .tv-party__name { color: #fff; background: linear-gradient(#4f9be8, #2766b8); box-shadow: 0 2px 9px rgba(20, 50, 110, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+/* An enamel medal in the class's own colour (features/questArt/classMedal.mjs). */
+:is(.tv-party, .tv-edge)[data-cloth='0'] { --cloth: #c8413b; --cloth-lit: #ee7060; --cloth-deep: #8f2828; }
+:is(.tv-party, .tv-edge)[data-cloth='1'] { --cloth: #2f74bd; --cloth-lit: #5fa5ea; --cloth-deep: #1c4d85; }
+:is(.tv-party, .tv-edge)[data-cloth='2'] { --cloth: #34905b; --cloth-lit: #5fc386; --cloth-deep: #1f6540; }
+:is(.tv-party, .tv-edge)[data-cloth='3'] { --cloth: #8a55c4; --cloth-lit: #b088e6; --cloth-deep: #5a3190; }
+:is(.tv-party, .tv-edge)[data-cloth='4'] { --cloth: #c97a14; --cloth-lit: #f0a93e; --cloth-deep: #8d500a; }
+:is(.tv-party, .tv-edge)[data-cloth='5'] { --cloth: #1b8c8d; --cloth-lit: #4cc2c1; --cloth-deep: #0f6063; }
+.tv-party__rim { position: absolute; inset: -4%; width: 108%; height: 108%; max-width: none; filter: drop-shadow(0 3px 4px rgba(40, 20, 8, 0.45)); }
+.tv-party__crown { position: absolute; left: 50%; top: -30%; z-index: 1; width: 56%; max-width: none; translate: -50% 0; filter: drop-shadow(0 2px 2px rgba(70, 35, 5, 0.5)); }
+/* Its name on a silk ribbon of the same colour, the ends folded behind. */
+.tv-party__name { position: absolute; left: 50%; bottom: 114%; width: max-content; translate: -50% 0; color: #fff; white-space: nowrap; font-size: clamp(0.84rem, calc(var(--size) * 0.205), 1.18rem); font-weight: 600; line-height: 1.3; text-shadow: 0 1px 2px rgba(20, 6, 20, 0.6); }
+.tv-party.is-leader .tv-party__name { bottom: 130%; }
+.tv-party__name > span { position: relative; z-index: 1; display: block; padding: 0.1em 0.7em 0.16em; border-radius: 0.22em; background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 42%), linear-gradient(180deg, var(--cloth-lit), var(--cloth) 60%, var(--cloth-deep)); box-shadow: 0 3px 7px rgba(35, 15, 15, 0.42), inset 0 1.5px 0 rgba(255, 233, 170, 0.8), inset 0 -1.5px 0 rgba(255, 233, 170, 0.5); }
+.tv-party__name::before, .tv-party__name::after { content: ''; position: absolute; top: 0.3em; width: 0.95em; height: 1.4em; background: linear-gradient(var(--cloth), var(--cloth-deep)); }
+.tv-party__name::before { right: calc(100% - 0.35em); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 42% 50%); }
+.tv-party__name::after { left: calc(100% - 0.35em); clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%); }
+.tv-party.is-mine .tv-party__name > span { box-shadow: 0 0 0 2px #ffe08a, 0 0 1rem rgba(255, 212, 96, 0.85), 0 3px 7px rgba(35, 15, 15, 0.42); }
 .tv-party__name small { margin-left: 0.4em; font-size: 0.86em; font-weight: 500; opacity: 0.85; }
 .tv[data-step='whole'] .tv-party__name small { display: none; }
 
 /* A party out of sight: which way it is, and a press flies there. */
-.tv-edge { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #fbeecb 70%, #e9cf97); box-shadow: 0 3px 10px rgba(45, 22, 4, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.7); font-size: 1.3rem; line-height: 46px; text-align: center; cursor: pointer; pointer-events: auto; }
+.tv-edge { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px; padding: 0; border: 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #fff3d6 62%, #ecd6a4); box-shadow: 0 0 0 1.5px #ffe7a4, 0 0 0 5px var(--cloth), 0 0 0 6.5px #e9b850, 0 5px 13px rgba(45, 22, 4, 0.5); font-size: 1.3rem; line-height: 46px; text-align: center; cursor: pointer; pointer-events: auto; }
 .tv-edge[hidden] { display: none; }
 .tv-edge svg:not(.tv-edge__way) { width: 30px; height: 30px; vertical-align: middle; }
 .tv-edge__way { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px; pointer-events: none; }
@@ -127,78 +139,31 @@
 .tv-mark { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 50%; background: none; font: inherit; cursor: pointer; pointer-events: auto; will-change: transform; contain: layout style; }
 .tv-mark[hidden] { display: none; }
 .tv-mark:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.tv-mark__plate { position: absolute; left: 50%; top: 88%; padding: 0.14em 0.8em 0.2em; translate: -50% var(--down, 0); color: #4a3b8f; white-space: nowrap; font-size: 0.95rem; font-weight: 600; border-radius: 99px; background: linear-gradient(#ffffffee, #ebe6ffee); box-shadow: 0 2px 8px rgba(40, 25, 90, 0.3); transition: scale 200ms; }
+.tv-mark { --sign: #b0683c; --sign-lit: #e09a5f; --sign-deep: #74401f; }
+.tv-mark[data-mark='silver'] { --sign: #4f78ad; --sign-lit: #89b1e0; --sign-deep: #2f4f7d; }
+.tv-mark[data-mark='gold'] { --sign: #c9811c; --sign-lit: #f4bf52; --sign-deep: #87500c; }
+.tv-mark[data-mark='crystal'] { --sign: #8357c4; --sign-lit: #b795ee; --sign-deep: #523089; }
+.tv-mark[data-mark='portal'] { --sign: #4e59cf; --sign-lit: #8f9cff; --sign-deep: #2c3190; }
+.tv-mark--sky { --sign: #5d4cb4; --sign-lit: #9b8bea; --sign-deep: #352777; }
+/* A signpost: the crest of the place set in a carved board of its own colour, with a small gold tag for its share of the road. */
+.tv-mark__plate { position: absolute; left: 50%; top: 88%; display: flex; align-items: center; box-sizing: border-box; height: 2rem; padding: 0 0.95rem 0.1rem 0.35rem; translate: calc(-50% + 0.6rem) var(--down, 0); color: #fff; white-space: nowrap; font-size: 1rem; font-weight: 600; text-shadow: 0 1px 2px rgba(20, 8, 40, 0.55); border-radius: 0.6rem 1rem 1rem 0.6rem; background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), transparent 34%), linear-gradient(180deg, var(--sign-lit), var(--sign) 55%, var(--sign-deep)); box-shadow: 0 0 0 1.5px rgba(255, 236, 186, 0.75), 0 4px 10px rgba(30, 14, 40, 0.42), inset 0 -3px 5px rgba(30, 10, 40, 0.22); transition: scale 200ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.tv-mark__plate img { flex: none; width: 3rem; height: 3rem; margin: -0.5rem 0.4rem -0.4rem -1.7rem; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(25, 10, 40, 0.5)); }
+.tv-mark__plate small { margin: 0 -0.45rem 0 0.6rem; padding: 0.04rem 0.5rem 0.1rem; color: #6a3f06; font-size: 0.86rem; font-weight: 600; text-shadow: none; border-radius: 99px; background: linear-gradient(#fff4c8, #ffcf5a); }
+/* Until somebody has been there its lamp is out. */
+.tv-mark:not(.is-lit) .tv-mark__plate { filter: saturate(0.62) brightness(0.93); }
+.tv-mark.is-lit .tv-mark__plate { box-shadow: 0 0 0 2px #ffe08a, 0 0 1rem rgba(255, 206, 90, 0.75), 0 4px 10px rgba(30, 14, 40, 0.42), inset 0 -3px 5px rgba(30, 10, 40, 0.22); }
 .tv-mark.is-low .tv-mark__plate { opacity: 0; }
 /* On the land the names belong to the view of the whole race; up close a milestone speaks for itself. While its card is up, the card has the name. */
-.tv-mark--land .tv-mark__plate { color: #4c3a1c; opacity: 0; background: linear-gradient(#fffdf5ee, #f4e6c4ee); transition: opacity 260ms ease, scale 200ms; }
+.tv-mark--land .tv-mark__plate { opacity: 0; transition: opacity 260ms ease, scale 200ms; }
 .tv__marks[data-far='true'] .tv-mark--land:not(.is-low) .tv-mark__plate { opacity: 1; }
 .tv__marks .tv-mark.is-pointed .tv-mark__plate { opacity: 0; }
-.tv-mark__plate small { margin-left: 0.45em; font-size: 0.86em; opacity: 0.8; }
-.tv-mark.is-lit .tv-mark__plate { color: #6a430c; background: linear-gradient(#fff8dd, #ffdf8f); }
 .tv-mark:hover .tv-mark__plate { scale: 1.07; }
 .tv__parties { z-index: 1; }
 .tv__edges, .tv__near, .tv__do, .tv__book-side { z-index: 2; }
 
-.tv-card { position: absolute; left: 0; top: 0; z-index: 4; display: grid; grid-template-columns: 3.4rem 1fr; column-gap: 0.7rem; box-sizing: border-box; width: 17rem; padding: 0.7rem 0.8rem 0.75rem; color: #55310f; text-align: left; pointer-events: none; border-radius: 1.3rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 10px 28px rgba(45, 22, 4, 0.42), inset 0 1px 0 #fff; opacity: 0; visibility: hidden; translate: 0 6px; scale: 0.96; transition: opacity 130ms ease, translate 130ms ease, scale 130ms ease, visibility 0s 130ms; }
-.tv-card.is-up { opacity: 1; visibility: visible; translate: none; scale: none; animation: tv-rise 260ms cubic-bezier(0.2, 1.3, 0.4, 1); }
-@keyframes tv-rise { from { opacity: 0; translate: 0 10px; scale: 0.9; } }
-.tv-card.is-up img { animation: tv-pop 460ms cubic-bezier(0.3, 1.7, 0.5, 1) 40ms backwards; }
-@keyframes tv-pop { from { scale: 0.4; rotate: -12deg; } }
-.tv-card[hidden], .tv-page[hidden] { display: none; }
-.tv-card img { grid-row: span 2; width: 3.4rem; height: 3.4rem; object-fit: contain; }
-.tv-card b { align-self: end; font-size: 1.15rem; line-height: 1.15; }
-.tv-card small { color: #7c5a2e; font-size: 0.88rem; }
-.tv-card__who { grid-column: 1 / -1; margin-top: 0.5rem; display: flex; align-items: center; gap: 0.3rem; padding: 0.35rem 0.6rem; font-size: 0.95rem; font-weight: 600; border-radius: 0.8rem; background: rgba(214, 160, 70, 0.2); }
-.tv-card__who svg { flex: none; width: 1.4rem; height: 1.4rem; }
-
-.tv-page { position: absolute; right: 1.1rem; top: calc(var(--tv-top, 0px) + 1rem); bottom: calc(var(--tv-foot, 0px) + 1rem); z-index: 5; display: flex; flex-direction: column; box-sizing: border-box; width: min(23rem, calc(100% - 2.2rem)); padding: 1.1rem 1.2rem 0.8rem; color: #55310f; cursor: default; border-radius: 1.6rem; background: linear-gradient(#fffdf6, #f8e6bb); box-shadow: 0 14px 40px rgba(45, 22, 4, 0.5), inset 0 1px 0 #fff;  touch-action: auto; }
-/* It grows out of the milestone that was pressed, and turning to the next one slides it along the road. */
-.tv-page.is-up { animation: tv-page 420ms cubic-bezier(0.2, 1.12, 0.36, 1); }
-.tv-page[data-way='on'].is-up { animation-name: tv-page-on; }
-.tv-page[data-way='back'].is-up { animation-name: tv-page-back; }
-.tv-page.is-leaving { opacity: 0; scale: 0.94; pointer-events: none; transition: opacity 180ms ease, scale 180ms ease; }
-@keyframes tv-page { from { opacity: 0; scale: 0.12; } 45% { opacity: 1; } }
-@keyframes tv-page-on { from { opacity: 0; translate: 46px 0; } }
-@keyframes tv-page-back { from { opacity: 0; translate: -46px 0; } }
-.tv-page[data-place='sky'] { background: linear-gradient(#fdfbff, #e6defb); }
-.tv-page__art { position: relative; grid-row: span 2; width: 4.4rem; height: 4.4rem; }
-.tv-page__art::before { content: ''; position: absolute; inset: -26%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 208, 96, 0.75), rgba(255, 208, 96, 0) 66%); animation: tv-glow 3.4s ease-in-out infinite alternate; }
-.tv-page[data-place='sky'] .tv-page__art::before { background: radial-gradient(circle, rgba(176, 140, 255, 0.7), rgba(120, 190, 255, 0) 66%); }
-.tv-page__art img { position: relative; animation: tv-pop 620ms cubic-bezier(0.3, 1.7, 0.5, 1) 120ms backwards, tv-sway 4.2s ease-in-out 800ms infinite alternate; }
-@keyframes tv-glow { from { opacity: 0.55; scale: 0.9; } to { opacity: 1; scale: 1.08; } }
-@keyframes tv-sway { from { translate: 0 -2px; } to { translate: 0 3px; } }
-.tv-page li { animation: tv-row 380ms cubic-bezier(0.2, 1.2, 0.4, 1) calc(140ms + var(--order, 0) * 55ms) backwards; }
-@keyframes tv-row { from { opacity: 0; translate: 0 12px; } }
-.tv-page li i { animation: tv-fill 900ms cubic-bezier(0.2, 0.9, 0.3, 1) calc(260ms + var(--order, 0) * 55ms) backwards; }
-@keyframes tv-fill { from { background-size: 0 100%, auto; } }
-.tv-page header { display: grid; grid-template-columns: 4.4rem 1fr; column-gap: 0.8rem; padding-right: 2.2rem; }
-.tv-page header img { width: 4.4rem; height: 4.4rem; object-fit: contain; }
-.tv-page h2 { align-self: end; margin: 0; font-size: 1.45rem; font-weight: 600; line-height: 1.1; outline: 0; }
-.tv-page header small { color: #7c5a2e; font-size: 0.95rem; }
-.tv-page > p { margin: 0.7rem 0 0; font-size: 1.02rem; line-height: 1.4; }
-.tv-page__lists { flex: 1; min-height: 0; margin: 0.5rem -0.4rem 0; padding: 0 0.4rem; overflow-y: auto; }
-.tv-page h3 { margin: 0.6rem 0 0.35rem; color: #7c5a2e; font-size: 0.92rem; font-weight: 600; }
-.tv-page ul { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.tv-page li { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 0 0.6rem; padding: 0.35rem 0.7rem 0.35rem 0.4rem; border-radius: 0.9rem; background: rgba(255, 255, 255, 0.72); }
-.tv-page li.is-mine { background: #dcebff; }
-.tv-page li b { font-weight: 600; }
-.tv-page li small { font-size: 0.9rem; }
-.tv-page li i { grid-column: 2 / -1; height: 0.4rem; margin-top: 0.15rem; border-radius: 9px; background: linear-gradient(90deg, #f0a93a, #ffd35e) 0 0 / calc(var(--share) * 100%) 100% no-repeat, rgba(120, 75, 20, 0.16); }
-.tv-page__logo { display: grid; grid-row: span 2; place-items: center; width: 2.2rem; height: 2.2rem; font-size: 1.4rem; }
-.tv-page__logo svg { width: 1.9rem; height: 1.9rem; }
-.tv-page footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 0.5rem; margin-top: 0.6rem; }
-.tv-page__turn, .tv-page__close { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.3rem 0.8rem; color: #6a3f14; border: 0; border-radius: 99px; background: linear-gradient(#fffefa, #f8e9c6); box-shadow: 0 0 0 1px rgba(170, 112, 40, 0.24), 0 2px 6px rgba(90, 50, 10, 0.16), inset 0 1px 0 #fff; font: 600 0.92rem 'Fredoka', system-ui, sans-serif; text-align: left; cursor: pointer; }
-.tv-page__turn svg, .tv-page__close svg { flex: none; width: 1.1rem; height: 1.1rem; }
-.tv-page__turn--on { flex-direction: row-reverse; text-align: right; }
-.tv-page__turn--on svg { rotate: 180deg; }
-.tv-page__close { position: absolute; right: 0.8rem; top: 0.8rem; justify-content: center; width: 2.6rem; padding: 0; }
-.tv-page :is(.tv-page__turn, .tv-page__close):hover { background: linear-gradient(#fff, #ffdf9a); }
-.tv-page button:focus-visible { outline: 3px solid #4f9be8; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .tv-card.is-up, .tv-card.is-up img, .tv-page.is-up, .tv-page li, .tv-page li i, .tv-page__art::before, .tv-page__art img { animation: none; } }
-
 .tv-party[hidden] { display: none; }
 /* Its place in the race, a small coin on its shoulder. */
-.tv-party__rank { position: absolute; right: -4%; bottom: 0; z-index: 1; display: grid; place-items: center; width: 34%; height: 34%; color: #6a3f14; font-size: calc(var(--size) * 0.22); font-weight: 700; line-height: 1; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fffdf2, #ffe39a 60%, #e0a63f); box-shadow: 0 2px 5px rgba(45, 22, 4, 0.45), inset 0 0 0 1.5px rgba(255, 255, 255, 0.75); }
+.tv-party__rank { position: absolute; right: -9%; bottom: -5%; z-index: 1; display: grid; place-items: center; width: 40%; height: 40%; color: #5a3206; font-size: calc(var(--size) * 0.22); font-weight: 700; line-height: 1; background: center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(45, 22, 4, 0.45)); }
 .tv-party__lock { position: absolute; left: -4%; bottom: 0; z-index: 1; display: grid; place-items: center; width: 34%; height: 34%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #8f7bd6, #54439b); box-shadow: 0 2px 5px rgba(30, 18, 70, 0.5), inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
 .tv-party__lock svg { width: 68%; height: 68%; }
 .tv-party.is-selected { z-index: 3000 !important; }
@@ -230,20 +195,29 @@
 .tv-kid { max-width: 15rem; margin-left: 0; padding: 0.1rem 0.75rem 0.18rem; color: #3f2a78; font-size: 1.02rem; font-weight: 600; text-align: center; border-radius: 1rem; background: linear-gradient(#fff, #efe9ff); box-shadow: 0 3px 10px rgba(35, 20, 80, 0.4); translate: -50% -100%; }
 .tv-kid.is-saying { padding: 0.4rem 0.95rem 0.5rem; line-height: 1.3; }
 .tv-kid[hidden], .tv-pin[hidden] { display: none; }
-.tv-pin { display: grid; padding: 0.28rem 0.85rem 0.36rem; translate: -50% calc(-100% - 16px); font-size: 0.95rem; line-height: 1.25; text-align: center; border-radius: 1rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 4px 13px rgba(45, 22, 4, 0.4); }
-.tv-pin b { font-weight: 600; }
-.tv-pin::after { content: ''; position: absolute; left: 50%; top: calc(100% + 5px); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle, #fff 0 32%, #ffcf5a 36% 100%); box-shadow: 0 1px 4px rgba(45, 22, 4, 0.5); }
+/* A spot on the road (features/questWorld/travel/travelPin.js): a glimpse of its realm with the stretch of road in it. */
+.tv-pin { width: 15.5rem; padding: 0.35rem 0.35rem 0.5rem; text-align: center; border-radius: 1.25rem; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 0 0 1px rgba(170, 112, 40, 0.24), 0 10px 24px rgba(45, 22, 4, 0.4), inset 0 1.5px 0 #fff; }
+.tv-pin__view { position: relative; display: flex; align-items: center; justify-content: space-between; height: 5.4rem; overflow: hidden; padding: 0 0.4rem; border-radius: 0.95rem 0.95rem 0.45rem 0.45rem; box-shadow: inset 0 0 0 1px rgba(80, 40, 10, 0.2); }
+.tv-pin__view canvas { position: absolute; left: -10%; top: 50%; width: 120%; translate: 0 -52%; }
+.tv-pin__view::before { content: ''; position: absolute; inset: 45% 0 0; z-index: 1; background: linear-gradient(transparent, rgba(40, 20, 50, 0.4)); }
+.tv-pin__view > img { position: relative; z-index: 2; align-self: flex-end; width: 2.3rem; height: 2.3rem; margin-bottom: 0.3rem; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(20, 8, 30, 0.55)); }
+.tv-pin__road { position: absolute; left: 3.1rem; right: 3.1rem; bottom: 1.2rem; z-index: 2; height: 0.5rem; border-radius: 9px; background: rgba(255, 250, 232, 0.85); box-shadow: 0 1px 4px rgba(20, 8, 30, 0.55); }
+.tv-pin__road i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--walked) * 100%); border-radius: 9px; background: linear-gradient(90deg, #ffb53a, #ffdf6b); }
+.tv-pin__road b { position: absolute; left: calc(var(--here) * 100%); top: 50%; width: 1.7rem; height: 1.7rem; translate: -50% -54%; background: #fff; clip-path: polygon(50% 0, 63% 34%, 100% 37%, 71% 60%, 81% 96%, 50% 76%, 19% 96%, 29% 60%, 0 37%, 37% 34%); }
+.tv-pin__road b::after { content: ''; position: absolute; inset: 0.2rem; background: linear-gradient(#cfc8dc, #9c93b3); clip-path: inherit; }
+.tv-pin__road b.is-lit::after { background: linear-gradient(#ffe27a, #f59f1c); }
+.tv-pin__who { position: absolute; left: calc(var(--walked) * 100%); bottom: 0.75rem; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; font-size: 1rem; line-height: 1; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff, #fff3d6); box-shadow: 0 0 0 2px #3d86dc, 0 2px 5px rgba(20, 8, 30, 0.5); }
+.tv-pin__who svg { width: 1.3rem; height: 1.3rem; }
+.tv-pin__words { display: grid; padding: 0.35rem 0.5rem 0; color: #7c5a2e; font-size: 0.96rem; line-height: 1.25; }
+.tv-pin__words b { color: #55310f; font-size: 1.22rem; font-weight: 600; }
+.tv-pin::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% + 11px); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle, #fff 0 32%, #ffcf5a 36% 100%); box-shadow: 0 1px 4px rgba(45, 22, 4, 0.5); }
+.tv-pin--below::after { top: auto; bottom: calc(100% + 13px); }
 .tv.is-on-kid { cursor: pointer; }
 .tv.is-on-kid .tv-mark { cursor: pointer; }
 
 /* The month's plaque hangs under the roof when the map has the whole window. */
 .tv .tq-map-title { display: none; }
 .tv.is-full.is-settled:not(.is-racing, .has-page) .tq-map-title { display: block; top: 0.9rem; z-index: 3; opacity: 1; visibility: visible; }
-
-/* A realm's own door, on its page. */
-.tv-page__door { display: flex; align-items: center; justify-content: center; gap: 0.5rem; order: -1; flex: 1 0 100%; min-height: 2.9rem; padding: 0.4rem 1rem 0.5rem; color: #5b2f06; font: 600 1.08rem 'Fredoka', system-ui, sans-serif; border: 0; border-radius: 99px; background: linear-gradient(180deg, #ffe9a3, #fbc34c 52%, #eea22f); box-shadow: 0 0 0 1px rgba(170, 100, 20, 0.3), 0 6px 14px rgba(120, 66, 6, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 9px rgba(196, 104, 10, 0.3); cursor: pointer; transition: transform 120ms ease; }
-.tv-page__door:hover { transform: translateY(-1px); }
-.tv-page__door:active { transform: translateY(2px); }
 
 /* Peeking at another league: its milestones neither light up nor open. */
 .tv[data-peek='true'] .tv-mark { pointer-events: none; }
@@ -256,7 +230,8 @@
 .tv.is-open:is(.is-racing, .is-race-ahead, .is-passing) :is(.tv__near, .tv__do, .tv__book-side) { opacity: 0; translate: 0 130%; pointer-events: none; }
 .tv.is-open:is(.is-race-ahead, .is-passing):not(.is-racing) .tv__marks, .tv.is-passing .tv__parties, .tv.is-passing .tv__edges { opacity: 0; transition-duration: 220ms; }
 .tv.is-racing .tv__edges { visibility: hidden; }
-.tv:is(.is-racing, .is-race-ahead) .tv-party:not(.is-home) :is(small, .tv-party__rank) { visibility: hidden; }
+.tv:is(.is-racing, .is-race-ahead) .tv-party:not(.is-home) :is(small, .tv-party__rank, .tv-party__crown) { visibility: hidden; }
+.tv-party.is-masked .tv-party__crown { visibility: hidden; }
 .tv.is-racing .tv-party { cursor: default; }
 
 @media (max-width: 760px) {
@@ -278,18 +253,6 @@
     .tv-btn--round svg { width: 1.35rem; height: 1.35rem; }
     .tv-up i { width: 1.7rem; height: 1.7rem; font-size: 0.92rem; }
     .tv-up svg { width: 1.25rem; height: 1.25rem; }
-    /* A milestone's page keeps its room for the classes: the ways on are arrows beside the door. */
-    .tv-page { top: calc(var(--tv-top, 0px) + 0.4rem); bottom: calc(var(--tv-foot, 0px) + 0.4rem); width: min(25rem, calc(100% - 2.2rem)); padding: 0.7rem 0.9rem; }
-    .tv-page header { grid-template-columns: 3rem 1fr; }
-    .tv-page header :is(img, .tv-page__art) { width: 3rem; height: 3rem; }
-    .tv-page > p { margin-top: 0.4rem; font-size: 0.98rem; line-height: 1.3; }
-    .tv-page__lists { margin-top: 0.1rem; }
-    .tv-page h3 { margin: 0.35rem 0 0.25rem; }
-    .tv-page li { padding-block: 0.15rem; }
-    .tv-page footer { flex-wrap: nowrap; margin-top: 0.4rem; }
-    .tv-page__door { order: 0; flex: 1; min-height: 2.6rem; }
-    .tv-page__turn { min-width: 2.6rem; justify-content: center; }
-    .tv-page footer:has(.tv-page__door) .tv-page__turn span { display: none; }
 }
 /* A narrow projector: everything a little closer together, so nothing lies on anything. */
 @media (min-width: 761px) and (max-width: 1180px) {

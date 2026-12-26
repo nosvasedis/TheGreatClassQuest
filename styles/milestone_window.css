@@ -1,57 +1,8 @@
 /* ============================================================
-   THE REALM WINDOW: one window for the four realms and the Crystal Portal of the
-   Team Quest map (#milestone-details-modal). Left, a picture window on the living map
-   with the place's name under it; right, the way between the five stops and where every
-   class stands. Shared parts live here; realm rows in realm_overview.css, the Portal's
-   own cards in crystal_portal.css. Markup: ui/modals/realmOverviewView.mjs,
-   realmWindowView.mjs, crystalPortalView.mjs. Motion is transform/opacity only.
+   THE REALM WINDOW: a picture window on the living map (ui/modals/realmWindow.js,
+   realmWindowView.mjs), used by the realm banner and the realm story. Motion is
+   transform/opacity only.
    ============================================================ */
-
-/* ── The shell ─────────────────────────────────────────────── */
-#milestone-details-modal[data-modal-mode] { background: rgba(24, 16, 10, 0.68); }
-
-#milestone-details-modal[data-modal-mode] .milestone-details-panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 72rem;
-    height: min(92vh, 46rem);
-    max-height: none;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 1.75rem;
-    background: #fbf5e8;
-    box-shadow:
-        0 0 0 3px #6b4423,
-        0 0 0 6px #e8bd62,
-        0 0 0 8px #6b4423,
-        0 34px 70px rgba(14, 8, 2, 0.55);
-}
-
-#milestone-details-modal[data-modal-mode] .milestone-details-header { position: absolute; top: 0.8rem; right: 0.8rem; z-index: 9; margin: 0; }
-
-#milestone-details-modal[data-modal-mode] #milestone-modal-close-btn {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border: 2px solid #6b4423;
-    border-radius: 50%;
-    background: linear-gradient(180deg, #fffdf6, #fbe3ac);
-    color: #5a3413;
-    font-size: 1.55rem;
-    line-height: 1;
-    box-shadow: 0 3px 0 #6b4423, 0 8px 16px rgba(40, 22, 6, 0.28);
-    transition: transform 0.18s ease;
-}
-#milestone-details-modal[data-modal-mode] #milestone-modal-close-btn:hover { transform: translateY(-2px); }
-#milestone-details-modal[data-modal-mode] #milestone-modal-close-btn:active { transform: translateY(2px); }
-#milestone-details-modal[data-modal-mode] #milestone-modal-close-btn:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px; }
-
-#milestone-details-modal[data-modal-mode] #milestone-modal-content { flex: 1 1 auto; min-height: 0; margin: 0; text-align: left; }
 
 /* ── The page: picture and plate on the left, the league on the right ── */
 .ro {
@@ -195,9 +146,6 @@
 
 /* ── Phones and narrow windows: the picture on top, one scroll ─ */
 @media (max-width: 859px) {
-    #milestone-details-modal[data-modal-mode] { padding: 0.75rem; }
-    #milestone-details-modal[data-modal-mode] .milestone-details-panel { height: 94dvh; border-radius: 1.35rem; }
-    #milestone-details-modal[data-modal-mode] #milestone-modal-content { overflow: hidden auto; overscroll-behavior: contain; }
     .ro { display: block; height: auto; }
     .ro-window { height: min(38vh, 19rem); }
     .ro-plate { padding: 0.7rem 1rem 0.95rem; }
@@ -215,7 +163,6 @@
 
 /* The classroom projector: a bigger window, read from the back row. */
 @media (min-width: 1600px) and (min-height: 940px) {
-    #milestone-details-modal[data-modal-mode] .milestone-details-panel { max-width: 88rem; height: min(88vh, 56rem); }
     .ro { font-size: 1.1rem; }
 }
 

@@ -10,7 +10,7 @@ import { bookPicturesReady, leafAway, paintBookPlace, placeBook } from '../party
  * `parties()` = [{ key, name, el, mine, leader, up }] in the order of the race; `story(classId)` opens the Portal
  * story; `modelOf(party)`: the words of its page beside the campfire (campPage.mjs); `opened(party)` and `closed()` tell the map; `remember(key)` keeps the open book through a live update.
  */
-export function mountBook({ root, modelOf, quiet: hushed = () => false, parties, spotOf, story, opened, closed, remember, still }) {
+export function mountBook({ root, modelOf, quiet: hushed = () => false, parties, spotOf, story, opened, closed, remember, still, paint = () => {} }) {
     const popover = root.querySelector('[data-map-popover]'); const body = popover.querySelector('[data-map-popover-body]');
     let open = null; let pinned = false; let quiet = false; let showing = 0; let hiding = 0; let folding = 0;
     const of = (el) => parties().find((p) => p.el === el) || null;
@@ -50,7 +50,7 @@ export function mountBook({ root, modelOf, quiet: hushed = () => false, parties,
         pinned = pin || pinned; const mode = !pinned ? 'tag' : atCamp() ? 'camp' : 'book'; const fresh = open !== party || popover.dataset.mode !== mode;
         if (fresh) {
             const page = mode === 'camp' ? document.createElement('template') : root.querySelector(`template[data-${pinned ? 'card' : 'tag'}-for="${CSS.escape(party.key)}"]`);
-            if (mode === 'camp') page.innerHTML = campPageHtml(modelOf(party), { many: parties().length > 1, quiet: hushed() });
+            if (mode === 'camp') page.innerHTML = campPageHtml(modelOf(party), { many: parties().length > 1, quiet: hushed(), cloth: party.cloth || 0 });
             if (!page) return;
             open?.el.classList.remove('is-selected'); open?.el.setAttribute('aria-expanded', 'false');
             popover.dataset.state = 'closed'; popover.dataset.mode = mode; popover.toggleAttribute('data-instant', instant);
@@ -58,7 +58,7 @@ export function mountBook({ root, modelOf, quiet: hushed = () => false, parties,
             const leaving = turn ? body.querySelector('[data-party-book]') : null;
             body.replaceChildren(page.content.cloneNode(true)); const hint = body.querySelector('.tq-tag__hint'); if (hint) hint.textContent = 'Click to visit their campfire';
             if (leaving && mode === 'book') leafAway(body, leaving);
-            open = party;
+            open = party; const view = body.querySelector('[data-book-view]'); if (view) paint(view, view.dataset.bookView);
             if (mode === 'book') paintBookPlace(popover, root, spotOf(party));
         }
         popover.setAttribute('aria-label', pinned ? `${party.name}: quest party` : 'Quest party'); popover.dataset.pinned = String(pinned);

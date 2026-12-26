@@ -11,7 +11,7 @@ import '../../../styles/quest_travel_race.css';
 import { ensureAudioReady, playJourneyMusic, warmJourneyMusic } from '../../../audio.js';
 import { escapeHtml } from '../../../utils/html.mjs';
 import { quietly } from '../../../utils/runtimeMetrics.js';
-import { PORTAL_SWIRL, REALM_CRESTS, TOKEN_RIMS, TOKEN_ROSES } from '../../questArt/questCrests.mjs';
+import { PORTAL_SWIRL, REALM_CRESTS } from '../../questArt/questCrests.mjs';
 import { BEAT, journeyNotes, raceCalls, shareAt } from '../journeyPlan.mjs';
 import { beyondPoint } from '../starwardWay.mjs';
 import { PORTAL, pointAtProgress } from '../worldGeometry.mjs';
@@ -81,7 +81,7 @@ export function playTravelRace({ root, layer, plan, news, told, parties, quietNu
     const clearSigns = () => { sign?.classList.add('is-gone'); beacons.forEach(({ el }) => el.classList.add('is-gone')); };
 
     // ── The badges ────────────────────────────────────────────────────────
-    const starring = new Set(); const calls = new Map(); const masks = new Map();
+    const starring = new Set(); const calls = new Map(); const masks = new Set();
     /** Its moment: its name, and its place once the race has shown it. */
     const call = (key, { gain = 0, bare = false, second = false } = {}) => {
         const p = partyOf(key); const e = entries.get(key); if (!p) return; uncall(key); starring.add(key);
@@ -90,9 +90,9 @@ export function playTravelRace({ root, layer, plan, news, told, parties, quietNu
         el.innerHTML = `${escapeHtml(p.name)}${place}${!bare && !quietNumbers && gain > 0 ? ` <em>+${gain}★</em>` : ''}`; p.el.append(el); p.el.classList.add('is-called'); calls.set(key, el);
     };
     function uncall(key) { starring.delete(key); calls.get(key)?.remove(); calls.delete(key); partyOf(key)?.el.classList.remove('is-called'); }
-    /** In a first race nobody can tell who is ahead: plain rims, until each class has earned its own. */
-    const mask = (p) => { const rim = p.el.querySelector('.tv-party__rim'); const rose = p.el.querySelector('.tv-party__rose'); masks.set(p.key, [rim, rim?.src, rose, rose?.src, p.el.dataset.rim]); if (rim) rim.src = TOKEN_RIMS.slate; if (rose) rose.src = TOKEN_ROSES.slate; p.el.dataset.rim = 'slate'; p.el.classList.add('is-masked'); };
-    const unmask = (key) => { const was = masks.get(key); if (!was) return; masks.delete(key); const [rim, rimSrc, rose, roseSrc, tier] = was; if (rim) rim.src = rimSrc; if (rose) rose.src = roseSrc; const { el } = partyOf(key); el.dataset.rim = tier; el.classList.remove('is-masked'); };
+    /** In a first race nobody can tell who is ahead: no crown and no lock, until each class has earned its own. */
+    const mask = (p) => { masks.add(p.key); p.el.classList.add('is-masked'); };
+    const unmask = (key) => { if (masks.delete(key)) partyOf(key).el.classList.remove('is-masked'); };
     if (whole) parties.forEach(mask);
 
     // ── Where everyone is ─────────────────────────────────────────────────
@@ -285,7 +285,7 @@ export function playTravelRace({ root, layer, plan, news, told, parties, quietNu
 
     function end(how) {
         if (over) return; over = true; listeners.abort(); music?.stop(how === 'whole' ? 1.2 : 0.25);
-        [...masks.keys()].forEach(unmask); [...calls.keys()].forEach(uncall); root.classList.remove('is-tense'); parties.forEach((p) => p.el.classList.remove('is-home'));
+        [...masks].forEach(unmask); [...calls.keys()].forEach(uncall); root.classList.remove('is-tense'); parties.forEach((p) => p.el.classList.remove('is-home'));
         layer.classList.add('is-over'); const old = [...layer.children]; setTimeout(() => { old.forEach((el) => el.remove()); layer.classList.remove('is-over'); }, 450);
         settle(how);
     }

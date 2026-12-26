@@ -8,6 +8,7 @@
 import '../styles/trial_history_pdf.css';
 import { loadPdfTools } from '../utils/lazyLibraries.js';
 import { esc } from './scholarScrollCore.mjs';
+import { DICTATION_ART, TEST_ART, studySign } from './scholarStudyArt.mjs';
 import {
     LAYOUTS,
     PDF_PAGE_HEIGHT,
@@ -62,8 +63,8 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
  * @param {string[]} ctx.kindsAvailable
  * @param {Array} ctx.students
  * @param {() => Array} ctx.loadedScores scores already in memory for this class
- * @param {(from: Date|null) => boolean} ctx.needsArchive
- * @param {() => Promise<Array>} ctx.fetchArchive  every score for the class (fills the book too)
+ * @param {(from: Date|null) => boolean} ctx.needsMonths  some months of the period are not open yet
+ * @param {(from: Date|null) => Promise<Array>} ctx.fetchMonths  opens those months (in the window too)
  * @param {Function} ctx.pctOf
  * @param {Function} ctx.labelOf
  * @param {Function} ctx.timeOf
@@ -86,7 +87,7 @@ export function openTrialHistoryExport(ctx) {
     veil.className = 'thx-veil';
     veil.innerHTML = `
         <div class="thx-sheet" role="dialog" aria-modal="true" aria-labelledby="thx-title">
-            <button type="button" class="th-x" data-thx-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+            <button type="button" class="th-x" data-thx-close aria-label="Close">${studySign('close')}</button>
             <!-- The binder's press: the pages as they will come out -->
             <div class="thx-press" aria-hidden="true">
                 <span class="thx-press__screw"></span><span class="thx-press__plate"></span>
@@ -100,7 +101,7 @@ export function openTrialHistoryExport(ctx) {
                 <fieldset class="thx-field">
                     <legend class="thx-label">What to include</legend>
                     <div class="thx-chips" data-thx-kinds>
-                        ${kindsAvailable.map((k) => `<button type="button" class="thx-chip" data-kind="${k}" aria-pressed="false"><i class="fas ${k === 'dictation' ? 'fa-pen-nib' : 'fa-file-alt'}" aria-hidden="true"></i>${k === 'dictation' ? 'Dictations' : 'Tests'}</button>`).join('')}
+                        ${kindsAvailable.map((k) => `<button type="button" class="thx-chip" data-kind="${k}" aria-pressed="false"><span class="thx-chip__art" aria-hidden="true">${k === 'dictation' ? DICTATION_ART : TEST_ART}</span>${k === 'dictation' ? 'Dictations' : 'Tests'}</button>`).join('')}
                     </div>
                 </fieldset>` : ''}
                 <fieldset class="thx-field">
@@ -136,7 +137,7 @@ export function openTrialHistoryExport(ctx) {
                 <p class="thx-count" data-thx-count aria-live="polite"></p>
                 <button type="button" class="thx-go" data-thx-go>
                     <span class="thx-go__fill" aria-hidden="true"></span>
-                    <i class="fas fa-feather-alt" aria-hidden="true"></i><span data-thx-go-label>Make the PDF</span>
+                    <span class="thx-go__sign" aria-hidden="true">${studySign('page')}</span><span data-thx-go-label>Make the PDF</span>
                 </button>
             </footer>
             </div>
@@ -189,14 +190,14 @@ export function openTrialHistoryExport(ctx) {
 
         const p = period();
         const model = modelFrom(ctx.loadedScores());
-        const archive = ctx.needsArchive(p.from);
+        const older = ctx.needsMonths(p.from);
         const countEl = $('[data-thx-count]');
-        const empty = !model.resultCount && !archive;
+        const empty = !model.resultCount && !older;
         countEl.classList.toggle('is-empty', empty);
         countEl.innerHTML = model.resultCount
-            ? `<b>${groupCountLabel(model)}</b> · <b>${model.resultCount}</b> result${model.resultCount === 1 ? '' : 's'}<small>${esc(p.label)}${archive ? ' · older records will be fetched from the archive' : ''}</small>`
-            : archive
-                ? `Nothing loaded yet for this period<small>${esc(p.label)} · the archive will be checked when you make it</small>`
+            ? `<b>${groupCountLabel(model)}</b> · <b>${model.resultCount}</b> result${model.resultCount === 1 ? '' : 's'}<small>${esc(p.label)}${older ? ' · the older months are added when you make it' : ''}</small>`
+            : older
+                ? `Nothing loaded yet for this period<small>${esc(p.label)} · the older months are added when you make it</small>`
                 : `No results in this period<small>${esc(p.label)}</small>`;
         goBtn.setAttribute('aria-disabled', String(empty || !kinds().length));
     };
@@ -243,13 +244,11 @@ export function openTrialHistoryExport(ctx) {
         busy = true;
         veil.classList.add('is-pressing');
         goBtn.disabled = true;
-        const icon = goBtn.querySelector('.fas');
-        icon.className = 'fas fa-spinner fa-spin';
         try {
             const p = period();
             setGo('Gathering the records…', 0.05);
             const [scores] = await Promise.all([
-                ctx.needsArchive(p.from) ? ctx.fetchArchive() : Promise.resolve(ctx.loadedScores()),
+                ctx.needsMonths(p.from) ? ctx.fetchMonths(p.from) : Promise.resolve(ctx.loadedScores()),
                 loadPdfTools()
             ]);
             const model = modelFrom(scores);
@@ -270,7 +269,6 @@ export function openTrialHistoryExport(ctx) {
             busy = false;
             veil.classList.remove('is-pressing');
             goBtn.disabled = false;
-            icon.className = 'fas fa-feather-alt';
             if (veil.isConnected) { setGo('Make the PDF'); refresh(); }
         }
     }

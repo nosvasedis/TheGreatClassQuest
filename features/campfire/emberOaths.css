@@ -30,7 +30,8 @@
 .eo-modal:not(.hidden) .eo-shell{animation:eo-arrive .5s cubic-bezier(.16,1,.3,1) both}
 .eo-modal.is-closing .eo-shell{animation:eo-leave .24s cubic-bezier(.5,0,.75,0) both}
 .eo-shell{--ink:#3a2233;--cream:#fff1d3;--soft:#d3d5f7;--paper:radial-gradient(ellipse 80% 40% at 40% 0,#fffdf6,transparent),linear-gradient(175deg,#fff7e2,#ffe2ae);--pad:clamp(16px,2vw,30px);
-  position:relative;display:flex;flex-direction:column;width:min(1420px,100%);height:100%;max-height:940px;border-radius:2rem;isolation:isolate;color:var(--cream);font-family:var(--gcq-font-display);font-weight:500;font-size:1rem;background:#101744;box-shadow:0 0 0 5px #b4662f,0 0 0 8px #e0a06e,0 0 0 11px #6e3423,0 24px 60px #0009}
+  position:relative;display:flex;flex-direction:column;width:min(1420px,100%);height:100%;max-height:940px;border-radius:2rem;isolation:isolate;color:var(--cream);font-family:var(--gcq-font-display);font-weight:500;font-size:1rem;background:#101744;box-shadow:inset 0 0 0 1px #ffe0b030,0 0 0 1px #0a0f30,0 0 60px -6px #ff9d4a40,0 24px 60px #0009}
+.eo-ico{display:inline-grid;place-items:center;font-style:normal}.eo-ico .dsign{width:1.15em;height:1.15em}.eo-shell .gcq-close .dsign{width:1.3rem;height:1.3rem}
 .eo-shell *{box-sizing:border-box}.eo-shell [hidden]{display:none!important}
 :where(.eo-shell) button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .eo-shell :is(button,input,textarea,summary):focus-visible{outline:3px solid #ffb52e;outline-offset:3px}
@@ -82,14 +83,14 @@
 /* One lantern. The garland is one drawn arc per lantern; neighbours meet at the pegs. */
 .eo-lamp{position:relative;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:2.2rem .5rem .8rem;border:0;background:none;color:var(--cream);text-align:center}
 .eo-lamp::before{content:"";position:absolute;left:0;right:0;top:-1.6rem;height:2.6rem;border-bottom:3px solid #d49a55;border-radius:50%}
-.eo-lamp-body{position:relative;display:grid;place-items:center;width:6.1rem;height:6.6rem;border-radius:46% 46% 42% 42%;background:linear-gradient(100deg,#39418a,#535ca8 45%,#2c3374);box-shadow:inset 0 0 0 2.5px #8189d2,inset 0 -9px 0 #262d69,inset 0 9px 0 #262d69;transform-origin:50% -1.2rem;transition:transform .35s var(--gcq-ease-spring)}
+.eo-lamp-body{position:relative;display:grid;place-items:center;width:6.1rem;height:6.6rem;border-radius:46% 46% 42% 42%;background:linear-gradient(100deg,#39418a,#535ca8 45%,#2c3374);box-shadow:inset 0 -12px 16px -6px #171c4c,inset 0 9px 12px -6px #aab2ff66,inset 10px 0 16px -10px #171c4c,0 12px 16px -10px #04081f;transform-origin:50% -1.2rem;transition:transform .35s var(--gcq-ease-spring)}
 .eo-lamp-body::before{content:"";position:absolute;left:50%;top:-1.3rem;width:2.5px;height:1.35rem;margin-left:-1px;background:#d49a55}
-.eo-lamp:not(.is-unlit) .eo-lamp-body{background:linear-gradient(100deg,#a8542f,#cf7a3c 45%,#8f4029);box-shadow:inset 0 0 0 2.5px #f0b070,inset 0 -9px 0 #7e3324,inset 0 9px 0 #7e3324}
+.eo-lamp:not(.is-unlit) .eo-lamp-body{background:radial-gradient(circle at 36% 26%,#f3b071,transparent 46%),linear-gradient(100deg,#a8542f,#cf7a3c 45%,#8f4029);box-shadow:inset 0 -12px 16px -6px #6a2718,inset 0 9px 12px -6px #ffd9a880,inset 10px 0 16px -10px #5d2317,0 12px 16px -10px #04081f}
 /* The lit paper lies over the unlit one: its opacity is the promise's light. */
-.eo-lamp-body::after{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;opacity:var(--light,0);transition:opacity .6s;background:radial-gradient(circle at 50% 56%,#fffbe0,#ffd36b 46%,#f5943a);box-shadow:inset 0 0 0 2.5px #ffe9b0,inset 0 -9px 0 #b4552c,inset 0 9px 0 #b4552c,0 0 34px 8px #ffb45c77}
+.eo-lamp-body::after{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;opacity:var(--light,0);transition:opacity .6s;background:radial-gradient(circle at 50% 56%,#fffbe0,#ffd36b 46%,#f5943a);box-shadow:inset 0 -12px 18px -6px #b4552c,inset 0 9px 12px -5px #fffbe0,0 0 34px 8px #ffb45c77}
 .eo-lamp .eo-avatar{z-index:1}
 .eo-lamp.is-unlit .eo-avatar{opacity:.72}
-.eo-lamp-mark{position:absolute;z-index:2;right:-.35rem;top:.35rem;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;font-size:1.05rem;background:#fff6df;box-shadow:0 0 0 2.5px #b4662f}
+.eo-lamp-mark{position:absolute;z-index:2;right:-.35rem;top:.35rem;display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;font-size:1.05rem;background:#fff6df;box-shadow:0 4px 7px -2px #04081f}
 .eo-lamp-mark.is-star{color:#fff;background:#f0861e;box-shadow:0 0 0 2.5px #fff0c4}
 .eo-lamp-name{display:flex;align-items:baseline;justify-content:center;gap:.4rem;max-width:100%;margin-top:.15rem;font-family:var(--gcq-font-title);font-size:1.2rem;line-height:1.15;text-shadow:0 2px 0 #0a0d2b;overflow-wrap:anywhere}
 .eo-lamp-name small{font-size:.9rem;color:#ffd27a;white-space:nowrap}.eo-lamp-name small i{margin-right:.15rem;font-size:.8em}
@@ -104,7 +105,7 @@
 .eo-view.is-entering .eo-lamp-body{animation:eo-hang .6s var(--gcq-ease-out) both;animation-delay:calc(var(--i) * 35ms)}
 
 /* The page */
-.eo-page{position:relative;min-height:0;align-self:start;max-height:100%;padding:1.2rem 1.4rem 1.3rem;overflow:hidden auto;border-radius:1.7rem;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 5px #e3b57c;scrollbar-width:thin;scrollbar-color:#d9a86c transparent}
+.eo-page{position:relative;min-height:0;align-self:start;max-height:100%;padding:1.2rem 1.4rem 1.3rem;overflow:hidden auto;border-radius:1.7rem;color:var(--ink);background:var(--paper);box-shadow:inset 0 2px 0 #fffdf5,0 18px 26px -16px #04081f;scrollbar-width:thin;scrollbar-color:#d9a86c transparent}
 .eo-page.is-turning>*{animation:eo-page .38s var(--gcq-ease-out) both}
 .eo-faces{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem .3rem}
 .eo-faces b{margin-left:.3rem;font-family:var(--gcq-font-title);font-weight:400}
@@ -113,7 +114,7 @@
 .eo-next p{margin:0 0 .4rem;font-size:1.15rem;font-weight:600;line-height:1.35;text-wrap:balance}
 .eo-next-art{display:grid;place-items:center;width:5.4rem;height:5.4rem;border-radius:50%;font-size:2.5rem;color:#ffe9a8;background:#39418a}
 .eo-then{display:grid;gap:.6rem;padding-top:1rem;border-top:3px dotted #d9a86c}
-.eo-then button{display:grid;grid-template-columns:2rem 1fr auto;align-items:center;gap:.7rem;padding:.65rem 1rem .75rem;border:0;border-radius:1.1rem;text-align:left;font-size:1rem;font-weight:500;background:#fffdf5;box-shadow:inset 0 0 0 2px #e3b57c,0 3px 0 #cf9a5c;transition:transform .2s var(--gcq-ease-spring)}
+.eo-then button{display:grid;grid-template-columns:2rem 1fr auto;align-items:center;gap:.7rem;padding:.65rem 1rem .75rem;border:0;border-radius:1.1rem;text-align:left;font-size:1rem;font-weight:500;background:#fffdf5;box-shadow:inset 0 2px 0 #fff,0 0 0 1px #d9a86c55,0 9px 12px -9px #7a4416;transition:transform .2s var(--gcq-ease-spring)}
 .eo-then button:hover{transform:translateY(-2px)}
 .eo-then b{display:block;font-family:var(--gcq-font-title);font-weight:400;font-size:1.15rem;line-height:1.2}
 .eo-then i{color:#d9622a;font-size:1.25rem;text-align:center}.eo-then i:last-child{font-size:1rem}
@@ -187,7 +188,7 @@
 .eo-strip-item.is-done .eo-avatar{filter:none;box-shadow:0 0 0 2px #fff3d6,0 0 0 4.5px #ff9d3a}
 .eo-strip-item.is-current .eo-avatar{filter:none;transform:scale(1.2);box-shadow:0 0 0 2.5px #fff,0 0 0 5px #ffd27a}
 .eo-forge-grid{flex:1;display:grid;grid-template-columns:18.5rem minmax(0,1fr);gap:clamp(16px,2vw,32px);align-items:start}
-.eo-reading{display:grid;justify-items:center;gap:.3rem;padding:1.3rem 1.1rem 1.1rem;border-radius:1.7rem;text-align:center;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 5px #e3b57c}
+.eo-reading{display:grid;justify-items:center;gap:.3rem;padding:1.3rem 1.1rem 1.1rem;border-radius:1.7rem;text-align:center;color:var(--ink);background:var(--paper);box-shadow:inset 0 2px 0 #fffdf5,0 18px 26px -16px #04081f}
 .eo-reading-hero{padding:.3rem 0 .6rem}
 .eo-reading h3{font-size:1.65rem}
 .eo-reading-sub{margin:0;font-weight:600;color:#7d5a4c}
@@ -243,7 +244,7 @@
 
 /* ─── A letter to the family ─── */
 .eo-share{display:grid;place-items:center;min-height:100%}
-.eo-letter{position:relative;display:grid;gap:.8rem;width:min(720px,100%);padding:clamp(1.2rem,3vw,2.4rem);border-radius:1.4rem;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 5px #e3b57c,0 9px 0 #6e3423}
+.eo-letter{position:relative;display:grid;gap:.8rem;width:min(720px,100%);padding:clamp(1.2rem,3vw,2.4rem);border-radius:1.4rem;color:var(--ink);background:var(--paper);box-shadow:inset 0 2px 0 #fffdf5,0 18px 26px -16px #04081f,0 9px 0 #6e3423}
 .eo-letter h3{padding-right:7rem;font-size:clamp(1.5rem,2.6vw,2.2rem);color:#a3401b}
 .eo-letter .eo-muted{margin:0;padding-right:7rem;font-size:1.05rem}
 .eo-letter textarea{min-height:10rem;resize:vertical;font-size:1.35rem;line-height:1.5;padding:1rem 1.2rem}

@@ -145,7 +145,7 @@ export const UPGRADE_MESSAGES = {
     },
     Elite: {
         default: 'AI-powered features unlock on the Elite plan. Contact me to upgrade.',
-        adventureLog: 'The personalised AI diary and generated storybook image are on Elite. Pro has the full manual log, your own uploaded pictures, and Hero of the Day.',
+        adventureLog: 'The AI diary, with pictures of the day starring your own heroes, is on Elite. Pro has the full manual log, your own uploaded pictures, and Hero of the Day.',
         storyWeavers: 'The Training Grounds (four class games, one for each hero skill) are available on the Elite plan. Contact me to upgrade.',
         familiars: 'Familiars — one companion egg that hatches and evolves — are available on the Elite plan. Contact me to upgrade.',
         quizOfTheWeek: 'Quiz of the Week is available on the Elite plan. Configure it in Teacher Settings → Quiz and play from Home.',

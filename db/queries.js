@@ -86,6 +86,24 @@ export async function fetchAllTrialsForClass(classId, options = {}) {
 }
 
 /**
+ * One class's trial marks between two days ("YYYY-MM-DD", `to` left out). Used by Trial History, which
+ * opens an older month only when the teacher reaches it. Throws when the server could not be asked:
+ * a half month from the device's own copy must never look like the whole one.
+ */
+export async function fetchClassTrialsBetween(classId, { from, to }, options = {}) {
+    const snapshot = await getDocs(query(
+        collection(db, `${PUBLIC_DATA_PATH}/written_scores`),
+        ...yearWhere(options),
+        where("classId", "==", classId),
+        ...(from ? [where("date", ">=", from)] : []),
+        where("date", "<", to),
+        orderBy("date", "desc")
+    ));
+    if (snapshot.metadata?.fromCache) throw new Error('Trial month: no connection');
+    return snapshot.docs.map((row) => ({ id: row.id, ...row.data() }));
+}
+
+/**
  * Fetches every written score document for one student (full history).
  * Uses composite index: studentId + date desc.
  * @param {string} studentId

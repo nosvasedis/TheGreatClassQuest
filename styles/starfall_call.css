@@ -4,6 +4,11 @@
    Weak-laptop rules: only transform and opacity animate; no blur, no animated filters.
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
+/* Lies in the queue above the study's wall; it slides in once, then stays still. */
+.ss-notice { position: relative; animation: ssf-lay 480ms var(--gcq-ease-out) both; }
+.ss-notice.is-settled { animation: none; }
+@keyframes ssf-lay { from { opacity: 0; transform: translateY(1rem); } }
+
 /* ── Ready: the class is in the lesson ─────────────────────────────────── */
 /* An open window in the study's wall: thick dark frame, brass bead, a sill with the jars. */
 .ss-notice.ssf-call {

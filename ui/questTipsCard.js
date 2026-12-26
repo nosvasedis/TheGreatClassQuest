@@ -29,7 +29,7 @@ const LOOKS = [
     ['guild', `#guilds-tab,#guild-heroes-modal,#sorting-quiz-modal,${pre('gsp', 'guild')}`],
     ['standings', `#student-leaderboard-tab :is([class^="qh-"],[class*=" qh-"]),#class-leaderboard-tab,#student-leaderboard-tab,#global-leaderboard-modal,#prodigy-modal,#teacher-boon-modal,${pre('hcs', 'hl', 'hoh', 'ph', 'tb', 'hb')}`],
     ['map', `#league-archive-modal,#league-picker-modal,${pre('la', 'mj', 'ro', 'tq', 'qh', 'lp')}`],
-    ['scholar', `#scholars-scroll-tab,#scroll-test-desk,#student-analytics-modal,#trial-history-modal,#bulk-trial-modal,${pre('sf', 'ss', 'th', 'ag')}`],
+    ['scholar', `#scholars-scroll-tab,#scroll-test-desk,#student-analytics-modal,#trial-history-modal,#bulk-trial-modal,${pre('sf', 'ss', 'sdy', 'th', 'ag')}`],
     ['diary', `#adventure-log-tab,#logbook-modal,#hero-chronicle-modal,#note-modal,${pre('hc-entry', 'hc-read', 'hco', 'al', 'diary', 'qc-log')}`],
     ['calendar', `#calendar-tab,#day-planner-modal,#attendance-chronicle-modal,#edit-class-modal,${pre('qc-day', 'qc-lesson', 'qc-daynav', 'qc-ribbon', 'm-cal', 'ar', 'cc', 'wr')},.qc-dayname`],
     ['story', `#reward-ideas-tab,#story-input-modal,#story-reveal-modal,#storybook-viewer-modal,#story-archive-modal,${pre('sw')}`],

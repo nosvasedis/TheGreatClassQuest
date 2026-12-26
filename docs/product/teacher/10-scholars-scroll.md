@@ -12,9 +12,9 @@ Give every trial a calm home so you never lose a mark-book, and so excellence ca
 
 The Scroll is a scholar’s study:
 
-- **The shelf** holds the class results as books: the class average and where it is going, tests, dictations, and the top scholar. Choose **30 days** or **3 months**.
-- **The desk** holds the papers that need you: tests to mark and make-ups to log.
-- **The Honour Roll** lists the class. Look at everything together or only tests or dictations, by rank or A–Z. Click a scholar to open their folio.
+- **What waits for you** is at the top: the next test, tests to mark and make-ups to log.
+- **The wall** holds a line with every marked paper of the class, oldest to newest. The higher a paper hangs, the better the class did. Look at everything together or only tests or dictations, for **30 days** or **3 months**. Beside the line: the class average, the top scholar, the biggest climb and who could use a hand. Tap a paper to see everyone’s mark on it; **Correct marks** opens it in Trial History and **All results** brings the class back.
+- **The Honour Roll** lists the class, **Best first** or **A to Z**. Click a scholar to open their folio.
 - If this class does not use tests or dictations, the tab says so and points to the School Office’s Grading setup (you can still override it in Settings → Class Grading)
 
 ## What you can do
@@ -23,13 +23,13 @@ On the sign at the top: **Log New Trial** and **History** (every logged test and
 
 ### Log a trial
 
-**Log New Trial** opens the **marking book**: the whole class on one page. If an announced test is waiting, an owl brings it to you first: **log it now**, or go on with something else.
+**Log New Trial** opens the **marking sheet**: the whole class on one page. If an announced test is waiting, an owl brings it to you first: **log it now**, or go on with something else.
 
-1. Pick **Dictation** or **Test** on the cover (both appear only when the class uses both). It opens on Test when a Quest Board test is due, otherwise on the kind you logged last for this class.
+1. Pick **Dictation** or **Test** on the left (both appear only when the class uses both). It opens on Test when a Quest Board test is due, otherwise on the kind you logged last for this class.
 2. Check the date (it reads **Today** by default; tap it for the paper calendar, where blue dots are the class’s lessons and striped days have no school). Tests need a **Title**.
-3. Grade each student: tap a stamp (tap it again to clear it), or type the score and press **Enter** to jump to the next student. A score box takes only numbers and one decimal point (a comma becomes a point); letters and signs are ignored. A score higher than the paper’s maximum turns red and wavy, and **Save results** will not go on until you fix it. Only the class’s own grade stamps can be saved.
+3. Grade each student: tap a stamp (tap it again to clear it), or type the score and press **Enter** to jump to the next student. A score box takes only numbers and one decimal point (a comma becomes a point); letters and signs are ignored. A score higher than the paper’s maximum turns red and wavy, and **Save results** will not go on until you fix it. Only the class’s own grade stamps can be saved. For stamped papers, **Give the rest** at the top gives one stamp to everyone still without a mark, and **Undo** takes it back.
    **Could not be marked?** Tap the violet **?** beside the grades, or type **?** or **-** in a score box: the row is stamped *could not be marked* and you move to the next student. It saves with no score, counts as marked in the tally, and any real mark clears it. A **?** never counts in averages, ranks, stars, Starfall, personal bests, seals, reports, certificates or the AI’s readings, and families read it as *could not be marked*.
-4. Tap **Present** to mark someone absent in the same pass (or press **A**). The ink jar on the cover fills as you mark.
+4. Tap **Present** to mark someone absent in the same pass (or press **A**). The ink jar on the left fills as you mark.
 5. **Save results**. A small “personal best” message may pop up for tests.
 
 **Grading language** follows school defaults (by league) unless you overrode them:
@@ -42,13 +42,13 @@ Secretary sets the school picture. **Class Grading** is your override when this 
 
 ### History
 
-**Trial History** is a filing cabinet with a drawer for **Tests** and a drawer for **Dictations**. Look **By trial** or **By scholar**, choose the order, or type a name in the search box. The pencil opens **Correct a mark** for one paper; the bin removes it. You can change only **your** entries. It shows the last 3 months; **Open the full archive** brings the rest. **Export PDF** opens the **Make a PDF** window: what to include, which dates, how to arrange the pages, and which scholars.
+**Trial History** is the class’s book of marked papers. Choose **Tests** or **Dictations** and walk down the months on the left, newest first. An older month waits as a closed folder: keep scrolling, or tap it, and it opens in its place. A search says which months it looked in and offers the next one. Look **By trial** or **By scholar**, choose the order, or type a name in the search box. The pencil opens **Correct a mark** for one paper; the bin removes it. You can change only **your** entries. **PDF** opens the **Make a PDF** window: what to include, which dates, how to arrange the pages, and which scholars.
 
 ### The desk and make-ups
 
-The **desk** sits under the shelf. Its papers are the test announced with **Schedule a test** (coming up, live, or **Ready to mark** with a **Log results** button) and every marked test someone still owes. The heading counts them (“1 test to mark, 8 makeups to log”), and **Hide** folds them away.
+These notes are at the top of the tab. They are the test announced with **Schedule a test** (coming up, live, or **Ready to mark** with a **Log results** button) and every marked test someone still owes. When there are more, a button shows the rest.
 
-The rule: **once a test has marks, it is marked; anyone left out is a makeup.** Log the class on any day (the date stays the test day), leave out whoever was absent, and the announced test steps aside. The paper then shows "6 of 7 marked", the missing child ("Absent Mon 26 Oct" when the register says so) and two buttons: the pen logs the makeup in a small window for that one child, **A second chance**, and the **×** says no makeup is needed (with Undo; remembered on this device). When several children owe the same paper they sit one at a time: **‹ ›** arrows, dots and "2 of 3" move between them (← / → keys too), so the card never grows taller. Marks logged on the test day under a fuller name ("Unit 7 (CPP1)" for "Unit 7") still count for the announced test; the paper notes "Announced as Unit 7". Other papers appear when a good share of the class sat them (recent months only). Home, Quest Board and the projector read the same status ("3/4 marked · 1 makeup").
+The rule: **once a test has marks, it is marked; anyone left out is a makeup.** Log the class on any day (the date stays the test day), leave out whoever was absent, and the announced test steps aside. The paper then shows "6 of 7 marked", and the names of the missing children: tapping a name logs the makeup in a small window for that one child, **A second chance**, and the **×** says no makeup is needed (with Undo; remembered on this device). Marks logged on the test day under a fuller name ("Unit 7 (CPP1)" for "Unit 7") still count for the announced test; the paper notes "Announced as Unit 7". Other papers appear when a good share of the class sat them (recent months only). Home, Quest Board and the projector read the same status ("3/4 marked · 1 makeup").
 
 ## A scholar’s folio
 

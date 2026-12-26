@@ -437,7 +437,7 @@ export function getSpecificLogCard(logId) {
     return {
         sigil: '📜',
         title: 'Remember this day?',
-        html: `${log.imageUrl ? `<img class="sc-photo" src="${esc(log.imageUrl)}" alt="">` : ''}
+        html: `${log.imageUrl ? `<img class="sc-photo${log.livingPage ? ' is-living' : ''}" src="${esc(log.imageUrl)}" alt="">` : ''}
             <p class="sc-kicker">${esc(longDate(log.date))}</p>
             ${text ? `<p class="sc-quote sc-quote--sm">${quoted(text.length > 170 ? `${text.slice(0, 168).replace(/\s+\S*$/, '')}…` : text)}</p>` : ''}`
     };

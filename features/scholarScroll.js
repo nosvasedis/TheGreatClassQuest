@@ -1,7 +1,4 @@
 // /features/scholarScroll.js
-let loadedHistoricalScores = [];
-let historySortDateDir = 'desc';   // 'desc' = newest first, 'asc' = oldest first
-let historySortStudentBy = 'name'; // 'name' | 'name-desc' | 'score-desc' | 'score-asc'
 
 /** Last class id used to render Scholar's Scroll (for swap animations on header class change). */
 let lastRenderedScrollClassId = null;
@@ -90,8 +87,7 @@ import { heroEmblemHtml } from '../ui/heroEmblems.mjs';
 import { heroFaceAttr } from '../ui/core/heroFace.mjs';
 import '../styles/bulk_trial.css';
 import '../styles/quest_header.css';
-import '../styles/performance_chart.css';
-import '../styles/trial_history.css';
+import '../styles/scholar_study.css';
 
 import * as state from '../state.js';
 import * as utils from '../utils.js';
@@ -121,7 +117,7 @@ import {
     pendingTestPromptHtml,
     trialDateLabel,
     trialRowHtml,
-    trialScaleLegendHtml,
+    trialAttendHtml, trialScaleLegendHtml,
     trialTipHtml,
     trialTally,
     trialTallyText,
@@ -133,22 +129,16 @@ import {
     trialKeyAction,
     UNMARKABLE_VALUE
 } from './trialLogCore.mjs';
-import {
-    SCROLL_TIERS,
-    competitionRanks,
-    esc,
-    formatPct,
-    groupTrialSessions,
-    mean,
-    ringGaugeSvg,
-    sparklineSvg,
-    tierBarHtml,
-    tierCounts,
-    tierForPercent,
-    trendFor
-} from './scholarScrollCore.mjs';
-import { TRIAL_TYPES } from './trialTypesCore.mjs';
-import { DICTATION_ART, LAUREL, TEST_ART, owlSvg } from './scholarStudyArt.mjs';
+import { SCROLL_TIERS, competitionRanks, esc, formatPct, mean, tierForPercent } from './scholarScrollCore.mjs';
+import { buildPapers, classHeadline, classMomentum, worthALook } from './scholarStudyCore.mjs';
+import { awaitingHtml, bandsHtml, paperHeadHtml, rollRowHtml, sortHtml, studyEmptyHtml, wallHtml } from './scholarStudyView.mjs';
+import { owlSvg, studySign } from './scholarStudyArt.mjs';
+import { trialMonths } from './trialMonths.js';
+
+// Trial History has its own module; the live listeners and the tab reach it through here.
+const trialHistory = () => import('./trialHistory.js');
+export const openTrialHistoryModal = (classId, options) => trialHistory().then((m) => m.openTrialHistoryModal(classId, options));
+export const renderTrialHistoryContent = (classId, view) => trialHistory().then((m) => m.renderTrialHistoryContent(classId, view));
 
 function formatYmdFromAnyDateString(dateStr) {
     const d = utils.parseFlexibleDate(dateStr);
@@ -196,8 +186,8 @@ function pickBulkTestLogContext(classId) {
     };
 }
 
-const TRIAL_SAVE_IDLE_HTML = '<i class="fas fa-stamp" aria-hidden="true"></i> Save results';
-const TRIAL_SAVE_ONE_HTML = '<i class="fas fa-stamp" aria-hidden="true"></i> Save mark';
+const TRIAL_SAVE_IDLE_HTML = `${studySign('check')} Save results`;
+const TRIAL_SAVE_ONE_HTML = `${studySign('check')} Save mark`;
 
 function todayIsoDate() {
     return formatYmdFromAnyDateString(utils.getTodayDateString());
@@ -298,9 +288,7 @@ function setRowAbsent(row, isAbsent) {
     if (btn && !btn.classList.contains('hidden')) {
         btn.setAttribute('aria-pressed', isAbsent ? 'true' : 'false');
         btn.title = isAbsent ? 'Mark present' : 'Mark absent';
-        btn.innerHTML = isAbsent
-            ? '<i class="fas fa-user-slash" aria-hidden="true"></i><span>Absent</span>'
-            : '<i class="fas fa-user-check" aria-hidden="true"></i><span>Present</span>';
+        btn.innerHTML = trialAttendHtml(isAbsent);
     }
     row.classList.toggle('absent', isAbsent);
     row.querySelectorAll('.tl-stamp').forEach((stamp) => {
@@ -433,9 +421,9 @@ function populateBulkTrialStudentRows(classId, type, assessmentScheme, dateIso, 
     if (students.length === 0) {
         listContainer.innerHTML = `
             <div class="tl-empty">
-                <span class="ss-empty__owl" aria-hidden="true">${owlSvg('sleep')}</span>
-                <p class="ss-empty__title">No scholars yet</p>
-                <p class="ss-empty__text">Add students to this class and their lines appear here.</p>
+                <span class="sdy-empty__owl" aria-hidden="true">${owlSvg('sleep')}</span>
+                <p class="sdy-empty__title">No scholars yet</p>
+                <p class="sdy-empty__text">Add students to this class and their lines appear here.</p>
             </div>
         `;
         updateTrialTally();
@@ -474,6 +462,33 @@ function recallTrialType(classId) {
     try { return localStorage.getItem(`gcq-trial-type-${classId}`); } catch (_) { return null; }
 }
 
+/** A stamp over the sheet gives its mark to every present scholar still without one. "Undo" takes those back. */
+function wireTrialFill(legend, scheme, fill) {
+    let filled = [];
+    const draw = () => { legend.innerHTML = trialScaleLegendHtml(scheme, { fill, undo: filled.length }); };
+    draw();
+    legend.onclick = !fill ? null : (e) => {
+        const stampOf = (row, value) => [...row.querySelectorAll('.tl-stamp')].find((s) => s.dataset.value === value);
+        if (e.target.closest('[data-tl-undo]')) {
+            filled.forEach(({ row, value }) => {
+                const stamp = stampOf(row, value);
+                if (stamp?.classList.contains('active') && !stamp.disabled) stamp.click();
+            });
+            filled = [];
+            draw();
+            return;
+        }
+        const value = e.target.closest('[data-tl-fill]')?.dataset.tlFill;
+        if (!value) return;
+        const open = [...document.querySelectorAll('#bulk-student-list .bulk-log-item')]
+            .filter((row) => !row.classList.contains('absent') && trialRowMark(row) === '');
+        open.forEach((row) => stampOf(row, value)?.click());
+        if (!open.length) return;
+        filled = open.map((row) => ({ row, value }));
+        draw();
+    };
+}
+
 /** Resets the parts of the board that edit/makeup mode change. */
 function resetTrialBoard({ mode = 'sheet', tabsFor = null, scheme = null, tip: ownTip = '' } = {}) {
     const board = document.getElementById('bulk-trial-shell');
@@ -493,7 +508,7 @@ function resetTrialBoard({ mode = 'sheet', tabsFor = null, scheme = null, tip: o
     }
     board?.classList.toggle('tl-board--tabbed', !!tabsFor);
     const legend = document.getElementById('bulk-trial-legend');
-    if (legend) legend.innerHTML = trialScaleLegendHtml(scheme);
+    if (legend) wireTrialFill(legend, scheme, mode === 'sheet');
     const tip = document.getElementById('bulk-trial-tip-default');
     if (tip) tip.innerHTML = ownTip || trialTipHtml(scheme);
     const saveBtn = document.getElementById('bulk-trial-save-btn');
@@ -507,15 +522,16 @@ function resetTrialBoard({ mode = 'sheet', tabsFor = null, scheme = null, tip: o
 
 // --- TAB RENDERING ---
 
-/** Viewer choices on the ledger + Honour Roll. The band filter resets when the class changes. */
-const rollPrefs = { metric: 'overall', range: '3m', sort: 'rank', tier: 'all' };
-/** Rows only animate in when what they show changes (class, metric, period), not on every live update. */
-let lastRollRenderKey = '';
+/** Viewer choices on the wall and the Honour Roll. The band and the paper reset when the class changes. */
+const rollPrefs = { metric: 'overall', range: '3m', sort: 'rank', tier: 'all', paper: '' };
+/** Things only move in when what they show changes (class, kind, period), not on every live update. */
+let lastWallKey = '';
+let lastRollKey = '';
 
-const RANGE_LABEL = { '30d': 'last 30 days', '3m': 'last 3 months' };
 const METRIC_LABEL = { overall: 'Overall', test: 'Tests', dictation: 'Dictations' };
+const isGentle = (classData) => ['Pre-Junior', 'Nursery'].includes(classData?.questLevel);
 
-function findScrollClass(classId) {
+export function findScrollClass(classId) {
     return (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
         || (state.get('allTeachersClasses') || []).find((c) => c.id === classId)
         || null;
@@ -545,7 +561,7 @@ function heroIconFor(student) {
     return heroEmblemHtml(student?.heroClass);
 }
 
-function avatarMarkup(student, cls = 'ss-av', { enlargeable = false } = {}) {
+export function avatarMarkup(student, cls = 'sdy-av', { enlargeable = false } = {}) {
     const name = esc(student?.name || '?');
     const extra = enlargeable ? ' enlargeable-avatar' : '';
     const data = enlargeable ? ` data-student-id="${esc(student.id)}"` : '';
@@ -564,7 +580,7 @@ export async function renderScholarsScrollTab(selectedClassId = null, opts = {})
         const prevRendered = lastRenderedScrollClassId;
         const classChanged = prevRendered != null && prevRendered !== currentVal;
         const firstDashboardShow = prevRendered == null && currentVal != null;
-        if (prevRendered !== currentVal) rollPrefs.tier = 'all';
+        if (prevRendered !== currentVal) Object.assign(rollPrefs, { tier: 'all', paper: '' });
 
         lastRenderedScrollClassId = currentVal;
         setScrollPanelStack(true);
@@ -667,283 +683,172 @@ function qualLabel(scheme, pct) {
     return getNearestQualitativeLabel(scheme, pct);
 }
 
+/** How a class result is written: the class's own words, or a percent. Pre-Junior only ever sees words. */
+function markWriter(classData, metric, usage) {
+    const gentle = isGentle(classData);
+    const scheme = schemeForMetric(classData, metric, usage);
+    return (pct) => {
+        if (!Number.isFinite(pct)) return '–';
+        const word = qualLabel(scheme, pct);
+        if (word) return word;
+        return gentle ? SCROLL_TIERS.find((t) => t.key === tierForPercent(pct))?.label || '' : formatPct(pct, 0);
+    };
+}
+
+const logTrialButton = `<button type="button" class="sdy-btn sdy-btn--wax" data-ss-action="log-trial">${studySign('pen')}<span>Log New Trial</span></button>`;
+
 function renderScrollDashboard(classId) {
     const classData = findScrollClass(classId);
-    const ledgerEl = document.getElementById('scroll-stats-cards');
-    const chartEl = document.getElementById('scroll-performance-chart');
-    const toolbarEl = document.getElementById('scroll-chart-toolbar');
-    const legendEl = document.getElementById('scroll-chart-legend');
+    const wallEl = document.getElementById('scroll-stats-cards');
     const rollEl = document.getElementById('scroll-chart-section');
-    if (!chartEl || !classData) return;
+    if (!wallEl || !rollEl || !classData) return;
+    ensureStudyListener();
 
     const model = buildScrollModel(classId, classData, rollPrefs.range);
     const { usage, showTests, showDictations } = model;
     const bothKinds = showTests && showDictations;
     if (!bothKinds) rollPrefs.metric = 'overall';
-    const metric = rollPrefs.metric;
+    const { metric, range } = rollPrefs;
+    const gentle = isGentle(classData);
     paintScrollHead(classData, { count: model.students.length, canLog: usage.any, canBrowse: usage.any || model.classScores.length > 0 });
+    wireScrollControls(classId);
 
-    const renderKey = `${classId}|${metric}|${rollPrefs.range}|${rollPrefs.sort}|${rollPrefs.tier}`;
-    const animate = renderKey !== lastRollRenderKey && !scrollMotionReduced();
-    lastRollRenderKey = renderKey;
-    rollEl?.classList.toggle('ss-roll--animate', animate);
-    ledgerEl?.classList.toggle('ss-ledger--animate', animate);
-
-    // Does not use tests or dictations and never did.
-    if (!usage.any && model.classScores.length === 0) {
-        ledgerEl.innerHTML = '';
-        ledgerEl.hidden = true;
-        toolbarEl.innerHTML = '';
-        legendEl.innerHTML = '';
-        chartEl.innerHTML = emptyStateHtml({
-            icon: 'fa-feather-alt',
-            title: 'No trials for this class',
-            text: 'This class does not use tests or dictations. The secretary can turn them on in Grading.'
-        });
-        wireScrollControls(classId);
-        return;
-    }
-
-    // --- Rows for the roll ---
+    const inKind = (e) => metric === 'overall' || e.score.type === metric;
+    const papers = buildPapers(model.scores.filter(inKind));
+    if (!papers.some((p) => p.key === rollPrefs.paper)) rollPrefs.paper = '';
     const rows = model.students.map((student) => {
         const bucket = model.byStudent.get(student.id);
-        return {
-            student,
-            bucket,
-            value: model.metricValue(bucket, metric),
-            overall: model.metricValue(bucket, 'overall'),
-            series: model.seriesFor(bucket, metric)
-        };
+        return { student, value: model.metricValue(bucket, metric), series: model.seriesFor(bucket, metric) };
     });
-    const graded = rows.filter((r) => r.value !== null)
-        .sort((a, b) => (b.value - a.value) || a.student.name.localeCompare(b.student.name));
-    const ranks = competitionRanks(graded.map((r) => Math.round(r.value * 10)));
-    graded.forEach((r, i) => { r.rank = ranks[i]; r.tier = tierForPercent(r.value); });
-    const awaiting = rows.filter((r) => r.value === null).sort((a, b) => a.student.name.localeCompare(b.student.name));
-    const classAvg = mean(graded.map((r) => r.value));
+    const graded = rows.filter((r) => r.value !== null);
+    const avg = mean(graded.map((r) => r.value));
+    const markOf = markWriter(classData, metric, usage);
+    const tierLabel = SCROLL_TIERS.find((t) => t.key === tierForPercent(avg))?.label || '';
 
-    ledgerEl.hidden = false;
-    ledgerEl.innerHTML = ledgerHtml(classData, model, rows, metric);
-    toolbarEl.innerHTML = toolbarHtml(bothKinds, metric);
-
-    if (graded.length === 0) {
-        legendEl.innerHTML = '';
-        const olderData = rollPrefs.range === '30d' && model.classScores.some((e) => e.date >= rangeStart('3m'));
-        const kindWord = usage.tests && usage.dictations ? 'trial' : (usage.tests ? 'test' : 'dictation');
-        chartEl.innerHTML = olderData
-            ? emptyStateHtml({
-                icon: 'fa-hourglass-half',
-                title: 'A quiet month',
-                text: 'Nothing was graded in the last 30 days.',
-                action: '<button type="button" class="ss-btn ss-btn--ink" data-ss-range="3m"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Show the last 3 months</button>'
-            })
-            : emptyStateHtml({
-                icon: 'fa-feather-alt',
-                title: metric === 'overall' ? 'The roll is still blank' : `No ${METRIC_LABEL[metric].toLowerCase()} yet`,
-                text: `Log the first ${metric === 'overall' ? kindWord : metric} and the Honour Roll fills up.`,
-                action: usage.any ? '<button type="button" class="ss-btn ss-btn--seal" data-ss-action="log-trial"><i class="fas fa-feather-alt" aria-hidden="true"></i> Log New Trial</button>' : ''
+    // --- The wall ---
+    let empty = '';
+    if (!usage.any && !model.classScores.length) {
+        empty = studyEmptyHtml({ mood: 'calm', title: 'No trials for this class', text: 'This class does not use tests or dictations. The secretary can turn them on in Grading.' });
+    } else if (!papers.length) {
+        const older = range === '30d' && model.classScores.some((e) => inKind(e) && e.date >= rangeStart('3m'));
+        empty = older
+            ? studyEmptyHtml({ mood: 'sleep', title: 'A quiet month', text: 'Nothing was marked in the last 30 days.', action: '<button type="button" class="sdy-btn" data-ss-range="3m">Show 3 months</button>' })
+            : studyEmptyHtml({
+                mood: 'calm',
+                title: metric === 'overall' ? 'The line is still empty' : `No ${METRIC_LABEL[metric].toLowerCase()} yet`,
+                text: 'Log a trial and its marked paper hangs here for the class to see.',
+                action: usage.any ? logTrialButton : ''
             });
-        wireScrollControls(classId);
-        return;
     }
+    const wallKey = `${classId}|${metric}|${range}`;
+    const fresh = wallKey !== lastWallKey;
+    const scrolledTo = wallEl.querySelector('.sdy-line')?.scrollLeft;
+    lastWallKey = wallKey;
+    wallEl.classList.toggle('is-bare', !model.classScores.length); // nothing to filter yet
+    wallEl.classList.toggle('is-entering', fresh && !scrollMotionReduced());
+    wallEl.innerHTML = wallHtml({
+        headline: empty
+            ? { icon: 'book', title: 'Marked papers', text: '' }
+            : classHeadline({ papers: papers.length, momentum: classMomentum(model.classScores.filter(inKind)), gentle }),
+        papers,
+        selected: rollPrefs.paper,
+        width: lineRoom(wallEl),
+        metric,
+        bothKinds,
+        range,
+        gentle,
+        markOf,
+        empty,
+        avatar: avatarMarkup,
+        glance: { avg, avgLabel: gentle ? markOf(avg) : (qualLabel(schemeForMetric(classData, metric, usage), avg) || tierLabel), graded: graded.length, total: rows.length },
+        notes: worthALook(rows)
+    });
+    // The newest papers are the ones the teacher is after; a live update must not move the line.
+    const line = wallEl.querySelector('.sdy-line');
+    if (line) line.scrollLeft = fresh || scrolledTo === undefined ? line.scrollWidth : scrolledTo;
 
+    rollEl.hidden = !papers.length;
+    if (papers.length) renderHonourRoll(classId, classData, { rows, papers, markOf, gentle, metric, usage });
+}
+
+/** Everyone in order, or (when a paper is taken off the line) everyone's mark on that paper. */
+function renderHonourRoll(classId, classData, { rows, papers, markOf, gentle, metric, usage }) {
+    const rollEl = document.getElementById('scroll-chart-section');
+    const bodyEl = document.getElementById('scroll-performance-chart');
+    const titleEl = document.getElementById('ss-roll-title');
+    const bandsEl = document.getElementById('scroll-chart-legend');
+    const toolsEl = document.getElementById('scroll-chart-toolbar');
+    const paper = papers.find((p) => p.key === rollPrefs.paper) || null;
+
+    let entries = rows.filter((r) => r.value !== null);
+    let waiting = rows.filter((r) => r.value === null).map((r) => r.student);
+    if (paper) {
+        const marks = new Map(paper.marks.map((m) => [m.score.studentId, m]));
+        entries = rows.filter((r) => marks.has(r.student.id)).map((r) => {
+            const m = marks.get(r.student.id);
+            return {
+                student: r.student, series: r.series, value: m.pct,
+                mark: gentle ? markOf(m.pct) : (getAssessmentValueLabel(m.score, classData) || formatPct(m.pct, 0)),
+                later: m.time !== paper.time ? shortDate(m.date) : ''
+            };
+        });
+        waiting = rows.filter((r) => !marks.has(r.student.id)).map((r) => r.student);
+    }
+    entries.sort((a, b) => (b.value - a.value) || a.student.name.localeCompare(b.student.name));
+    const ranks = competitionRanks(entries.map((r) => Math.round(r.value * 10)));
+    entries.forEach((r, i) => { r.rank = ranks[i]; r.tier = tierForPercent(r.value); });
     const counts = { high: 0, mid: 0, low: 0 };
-    graded.forEach((r) => { counts[r.tier] += 1; });
+    entries.forEach((r) => { counts[r.tier] += 1; });
     if (rollPrefs.tier !== 'all' && !counts[rollPrefs.tier]) rollPrefs.tier = 'all';
-    legendEl.innerHTML = legendHtml(counts, graded.length, classAvg);
 
-    const scheme = schemeForMetric(classData, metric, usage);
-    let visible = rollPrefs.tier === 'all' ? graded : graded.filter((r) => r.tier === rollPrefs.tier);
+    let visible = rollPrefs.tier === 'all' ? entries : entries.filter((r) => r.tier === rollPrefs.tier);
     if (rollPrefs.sort === 'name') visible = [...visible].sort((a, b) => a.student.name.localeCompare(b.student.name));
 
+    const rollKey = `${classId}|${metric}|${rollPrefs.range}|${rollPrefs.sort}|${rollPrefs.tier}|${rollPrefs.paper}`;
+    rollEl.classList.toggle('is-entering', rollKey !== lastRollKey && !scrollMotionReduced());
+    lastRollKey = rollKey;
+    rollEl.classList.toggle('is-paper', Boolean(paper));
+    titleEl.hidden = Boolean(paper);
+    bandsEl.innerHTML = bandsHtml(counts, entries.length, rollPrefs.tier);
+    toolsEl.innerHTML = paper ? paperHeadHtml(paper, { markOf }) : sortHtml(rollPrefs.sort);
+
     const scoreMeta = new Map((state.get('allStudentScores') || []).map((sc) => [sc.id, sc]));
-    const rowsHtml = visible.map((r, i) => rollRowHtml(r, i, { metric, scheme, classAvg, scoreMeta })).join('');
-
-    chartEl.innerHTML = `
-        <div class="ss-list-head" aria-hidden="true">
-            <span>Rank</span><span>Scholar</span><span>${metric === 'overall' ? 'Average' : `${METRIC_LABEL[metric]} average`} · ${RANGE_LABEL[rollPrefs.range]}</span><span>Recent</span>
-        </div>
-        <ol class="ss-list" aria-label="Scholars ranked by ${metric === 'overall' ? 'average' : METRIC_LABEL[metric].toLowerCase() + ' average'}">${rowsHtml}</ol>
-        ${awaitingHtml(awaiting, metric)}
-    `;
-    wireScrollControls(classId);
-}
-
-function emptyStateHtml({ icon, title, text, action = '' }) {
-    return `
-        <div class="ss-empty">
-            <span class="ss-empty__owl" aria-hidden="true">${owlSvg(icon === 'fa-hourglass-half' ? 'sleep' : 'calm')}</span>
-            <p class="ss-empty__title">${esc(title)}</p>
-            <p class="ss-empty__text">${esc(text)}</p>
-            ${action ? `<div class="ss-empty__actions">${action}</div>` : ''}
-        </div>`;
-}
-
-function segHtml(name, options, active, label, extraClass = '') {
-    return `<div class="ss-seg ${extraClass}" role="group" aria-label="${esc(label)}">${options.map(([val, text, icon]) => `
-        <button type="button" class="ss-seg__btn${val === active ? ' is-active' : ''}" data-ss-${name}="${val}" aria-pressed="${val === active}">
-            ${icon ? `<i class="fas ${icon}" aria-hidden="true"></i>` : ''}<span>${text}</span>
-        </button>`).join('')}</div>`;
-}
-
-function toolbarHtml(bothKinds, metric) {
-    const metricSeg = bothKinds
-        ? segHtml('metric', [['overall', 'Overall', 'fa-layer-group'], ['test', 'Tests', 'fa-file-alt'], ['dictation', 'Dictations', TRIAL_TYPES.dictation.icon]], metric, 'Rank by')
-        : '';
-    const sortSeg = segHtml('sort', [['rank', 'Rank', 'fa-trophy'], ['name', 'A–Z', 'fa-sort-alpha-down']], rollPrefs.sort, 'Order', 'ss-seg--quiet');
-    return `${metricSeg}${sortSeg}`;
-}
-
-function legendHtml(counts, total, classAvg) {
-    const chip = (key, label, range, n) => `
-        <button type="button" class="ss-chip${rollPrefs.tier === key ? ' is-active' : ''}" data-ss-tier="${key}" aria-pressed="${rollPrefs.tier === key}" ${key !== 'all' && !n ? 'disabled' : ''}>
-            ${key !== 'all' ? `<span class="ss-chip__dot" data-tier="${key}" aria-hidden="true"></span>` : ''}
-            <span>${label}</span>${range ? `<small>${range}</small>` : ''}<b>${n}</b>
-        </button>`;
-    return `
-        <div class="ss-legend" role="group" aria-label="Show scholars by band">
-            ${chip('all', 'All scholars', '', total)}
-            ${SCROLL_TIERS.map((t) => chip(t.key, t.label, t.range, counts[t.key])).join('')}
-        </div>
-        <span class="ss-legend__key" title="The dashed line on every bar marks the class average">
-            <span class="ss-legend__mark" aria-hidden="true"></span>Class average <b>${formatPct(classAvg)}</b>
-        </span>`;
-}
-
-function rollRowHtml(r, index, { metric, scheme, classAvg, scoreMeta }) {
-    const { student, value, series, bucket, rank, tier } = r;
-    const pendingSkill = !!scoreMeta.get(student.id)?.pendingSkillChoice;
-    const avatar = wrapAvatarWithLevelUpIndicator(avatarMarkup(student, 'ss-row__img', { enlargeable: true }), pendingSkill);
-    const tests = bucket?.test.length || 0;
-    const dicts = bucket?.dictation.length || 0;
-    const parts = [];
-    if (metric !== 'dictation' && tests) parts.push(`${tests} test${tests === 1 ? '' : 's'}`);
-    if (metric !== 'test' && dicts) parts.push(`${dicts} dictation${dicts === 1 ? '' : 's'}`);
-    const last = series[series.length - 1];
-    if (last) parts.push(`last ${shortDate(last.date)}`);
-    const pcts = series.map((e) => e.pct);
-    const trend = trendFor(pcts);
-    const trendHtml = trend
-        ? `<span class="ss-trend" data-dir="${trend.dir}" title="Latest ${formatPct(trend.latest, 0)} vs earlier average ${formatPct(trend.prior, 0)}">
-                <i class="fas fa-${trend.dir === 'up' ? 'arrow-up' : (trend.dir === 'down' ? 'arrow-down' : 'minus')}" aria-hidden="true"></i>${trend.dir === 'steady' ? '' : Math.round(Math.abs(trend.delta))}
-                <span class="sr-only">${trend.dir === 'up' ? 'improving' : (trend.dir === 'down' ? 'slipping' : 'steady')}</span>
-            </span>`
-        : '<span class="ss-trend" data-dir="none" title="One result so far">·</span>';
-    const qual = qualLabel(scheme, value);
-    return `
-        <li class="ss-row" data-tier="${tier}" style="--i:${Math.min(index, 24)}">
-            <span class="ss-rank"${rank <= 3 ? ` data-podium="${rank}"` : ''} title="Rank ${rank}">${rank}</span>
-            <span class="ss-row__avatar">${avatar}</span>
-            <button type="button" class="ss-row__who chart-label-button" data-student-id="${esc(student.id)}" aria-label="Open analytics for ${esc(student.name)}">
-                <span class="ss-row__name">${heroIconFor(student) ? `<span class="ss-row__hero" aria-hidden="true">${heroIconFor(student)}</span>` : ''}${esc(student.name)}</span>
-                <span class="ss-row__meta">${esc(parts.join(' · '))}</span>
-            </button>
-            <span class="ss-row__track" role="img" aria-label="${esc(student.name)}: ${formatPct(value)}">
-                <span class="ss-row__guide" style="left:50%" aria-hidden="true"></span>
-                <span class="ss-row__guide" style="left:80%" aria-hidden="true"></span>
-                <span class="ss-row__fill" data-tier="${tier}" style="--w:${(Math.max(1.5, value) / 100).toFixed(4)}"></span>
-                ${Number.isFinite(classAvg) ? `<span class="ss-row__avg" style="left:${classAvg.toFixed(2)}%" aria-hidden="true"></span>` : ''}
-            </span>
-            <span class="ss-row__score"><b>${formatPct(value)}</b>${qual ? `<small>${esc(qual)}</small>` : ''}</span>
-            <span class="ss-row__recent">${sparklineSvg(pcts)}${trendHtml}</span>
-        </li>`;
-}
-
-function awaitingHtml(awaiting, metric) {
-    if (!awaiting.length) return '';
-    const noun = metric === 'overall' ? 'a trial' : (metric === 'test' ? 'a test' : 'a dictation');
-    return `
-        <div class="ss-awaiting">
-            <p class="ss-awaiting__title"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Waiting for ${noun} <b>${awaiting.length}</b></p>
-            <div class="ss-awaiting__list">${awaiting.map(({ student }) => `
-                <button type="button" class="ss-awaiting__chip chart-label-button" data-student-id="${esc(student.id)}" aria-label="Open analytics for ${esc(student.name)}">
-                    ${avatarMarkup(student, 'ss-awaiting__av')}<span>${esc(student.name)}</span>
-                </button>`).join('')}
-            </div>
-        </div>`;
-}
-
-function ledgerHtml(classData, model, rows, metric) {
-    const { usage, scores, showTests, showDictations } = model;
-    const bothKinds = showTests && showDictations;
-    const overallVals = rows.map((r) => r.overall).filter((v) => v !== null);
-    const classAvg = mean(overallVals);
-    const overallScheme = schemeForMetric(classData, 'overall', usage);
-
-    // Momentum: the last 30 days against the 60 days before them.
-    const now = Date.now();
-    const DAY = 86400000;
-    const recent = mean(model.classScores.filter((e) => e.time >= now - 30 * DAY).map((e) => e.pct));
-    const earlier = mean(model.classScores.filter((e) => e.time < now - 30 * DAY && e.time >= now - 90 * DAY).map((e) => e.pct));
-    let momentum = '';
-    if (recent !== null && earlier !== null) {
-        const delta = recent - earlier;
-        const dir = delta >= 2 ? 'up' : (delta <= -2 ? 'down' : 'steady');
-        momentum = `<span class="ss-momentum" data-dir="${dir}" title="Average of the last 30 days (${formatPct(recent, 0)}) against the two months before (${formatPct(earlier, 0)})">
-            <i class="fas fa-${dir === 'up' ? 'arrow-trend-up' : (dir === 'down' ? 'arrow-trend-down' : 'equals')}" aria-hidden="true"></i>
-            ${dir === 'steady' ? 'Holding steady' : `${dir === 'up' ? '+' : '−'}${Math.abs(delta).toFixed(1)} pts this month`}
-        </span>`;
-    }
-
-    const kindTile = (type) => {
-        const entries = scores.filter((e) => e.score.type === type);
-        const avg = mean(entries.map((e) => e.pct));
-        // One paper, even when absent pupils sat it on a later day.
-        const timeByScore = new Map(entries.map((e) => [e.score, e.time]));
-        const sessions = groupTrialSessions(entries.map((e) => e.score), (score) => timeByScore.get(score) ?? null);
-        const latestSession = sessions.reduce((top, s) => (!top || (s.time ?? 0) >= (top.time ?? 0) ? s : top), null);
-        const latest = latestSession ? { score: latestSession.scores[0], date: new Date(latestSession.time) } : null;
-        const scheme = getAssessmentSchemeForClass(classData, type);
-        const qual = qualLabel(scheme, avg);
-        const isTest = type === 'test';
-        const latestName = latest ? (isTest ? (String(latest.score.title || '').trim() || 'Test') : 'Dictation') : '';
-        const active = bothKinds && metric === type;
-        const tag = bothKinds ? 'button' : 'div';
-        return `
-            <${tag} ${bothKinds ? `type="button" data-ss-metric="${type}" aria-pressed="${active}" title="Rank the roll by ${isTest ? 'tests' : 'dictations'}"` : ''} class="ss-tile ss-tile--${type}${active ? ' is-active' : ''}">
-                <span class="ss-tile__label"><i class="fas ${isTest ? 'fa-file-alt' : TRIAL_TYPES.dictation.icon}" aria-hidden="true"></i>${isTest ? 'Tests' : 'Dictations'}</span>
-                <span class="ss-tile__value">${avg === null ? '--' : formatPct(avg, 0)}${qual ? `<small>${esc(qual)}</small>` : ''}</span>
-                <span class="ss-tile__note">${sessions.length ? `${sessions.length} so far` : 'None logged yet'}</span>
-                ${latest ? `<span class="ss-tile__latest" title="The latest one"><span>${esc(latestName)}</span><em>${shortDate(latest.date)}</em></span>` : ''}
-            </${tag}>`;
+    const scheme = schemeForMetric(classData, metric, usage);
+    const options = {
+        avatar: avatarMarkup,
+        hero: heroIconFor,
+        gentle,
+        tierOf: tierForPercent,
+        pending: (html, student) => wrapAvatarWithLevelUpIndicator(html, !!scoreMeta.get(student.id)?.pendingSkillChoice)
     };
+    const perColumn = Math.ceil(visible.length / 2);
+    bodyEl.innerHTML = `
+        <ol class="sdy-list" style="--rows:${perColumn}">${visible.map((r, i) => rollRowHtml(r, i, { ...options, word: qualLabel(scheme, r.value) || (gentle ? markOf(r.value) : '') })).join('')}</ol>
+        ${rollPrefs.tier === 'all' ? awaitingHtml(waiting, { avatar: avatarMarkup, label: paper ? 'No mark on this paper' : 'No marks yet' }) : ''}`;
+}
 
-    const top = rows.filter((r) => r.overall !== null).sort((a, b) => b.overall - a.overall);
-    const topVal = top[0]?.overall;
-    const leaders = top.filter((r) => Math.abs(r.overall - topVal) < 0.05).slice(0, 3);
-    const starTile = `
-        <div class="ss-tile ss-tile--star">
-            <span class="ss-tile__stack">
-                <span class="ss-tile__label">Top scholar${leaders.length > 1 ? 's' : ''}</span>
-                ${leaders.length ? `
-                    <span class="ss-star${leaders.length > 1 ? ' ss-star--tied' : ''}">
-                        ${leaders.map((r) => `<span class="ss-star__row"><span class="ss-star__frame">${leaders.length === 1 ? LAUREL : ''}${avatarMarkup(r.student, 'ss-star__av')}</span><button type="button" class="ss-star__name chart-label-button" data-student-id="${esc(r.student.id)}" title="Open ${esc(r.student.name)}'s folio">${esc(r.student.name)}</button></span>`).join('')}
-                    </span>
-                    <span class="ss-tile__note">${formatPct(topVal)} average</span>`
-        : '<span class="ss-tile__note">Crowned after the first graded trial</span>'}
-            </span>
-        </div>`;
+/** How wide the line may be drawn: the wall without the glance panel. */
+function lineRoom(wallEl) {
+    const inside = wallEl.clientWidth || 1160;
+    return Math.max(280, inside - (window.matchMedia('(max-width: 899px)').matches ? 24 : 330));
+}
 
-    const overallActive = bothKinds && metric === 'overall';
-    const avgTag = bothKinds ? 'button' : 'div';
-    return `
-        <div class="ss-ledger__bar">
-            <p class="ss-ledger__caption">Class results</p>
-            ${segHtml('range', [['30d', '30 days'], ['3m', '3 months']], rollPrefs.range, 'Period', 'ss-seg--sm')}
-        </div>
-        <div class="ss-ledger__grid${bothKinds ? '' : ' ss-ledger__grid--three'}">
-            <${avgTag} ${bothKinds ? `type="button" data-ss-metric="overall" aria-pressed="${overallActive}" title="Rank the roll by the overall average: tests count 60%, dictations 40%"` : ''} class="ss-tile ss-tile--avg${overallActive ? ' is-active' : ''}">
-                <span class="ss-tile__gauge">${ringGaugeSvg(classAvg)}<span class="ss-tile__gauge-value">${classAvg === null ? '--' : formatPct(classAvg, 0)}</span></span>
-                <span class="ss-tile__stack">
-                    <span class="ss-tile__label">Class average</span>
-                    <span class="ss-tile__headline">${classAvg === null ? 'No grades yet' : esc(qualLabel(overallScheme, classAvg) || SCROLL_TIERS.find((t) => t.key === tierForPercent(classAvg)).label)}</span>
-                    ${momentum || `<span class="ss-tile__note">${overallVals.length} of ${rows.length} graded</span>`}
-                </span>
-            </${avgTag}>
-            ${showTests ? kindTile('test') : ''}
-            ${showDictations ? kindTile('dictation') : ''}
-            ${starTile}
-        </div>`;
+let studyWidth = 0;
+let studyListener = false;
+/** The papers spread over the wall's width, so a real change of width hangs them again. */
+function ensureStudyListener() {
+    studyWidth = window.innerWidth;
+    if (studyListener) return;
+    studyListener = true;
+    let timer = 0;
+    window.addEventListener('resize', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            if (window.innerWidth === studyWidth || !lastRenderedScrollClassId) return;
+            if (document.getElementById('scholars-scroll-tab')?.classList.contains('hidden')) return;
+            renderScrollDashboard(lastRenderedScrollClassId);
+        }, 180);
+    });
 }
 
 /** The board over the study: which class this is, and its two doors (History, Log New Trial). */
@@ -968,55 +873,33 @@ function wireScrollControls(classId) {
     const host = document.getElementById('scholars-scroll-tab');
     if (!host) return;
     host.onclick = (e) => {
-        const btn = e.target.closest('[data-ss-metric],[data-ss-range],[data-ss-sort],[data-ss-tier],[data-ss-action]');
+        const btn = e.target.closest('[data-ss-metric],[data-ss-range],[data-ss-sort],[data-ss-tier],[data-ss-paper],[data-ss-action]');
         if (!btn || !host.contains(btn) || btn.disabled) return;
         const d = btn.dataset;
-        if (d.ssAction === 'log-trial') {
-            openTrialTypeModal(classId);
-            return;
-        }
-        if (d.ssAction === 'history') {
-            openTrialHistoryModal(classId);
-            return;
-        }
+        if (d.ssAction === 'log-trial') { openTrialTypeModal(classId); return; }
+        if (d.ssAction === 'history') { openTrialHistoryModal(classId); return; }
+        if (d.ssAction === 'history-paper') { openTrialHistoryModal(classId, { paper: rollPrefs.paper }); return; }
         if (d.ssMetric) rollPrefs.metric = d.ssMetric;
         if (d.ssRange) rollPrefs.range = d.ssRange;
         if (d.ssSort) rollPrefs.sort = d.ssSort;
         if (d.ssTier) rollPrefs.tier = d.ssTier;
+        if (d.ssPaper !== undefined) {
+            rollPrefs.paper = rollPrefs.paper === d.ssPaper ? '' : d.ssPaper;
+            rollPrefs.tier = 'all';
+        }
+        const refocus = d.ssPaper ? `[data-ss-paper="${CSS.escape(d.ssPaper)}"]` : ['ssMetric', 'ssRange', 'ssSort', 'ssTier'].filter((k) => d[k]).map((k) => `[data-ss-${k.slice(2).toLowerCase()}="${d[k]}"]`)[0];
         renderScrollDashboard(classId);
+        if (refocus) host.querySelector(refocus)?.focus({ preventScroll: true });
+        if (d.ssPaper && rollPrefs.paper) {
+            document.getElementById('scroll-chart-section')?.scrollIntoView({ block: 'nearest', behavior: scrollMotionReduced() ? 'auto' : 'smooth' });
+        }
     };
 }
 
 // --- TEST DESK (announced test + makeups, one card) ---
 
-/** Test Desk folded shut, per class, for this session. */
-const collapsedDesks = new Set();
-/** Which scholar each makeup pager shows, keyed `classId|paper`, for this session. */
-const makeupPages = new Map();
-
-/** Show one scholar of a makeup pager (DOM only; the page is remembered for redraws). */
-function showMakeupPage(pager, classId, page) {
-    const count = Number(pager.dataset.count) || 0;
-    const at = Math.min(Math.max(0, page), count - 1);
-    const was = Number(pager.dataset.page) || 0;
-    if (at === was) return;
-    pager.dataset.dir = at > was ? 'next' : 'prev';
-    pager.dataset.page = String(at);
-    makeupPages.set(`${classId}|${pager.dataset.group}`, at);
-    pager.querySelectorAll('.scroll-makeup-item').forEach((row, i) => {
-        row.hidden = i !== at;
-        row.classList.toggle('is-current', i === at);
-    });
-    pager.querySelectorAll('.ss-makeup-dot').forEach((dot, i) => {
-        dot.classList.toggle('is-current', i === at);
-        if (i === at) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
-    });
-    const [prev, next] = pager.querySelectorAll('.ss-makeup-step');
-    if (prev) prev.disabled = at === 0;
-    if (next) next.disabled = at === count - 1;
-    const num = pager.querySelector('.ss-makeup-count b');
-    if (num) num.textContent = String(at + 1);
-}
+/** Classes whose desk shows every makeup ("Show more"), for this session. */
+const openDesks = new Set();
 
 function readDismissedMakeups(classId) {
     try { return JSON.parse(localStorage.getItem(`dismissed_makeups_${classId}`) || '{}'); } catch (_) { return {}; }
@@ -1087,11 +970,10 @@ function renderTestDesk(classId) {
         existing?.remove();
         return;
     }
-    const { html, tone, folded } = testDeskHtml({
+    const { html, label } = testDeskHtml({
         ...model,
-        collapsed: collapsedDesks.has(classId),
-        avatar: (student) => avatarMarkup(student, 'ss-makeup__av'),
-        pages: new Map(model.groups.map((g) => [g.key, makeupPages.get(`${classId}|${g.key}`) || 0]))
+        open: openDesks.has(classId),
+        avatar: (student) => avatarMarkup(student, 'sdy-av sdy-av--xs')
     });
     // Live updates redraw only when what the desk shows changed (no replayed entrance).
     const key = `${classId}|${html}`;
@@ -1099,28 +981,17 @@ function renderTestDesk(classId) {
 
     const desk = existing || document.createElement('article');
     desk.id = 'scroll-test-desk';
-    desk.className = `ss-notice ss-testdesk${folded ? ' is-collapsed' : ''}${existing ? ' is-settled' : ''}`;
-    desk.dataset.tone = tone;
+    desk.className = `sdy-desk${existing ? ' is-settled' : ''}`;
+    desk.setAttribute('aria-label', label);
     desk.dataset.renderKey = key;
     desk.innerHTML = html;
     if (!existing) host.prepend(desk);
 
-    // ← / → move through a makeup pager while focus is inside it.
-    desk.onkeydown = (e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        const pager = e.target.closest?.('.ss-makeup-pager');
-        if (!pager || e.target.matches('input, textarea, select')) return;
-        e.preventDefault();
-        showMakeupPage(pager, classId, Number(pager.dataset.page) + (e.key === 'ArrowRight' ? 1 : -1));
-    };
     desk.onclick = (e) => {
-        const toggle = e.target.closest('.ss-testdesk-toggle');
-        if (toggle) {
-            const nowCollapsed = !desk.classList.contains('is-collapsed');
-            desk.classList.toggle('is-collapsed', nowCollapsed);
-            toggle.setAttribute('aria-expanded', String(!nowCollapsed));
-            toggle.querySelector('span').textContent = nowCollapsed ? 'Show' : 'Hide';
-            if (nowCollapsed) collapsedDesks.add(classId); else collapsedDesks.delete(classId);
+        if (e.target.closest('.ss-testdesk-more')) {
+            if (openDesks.has(classId)) openDesks.delete(classId); else openDesks.add(classId);
+            renderTestDesk(classId);
+            desk.querySelector('.ss-testdesk-more')?.focus({ preventScroll: true });
             return;
         }
         if (e.target.closest('.ss-testdesk-log') && model.scheduled) {
@@ -1136,16 +1007,6 @@ function renderTestDesk(classId) {
         const log = e.target.closest('.makeup-trigger');
         if (log) {
             openMakeupModal(classId, log.dataset.studentId, log.dataset.type, log.dataset.title);
-            return;
-        }
-        const pagerBtn = e.target.closest('.ss-makeup-step, .ss-makeup-dot');
-        if (pagerBtn) {
-            const pager = pagerBtn.closest('.ss-makeup-pager');
-            if (!pager) return;
-            const page = pagerBtn.dataset.page !== undefined
-                ? Number(pagerBtn.dataset.page)
-                : Number(pager.dataset.page) + Number(pagerBtn.dataset.step);
-            showMakeupPage(pager, classId, page);
             return;
         }
         const dismiss = e.target.closest('.makeup-dismiss-btn');
@@ -1421,513 +1282,10 @@ export function openBulkLogModal(classId, type, options = {}) {
     focusTrialPen(type === 'test' && !titleInput.value.trim() ? titleInput : null);
 }
 
-// --- HISTORY & SINGLE EDIT ---
-
-/** Record-book viewer state (reset each time the book opens). */
-const thState = {
-    classId: null,
-    mode: 'trial',          // 'trial' = grouped by sitting · 'student' = one card per scholar
-    query: '',
-    fullLoaded: false,
-    expanded: new Set(),    // trial keys opened by the teacher
-    collapsed: new Set(),   // trial keys closed by the teacher (overrides the default-open ones)
-    expandAll: null         // null = default, true/false = Expand all / Collapse all
-};
-
-function activeHistoryView() {
-    return document.querySelector('#trial-history-view-toggle .active-toggle')?.dataset.view || 'test';
-}
-
-/** Scores the book can show: the loaded window from state, plus the archive once fetched. */
-function historyScoresForClass(classId) {
-    const cutoff = rangeStart('3m');
-    const fromState = (state.get('allWrittenScores') || []).filter((s) => {
-        if (s.classId !== classId || !s.date) return false;
-        if (thState.fullLoaded) return true;
-        const d = utils.parseFlexibleDate(s.date);
-        return !!d && d >= cutoff;
-    });
-    // Archive first so the live copy of a record wins.
-    const merged = new Map();
-    loadedHistoricalScores.filter((s) => s.classId === classId).forEach((s) => merged.set(s.id, s));
-    fromState.forEach((s) => merged.set(s.id, s));
-    return [...merged.values()];
-}
-
-function findScoreRecord(trialId) {
-    return (state.get('allWrittenScores') || []).find((s) => s.id === trialId)
-        || loadedHistoricalScores.find((s) => s.id === trialId)
-        || null;
-}
-
-export function openTrialHistoryModal(classId) {
-    if (!classId) return;
-    const classData = (state.get('allTeachersClasses') || []).find((c) => c.id === classId) || findScrollClass(classId);
-    if (!classData) return;
-
-    loadedHistoricalScores = [];
-    historySortDateDir = 'desc';
-    historySortStudentBy = 'name';
-    Object.assign(thState, { classId, mode: 'trial', query: '', fullLoaded: false, expandAll: null });
-    thState.expanded = new Set();
-    thState.collapsed = new Set();
-
-    const modal = document.getElementById('trial-history-modal');
-    modal.dataset.classId = classId;
-    document.getElementById('trial-history-title').innerHTML = `Trial History<small><span aria-hidden="true">${esc(classData.logo || '📜')}</span> ${esc(classData.name || '')}</small>`;
-
-    const usage = getClassAssessmentUsage(classData);
-    const scoresForHistory = (state.get('allWrittenScores') || []).filter((score) => score.classId === classId);
-    const showTests = usage.tests || scoresForHistory.some((score) => score.type === 'test');
-    const showDictations = usage.dictations || scoresForHistory.some((score) => score.type === 'dictation');
-    const initialView = showTests ? 'test' : 'dictation';
-
-    // 1. Kind tabs (Tests / Dictations)
-    const viewToggle = document.getElementById('trial-history-view-toggle');
-    const kindBtn = (view, art, label) => `
-        <button type="button" role="tab" data-view="${view}" aria-selected="${initialView === view}"
-            class="toggle-btn th-drawer th-drawer--${view}${initialView === view ? ' active-toggle' : ''}">
-            ${art}<span class="th-drawer__label">${label}<b data-count-for="${view}"></b></span><span class="th-drawer__pull" aria-hidden="true"></span>
-        </button>`;
-    viewToggle.innerHTML = `${showTests ? kindBtn('test', TEST_ART, 'Tests') : ''}${showDictations ? kindBtn('dictation', DICTATION_ART, 'Dictations') : ''}`;
-    viewToggle.onclick = (e) => {
-        const btn = e.target.closest('.toggle-btn');
-        if (!btn) return;
-        viewToggle.querySelectorAll('.toggle-btn').forEach((b) => {
-            const on = b === btn;
-            b.classList.toggle('active-toggle', on);
-            b.setAttribute('aria-selected', on ? 'true' : 'false');
-        });
-        thState.expanded.clear();
-        thState.collapsed.clear();
-        thState.expandAll = null;
-        renderTrialHistoryContent(classId, btn.dataset.view);
-    };
-
-    // 2. Arrangement (by trial / by student)
-    const modeToggle = document.getElementById('trial-history-mode-toggle');
-    const buildModeToggle = () => {
-        modeToggle.innerHTML = [['trial', 'fa-layer-group', 'By trial'], ['student', 'fa-user-graduate', 'By scholar']]
-            .map(([mode, icon, label]) => `
-                <button type="button" class="th-seg__btn${thState.mode === mode ? ' is-active' : ''}" data-mode="${mode}" aria-pressed="${thState.mode === mode}">
-                    <i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span>
-                </button>`).join('');
-    };
-    buildModeToggle();
-    modeToggle.onclick = (e) => {
-        const btn = e.target.closest('[data-mode]');
-        if (!btn || btn.dataset.mode === thState.mode) return;
-        thState.mode = btn.dataset.mode;
-        buildModeToggle();
-        buildSortRow();
-        renderTrialHistoryContent(classId, activeHistoryView());
-    };
-
-    // 3. Search
-    const search = document.getElementById('trial-history-search');
-    if (search) {
-        search.value = '';
-        search.oninput = () => {
-            thState.query = search.value.trim();
-            renderTrialHistoryContent(classId, activeHistoryView());
-        };
-    }
-
-    // 4. Content: open/close a trial, edit, delete (delegated, the node is replaced to drop old listeners)
-    const contentEl = document.getElementById('trial-history-content');
-    const newContentEl = contentEl.cloneNode(false);
-    contentEl.parentNode.replaceChild(newContentEl, contentEl);
-    newContentEl.addEventListener('click', (e) => {
-        const deleteBtn = e.target.closest('.delete-trial-btn');
-        if (deleteBtn) {
-            const trialId = deleteBtn.dataset.trialId;
-            import('../db/actions/index.js').then((actions) => actions.handleDeleteTrial(trialId, () => {
-                loadedHistoricalScores = loadedHistoricalScores.filter((s) => s.id !== trialId);
-                renderTrialHistoryContent(classId, activeHistoryView());
-            }));
-            return;
-        }
-        const editBtn = e.target.closest('.edit-trial-btn');
-        if (editBtn) {
-            openSingleTrialEditModal(classId, editBtn.dataset.trialId);
-            return;
-        }
-        const head = e.target.closest('.th-trial__head');
-        if (head) {
-            const key = head.closest('.th-trial')?.dataset.key;
-            if (!key) return;
-            const open = head.getAttribute('aria-expanded') !== 'true';
-            head.setAttribute('aria-expanded', open ? 'true' : 'false');
-            head.closest('.th-trial').classList.toggle('is-open', open);
-            if (open) { thState.expanded.add(key); thState.collapsed.delete(key); }
-            else { thState.collapsed.add(key); thState.expanded.delete(key); }
-            return;
-        }
-        const clear = e.target.closest('[data-th-clear-search]');
-        if (clear && search) {
-            search.value = '';
-            thState.query = '';
-            renderTrialHistoryContent(classId, activeHistoryView());
-            search.focus();
-            return;
-        }
-        if (e.target.closest('[data-th-load-full]')) document.getElementById('trial-history-load-full-btn')?.click();
-    });
-
-    // 5. Sort bar
-    const sortRow = document.getElementById('trial-history-sort-row');
-    const sortSeg = (type, label, options, current) => `
-        <div class="th-sort">
-            <span class="th-sort__label">${label}</span>
-            <div class="th-seg th-seg--sm" role="group" aria-label="${label}">${options.map(([val, text]) => `
-                <button type="button" class="th-seg__btn${val === current ? ' is-active' : ''}" data-sort-type="${type}" data-sort-val="${val}" aria-pressed="${val === current}">${text}</button>`).join('')}
-            </div>
-        </div>`;
-    const buildSortRow = () => {
-        sortRow.innerHTML = `
-            ${sortSeg('date', 'Dates', [['desc', 'Newest'], ['asc', 'Oldest']], historySortDateDir)}
-            ${sortSeg('student', 'Scholars', [['name', 'A–Z'], ['name-desc', 'Z–A'], ['score-desc', 'Highest'], ['score-asc', 'Lowest']], historySortStudentBy)}
-            ${thState.mode === 'trial' ? `
-                <div class="th-sort th-sort--end">
-                    <button type="button" class="th-linkbtn" data-expand="open">Open all</button>
-                    <button type="button" class="th-linkbtn" data-expand="close">Close all</button>
-                </div>` : ''}`;
-    };
-    buildSortRow();
-    sortRow.onclick = (e) => {
-        const expandBtn = e.target.closest('[data-expand]');
-        if (expandBtn) {
-            thState.expandAll = expandBtn.dataset.expand === 'open';
-            thState.expanded.clear();
-            thState.collapsed.clear();
-            renderTrialHistoryContent(classId, activeHistoryView());
-            return;
-        }
-        const btn = e.target.closest('[data-sort-type]');
-        if (!btn) return;
-        if (btn.dataset.sortType === 'date') historySortDateDir = btn.dataset.sortVal;
-        else historySortStudentBy = btn.dataset.sortVal;
-        buildSortRow();
-        renderTrialHistoryContent(classId, activeHistoryView());
-    };
-
-    // 6. Archive: load every assessment for this class on demand
-    const actionsContainer = document.getElementById('trial-history-actions');
-    actionsContainer.innerHTML = `
-        <button id="trial-history-load-full-btn" type="button" class="th-btn" title="Fetch every assessment for this class from the database">
-            <i class="fas fa-box-archive" aria-hidden="true"></i><span>Open the full archive</span>
-        </button>
-        <button id="trial-history-export-btn" type="button" class="th-btn th-btn--quiet" title="Export tests, dictations or a scholar's marks as a PDF">
-            <i class="fas fa-file-pdf" aria-hidden="true"></i><span>Export PDF</span>
-        </button>`;
-    document.getElementById('trial-history-export-btn').onclick = () => openTrialHistoryExportSheet(classId, classData, { showTests, showDictations });
-    const loadBtn = document.getElementById('trial-history-load-full-btn');
-    loadBtn.onclick = async () => {
-        loadBtn.disabled = true;
-        loadBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Opening the archive…</span>';
-        try {
-            const { fetchAllTrialsForClass } = await import('../db/queries.js');
-            const scores = await fetchAllTrialsForClass(classId);
-            loadedHistoricalScores = scores;
-            thState.fullLoaded = true;
-            renderTrialHistoryContent(classId, activeHistoryView());
-            showToast(scores.length ? 'Full trial history is ready.' : 'No records found in the archive.', scores.length ? 'success' : 'info');
-            loadBtn.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i><span>Refresh archive</span>';
-        } catch (err) {
-            console.error('Trial history full load failed:', err);
-            showToast('The archive could not be opened. Please try again.', 'error');
-            loadBtn.innerHTML = '<i class="fas fa-box-archive" aria-hidden="true"></i><span>Open the full archive</span>';
-        } finally {
-            loadBtn.disabled = false;
-        }
-    };
-
-    renderTrialHistoryContent(classId, initialView);
-    modals.showAnimatedModal('trial-history-modal');
-}
-
-/** Export PDF: loads the sheet + PDF tools only when pressed. */
-async function openTrialHistoryExportSheet(classId, classData, { showTests, showDictations }) {
-    const btn = document.getElementById('trial-history-export-btn');
-    if (btn) btn.disabled = true;
-    try {
-        const { openTrialHistoryExport } = await import('./trialHistoryPdf.js');
-        const fullClass = findScrollClass(classId) || classData;
-        const pctCache = new Map();
-        const kindsAvailable = [showTests && 'test', showDictations && 'dictation'].filter(Boolean);
-        openTrialHistoryExport({
-            mount: document.querySelector('#trial-history-modal .th-book'),
-            classData: fullClass,
-            view: activeHistoryView(),
-            kindsAvailable,
-            students: state.get('allStudents') || [],
-            loadedScores: () => historyScoresForClass(classId),
-            // The book keeps the last 3 months; anything older needs the archive (once).
-            needsArchive: (from) => !thState.fullLoaded && (!from || from < rangeStart('3m')),
-            fetchArchive: async () => {
-                const { fetchAllTrialsForClass } = await import('../db/queries.js');
-                loadedHistoricalScores = await fetchAllTrialsForClass(classId);
-                thState.fullLoaded = true;
-                const loadBtn = document.getElementById('trial-history-load-full-btn');
-                if (loadBtn) loadBtn.innerHTML = '<i class="fas fa-rotate" aria-hidden="true"></i><span>Refresh archive</span>';
-                renderTrialHistoryContent(classId, activeHistoryView());
-                return historyScoresForClass(classId);
-            },
-            pctOf: (score) => {
-                if (!pctCache.has(score.id)) {
-                    const p = getNormalizedPercentForScore(score, fullClass);
-                    pctCache.set(score.id, Number.isFinite(p) ? p : null);
-                }
-                return pctCache.get(score.id);
-            },
-            labelOf: (score) => getAssessmentValueLabel(score, fullClass),
-            timeOf: (score) => utils.parseFlexibleDate(score.date)?.getTime() ?? null,
-            isUnmarkable: isUnmarkableScore,
-            teacherName: state.get('currentTeacherName') || '',
-            schoolName: state.get('schoolName') || '',
-            toast: showToast
-        });
-    } catch (err) {
-        console.error('Trial History export failed to open:', err);
-        showToast('Could not open the PDF export. Please try again.', 'error');
-    } finally {
-        if (btn) btn.disabled = false;
-    }
-}
-
-function historyStudentSorter(pctOf) {
-    const students = state.get('allStudents') || [];
-    const nameOf = (score) => students.find((s) => s.id === score.studentId)?.name || '';
-    return (a, b) => {
-        if (historySortStudentBy === 'score-desc') return ((pctOf(b) ?? -1) - (pctOf(a) ?? -1)) || nameOf(a).localeCompare(nameOf(b));
-        if (historySortStudentBy === 'score-asc') return ((pctOf(a) ?? 101) - (pctOf(b) ?? 101)) || nameOf(a).localeCompare(nameOf(b));
-        return historySortStudentBy === 'name-desc' ? nameOf(b).localeCompare(nameOf(a)) : nameOf(a).localeCompare(nameOf(b));
-    };
-}
-
-export function renderTrialHistoryContent(classId, view) {
-    const contentEl = document.getElementById('trial-history-content');
-    if (!contentEl) return;
-    const classData = findScrollClass(classId);
-    const students = state.get('allStudents') || [];
-    const studentById = new Map(students.map((s) => [s.id, s]));
-    const pctCache = new Map();
-    const pctOf = (score) => {
-        if (!pctCache.has(score.id)) {
-            const p = getNormalizedPercentForScore(score, classData);
-            pctCache.set(score.id, Number.isFinite(p) ? p : null);
-        }
-        return pctCache.get(score.id);
-    };
-    const timeOf = (score) => utils.parseFlexibleDate(score.date)?.getTime() ?? null;
-
-    const all = historyScoresForClass(classId);
-    const ofView = all.filter((s) => s.type === view);
-
-    // Header summary + tab counts
-    const sessionsByKind = { test: 0, dictation: 0 };
-    ['test', 'dictation'].forEach((kind) => {
-        sessionsByKind[kind] = groupTrialSessions(all.filter((s) => s.type === kind), timeOf).length;
-        const countEl = document.querySelector(`#trial-history-view-toggle [data-count-for="${kind}"]`);
-        if (countEl) countEl.textContent = sessionsByKind[kind] || '';
-    });
-    const viewAvg = mean(ofView.map(pctOf));
-    const summaryEl = document.getElementById('trial-history-summary');
-    if (summaryEl) {
-        const kindWord = view === 'dictation' ? 'dictation' : 'test';
-        summaryEl.innerHTML = `
-            <span><b>${sessionsByKind[view]}</b> ${kindWord}${sessionsByKind[view] === 1 ? '' : 's'}</span>
-            <span><b>${ofView.length}</b> result${ofView.length === 1 ? '' : 's'}</span>
-            ${viewAvg !== null ? `<span>average <b>${formatPct(viewAvg, 0)}</b></span>` : ''}`;
-    }
-    const rangeEl = document.getElementById('trial-history-range');
-    if (rangeEl) {
-        rangeEl.innerHTML = thState.fullLoaded
-            ? 'Showing the <b>full archive</b>'
-            : 'Showing the <b>last 3 months</b>. Older papers are in the archive.';
-    }
-
-    // Search: a trial title match keeps the whole sitting; otherwise only matching scholars.
-    const q = thState.query.toLowerCase();
-    const nameOf = (score) => studentById.get(score.studentId)?.name || '';
-
-    if (ofView.length === 0) {
-        contentEl.innerHTML = historyEmptyHtml({
-            icon: view === 'dictation' ? TRIAL_TYPES.dictation.icon : 'fa-file-alt',
-            title: `No ${view === 'dictation' ? 'dictations' : 'tests'} recorded`,
-            text: thState.fullLoaded ? 'The archive has nothing of this kind for this class yet.' : 'Nothing in the last 3 months. Older records may be waiting in the archive.',
-            action: thState.fullLoaded ? '' : '<button type="button" class="th-btn" data-th-load-full><i class="fas fa-box-archive" aria-hidden="true"></i><span>Open the full archive</span></button>'
-        });
-        return;
-    }
-
-    const html = thState.mode === 'student'
-        ? historyByStudentHtml({ classId, view, ofView, students, pctOf, timeOf, q })
-        : historyByTrialHtml({ view, ofView, studentById, pctOf, timeOf, q, nameOf });
-
-    contentEl.innerHTML = html || historyEmptyHtml({
-        icon: 'fa-search',
-        title: 'No matches',
-        text: `Nothing matches “${thState.query}”.`,
-        action: '<button type="button" class="th-btn th-btn--quiet" data-th-clear-search><i class="fas fa-times" aria-hidden="true"></i><span>Clear search</span></button>'
-    });
-}
-
-function historyEmptyHtml({ icon, title, text, action = '' }) {
-    return `
-        <div class="th-empty">
-            <span class="ss-empty__owl" aria-hidden="true">${owlSvg(icon === 'fa-search' ? 'calm' : 'sleep')}</span>
-            <p class="th-empty__title">${esc(title)}</p>
-            <p class="th-empty__text">${esc(text)}</p>
-            ${action ? `<div class="th-empty__actions">${action}</div>` : ''}
-        </div>`;
-}
-
-function historyByTrialHtml({ view, ofView, studentById, pctOf, timeOf, q, nameOf }) {
-    let sessions = groupTrialSessions(ofView, timeOf);
-    sessions.sort((a, b) => historySortDateDir === 'asc' ? (a.time ?? 0) - (b.time ?? 0) : (b.time ?? 0) - (a.time ?? 0));
-
-    if (q) {
-        sessions = sessions.map((s) => {
-            if (s.title.toLowerCase().includes(q)) return s;
-            const hits = s.scores.filter((sc) => nameOf(sc).toLowerCase().includes(q));
-            return hits.length ? { ...s, scores: hits, filtered: true } : null;
-        }).filter(Boolean);
-    }
-    if (!sessions.length) return '';
-
-    const months = [];
-    sessions.forEach((s, i) => {
-        const d = s.time ? new Date(s.time) : null;
-        const key = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : 'unknown';
-        let month = months[months.length - 1];
-        if (!month || month.key !== key) {
-            month = { key, label: d ? d.toLocaleString('en-GB', { month: 'long', year: 'numeric' }) : 'Undated', sessions: [] };
-            months.push(month);
-        }
-        month.sessions.push({ ...s, index: i });
-    });
-
-    const sorter = historyStudentSorter(pctOf);
-    const currentUserId = state.get('currentUserId');
-
-    return months.map((month) => `
-        <section class="th-month" data-month-key="${month.key}">
-            <h3 class="th-month__title"><span>${esc(month.label)}</span><em>${month.sessions.length} ${view === 'dictation' ? 'dictation' : 'test'}${month.sessions.length === 1 ? '' : 's'}</em></h3>
-            ${month.sessions.map((s) => {
-        const d = s.time ? new Date(s.time) : null;
-        const pcts = s.scores.map(pctOf).filter((p) => p !== null);
-        const avg = mean(pcts);
-        const title = s.title || (view === 'dictation' ? 'Dictation' : 'Test');
-        const defaultOpen = thState.expandAll !== null ? thState.expandAll : (!!q || s.index < 2);
-        const open = thState.expanded.has(s.key) || (defaultOpen && !thState.collapsed.has(s.key));
-        const results = [...s.scores].sort(sorter).map((score) => historyResultHtml(score, studentById.get(score.studentId), pctOf(score), currentUserId, score.date !== s.date ? timeOf(score) : null)).join('');
-        const bodyId = `th-trial-${s.key.replace(/[^a-z0-9]/gi, '-')}`;
-        return `
-                <article class="th-trial${open ? ' is-open' : ''}" data-key="${esc(s.key)}" data-tier="${tierForPercent(avg)}">
-                    <button type="button" class="th-trial__head" aria-expanded="${open}" aria-controls="${bodyId}">
-                        <span class="th-date" aria-hidden="true"><b>${d ? d.getDate() : '?'}</b><small>${d ? d.toLocaleDateString('en-GB', { month: 'short' }) : ''}</small><i>${d ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : ''}</i></span>
-                        <span class="th-trial__main">
-                            <span class="th-trial__title">${esc(title)}</span>
-                            <span class="th-trial__meta">${d ? '' : `${esc(s.date)} · `}${s.filtered ? `${s.scores.length} matching` : `${s.scores.length} graded`}${s.makeups && !s.filtered ? ` · ${s.makeups} sat it later` : ''}</span>
-                            ${tierBarHtml(tierCounts(pcts))}
-                        </span>
-                        <span class="th-trial__avg" data-tier="${tierForPercent(avg)}"><b>${avg === null ? '--' : formatPct(avg, 0)}</b><small>average</small></span>
-                        <i class="fas fa-chevron-down th-trial__chev" aria-hidden="true"></i>
-                    </button>
-                    <div class="th-trial__body" id="${bodyId}">
-                        <ul class="th-results">${results}</ul>
-                    </div>
-                </article>`;
-    }).join('')}
-        </section>`).join('');
-}
-
-function historyResultHtml(score, student, pct, currentUserId, laterTime = null) {
-    const label = getAssessmentValueLabel(score) || (pct !== null ? formatPct(pct, 0) : '—');
-    const numeric = score.scoreNumeric !== null && score.scoreNumeric !== undefined && !score.scoreQualitative;
-    const isOwner = score.teacherId === currentUserId;
-    const name = student?.name || 'Former scholar';
-    return `
-        <li class="th-result trial-history-item${student ? '' : ' th-result--former'}" data-tier="${tierForPercent(pct)}">
-            ${avatarMarkup(student || { name: '?' }, 'th-av')}
-            <span class="th-result__name">${esc(name)}${Number.isFinite(laterTime) ? `<small class="th-result__later" title="Sat this paper later"> · sat ${esc(shortDate(new Date(laterTime)))}</small>` : ''}</span>
-            <span class="th-pill" data-tier="${isUnmarkableScore(score) ? 'unmarkable' : tierForPercent(pct)}"${isUnmarkableScore(score) ? ' title="Could not be marked"' : ''}><b>${esc(label)}</b>${numeric && pct !== null ? `<small>${formatPct(pct, 0)}</small>` : ''}</span>
-            ${isOwner ? `
-                <span class="th-result__tools">
-                    <button type="button" data-trial-id="${esc(score.id)}" class="edit-trial-btn th-tool" title="Edit result" aria-label="Edit ${esc(name)}'s result"><i class="fas fa-pen" aria-hidden="true"></i></button>
-                    <button type="button" data-trial-id="${esc(score.id)}" class="delete-trial-btn th-tool th-tool--danger" title="Delete result" aria-label="Delete ${esc(name)}'s result"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
-                </span>` : '<span class="th-result__tools th-result__tools--none" title="Logged by another teacher"><i class="fas fa-lock" aria-hidden="true"></i></span>'}
-        </li>`;
-}
-
-function historyByStudentHtml({ classId, view, ofView, students, pctOf, timeOf, q }) {
-    const currentUserId = state.get('currentUserId');
-    const byStudent = new Map();
-    ofView.forEach((s) => {
-        if (!byStudent.has(s.studentId)) byStudent.set(s.studentId, []);
-        byStudent.get(s.studentId).push(s);
-    });
-    const classStudents = students.filter((s) => s.classId === classId || byStudent.has(s.id));
-    let cards = classStudents.map((student) => {
-        const scores = (byStudent.get(student.id) || []).sort((a, b) => (timeOf(a) ?? 0) - (timeOf(b) ?? 0));
-        const pcts = scores.map(pctOf).filter((p) => p !== null);
-        return { student, scores, pcts, avg: mean(pcts) };
-    });
-    if (q) cards = cards.filter((c) => c.student.name.toLowerCase().includes(q) || c.scores.some((s) => String(s.title || '').toLowerCase().includes(q)));
-
-    const withResults = cards.filter((c) => c.scores.length);
-    const without = cards.filter((c) => !c.scores.length).sort((a, b) => a.student.name.localeCompare(b.student.name));
-    withResults.sort((a, b) => {
-        if (historySortStudentBy === 'score-desc') return ((b.avg ?? -1) - (a.avg ?? -1)) || a.student.name.localeCompare(b.student.name);
-        if (historySortStudentBy === 'score-asc') return ((a.avg ?? 101) - (b.avg ?? 101)) || a.student.name.localeCompare(b.student.name);
-        return historySortStudentBy === 'name-desc' ? b.student.name.localeCompare(a.student.name) : a.student.name.localeCompare(b.student.name);
-    });
-    if (!withResults.length && !without.length) return '';
-
-    const kindWord = view === 'dictation' ? 'dictation' : 'test';
-    const cardsHtml = withResults.map(({ student, scores, pcts, avg }) => {
-        const ordered = historySortDateDir === 'asc' ? scores : [...scores].reverse();
-        const trend = trendFor(pcts);
-        const pills = ordered.map((score) => {
-            const pct = pctOf(score);
-            const d = utils.parseFlexibleDate(score.date);
-            const label = getAssessmentValueLabel(score) || (pct !== null ? formatPct(pct, 0) : '—');
-            const title = score.title || (view === 'dictation' ? 'Dictation' : 'Test');
-            const tip = `${title} · ${d ? shortDate(d, true) : score.date}${pct !== null ? ` · ${formatPct(pct, 0)}` : ''}${isUnmarkableScore(score) ? ' · could not be marked' : ''}`;
-            const isOwner = score.teacherId === currentUserId;
-            const inner = `<small>${d ? shortDate(d) : ''}</small><b>${esc(label)}</b>`;
-            return isOwner
-                ? `<button type="button" class="th-mark edit-trial-btn" data-tier="${tierForPercent(pct)}" data-trial-id="${esc(score.id)}" title="${esc(tip)} · press to correct">${inner}</button>`
-                : `<span class="th-mark" data-tier="${tierForPercent(pct)}" title="${esc(tip)}">${inner}</span>`;
-        }).join('');
-        return `
-            <article class="th-scholar" data-tier="${tierForPercent(avg)}">
-                <header class="th-scholar__head">
-                    ${avatarMarkup(student, 'th-av th-av--lg')}
-                    <span class="th-scholar__who">
-                        <span class="th-scholar__name">${esc(student.name)}</span>
-                        <span class="th-scholar__meta">${scores.length} ${kindWord}${scores.length === 1 ? '' : 's'}${trend ? ` · <span class="th-trend" data-dir="${trend.dir}">${trend.dir === 'up' ? 'rising' : (trend.dir === 'down' ? 'slipping' : 'steady')}</span>` : ''}</span>
-                    </span>
-                    ${sparklineSvg(pcts, { width: 84, height: 28, max: 10 })}
-                    <span class="th-trial__avg" data-tier="${tierForPercent(avg)}"><b>${avg === null ? '--' : formatPct(avg, 0)}</b><small>average</small></span>
-                </header>
-                <div class="th-marks">${pills}</div>
-            </article>`;
-    }).join('');
-
-    const withoutHtml = without.length ? `
-        <div class="th-missing">
-            <p class="th-missing__title"><i class="fas fa-user-clock" aria-hidden="true"></i> No ${kindWord}s recorded${thState.fullLoaded ? '' : ' in the last 3 months'}</p>
-            <p class="th-missing__names">${without.map((c) => esc(c.student.name)).join(' · ')}</p>
-        </div>` : '';
-    return `<div class="th-scholars">${cardsHtml}</div>${withoutHtml}`;
-}
-
 // --- SINGLE EDIT MODAL ---
 
 export function openSingleTrialEditModal(classId, trialId) {
-    const score = findScoreRecord(trialId);
+    const score = (state.get('allWrittenScores') || []).find((s) => s.id === trialId) || trialMonths.find(trialId);
     if (!score) return;
 
     const classData = findScrollClass(classId);

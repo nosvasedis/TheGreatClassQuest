@@ -29,14 +29,14 @@ function start() {
     } catch { worker = false; }
 }
 function ask(request) {
-    const names = picturesOf(request.hero, Boolean(request.px)); if (request.px && !request.bare) names.push(sceneOf(request.hero));
+    const names = picturesOf(request.hero, Boolean(request.px) && !request.pose); if (request.px && !request.bare) names.push(sceneOf(request.hero));
     const message = { ...request, where: { book: heroBook(), ...Object.fromEntries(names.map((n) => [n, heroFile(n)])) } };
     start(); if (!worker) return here(message);
     return new Promise((ok, no) => { const id = ++asked; waiting.set(id, { ok, no, message }); worker.postMessage({ id, ...message }); });
 }
 /** A finished picture as a Blob: the portrait that is saved, printed or shown in lists. */
-export async function heroPicture(raw, px = 512, { frame = 'bust', bare = false, keep = false } = {}) {
-    const hero = whole(raw); const { blob } = await ask({ hero, px, frame, bare, key: keep ? `${ART}|${px}|${frame}|${bare}|${JSON.stringify(hero)}` : '' }); return blob;
+export async function heroPicture(raw, px = 512, { frame = 'bust', bare = false, keep = false, pose = null } = {}) {
+    const hero = whole(raw); const { blob } = await ask({ hero, px, frame, bare, pose, key: keep ? `${ART}|${px}|${frame}|${bare}|${JSON.stringify(hero)}${pose ? JSON.stringify(pose) : ''}` : '' }); return blob;
 }
 
 const FACE = ['eyes', 'lids', 'brows', 'mouth', 'blink', 'joy', 'wow', 'fierce', 'tender'];

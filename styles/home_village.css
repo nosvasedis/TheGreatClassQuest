@@ -811,6 +811,7 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 .hv-card--story .hv-card__scene .hv-land { left: -8%; top: -11.5rem; width: 200%; }
 .hv-card__scene--photo { height: 14rem; }
 .hv-card__scene--photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+.hv-card__scene--photo.is-living img { object-position: 50% 82%; } /* a drawn page: the heroes stand low, keep their feet */
 /* The velvet ribbon with the card's name. */
 .hv-card__title {
     position: relative;

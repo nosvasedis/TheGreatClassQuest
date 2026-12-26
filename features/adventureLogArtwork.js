@@ -1,16 +1,14 @@
+// The picture of a diary page. It is drawn here, from our own sculpted heroes and things (features/livingPage): no AI
+// service, no cost, and the plan of the picture is saved beside it (`livingPage`) so the page can come to life.
 // Picture drafts stay local until Save. Automatic artwork uses a transaction token.
 import { db, doc, getDoc, runTransaction, serverTimestamp, storage, ref, deleteObject } from '../firebase.js';
 import * as state from '../state.js';
-import { compressImageBase64, uploadImageToStorage, getLeagueAiVisualStyle } from '../utils.js';
-import { callCloudflareAiImageApi } from '../api.js';
+import { compressImageBase64, uploadImageToStorage } from '../utils.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
-import { buildAdventurePicturePrompt, ADVENTURE_PICTURE_SIZE } from '../functions/adventurePicturePrompt.mjs';
-import { isFinalAiErrorSource } from '../utils/aiResilience.js';
 
 export const newAdventureRequestId = () => crypto.randomUUID();
 
-// The automatic picture is painted right after the Chronicler writes, while Campfire may be
-// painting too, so a busy moment can fail it. It waits and tries again, as a teacher's Retry would.
+// The automatic picture is drawn right after the Chronicler writes. If a piece of it could not be loaded, it tries once more.
 export const AUTO_PICTURE_RETRY_DELAYS_MS = [5000];
 // A 'generating' page whose tab closed mid-paint can be claimed again after this long.
 const STALE_GENERATING_MS = 10 * 60 * 1000;
@@ -33,46 +31,24 @@ export async function readAdventurePicture(file) {
     return compressImageBase64(dataUrl, 1024, 1024, 0.82);
 }
 
-export async function createAdventurePictureDraft(log, { title = log.title, text = log.text } = {}, requestOptions = {}) {
+/** Draws the page: `{ dataUrl, plan }`. again: how many other pictures of this day the teacher has already seen. */
+export async function createAdventurePictureDraft(log, { title = log.title, text = log.text } = {}, { again = 0 } = {}) {
     assertOwner(log);
     const { canUseFeature } = await import('../utils/subscription.js');
-    if (!canUseFeature('eliteAI')) throw permanentError('AI pictures require Elite.');
-    const prompt = buildAdventurePicturePrompt({ title, text, style: pictureStyleFor(log) });
-    const size = { width: ADVENTURE_PICTURE_SIZE, height: ADVENTURE_PICTURE_SIZE };
-    const image = await callCloudflareAiImageApi(prompt, '', size, { retries: 0, timeoutMs: 65000, baseDelay: 600, ...requestOptions });
-    assertOwner(log);
-    return compressImageBase64(image, ADVENTURE_PICTURE_SIZE, ADVENTURE_PICTURE_SIZE, 0.86);
-}
-
-function pictureStyleFor(log) {
+    if (!canUseFeature('eliteAI')) throw permanentError('Living pictures require Elite.');
+    const [{ planLivingPage }, { paintPageUrl }] = await Promise.all([import('./livingPage/director.mjs'), import('./livingPage/painter.js')]);
     const classroom = (state.get('allTeachersClasses') || []).find(c => c.id === log.classId);
-    return getLeagueAiVisualStyle(classroom?.questLevel || '');
+    const plan = planLivingPage({ ...log, title, text }, { students: state.get('allStudents') || [], league: classroom?.questLevel || '', recent: recentPlans(log), again });
+    const dataUrl = await paintPageUrl(plan);
+    assertOwner(log);
+    return { dataUrl, plan };
 }
 
-// The Auto picture is painted on the server so it finishes even if this tab closes. Returns
-// false only when the server cannot take the job (not deployed yet, offline), so this
-// browser paints it instead. A server that took the job owns its outcome on the page.
-async function paintOnServer(log) {
-    const { functions, httpsCallable } = await import('../firebase.js');
-    const paint = httpsCallable(functions, 'paintAdventureLogPicture', { timeout: 310000 });
-    try {
-        const result = await paint({ logId: log.id, style: pictureStyleFor(log) });
-        if (Number(result?.data?.version) >= 1) {
-            if (result.data.status === 'failed') console.warn('Diary picture could not be painted on the server:', result.data.reason);
-            return true;
-        }
-        return false;
-    } catch (error) {
-        const code = String(error?.code || '').replace(/^functions\//, '');
-        // Only "the server never took it" falls back; a refusal or a slow answer does not,
-        // because the server may still be painting and the page will update on its own.
-        if (['internal', 'not-found', 'unimplemented', 'unavailable'].includes(code)) {
-            console.warn('Diary picture server unavailable; painting in this browser instead.', error);
-            return false;
-        }
-        console.warn('Diary picture server refused or is still painting:', error);
-        return true;
-    }
+/** The last three pictures of this class: today's has another place and another camera if it can. */
+function recentPlans(log) {
+    const time = (l) => { const [d, m, y] = String(l.date || '').split('-').map(Number); return y * 10000 + m * 100 + d; };
+    return (state.get('allAdventureLogs') || []).filter(l => l.classId === log.classId && l.id !== log.id && l.livingPage?.place && time(l) <= time(log))
+        .sort((a, b) => time(b) - time(a)).slice(0, 3).map(l => l.livingPage);
 }
 
 export async function prepareAdventurePictureSave(log, draft) {
@@ -80,12 +56,12 @@ export async function prepareAdventurePictureSave(log, draft) {
     if (!draft || draft.kind === 'keep') return {};
     const artworkRequestId = newAdventureRequestId();
     const common = { imageBase64: null, artworkRequestId, artworkError: '', artworkErrorDetail: '', artworkUpdatedAt: serverTimestamp() };
-    if (draft.kind === 'remove') return { ...common, imageUrl: null, artworkStoragePath: null, artworkStatus: 'removed', artworkSource: 'none' };
+    if (draft.kind === 'remove') return { ...common, imageUrl: null, artworkStoragePath: null, artworkStatus: 'removed', artworkSource: 'none', livingPage: null };
     const path = `adventure_logs/${log.createdBy.uid}/${log.id}/${artworkRequestId}.jpg`;
     const imageUrl = await uploadImageToStorage(draft.dataUrl, path, { cacheControl: 'public,max-age=31536000,immutable' });
     try { assertOwner(log); }
     catch (error) { await discardAdventurePictureObject(path, log); throw error; }
-    return { ...common, imageUrl, artworkStoragePath: path, artworkStatus: 'ready', artworkSource: draft.source || 'upload' };
+    return { ...common, imageUrl, artworkStoragePath: path, artworkStatus: 'ready', artworkSource: draft.source || 'upload', livingPage: draft.plan || null };
 }
 
 export async function discardAdventurePictureObject(path, log) {
@@ -101,16 +77,9 @@ const describePictureFailure = (error) => [error?.status, error?.code, error?.ai
 const isStaleGenerating = (log) => log.artworkStatus === 'generating'
     && Date.now() - (log.artworkUpdatedAt?.toMillis?.() || 0) > STALE_GENERATING_MS;
 
-/** Automatic picture after Auto: the same draft + save steps as the editor's Retry and Save. */
-export async function generateAdventureLogArtwork(logId, { retryDelaysMs = AUTO_PICTURE_RETRY_DELAYS_MS, useServer = true } = {}) {
+/** Automatic picture after Auto: the same draft + save steps as the editor's Draw again and Save. */
+export async function generateAdventureLogArtwork(logId, { retryDelaysMs = AUTO_PICTURE_RETRY_DELAYS_MS } = {}) {
     const logRef = doc(db, `${PUBLIC_DATA_PATH}/adventure_logs`, logId);
-    if (useServer) {
-        const snap = await getDoc(logRef);
-        if (!snap.exists()) return;
-        const current = { id: snap.id, ...snap.data() };
-        assertOwner(current);
-        if (await paintOnServer(current)) return;
-    }
     const requestId = newAdventureRequestId();
     let log;
     const claimed = await runTransaction(db, async tx => {
@@ -132,23 +101,21 @@ export async function generateAdventureLogArtwork(logId, { retryDelaysMs = AUTO_
     };
     let saved;
     try {
-        let dataUrl;
+        let picture;
         for (let attempt = 0; ; attempt++) {
             try {
-                // Its failures never switch off the teacher's own AI, and a busy breaker never skips it.
-                dataUrl = await createAdventurePictureDraft(log, undefined, { background: true, ignoreCircuit: true });
+                picture = await createAdventurePictureDraft(log);
                 break;
             } catch (error) {
                 if (!(await stillOurs())) return;
                 const delay = retryDelaysMs[attempt];
-                if (error?.permanent || isFinalAiErrorSource(error?.errorSource) || delay == null
-                    || !(error?.status === 429 || error?.status >= 500)) throw error;
+                if (error?.permanent || delay == null) throw error;
                 console.warn(`Diary picture attempt ${attempt + 1} failed; trying again shortly.`, error);
                 await new Promise(resolve => setTimeout(resolve, delay));
                 if (!(await stillOurs())) return;
             }
         }
-        saved = await prepareAdventurePictureSave(log, { kind: 'replace', dataUrl, source: 'ai' });
+        saved = await prepareAdventurePictureSave(log, { kind: 'replace', ...picture, source: 'living' });
         const applied = await runTransaction(db, async tx => {
             const snap = await tx.get(logRef);
             if (!snap.exists() || snap.data().artworkRequestId !== requestId) return false;
@@ -163,7 +130,7 @@ export async function generateAdventureLogArtwork(logId, { retryDelaysMs = AUTO_
             const snap = await tx.get(logRef);
             if (snap.exists() && snap.data().artworkRequestId === requestId) {
                 assertOwner(snap.data());
-                tx.update(logRef, { artworkStatus: 'failed', artworkError: 'Picture could not be created. Retry or upload one in Edit.', artworkErrorDetail: describePictureFailure(error), artworkUpdatedAt: serverTimestamp() });
+                tx.update(logRef, { artworkStatus: 'failed', artworkError: 'The picture could not be drawn. Draw it again or upload one in Edit.', artworkErrorDetail: describePictureFailure(error), artworkUpdatedAt: serverTimestamp() });
             }
         });
         throw error;
@@ -172,8 +139,8 @@ export async function generateAdventureLogArtwork(logId, { retryDelaysMs = AUTO_
 
 export function diaryPictureControlsHtml({
     canGenerate = false,
-    generateLabel = 'Retry AI picture',
-    generateIcon = 'fa-rotate-right',
+    generateLabel = 'Draw another picture',
+    generateIcon = 'fa-paintbrush',
     hint = 'JPG, PNG or WebP, up to 8 MB. Cancel leaves the saved picture as it is.'
 } = {}) {
     return `<section class="diary-picture-editor" aria-label="Diary picture">
@@ -190,7 +157,7 @@ export function diaryPictureControlsHtml({
 }
 
 export function bindDiaryPictureControls(root, log, { getStory, onBusy, beforePaint, readyText = 'Picture ready. Save changes to keep it.' } = {}) {
-    let draft = { kind: 'keep' }, busy = false, disposed = false;
+    let draft = { kind: 'keep' }, busy = false, disposed = false, again = log.livingPage ? (Number(log.livingPage.again) || 0) + 1 : 0;
     const preview = root.querySelector('[data-picture-preview]');
     const status = root.querySelector('[data-picture-status]');
     const fileInput = root.querySelector('[data-picture-file]');
@@ -226,8 +193,9 @@ export function bindDiaryPictureControls(root, log, { getStory, onBusy, beforePa
     });
     root.querySelector('[data-picture-retry]')?.addEventListener('click', () => run(async () => {
         beforePaint?.(); // may throw a friendly error (e.g. nothing written yet to paint from)
-        return { kind: 'replace', source: 'ai', dataUrl: await createAdventurePictureDraft(log, getStory?.()) };
-    }, beforePaint ? 'Painting a picture from your words…' : 'Preparing your picture…'));
+        // Another press is another picture of the same day: other places to stand, sometimes another place.
+        return { kind: 'replace', source: 'living', ...await createAdventurePictureDraft(log, getStory?.(), { again: again++ }) };
+    }, 'The heroes are taking their places…'));
     root.querySelector('[data-picture-delete]').addEventListener('click', () => { if (busy) return; draft = { kind: 'remove' }; status.textContent = 'Picture will be removed when you save.'; render(); });
     render();
     return { getDraft: () => draft, setDisabled(value) { buttons.forEach(b => b.disabled = value); if (!value) render(); }, dispose() { disposed = true; } };

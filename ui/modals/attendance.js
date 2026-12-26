@@ -1,8 +1,8 @@
 // /ui/modals/attendance.js
-// The Attendance Chronicle, "the lantern wall": gathers one class's month from state, draws it with
+// Attendance: gathers one class's month from state, draws it (roll call or the whole month) with
 // ui/modals/attendanceView.mjs and saves the teacher's taps. Rules: features/attendanceRegisterCore.mjs.
 import '../../styles/attendance_register.css';
-import '../../styles/award_charms.css';
+import classroomUrl from '../../assets/pages/at-classroom.webp';
 import { emptyStateHtml } from '../emptyStateView.mjs';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -18,13 +18,14 @@ import { escapeHtml } from '../../utils/html.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
 import { getAwardLogMonthlyStarCredit } from '../../features/awardLogReasonMeta.js';
 import { buildRegister, dayLabel, markKey, withMarks } from '../../features/attendanceRegisterCore.mjs';
-import { attendanceRegisterHtml, duskSceneSvg } from './attendanceView.mjs';
+import { attendanceRegisterHtml, classroomSceneHtml } from './attendanceView.mjs';
 
 let refreshTimer = null;
 let drawToken = 0;
 let drawnMonth = '';
 let picked = null;
 let sort = 'name';
+let look = 'roll';
 let pastMonth = { key: '', records: [] };
 const marks = new Map(); // taps the live listener has not confirmed yet
 
@@ -60,11 +61,12 @@ export async function openAttendanceChronicle(explicitClassId) {
 
     state.setAttendanceViewDate(new Date());
     picked = null;
+    look = 'roll';
     drawnMonth = '';
     pastMonth = { key: '', records: [] };
 
     const scene = document.getElementById('attendance-chronicle-scene');
-    if (scene && !scene.firstChild) scene.innerHTML = duskSceneSvg();
+    if (scene && !scene.firstChild) scene.innerHTML = classroomSceneHtml(classroomUrl);
     document.getElementById('attendance-chronicle-class').textContent = `${classData.logo || ''} ${classData.name || ''}`.trim();
     contentEl().replaceChildren();
     wire();
@@ -74,6 +76,7 @@ export async function openAttendanceChronicle(explicitClassId) {
     const drawn = renderAttendanceChronicle(classId);
     showAnimatedModal('attendance-chronicle-modal');
     await drawn;
+    showPicked(contentEl()); // only a window that is on the screen can be scrolled
 }
 
 /** Every day of the viewed month and the lessons held so far in it. */
@@ -112,7 +115,7 @@ export async function renderAttendanceChronicle(classId) {
 
     const students = (state.get('allStudents') || []).filter((s) => s.classId === classId);
     if (!findClass(classId) || !students.length) {
-        content.innerHTML = `<div class="ar-body ar-body--empty">${emptyStateHtml({ icon: 'fa-clipboard-user', title: 'No heroes in this class yet', line: 'Add students to this class and each one gets a string of lanterns here.' })}</div>`;
+        content.innerHTML = `<div class="ar-body ar-body--empty">${emptyStateHtml({ icon: 'fa-clipboard-user', title: 'No heroes in this class yet', line: 'Add students to this class and each one shows up here.' })}</div>`;
         return;
     }
 
@@ -136,6 +139,7 @@ export async function renderAttendanceChronicle(classId) {
     picked = model.chosen?.key || null;
     const html = attendanceRegisterHtml(model, {
         editable,
+        look,
         monthName: viewDate.toLocaleString('en-GB', { month: 'long', year: 'numeric' }),
         canGoBack: Boolean(start) && new Date(year, month, 1) > new Date(start.getFullYear(), start.getMonth(), 1),
         canGoForward: new Date(year, month + 1, 1) <= now,
@@ -146,9 +150,15 @@ export async function renderAttendanceChronicle(classId) {
     }
     drawnMonth = monthKey;
     content.innerHTML = html;
-    // A long month opens on its newest lessons.
-    const scroller = content.querySelector('.ar-wall__scroll');
-    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+    showPicked(content);
+}
+
+/** A long month: the chosen lesson is brought into sight. */
+function showPicked(content) {
+    for (const [box, at] of [['.ar-stops', '.ar-stop.is-picked'], ['.ar-sheet__scroll', 'thead .is-picked']]) {
+        const road = content.querySelector(box); const stop = content.querySelector(at);
+        if (road && stop) road.scrollLeft += stop.getBoundingClientRect().left - road.getBoundingClientRect().left - road.clientWidth / 2;
+    }
 }
 
 const redraw = () => renderAttendanceChronicle(modalEl()?.dataset.classId);
@@ -160,14 +170,15 @@ function wire() {
     content.addEventListener('click', (event) => {
         const btn = event.target.closest('button');
         if (!btn || btn.disabled) return;
-        const { arMonth, arDay, arSort, arHero, arDate, arChange } = btn.dataset;
+        const { arMonth, arDay, arSort, arHero, arDate, arChange, arLook } = btn.dataset;
         if (arMonth) changeMonth(Number(arMonth));
+        else if (arLook) { look = arLook; redraw().then(() => showPicked(content)); }
         else if (arHero) toggleMark(arHero, arDate);
         else if (arChange) lessonDidNotHappen(arChange);
         else if (arSort) { sort = arSort; redraw(); }
         else if (arDay) { picked = arDay; redraw(); }
     });
-    // Arrow keys walk the wall, lantern by lantern.
+    // Arrow keys walk the month, mark by mark.
     content.addEventListener('keydown', (event) => {
         const cell = event.target.closest('.ar-mark')?.closest('td');
         const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key];
@@ -197,7 +208,7 @@ function starsEarnedOn(studentId, date) {
 async function toggleMark(studentId, date) {
     const student = (state.get('allStudents') || []).find((s) => s.id === studentId);
     const key = markKey(studentId, date);
-    // One save at a time for each lantern.
+    // One save at a time for each hero.
     if (!student || (marks.has(key) && marks.get(key).savedAt == null)) return;
     const records = withMarks((state.get('allAttendanceRecords') || []), marks);
     const absent = !records.some((r) => r.studentId === studentId && r.date === date);
@@ -219,7 +230,7 @@ async function toggleMark(studentId, date) {
     marks.set(key, mark);
     picked = date;
     await redraw();
-    const lamp = contentEl()?.querySelector(`.ar-mark[data-morph-key="${CSS.escape(key)}"]`);
+    const lamp = contentEl()?.querySelector(`:is(.ar-hero, .ar-mark)[data-morph-key="${CSS.escape(key)}"]`);
     if (lamp) {
         lamp.classList.add(absent ? 'just-away' : 'just-lit');
         lamp.addEventListener('animationend', () => lamp.classList.remove('just-away', 'just-lit'), { once: true });

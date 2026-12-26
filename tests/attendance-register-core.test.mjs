@@ -33,7 +33,7 @@ test('a month with no lessons has no percentage and nobody who is always here', 
     const r = buildRegister({ ...month, lessonDates: [], records: [] });
     assert.equal(r.facts.rate, null);
     assert.equal(r.facts.always, 0);
-    assert.match(attendanceRegisterHtml(r, { editable: true, monthName: 'December 2026' }), /No lanterns yet/);
+    assert.match(attendanceRegisterHtml(r, { editable: true, monthName: 'December 2026' }), /No lessons yet/);
 });
 
 test('days say what they are in plain words', () => {
@@ -59,4 +59,13 @@ test('names are escaped, and a past month has no buttons that change anything', 
     assert.ok(!html.includes('Zoe <b>'));
     assert.ok(!html.includes('data-ar-hero'));
     assert.ok(!html.includes('data-ar-change'));
+});
+
+test('roll call shows every hero of the chosen lesson, and the month every hero of every lesson', () => {
+    const roll = attendanceRegisterHtml(buildRegister({ ...month, selected: '02-12-2026' }), { editable: true, monthName: 'December 2026' });
+    assert.equal((roll.match(/class="ar-hero /g) || []).length, 2);
+    assert.match(roll, /aria-label="Zoe &lt;b&gt;: away"/);
+    assert.ok(!roll.includes('data-ar-day="01-12-2026"'), 'a day without a lesson is not a stop on the road');
+    const sheet = attendanceRegisterHtml(buildRegister(month), { editable: true, look: 'month', monthName: 'December 2026' });
+    assert.equal((sheet.match(/class="ar-mark /g) || []).length, 4);
 });

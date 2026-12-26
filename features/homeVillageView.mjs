@@ -93,7 +93,7 @@ export function storyCardHtml(story, textHtml = '', { landHtml = '', open = fals
     const { cls, log, date } = story;
     const picture = diaryPicture(log);
     const long = isLongStory(textHtml);
-    return `<section class="hv-card hv-card--story${open ? ' is-told' : ''}">${picture ? `<div class="hv-card__scene hv-card__scene--photo" aria-hidden="true"><img src="${esc(picture)}" alt="" loading="lazy" decoding="async"></div>` : cardScene(landHtml)}${ribbonTitle('book', "This week's story")}
+    return `<section class="hv-card hv-card--story${open ? ' is-told' : ''}">${picture ? `<div class="hv-card__scene hv-card__scene--photo${log.livingPage ? ' is-living' : ''}" aria-hidden="true"><img src="${esc(picture)}" alt="" loading="lazy" decoding="async"></div>` : cardScene(landHtml)}${ribbonTitle('book', "This week's story")}
         <div class="hv-card__body"><p class="hv-card__by"><span aria-hidden="true">${classLogoHtml(cls.logo || '📚')}</span> ${esc(cls.name)} · ${esc(date.toLocaleDateString('en-GB', { weekday: 'long' }))}</p>
         <div class="hv-story${long ? ' is-long' : ''}" id="home-story" data-dt="home:${esc(log.id)}">${textHtml}</div>${long ? `<button type="button" class="hv-story__more" data-home-story aria-controls="home-story" aria-expanded="${open}">${open ? 'Fold the page' : 'Read the whole page'}</button>` : ''}</div></section>`;
 }

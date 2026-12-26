@@ -30,12 +30,14 @@ import { oathPerkFor, rankFor, nextRank } from '../../features/oathStarPath.mjs'
 import { figureCompletedBy } from '../../features/campfireConstellation.mjs';
 import { personalSkyMarkup, perkMarkup, rankLadderMarkup, countUpGifts } from '../../features/campfire/oathStarPathView.js';
 import { keptStarMarkup } from '../../features/campfire/keptStarArt.js';
+import { diarySign } from '../../features/diarySigns.mjs';
 import { paintNight } from '../../features/campfire/nightArt.js';
 
 const MODAL_ID = 'ember-oaths-modal';
 const KEPT_NOTE = 'The Star-Ember is in their Satchel. Bonus stars count for this month, never for today.';
 // Today's check-in answers one question: "Did you keep your promise today?" Only 🔥 lights an ember; the others never take one away.
-const icon = name => '<i class="fas ' + name + '" aria-hidden="true"></i>';
+const SIGN = { 'fa-arrow-left': 'left', 'fa-arrow-right': 'right', 'fa-arrows-rotate': 'again', 'fa-calendar-day': 'day', 'fa-check': 'check', 'fa-envelope': 'letter', 'fa-eye': 'eye', 'fa-filter': 'sift', 'fa-fire': 'flame', 'fa-leaf': 'sprout', 'fa-moon': 'moon', 'fa-paper-plane': 'send', 'fa-pen': 'pen', 'fa-plus': 'plus', 'fa-seedling': 'sprout', 'fa-star': 'star', 'fa-wand-magic-sparkles': 'wand' };
+const icon = name => !SIGN[name] ? '<i class="fas ' + name + '" aria-hidden="true"></i>' : '<i class="eo-ico" aria-hidden="true">' + diarySign(SIGN[name]) + '</i>';
 const CHECK_IN_QUESTION = 'Did you keep your promise today?';
 const MOODS = [['flame', '🔥', 'Yes, I tried'], ['candle', '🕯️', 'A little'], ['moon', '🌙', 'Not today']];
 const FEELINGS = [['🌱', 'Growing'], ['✨', 'Proud'], ['💪', 'Stronger'], ['😊', 'Happy']];
@@ -83,7 +85,7 @@ function ensureShell() {
         '<span class="eo-night" aria-hidden="true"><canvas class="cf-sky"></canvas><canvas class="cf-landscape"></canvas><span class="eo-dusk"></span><span class="eo-twinkle"></span></span>' +
         '<header class="eo-head"><span class="eo-head-flame" aria-hidden="true">' + FLAME + '</span><div class="eo-head-words"><h2 id="eo-title">Ember Oaths</h2><p class="eo-head-sub"></p></div>' +
         '<div class="eo-day"></div><div class="eo-stats"></div>' +
-        '<button type="button" class="gcq-close" data-close aria-label="Close"><i class="fas fa-xmark" aria-hidden="true"></i></button></header>' +
+        '<button type="button" class="gcq-close" data-close aria-label="Close">' + diarySign('close') + '</button></header>' +
         '<div class="eo-view" aria-live="polite"></div><p class="eo-error" role="alert" hidden></p></div>';
     document.body.append(modal);
     return modal;

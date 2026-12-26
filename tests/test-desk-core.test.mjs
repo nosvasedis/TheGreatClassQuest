@@ -84,35 +84,31 @@ test('the desk is one card: the marked test and its makeup together', () => {
         testScores: ['a', 'b', 'c'].map((id) => score(id, 'Unit 7 (CPP1)', '2026-10-26')),
         absences: new Set(['d|2026-10-26'])
     });
-    const { html, tone } = testDeskHtml({ scheduled: null, groups, avatar: () => '<i></i>' });
-    assert.equal(tone, 'amber');
-    assert.match(html, /1 makeup to log/);
+    const { html, label } = testDeskHtml({ scheduled: null, groups, avatar: () => '<i></i>' });
+    assert.equal(label, '1 makeup to log');
     assert.match(html, /3 of 4 marked/);
     assert.match(html, /Absent Mon 26 Oct/);
     assert.match(html, /class="makeup-trigger/);
-    assert.match(html, /ss-testdesk-toggle/);
+    assert.doesNotMatch(html, /ss-testdesk-more/); // everything fits, nothing to unfold
     assert.doesNotMatch(html, /No results logged/);
 });
 
-test('several makeups sit one at a time behind arrows, never stacked', () => {
+test('everyone who still owes a paper is named on it, and a long list unfolds on request', () => {
     const groups = core.buildMakeupGroups({
         students,
         testScores: ['a', 'b'].map((id) => score(id, 'Unit 7', '2026-10-26'))
     });
     assert.equal(groups[0].missing.length, 2);
-    const first = testDeskHtml({ groups }).html;
-    assert.match(first, /class="ss-makeup-pager"[^>]*data-page="0"[^>]*data-count="2"/);
-    assert.equal((first.match(/scroll-makeup-item ss-makeup[^"]*is-current/g) || []).length, 1);
-    assert.equal((first.match(/<li [^>]* hidden/g) || []).length, 1);
-    assert.match(first, /data-step="-1" aria-label="Previous scholar" disabled/);
-    assert.match(first, /<b>1<\/b> of 2/);
-    // A remembered page survives a redraw, and is clamped when a name leaves.
-    const second = testDeskHtml({ groups, pages: new Map([['unit 7', 5]]) }).html;
-    assert.match(second, /data-page="1"/);
-    assert.match(second, /data-step="1" aria-label="Next scholar" disabled/);
-    // One makeup needs no pager.
-    const one = core.buildMakeupGroups({ students, testScores: ['a', 'b', 'c'].map((id) => score(id, 'Unit 7', '2026-10-26')) });
-    assert.doesNotMatch(testDeskHtml({ groups: one }).html, /ss-makeup-pager/);
+    const both = testDeskHtml({ groups }).html;
+    assert.equal((both.match(/scroll-makeup-item/g) || []).length, 2);
+    assert.doesNotMatch(both, /ss-testdesk-more/);
+    const long = [{ ...groups[0], missing: Array.from({ length: 6 }, () => groups[0].missing[0]) }];
+    const short = testDeskHtml({ groups: long }).html;
+    assert.equal((short.match(/scroll-makeup-item/g) || []).length, 3);
+    assert.match(short, /3 more makeups/);
+    const open = testDeskHtml({ groups: long, open: true }).html;
+    assert.equal((open.match(/scroll-makeup-item/g) || []).length, 6);
+    assert.match(open, /Show fewer/);
 });
 
 test('scheduled status: a test with marks is marked, the rest are makeups', async () => {

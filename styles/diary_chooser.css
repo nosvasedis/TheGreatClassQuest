@@ -555,7 +555,7 @@
     border-bottom-color: #3b0764;
 }
 
-.diary-awaiting__btn--auto i { color: #fde68a; }
+.diary-awaiting__btn--auto .dsign { color: #fde68a; }
 
 .diary-awaiting__btn--manual {
     color: #fffbeb;
@@ -564,7 +564,7 @@
     border-bottom-color: var(--dl-cloth-deep, #042f2e);
 }
 
-.diary-awaiting__btn--manual i { color: #fcd34d; }
+.diary-awaiting__btn--manual .dsign { color: #fcd34d; }
 
 /* the crown button glints while a hero is waiting to be crowned */
 .al-desk .al-primary-btn--log[data-mode="crown"] { overflow: hidden; }

@@ -9,10 +9,10 @@ async function kept(key, make) {
     return made;
 }
 self.onmessage = ({ data }) => {
-    const { id, who, hero, where, have, later, px, frame, bare, key } = data; if (who) newest[who] = id;
+    const { id, who, hero, where, have, later, px, frame, bare, pose, key } = data; if (who) newest[who] = id;
     queue = queue.then(async () => {
         // A quick teacher presses faster than we paint: only the newest wish of each hero on the page is painted.
         if (who && newest[who] !== id) { self.postMessage({ id, ok: null }); return; }
-        try { const ok = px ? (key ? await kept(key, () => composer.flat(hero, px, where, { frame, bare })) : await composer.flat(hero, px, where, { frame, bare })) : await composer.full(hero, where, have, later); self.postMessage({ id, ok }, ok.parts ? ok.parts.map((p) => p.bitmap).filter(Boolean) : []); } catch (error) { self.postMessage({ id, error: String(error?.message || error) }); }
+        try { const ok = px ? (key ? await kept(key, () => composer.flat(hero, px, where, { frame, bare, pose })) : await composer.flat(hero, px, where, { frame, bare, pose })) : await composer.full(hero, where, have, later); self.postMessage({ id, ok }, ok.parts ? ok.parts.map((p) => p.bitmap).filter(Boolean) : []); } catch (error) { self.postMessage({ id, error: String(error?.message || error) }); }
     });
 };

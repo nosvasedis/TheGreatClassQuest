@@ -121,7 +121,7 @@
 @import url('./styles/enlarged_avatar.css');
 
 /* 21. Scholar's Scroll desk: notices, class ledger, Honour Roll (performance chart) */
-/* styles/performance_chart.css loads with features/scholarScroll.js (and the modules sharing its classes) (lazy, not first paint) */
+/* styles/scholar_study.css loads with features/scholarScroll.js (and the modules sharing its classes) (lazy, not first paint) */
 
 /* 22b. Student analytics modal: tabs, charts, heatmap, exports */
 /* styles/student_analytics.css loads with ui/modals/studentAnalytics.js (lazy, not first paint) */

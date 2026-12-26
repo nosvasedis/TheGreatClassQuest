@@ -1,6 +1,6 @@
 # Adventure Log
 
-Adventure Log is the **closing ritual** of the lesson. The tab is the class’s own **diary**: the class crowns **Hero of the Day** first, then you write (or let Elite write) today’s page, and two **Class tools** cards under the diary handle **tomorrow’s work** and **who was here**.
+Adventure Log is the **closing ritual** of the lesson. The tab is the class’s own **diary**: the class crowns **Hero of the Day** first, then you write (or let Elite write) today’s page, and the class tools at the top handle **tomorrow’s work** and **who was here**.
 
 ## Purpose
 
@@ -18,7 +18,7 @@ Needs a class selected and **stars awarded today**. One page per class per day. 
 
 **Today’s Page.** When you press **Huzzah!**, a teal **Today’s Page** notice appears at the bottom left of the screen (under the header on a phone), with the hero’s face and crown, what today holds (stars earned (not for Pre-Junior), the virtues shown most, new words, learning moments) and the question *Shall we write today’s page?* It does not block the app, so you can carry on teaching while it waits. It has no timer and newer notifications never push it away; it leaves only when you choose **Auto**, **Manual** or its small **×** (the page then waits in the diary). It also steps aside by itself if the page gets written another way (from the diary, the Wand or another computer) or if you change the class in the header.
 
-- **Auto** (Elite): the AI Chronicler writes the whole page and paints a picture. The notice shows the Chronicler’s progress in place (*The Chronicler dips the quill…*), then the page appears in the diary with a **Being written** stamp until it is finished. If the Chronicler cannot start, the notice stays so you can try again or write it yourself. You can edit the page afterwards. On Pro, **Auto** is marked **Elite** and explains the plan.
+- **Auto** (Elite): the AI Chronicler writes the whole page and your own heroes act it out in a picture. The notice shows the Chronicler’s progress in place (*The Chronicler dips the quill…*), then the page appears in the diary with a **Being written** stamp until it is finished. If the Chronicler cannot start, the notice stays so you can try again or write it yourself. You can edit the page afterwards. On Pro, **Auto** is marked **Elite** and explains the plan.
 - **Manual**: opens **Write today’s page**, where you write everything yourself (see below).
 - **Later: keep the page blank for now** (the notice’s **×**): the crowned page waits in the diary as **A page waiting for its story**, with a **Blank page** stamp, the hero’s framed portrait, **Write it myself** and (Elite) **Auto or Manual**. A page left blank on an earlier day reads **This page was never written** and can still be written.
 
@@ -28,24 +28,25 @@ The Campfire lights up only after you have chosen how to write the page, so the 
 
 - **Ideas** under the title: three title ideas led by today’s strongest virtue (for example *Stronger Together* for Teamwork).
 - **Need a spark?** under the story: sentence starters (*Today our quest began with…*, *The bravest moment was when…*, *[Hero] wore the crown today because…*, *Next time, we will…*) and **Today’s words** chips that drop a collected word into the story. A word count runs underneath.
-- **Picture:** **Upload your picture** (JPG, PNG or WebP up to **8 MB**) or, on Elite, **Paint it from my words**, which paints a picture from the title and story you have written so far (write a few lines first).
+- **Picture:** **Upload your picture** (JPG, PNG or WebP up to **8 MB**) or, on Elite, **Draw it from my words**, where your heroes act out the title and story you have written so far (write a few lines first).
 
 **Save today’s page** puts it in the diary (Ctrl + Enter works too). If you close the page before saving, your title, story and highlights are kept **on this device** and come back the next time you open it. If the page was meanwhile written another way (for example Auto on another computer), saving stops and your words stay as a draft.
 
-At the top of the tab lies the diary itself, **an open leather book with gold corners**. A page turns when you open another month.
+At the top is **today**: the date, a line that tells you where you stand, and **one big button**, **Crown Today’s Hero** (later **Write Today’s Page** / **Open Today’s Page**). Beside it are the class tools: **Attendance** (Pro), **Quest Board** and **Ember Oaths** (Pro, see the Hero Campfire chapter).
+
+Under it lies the diary itself, **an open leather book**, open at one page: the picture on the left, the story on the right. The arrows at the sides turn to the page before or after.
 
 - **Month tabs** along the edge, like divider tabs in a notebook, from the start of the school year to **now**. Tap one to turn back to that month.
-- **Left page: the month.** Its name, the pages written, heroes crowned, new words and teacher notes. Under them runs **the heroes’ trail**: one stop on the path for every page of the month, with the crowned hero’s face and the date. Tap a face to go to that page. The trail ends at a castle; its gold sign opens the **Hall of Heroes**.
-- **Right page: today.** The date, a line that tells you where you stand, and **one big button**: **Crown Today’s Hero** (later **Write Today’s Page** / **Open Today’s Page**). When the Campfire is ready it glows right under that button.
-- **Three cards** under the button, always in the same place: **Attendance** (Pro), **Quest Assignment** and **Ember Oaths** (Pro, see the Hero Campfire chapter).
+- **The month in pictures**, under the book: every page of the month as a small picture with its date. Tap one and the book opens at that day. Above them you see the heroes crowned, the new words and your notes, and the gold **Hall of Heroes** button.
+- **Show the class** (on every page with a picture) fills the screen with the picture, with the story under it one sentence at a time, for everyone to read aloud.
 
 | Plan | What happens |
 |------|----------------|
 | **Starter** | The diary is not included. Quest Assignment and attendance marking on the Award Stars clouds still work. |
 | **Pro** | **Crown Today’s Hero**, then **Manual**: you write the whole page (title, story, highlights, an uploaded picture, what we learned). You are the chronicler. |
-| **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and paint a storybook illustration (see the stamps below while it works), or **Manual** with **Paint it from my words**. You can edit every page. |
+| **Elite** | After the crowning, **Auto** lets the **AI Chronicler** write the page and draws a picture of the day with your own heroes (see the stamps below while it works), or **Manual** with **Draw it from my words**. You can edit every page. |
 
-Under the book, each day is a **spread of two pages**, newest first. On the left: a date stamp, the title and the picture taped on like a photo; under it, the **Hero of the Day** in a laurel wreath with a ribbon and the name. A page without a picture shows the hero’s framed portrait instead, with the same ribbon. On the right: the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
+Each day is a **spread of two pages**. On the left: a date stamp, the title and the picture; under it, the **Hero of the Day** in a laurel wreath with a ribbon and the name. A page without a picture shows the hero’s framed portrait instead, with the same ribbon. On the right: the story on ruled lines, highlights as coloured tape and your sticky note if you added one. On a phone the two pages follow each other. A small line says **Written by hand** or **Written by the Chronicler**; while Elite is still working a stamp shows **Being written**, **Rewriting**, **Waiting for the Chronicler** or **Needs a retry**.
 
 Buttons at the foot of each page:
 
@@ -87,15 +88,26 @@ On every diary page, by hand or by the Chronicler, a few words wear their own co
 
 The Chronicle on Home and on the phone uses the same colours.
 
+### Pictures with your own heroes (Elite)
+
+The picture of the day is **not** made by an AI picture service. The app draws it itself from the Quest’s own heroes, places and things, so it always belongs to your class:
+
+- **Your heroes are in it.** Children with a **Living Hero** appear as themselves. For a child without one, a friendly animal or creature takes the part, a different one each time.
+- **It shows what really happened.** The lesson chooses the scene (a quiz, a birthday, a story, teamwork…) and today’s English words bring their things: learn *horse* and *cow*, and they are in the picture.
+- **No two pages look alike.** The place, the side you see it from, where the heroes stand and what they do change from page to page.
+- **It comes to life.** In the book the heroes move, blink and notice each other. **Press a thing** to hear and read its English word; **press a hero** and they do something. **Draw it again** shows the page being drawn: pencil, then colour, then life. On a weak computer or with reduced motion it stays calm or still.
+
+Pictures you upload, and pictures from older pages, stay exactly as they are.
+
 ### Picture controls in Edit
 
 **Picture** shows a preview and these controls:
 
 - **Upload your picture:** choose JPG, PNG or WebP up to **8 MB**. The app compresses it for the diary. Available for manual pages on Pro and all your pages on Elite.
 - **Delete picture:** removes the picture from the page when you save, including legacy embedded pictures.
-- **Retry AI picture** (Elite): paints a new picture inspired by the title and story currently in the editor, without rewriting the diary text. A failed attempt keeps the existing preview.
+- **Draw another picture** (Elite): draws the day again in another place, from another side or with other poses, following the title and story in the editor. The diary text stays as it is. A failed attempt keeps the existing preview.
 
-Picture changes apply with **Save changes**. **Cancel** leaves the saved picture as it was. Picture failures have their own status, with a reminder to retry or upload in Edit. Your own upload, deletion or edit always wins: a picture the AI finishes late will not overwrite it.
+Picture changes apply with **Save changes**. **Cancel** leaves the saved picture as it was. Picture failures have their own status, with a reminder to retry or upload in Edit. Your own upload, deletion or edit always wins: a picture that finishes late will not overwrite it.
 
 ### What we learned today
 
@@ -144,11 +156,11 @@ This is **not** Prodigy of the Month.
 
 ## Gather at the Campfire (Pro)
 
-When you close the Hero of the Day celebration (**Huzzah!**) and choose how to write the page (Auto, Manual or Later), a **Gather at the Campfire** strip lights up right under the big button. The **Ember Oaths** card stays in its place below it. It opens the **Hero Campfire**, a 2-minute closing reflection on the projector. It is optional: **Not today** hides it for the day. See the Hero Campfire chapter.
+When you close the Hero of the Day celebration (**Huzzah!**) and choose how to write the page (Auto, Manual or Later), a **Gather at the Campfire** strip lights up at the top, beside the big button. **Ember Oaths** stays in its place among the class tools. It opens the **Hero Campfire**, a 2-minute closing reflection on the projector. It is optional: **Not today** hides it for the day. See the Hero Campfire chapter.
 
 ## Hall of Heroes
 
-The gold sign under the castle on the left page. Two wooden doors open into the castle's hall, where **every child in the class has a stained-glass window**. It counts **this school year's** **Hero of the Day** crowns. Last year's windows stay with last year.
+The gold **Hall of Heroes** button beside the month’s name, under the book. Two wooden doors open into the castle's hall, where **every child in the class has a stained-glass window**. It counts **this school year's** **Hero of the Day** crowns. Last year's windows stay with last year.
 
 **Every crown lights one pane of your window.** That is the whole rule, and you can say it aloud. A window has ten panes. After ten crowns the whole window shines and the count goes on.
 
@@ -168,14 +180,14 @@ If the doors stay shut and say they are stuck, the crowns could not be read. Che
 
 ## Quest Assignment (Class tools)
 
-Two of the three cards on the right page of the book: **Attendance** (it says how many heroes are away today) and **Quest Assignment** (it says when the next quest was set and shows a coming test). Both need a class in the header.
+The **Quest Board** button at the top of the tab, beside **Attendance**. It says when the next quest was set and shows a coming test. It needs a class in the header.
 
-Opens the **Quest Board**, the village notice board under its tiled roof. Everything is in view at once:
+Opens the **Quest Board**, the class’s cork board. Everything is in view at once:
 
-- **Last homework** (left) is the previous homework, with any test that went out with it. **Edit** brings it back to the sheet.
-- **For next lesson** (middle) is the sheet where you write; numbered lines become a checklist. **Copy from league** walks you to the boards of the other classes in the same league: press **Copy this** on one of them, change what you like, and save.
-- **Photocopies** (right) is a folder for the pages you hand out. **Take a photo**, choose **Photos, PDF or Word**, drop files on it, or paste a picture. Tap a page to read it full size.
+- **For next lesson** is the big sheet where you write; numbered lines become a checklist. **Copy from league** shows the boards of the other classes in the same league beside it: press **Copy this** on one of them, change what you like, and save.
+- **Photocopies** (under the sheet) are the pages you hand out. **Take a photo**, press **Add files** (photos, PDF or Word), drop files on it, or paste a picture. Tap a page to read it full size.
 - **Schedule a test** (when this class uses tests) opens a sheet with its calendar beside it. Tap the day, or **Next lesson**, **In a week**, **In 2 weeks**; then the title and the topics, and **Done**. The test hangs on the board as a pink note you can **Edit**. It is saved with the homework.
+- **Last homework** (right) is the previous homework, with any test that went out with it. **Edit** brings it back to the sheet.
 
 **Save Assignment** saves everything, and a **Pinned!** stamp tells you it is on the board. If you already pinned homework for this class today, or you only added photocopies, the app asks first: **Update it**, or pin **New homework**.
 
@@ -187,18 +199,16 @@ Use it every lesson if you can. Continuity is the hidden curriculum.
 
 ## Attendance Chronicle (Class tools)
 
-**Pro.** Opens **Attendance Chronicle**, the class register as a wall of lanterns at dusk. Every hero has a string with one lantern for each lesson of the month: a **lit lantern** means here, a **rain cloud** means away (the same cloud they wear on Award Stars).
+**Pro.** The **Attendance** button at the top of the tab opens **Attendance Chronicle**, the class register. It opens on today’s lesson, with every hero’s face. A **rain cloud** over a face means away (the same cloud they wear on Award Stars).
 
 You can take the register at the **start or end** of the lesson. Award Stars clouds also mark absent/present/Welcome Back for today.
 
 In the Chronicle:
 
-- **Tap a lantern** when a hero is away; tap the cloud to bring them back. If the hero earned stars that day, the app asks first: marking them away takes those stars back, and marking them here again does not return them
-- **The paper calendar** on the left shows the month. Gold days are lessons (the small number is how many were away), dashed days are lessons to come, violet days are breaks. The arrows go to the previous or next month (from school-year start through the current month)
-- **Pick a day** on the calendar or above the wall and its card says in plain words what happened: who was away (tap a name to mark them here), a holiday, a cancelled lesson, or no lesson
-- **This lesson didn't happen** (on the day's card, or **This lesson can't happen** for a coming one) cancels that lesson for this class, and you can choose a make-up date
-- Along the top: lessons held, how many were here (%), how many heroes were **always here**, days off
-- **A–Z / Most away** changes the order of the heroes
+- **Roll call**: tap a hero who is away; tap again to bring them back. If the hero earned stars that day, the app asks first: marking them away takes those stars back, and marking them here again does not return them
+- **The month**: every hero beside every lesson of the month, with how often each was away and who was **always here**. **A to Z / Most away** changes the order
+- **The road of lessons** along the top shows the days that matter: lessons (and how many were away), lessons to come, holidays and cancelled lessons. Tap a day to open it. The arrows go to the previous or next month (from school-year start through the current month)
+- **This lesson didn’t happen** (or **This lesson can’t happen** for a coming one) cancels that lesson for this class, and you can choose a make-up date
 - Older months can be read, not changed. Dates **before the school year's opening day** are never counted as lesson days (the Secretary sets the opening day in the School Office → School Year → *Opening day* card)
 
 School-wide holiday *ranges* are owned by the **Secretary**. This window is for a single day and this class only.
@@ -222,4 +232,4 @@ Never log a lesson as a list of who failed. Name virtues, a hero, and tomorrow�
 
 | Starter | Pro | Elite |
 |---------|-----|-------|
-| The Adventure Log is not in this plan. Mark presence on Award Stars clouds | Crown Today’s Hero, Manual diary with uploaded pictures, Hall of Heroes, Attendance Chronicle, Quest Assignment. Family homework sync when Family Access is on | Auto: AI story plus a storybook image, or Manual with a picture painted from your words — you can still edit |
+| The Adventure Log is not in this plan. Mark presence on Award Stars clouds | Crown Today’s Hero, Manual diary with uploaded pictures, Hall of Heroes, Attendance Chronicle, Quest Assignment. Family homework sync when Family Access is on | Auto: AI story plus a picture of the day with your own heroes, or Manual with a picture drawn from your words — you can still edit |

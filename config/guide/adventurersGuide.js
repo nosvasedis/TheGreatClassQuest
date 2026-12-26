@@ -503,7 +503,8 @@ const TEACHER_CHAPTERS = [
                 how: [
                     'Crown today\'s Hero first, then choose how to write the page.',
                     'Manual: write it yourself and add a picture.',
-                    'Auto (Elite): the Chronicler writes it from what happened today.',
+                    'Auto (Elite): the Chronicler writes it from what happened today, and your own heroes act it out in a picture that moves.',
+                    'Show the class puts the page on the big screen to read together.',
                     'Later keeps the page blank until you return. Grades and private messages never appear.'
                 ],
                 see: ['hero-of-the-day', 'campfire'],
@@ -549,11 +550,12 @@ const TEACHER_CHAPTERS = [
             },
             {
                 id: 'attendance', art: 'lantern', name: 'Attendance Chronicle', tier: 'pro', feature: 'advancedAttendance',
-                where: 'Adventure Log, Class tools', go: 'tab:adventure-log-tab',
-                line: 'The month\'s register, as a wall of lanterns.',
+                where: 'Adventure Log, Attendance', go: 'tab:adventure-log-tab',
+                line: 'Who is here today, and all month.',
                 how: [
-                    'Lit means here. A rain cloud means away. Tap to change it.',
-                    'The calendar beside it shows holidays and who was away.',
+                    'Roll call: tap a hero who is away, tap again to bring them back.',
+                    'The month: every hero and every lesson on one page.',
+                    'The road on top shows holidays and how many were away.',
                     'Older months can be read, not changed.',
                     'On Starter, mark absences on the Award Stars clouds.'
                 ],

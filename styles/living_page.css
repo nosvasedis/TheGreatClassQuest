@@ -1,0 +1,65 @@
+/* styles/living_page.css: the living picture of a diary page (features/livingPage/stage.js). 3:2, torn watercolour edge. */
+.lp { position: relative; display: block; aspect-ratio: 3 / 2; width: 100%; container-type: inline-size; isolation: isolate; }
+.lp__flat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask: var(--lp-wash) center / 100% 100% no-repeat; mask: var(--lp-wash) center / 100% 100% no-repeat; transition: opacity .5s ease; }
+.lp { --lp-wash: url('../assets/pages/wash.webp'); }
+.lp.is-live > .lp__flat { opacity: 0; }
+.lp__live { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .45s ease; -webkit-mask: var(--lp-wash) center / 100% 100% no-repeat; mask: var(--lp-wash) center / 100% 100% no-repeat; --px: 0; --py: 0; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.lp__live.is-in { opacity: 1; }
+.lp__live.is-over { cursor: pointer; }
+.lp__world, .lp__items, .lp__draw, .lp__air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp__world { inset: -1.6%; width: 103.2%; height: 103.2%; transform: translate3d(calc(var(--px) * .5%), calc(var(--py) * .4%), 0); transition: transform .35s ease-out; opacity: 0; }
+.lp__cam { position: absolute; inset: 0; }
+.lp__world img { position: absolute; max-width: none; }
+.lp__sky { position: absolute; inset: 0; mix-blend-mode: soft-light; } .lp__sky--air { mix-blend-mode: normal; opacity: .45; }
+.lp__world img.is-flipped { transform: scaleX(-1); }
+.is-painted > .lp__world { opacity: 1; }
+.lp__draw { opacity: 0; transition: opacity .9s ease .7s; }
+.is-drawing > .lp__draw { opacity: 1; transition: none; }
+.is-drawing.is-painted > .lp__draw { opacity: 0; transition: opacity 1.1s ease .9s; }
+.is-drawing:not(.is-painted) > .lp__items, .is-drawing:not(.is-painted) > .lp__air { visibility: hidden; }
+.lp__tool { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+.lp__tool--pencil img { position: absolute; height: 17cqi; max-width: none; right: auto; left: -1.2cqi; bottom: -1cqi; transform: rotate(6deg); transform-origin: 0 100%; filter: drop-shadow(0 1cqi .8cqi rgb(50 30 70 / .3)); }
+.lp__tool--brush::before { content: ''; position: absolute; left: -7cqi; top: -7cqi; width: 14cqi; height: 14cqi; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .75), rgb(255 236 180 / .35) 45%, transparent 70%); }
+
+.lp-i { position: absolute; transform: translate3d(calc(var(--px) * var(--d) * 1.1cqi), calc(var(--py) * var(--d) * .6cqi), 0); transition: transform .35s ease-out; }
+.lp-i__in, .lp-i__pose, .lp-i__move { position: absolute; inset: 0; transform-origin: 50% 94%; }
+.lp__items .lp-i__pic { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; filter: brightness(var(--lit, 1)); }
+.lp-i__alive { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(var(--lit, 1)); }
+.lp-i.is-alive .lp-i__pic { visibility: hidden; }
+.lp-i.has-shadow::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: calc(var(--foot) - 5cqi); height: 10cqi; background: radial-gradient(50% 50%, rgb(35 25 60 / .4), rgb(35 25 60 / 0)); transform: scaleY(.5); }
+.lp-i--hero.has-shadow::before { left: 30%; right: 30%; height: 5cqi; bottom: calc(var(--foot) - 2.5cqi); } .lp-i--hero.is-lie.has-shadow::before { left: 14%; right: 14%; }
+.lp-i.is-dream::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(circle, rgb(255 253 244 / .95) 15%, rgb(255 250 232 / .74) 44%, rgb(255 250 232 / 0) 71%); transform: none; height: auto; }
+.is-dream .lp-i__pic { filter: none; }
+
+.lp__live.is-there .lp-i--breathe .lp-i__move, .lp__live.is-there .lp-i--hero:not(.is-alive) .lp-i__move, .lp__live.is-there .is-seat:not(.is-alive) .lp-i__move { animation: lpBreathe var(--t) ease-in-out infinite; animation-delay: calc(var(--n) * -.7s); }
+.lp__live.is-there .lp-i--sway .lp-i__move { animation: lpSway calc(var(--t) * 1.3) ease-in-out infinite; animation-delay: calc(var(--n) * -.9s); }
+.lp__live.is-there .lp-i--float .lp-i__move, .lp__live.is-there .is-dream .lp-i__move { animation: lpFloat calc(var(--t) * 1.6) ease-in-out infinite; animation-delay: calc(var(--n) * -1.1s); }
+.lp__live.is-there .lp-i--swim .lp-i__move { animation: lpSwim calc(var(--t) * 2.4) ease-in-out infinite; animation-delay: calc(var(--n) * -1.3s); }
+.lp__live.is-there .lp-i--flit .lp-i__move { animation: lpFlit calc(var(--t) * 1.9) ease-in-out infinite; animation-delay: calc(var(--n) * -.8s); }
+.lp__live.is-there .is-air.is-seat .lp-i__move { animation: none; } .lp__live.is-there .is-air.is-seat .lp-i__in { animation: lpAfloat calc(var(--t) * 1.5) ease-in-out infinite; animation-delay: calc(var(--n) * -1.1s); }
+.lp__live.is-there .is-jump .lp-i__move { animation: lpLeap 2.3s cubic-bezier(.3, 0, .4, 1) infinite; animation-delay: calc(var(--k) * -.61s); }
+.lp__live.is-there :is(.is-float, .is-fly) .lp-i__move { animation: lpDrift calc(var(--t) * 1.8) ease-in-out infinite; animation-delay: calc(var(--k) * -1.3s); }
+.lp__live.is-there .is-dance:not(.is-alive) .lp-i__move { animation: lpDance 1.5s ease-in-out infinite; }
+.lp__live.is-there .is-cheer:not(.is-alive) .lp-i__move { animation: lpCheer 1.9s ease-in-out infinite; animation-delay: calc(var(--k) * -.4s); }
+.lp__live.is-there :is(.is-wave, .is-far, .is-hands):not(.is-alive) .lp-i__move { animation: lpSway 2.4s ease-in-out infinite; }
+.lp-i.is-hopping .lp-i__in { animation: lpHop .85s cubic-bezier(.3, .7, .3, 1); }
+.lp__live.comes-up .lp-i__in { animation: lpComesUp .72s cubic-bezier(.2, 1.35, .4, 1) both; animation-delay: calc(var(--k) * 110ms); }
+.lp__live[data-rest] * { animation-play-state: paused !important; }
+
+.lp__say { position: absolute; z-index: 3; transform: translate(-50%, -100%); padding: .28em .8em .34em; border-radius: 999px; background: linear-gradient(#fffdf6, #fff3d8); box-shadow: 0 .25em .9em rgb(60 35 90 / .28), inset 0 1px 0 #fff; color: #4a3568; font: 600 clamp(.85rem, 4.1cqi, 2rem) / 1.1 'Fredoka', sans-serif; white-space: nowrap; pointer-events: none; }
+.lp__say.is-new { animation: lpSay .36s cubic-bezier(.2, 1.5, .4, 1); }
+
+@keyframes lpBreathe { 50% { transform: scale(1.012, 1.028); } }
+@keyframes lpSway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes lpFloat { 0%, 100% { transform: translateY(-3%) rotate(-1.6deg); } 50% { transform: translateY(4%) rotate(1.6deg); } }
+@keyframes lpSwim { 0%, 100% { transform: translate(-9%, 2%) rotate(-3deg); } 30% { transform: translate(2%, -5%) rotate(1deg); } 60% { transform: translate(10%, 3%) rotate(3deg); } }
+@keyframes lpFlit { 0%, 100% { transform: translate(0, 0) rotate(-3deg); } 22% { transform: translate(16%, -18%) rotate(4deg); } 48% { transform: translate(34%, 6%) rotate(-2deg); } 74% { transform: translate(10%, 16%) rotate(3deg); } }
+@keyframes lpAfloat { 0%, 100% { transform: translateY(-.7cqi); } 50% { transform: translateY(.9cqi); } }
+@keyframes lpLeap { 0%, 100% { transform: translateY(var(--lift)) scale(1.05, .92); } 40%, 52% { transform: translateY(-.6cqi) scale(.99, 1.02); } 88% { transform: translateY(var(--lift)); } }
+@keyframes lpDrift { 0%, 100% { transform: translate(-3%, 2%) rotate(-3deg); } 35% { transform: translate(3%, -4%) rotate(2deg); } 70% { transform: translate(1%, 4%) rotate(4deg); } }
+@keyframes lpDance { 0%, 100% { transform: rotate(-6deg); } 25%, 75% { transform: translateY(-2%); } 50% { transform: rotate(6deg); } }
+@keyframes lpCheer { 0%, 30%, 60%, 100% { transform: scale(1.02, .98); } 15%, 45% { transform: translateY(-4%) scale(.99, 1.02); } }
+@keyframes lpHop { 0%, 100% { transform: none; } 18% { transform: scale(1.08, .88); } 46% { transform: translateY(-17%) scale(.96, 1.06) rotate(3deg); } 74% { transform: scale(1.05, .94); } }
+@keyframes lpComesUp { 0% { opacity: 0; transform: scale(.72, .2); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes lpSay { from { transform: translate(-50%, -60%) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .lp__live * { animation: none !important; transition: none !important; } }

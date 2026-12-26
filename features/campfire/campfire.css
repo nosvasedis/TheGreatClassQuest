@@ -255,7 +255,8 @@ button.cf-face:hover{transform:translateY(-6px)}
 .cf-scene.is-sky-gaze .cf-top{z-index:7}.cf-scene.is-sky-gaze .cf-star{cursor:pointer}
 .cf-gaze-hint{position:absolute;left:50%;bottom:clamp(16px,2.6vh,26px);transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:.7rem}
 .cf-gaze-hint span{font-family:var(--gcq-font-title);font-size:1.3rem;white-space:nowrap;text-shadow:0 2px 0 #0a0d2b}
-.cf-star-peek{position:fixed;z-index:9;transform:translate(-50%,calc(-100% - 16px));padding:.7rem 1.3rem .8rem;border-radius:1.2rem;min-width:9rem;max-width:20rem;text-align:center;pointer-events:none;color:var(--cf-ink);background:linear-gradient(175deg,#fff8e2,#ffdf9e);box-shadow:0 0 0 3px #b4662f,0 6px 0 3px #6e3423;animation:cf-peek-in .22s var(--gcq-ease-out) both}
+.cf-star-peek{position:fixed;z-index:9;transform:translate(-50%,calc(-100% - 16px));padding:.7rem 1.3rem .8rem;border-radius:1.2rem;min-width:9rem;max-width:20rem;text-align:center;pointer-events:none;color:var(--cf-ink);background:linear-gradient(175deg,#fff8e2,#ffdf9e);box-shadow:0 0 0 3px #b4662f,0 6px 0 3px #6e3423;animation:cf-peek-in .22s var(--gcq-ease-out) backwards;transition:opacity .18s ease,display .18s allow-discrete}
+.cf-star-peek[hidden]{display:none;opacity:0}
 .cf-star-peek b{display:block;font-family:var(--gcq-font-title);font-weight:400;font-size:1.4rem;color:#a3401b}
 .cf-star-peek p{margin:.15rem 0 0;font-size:1.05rem;font-weight:500;line-height:1.3}
 .cf-star-peek b:empty{display:none}

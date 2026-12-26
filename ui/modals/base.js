@@ -13,7 +13,7 @@ import { loadLeagueControlStyles } from '../leagueControlsStyles.js';
 // Actions and Effects
 import { playSound } from '../../audio.js';
 import { isSpeaking, stopSpeech } from '../../features/tts.js';
-import { modalOrigin } from '../motionCore.mjs';
+import { popIn, popAway, endLeaving, isPoppingAway, pressOrigin, fadeVeil, noteClosing, justClosed } from '../windowMotion.js';
 import { confirmLook } from '../confirmLook.mjs';
 
 // Helper function to populate date dropdowns
@@ -78,17 +78,42 @@ function finishOnExit(panel, names, timeout, signal, finish) {
     panel?.addEventListener('animationend', onEnd, { signal });
 }
 
-// The last press anywhere, so the next window can lean in from that side.
-let lastPress = null;
-document.addEventListener('pointerdown', (e) => {
-    lastPress = { x: e.clientX, y: e.clientY, at: performance.now() };
-}, { capture: true, passive: true });
+// --- ESCAPE ---
+// Esc presses the newest window's own X, so its clean-up runs and it folds away like any other close.
+// A window that already answers Esc itself keeps doing so: this only steps in when nothing else did.
+const openWindows = new Set();
+const CLOSE_BUTTONS = '[data-close], .gcq-close, [aria-label^="Close"], [id$="close-btn"], [id$="close-x-btn"], [class*="__close"], [id$="cancel-btn"]';
+const isUp = (modal) => modal.isConnected && !modal.classList.contains('hidden') && !isPoppingAway(modal) && !modal.querySelector('.is-modal-exiting');
+
+export function newestWindow() {
+    for (const modal of openWindows) if (!modal.isConnected || modal.classList.contains('hidden')) openWindows.delete(modal);
+    return [...openWindows].at(-1) || null;
+}
+
+let escapeFor = null;
+window.addEventListener('keydown', (event) => { if (event.key === 'Escape') escapeFor = newestWindow(); }, true);
+window.addEventListener('keydown', (event) => {
+    const modal = escapeFor;
+    if (event.key !== 'Escape') return;
+    escapeFor = null;
+    if (!modal || event.defaultPrevented || event.repeat || justClosed() || !isUp(modal) || newestWindow() !== modal) return;
+    // Something else lies over it (a scene, a menu, a page of its own): not this window's turn.
+    const seen = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    if (!seen || !modal.contains(seen)) return;
+    // Words typed but not saved: the first Esc only leaves the field.
+    const field = event.target;
+    if (field.matches?.('input:not([type="checkbox"], [type="radio"]), textarea') && field.value.trim() && field.value !== field.defaultValue) { field.blur(); return; }
+    [...modal.querySelectorAll(CLOSE_BUTTONS)].find((button) => button.matches('button') && !button.disabled && button.getClientRects().length)?.click();
+});
 
 export function showAnimatedModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
+    openWindows.delete(modal);
+    openWindows.add(modal);
 
     const signal = beginMotion(modal);
+    endLeaving(modal);
     // Inside the Secretary Office every modal shares the office's own open/close motion.
     if (isSecretaryOfficeActive() && modalId !== 'fortunes-wheel-modal') {
         openOfficeModal(modal);
@@ -125,7 +150,8 @@ export function showAnimatedModal(modalId) {
     modal.classList.remove('hidden');
     if (!entering || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (innerContent) {
-        const from = modalOrigin(lastPress, { width: window.innerWidth, height: window.innerHeight }, performance.now());
+        fadeVeil(modal);
+        const from = pressOrigin();
         innerContent.style.setProperty('--modal-from-x', `${from.x}px`);
         innerContent.style.setProperty('--modal-from-y', `${from.y}px`);
         innerContent.classList.add('modal-origin-start');
@@ -134,7 +160,7 @@ export function showAnimatedModal(modalId) {
             if (!signal.aborted) innerContent.classList.remove('modal-origin-start');
         }));
     } else {
-        modal.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+        popIn(modal);
     }
 }
 
@@ -278,6 +304,7 @@ export function hideModal(modalId) {
 
     const modal = document.getElementById(modalId);
     if (!modal || modal.classList.contains('hidden')) return;
+    noteClosing();
     if (modalId === 'confirmation-modal') {
         currentQuestion = null;
         if (modal.contains(document.activeElement) && confirmOpener?.isConnected) confirmOpener.focus?.({ preventScroll: true });
@@ -286,6 +313,8 @@ export function hideModal(modalId) {
 
     if (modalId === 'logo-picker-modal') clearTimeout(logoPickerRevealTimer);
     const innerContent = modal.querySelector('.pop-in');
+    // Already on its way out (Esc and X together): let that one finish.
+    if (isPoppingAway(modal) || innerContent?.classList.contains('is-modal-exiting')) return;
 
     const signal = beginMotion(modal);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -341,13 +370,12 @@ export function hideModal(modalId) {
         finishClose();
     } else if (innerContent) {
         innerContent.classList.add('is-modal-exiting');
-        modal.style.transition = 'background-color 0.24s ease';
-        modal.style.backgroundColor = 'transparent';
-        finishOnExit(innerContent, MODAL_EXIT_ANIMATIONS, 380, signal, finishClose);
+        // The veil goes with the card. An animation, because a sheet's own `animation: … both` beats inline styles.
+        const veil = modal.animate({ opacity: 0 }, { duration: 260, easing: 'ease-in', fill: 'forwards' });
+        signal.addEventListener('abort', () => veil.cancel(), { once: true });
+        finishOnExit(innerContent, MODAL_EXIT_ANIMATIONS, 380, signal, () => { finishClose(); veil.cancel(); });
     } else {
-        modal.style.transition = 'opacity 0.25s ease';
-        modal.style.opacity = '0';
-        finishOnExit(null, null, 250, signal, finishClose);
+        popAway(modal, { then: () => { if (!signal.aborted) finishClose(); } });
     }
 
     if (currentlySelectedDayCell) {

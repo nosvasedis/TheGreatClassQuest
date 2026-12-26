@@ -6,6 +6,7 @@
 import { quietly } from '../utils/runtimeMetrics.js';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
+import { popIn, popAway } from '../ui/windowMotion.js';
 import { db, doc, getDoc, runTransaction, serverTimestamp } from '../firebase.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { showToast } from '../ui/effects.js';
@@ -79,7 +80,7 @@ function closeWriter() {
     const overlay = document.getElementById(OVERLAY_ID);
     if (!overlay) return;
     overlay._cleanup?.();
-    overlay.remove();
+    popAway(overlay);
     if (!document.getElementById('adventure-log-editor-modal')) {
         document.body.classList.remove('adventure-log-editor-open');
     }
@@ -185,6 +186,7 @@ export async function openAdventurePageWriter(logId) {
         saveIcon: 'fa-feather-alt'
     });
     document.body.appendChild(overlay);
+    popIn(overlay);
     document.body.classList.add('adventure-log-editor-open');
 
     const titleInput = overlay.querySelector('#manual-log-title');

@@ -3,6 +3,7 @@
 // app.js owns the sign-in flow itself; this file only shapes what people see.
 
 import { escapeHtml } from '../utils/html.mjs';
+import { popIn, popAway } from './windowMotion.js';
 import { friendlyAuthError } from '../utils/friendlyErrors.js';
 import { normalizeUsername, ROLE_PARENT, ROLE_SECRETARY, ROLE_TEACHER } from '../utils/roles.js';
 import { getFamilyLang, setFamilyLang } from '../utils/familyLang.js';
@@ -412,11 +413,12 @@ export function renderForgotPanel(role, { email = '', onSendReset } = {}) {
     const panel = document.getElementById('auth-forgot-panel');
     if (!panel) return;
     if (!panel.classList.contains('hidden') && panel.dataset.role === role) {
-        panel.classList.add('hidden');
+        hideForgotPanel();
         return;
     }
     panel.dataset.role = role;
     panel.classList.remove('hidden');
+    popIn(panel, { near: true });
     if (role === ROLE_PARENT) {
         panel.innerHTML = `<strong>No problem.</strong> Family passwords are set by the school. Ask your child’s teacher or the school office, and they can give you a new one in seconds.
             <div class="auth-forgot__actions"><button type="button" class="auth-forgot__btn auth-forgot__btn--quiet" data-auth-forgot-close>Got it</button></div>`;
@@ -431,9 +433,10 @@ export function renderForgotPanel(role, { email = '', onSendReset } = {}) {
             </div>`;
         panel.querySelector('[data-auth-send-reset]')?.addEventListener('click', (event) => onSendReset?.(event.currentTarget));
     }
-    panel.querySelector('[data-auth-forgot-close]')?.addEventListener('click', () => panel.classList.add('hidden'));
+    panel.querySelector('[data-auth-forgot-close]')?.addEventListener('click', hideForgotPanel);
 }
 
 export function hideForgotPanel() {
-    document.getElementById('auth-forgot-panel')?.classList.add('hidden');
+    const panel = document.getElementById('auth-forgot-panel');
+    if (panel && !panel.classList.contains('hidden')) popAway(panel, { then: () => panel.classList.add('hidden') });
 }

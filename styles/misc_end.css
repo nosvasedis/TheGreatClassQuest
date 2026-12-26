@@ -75,7 +75,7 @@
     }
     to {
         opacity: 0;
-        transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(0.92);
+        transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(0.35);
     }
 }
 

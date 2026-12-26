@@ -86,6 +86,12 @@ export function openOfficeModal(modal, { flex = false } = {}) {
         modal.classList.add('flex');
         modal.dataset.officeFlex = '1';
     }
+    // The keyboard belongs to the window from the start, so Esc reaches it. A window that picks its own field wins.
+    requestAnimationFrame(() => {
+        if (!panel || !isOfficeModalOpen(modal) || modal.contains(document.activeElement)) return;
+        if (!panel.hasAttribute('tabindex')) { panel.tabIndex = -1; panel.style.outline = 'none'; }
+        panel.focus({ preventScroll: true });
+    });
     if (prefersReducedMotion()) return;
     // CSS keyframes supply the first pose. Reading layout here just blocks
     // the frame on a busy Office; no layout flush is needed to start them.

@@ -2,7 +2,7 @@
    (portal_stage.css). The Guardian stands in the gateway and speaks beside it; the riddle lies on
    papyrus below, big enough for the last row. Motion is transform and opacity only. */
 
-.pg-host { position: fixed; inset: 0; z-index: 9500; background: #120d3a; animation: pg-fade 0.4s ease both; }
+.pg-host { position: fixed; inset: 0; z-index: 9500; background: #120d3a; animation: pg-fade 0.4s ease backwards; }
 .pg-host.is-leaving { opacity: 0; transition: opacity 0.46s ease; pointer-events: none; }
 @keyframes pg-fade { from { opacity: 0; } }
 

@@ -18,6 +18,7 @@ import {
 } from '../utils/adminRuntime.js';
 import { suggestSchoolCode } from './operatorConsoleCore.mjs';
 import { askConfirm } from '../ui/modals/base.js';
+import { popIn, popAway } from '../ui/windowMotion.js';
 import { esc, detailPageHtml, listPageHtml, shellHtml } from './operatorConsoleView.mjs';
 
 const OVERLAY_ID = 'operator-console';
@@ -39,21 +40,13 @@ export async function openOperatorConsole() {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const panel = overlay.querySelector('[role="dialog"]');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!reduced.matches) {
-        overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
-        panel.animate([{ transform: 'translateY(18px) scale(.96)' }, { transform: 'none' }],
-            { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
-    }
+    popIn(overlay, { card: panel });
     overlay.querySelector('[data-action="close"]').focus({ preventScroll: true });
 
     async function closeConsole() {
         if (overlay.inert) return;
         overlay.inert = true;
-        if (!reduced.matches) {
-            const exit = overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in' });
-            await exit.finished.catch(() => {});
-        }
+        await new Promise((done) => { popAway(overlay, { card: panel, then: done }); });
         overlay.remove();
         document.body.style.overflow = overflow;
         if (opener?.isConnected) opener.focus({ preventScroll: true });

@@ -27,7 +27,7 @@
 
 /* from the castle on the page into the hall, and out again */
 #history-modal .hoh-shell.pop-in { transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out; }
-#history-modal .hoh-shell.modal-origin-start { transform: translate(calc(var(--modal-from-x, 0px) * 2.4), calc(var(--modal-from-y, 18px) * 2)) scale(0.55); }
+#history-modal .hoh-shell.modal-origin-start { transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(0.3); }
 
 /* ─── the stone ────────────────────────────────────────────────────────────── */
 .hoh-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }

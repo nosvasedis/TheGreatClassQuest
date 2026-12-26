@@ -4,6 +4,7 @@
 // copies, so they stay even if the other class's homework changes); nothing is saved until Save.
 import '../../styles/quest_board.css';
 import * as state from '../../state.js';
+import { popIn, popAway } from '../windowMotion.js';
 import { db, query, collection, where, getDocs } from '../../firebase.js';
 import { showToast } from '../effects.js';
 import { escapeHtml } from '../../features/roles/shared.js';
@@ -72,8 +73,7 @@ function closePanel() {
     const { btn, panel } = getEls();
     openForClassId = null;
     loadToken += 1;
-    panel?.classList.add('hidden');
-    if (panel) panel.innerHTML = '';
+    if (panel && !panel.classList.contains('hidden')) popAway(panel, { then: () => { panel.classList.add('hidden'); panel.innerHTML = ''; } });
     btn?.setAttribute('aria-expanded', 'false');
     btn?.classList.remove('is-open');
 }
@@ -157,6 +157,7 @@ async function openPanel(classId) {
     btn.setAttribute('aria-expanded', 'true');
     btn.classList.add('is-open');
     panel.classList.remove('hidden');
+    popIn(panel, { near: true });
     panel.innerHTML = panelHead('') + stateHtml('wait', `Walking to the other ${escapeHtml(leagueName)} boards…`, true);
     try {
         const rows = await loadLeagueHomework(siblings);

@@ -26,9 +26,6 @@
 
 /* ─── The window: a wooden frame round the night ─── */
 .eo-modal{background:#070b2ad9;padding:clamp(10px,2.4vh,26px) clamp(10px,2vw,30px)}
-.eo-modal:not(.hidden){animation:eo-dim .3s ease-out both}
-.eo-modal:not(.hidden) .eo-shell{animation:eo-arrive .5s cubic-bezier(.16,1,.3,1) both}
-.eo-modal.is-closing .eo-shell{animation:eo-leave .24s cubic-bezier(.5,0,.75,0) both}
 .eo-shell{--ink:#3a2233;--cream:#fff1d3;--soft:#d3d5f7;--paper:radial-gradient(ellipse 80% 40% at 40% 0,#fffdf6,transparent),linear-gradient(175deg,#fff7e2,#ffe2ae);--pad:clamp(16px,2vw,30px);
   position:relative;display:flex;flex-direction:column;width:min(1420px,100%);height:100%;max-height:940px;border-radius:2rem;isolation:isolate;color:var(--cream);font-family:var(--gcq-font-display);font-weight:500;font-size:1rem;background:#101744;box-shadow:inset 0 0 0 1px #ffe0b030,0 0 0 1px #0a0f30,0 0 60px -6px #ff9d4a40,0 24px 60px #0009}
 .eo-ico{display:inline-grid;place-items:center;font-style:normal}.eo-ico .dsign{width:1.15em;height:1.15em}.eo-shell .gcq-close .dsign{width:1.3rem;height:1.3rem}
@@ -46,6 +43,7 @@
 .eo-quiet:hover{background:#7f86d033}
 .eo-night{position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
 .eo-night canvas,.eo-dusk{position:absolute;inset:0;width:100%;height:100%}
+.eo-night canvas{opacity:0;transition:opacity .45s ease-out}.eo-shell.is-painted .eo-night canvas{opacity:1}
 .eo-dusk{background:linear-gradient(#0b103699,#0b103633 30%,#0b103655)}
 .eo-shell:is([data-screen=choose],[data-screen=kept],[data-screen=share]) .eo-dusk{background:#0b1036b3}
 .eo-twinkle{position:absolute;inset:0 0 50%;animation:eo-twinkle 5.4s ease-in-out infinite;background-image:radial-gradient(2px 2px at 8% 40%,#fff 45%,transparent),radial-gradient(1.6px 1.6px at 23% 70%,#ffe9c4 45%,transparent),radial-gradient(2.2px 2.2px at 37% 28%,#fff 45%,transparent),radial-gradient(1.6px 1.6px at 52% 80%,#dfe8ff 45%,transparent),radial-gradient(2px 2px at 69% 34%,#fff 45%,transparent),radial-gradient(1.8px 1.8px at 91% 60%,#ffe9c4 45%,transparent)}
@@ -288,9 +286,6 @@
 .eo-chron-path .sp-sky-name{display:none}
 .eo-chron-path b{display:block;font:400 1.4rem/1.2 var(--gcq-font-title);color:#ffe2a4}.eo-chron-path p{margin:.2rem 0 0;font-size:1.02rem}
 
-@keyframes eo-dim{from{opacity:0}}
-@keyframes eo-arrive{from{opacity:0;transform:translateY(30px) scale(.97)}}
-@keyframes eo-leave{to{opacity:0;transform:translateY(16px) scale(.98)}}
 @keyframes eo-in{from{opacity:0;transform:translateY(16px)}}
 @keyframes eo-page{from{opacity:0;transform:translateX(26px)}}
 @keyframes eo-hang{from{opacity:0;transform:translateY(-34px) rotate(8deg)}}

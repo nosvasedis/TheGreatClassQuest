@@ -4,6 +4,7 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import '../../styles/chronicle.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
+import { OPEN_MS, stillWindows } from '../windowMotion.js';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import '../../features/campfire/emberOaths.css';
 import * as state from '../../state.js';
@@ -81,7 +82,7 @@ function ensureShell() {
     modal = document.createElement('div');
     modal.id = MODAL_ID;
     modal.className = 'eo-modal fixed inset-0 z-[80] flex items-center justify-center hidden';
-    modal.innerHTML = '<div class="eo-shell" role="dialog" aria-modal="true" aria-labelledby="eo-title">' +
+    modal.innerHTML = '<div class="eo-shell pop-in" role="dialog" aria-modal="true" aria-labelledby="eo-title">' +
         '<span class="eo-night" aria-hidden="true"><canvas class="cf-sky"></canvas><canvas class="cf-landscape"></canvas><span class="eo-dusk"></span><span class="eo-twinkle"></span></span>' +
         '<header class="eo-head"><span class="eo-head-flame" aria-hidden="true">' + FLAME + '</span><div class="eo-head-words"><h2 id="eo-title">Ember Oaths</h2><p class="eo-head-sub"></p></div>' +
         '<div class="eo-day"></div><div class="eo-stats"></div>' +
@@ -714,7 +715,6 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     function close() {
         if (closed) return; closed = true;
         stop(); dispose();
-        modal.classList.add('is-closing');
         hideModal(MODAL_ID);
         if (previousFocus?.isConnected) previousFocus.focus?.();
     }
@@ -731,7 +731,6 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     window.addEventListener('gcq:campfire-close', close); window.addEventListener('gcq:campfire-reset', close);
     session = { dispose };
     error.hidden = true;
-    modal.classList.remove('is-closing');
     modal.classList.toggle('is-lite', shell.classList.contains('is-lite'));
     modal.querySelector('.eo-stats').innerHTML = '';
     let night = null;
@@ -741,8 +740,10 @@ export async function openOathBoard(classId, { checkInOnly = false, studentId = 
     if (held) { local = held; renderBoard(); } else setView(skeletonHtml(), 'loading');
     showAnimatedModal(MODAL_ID);
     document.querySelectorAll('.mo-host [data-mo-close]').forEach(x => x.click()); // a passing notice would lie over the lanterns
-    // The same sky, lake and pines as the Campfire, painted once for this window.
-    requestAnimationFrame(() => { if (!closed) night = paintNight(shell, { lite: true }); });
+    // The same sky, lake and pines as the Campfire, painted once for this window. Painting holds the page for a
+    // moment, so it waits until the window has arrived, and then the picture fades in.
+    shell.classList.remove('is-painted');
+    setTimeout(() => { if (closed) return; night = paintNight(shell, { lite: true }); shell.classList.add('is-painted'); }, stillWindows() ? 0 : OPEN_MS + 40);
     requestAnimationFrame(() => modal.querySelector('[data-close]')?.focus({ preventScroll: true }));
 
     await work(async () => {

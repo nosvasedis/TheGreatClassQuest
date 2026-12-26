@@ -1,5 +1,6 @@
 import { heroFaceAttr } from '../core/heroFace.mjs';
 import { heroReacts } from '../core/heroReacts.js';
+import { popIn, popAway } from '../windowMotion.js';
 import '../../styles/quiz_of_the_week.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import { showAnimatedModal, hideModal } from './base.js';
@@ -700,6 +701,7 @@ function openPauseCard() {
     stage.insertAdjacentHTML('beforeend', quizPauseCardHtml());
     playQuizShowSfx('pause');
     const card = document.getElementById('quiz-pause-card');
+    popIn(card);
     document.getElementById('quiz-pause-stay')?.addEventListener('click', () => {
         closePauseCard();
         playQuizShowSfx('resume');
@@ -716,7 +718,7 @@ function openPauseCard() {
 }
 
 function closePauseCard() {
-    document.getElementById('quiz-pause-card')?.remove();
+    popAway(document.getElementById('quiz-pause-card'));
 }
 
 function onKeydown(e) {

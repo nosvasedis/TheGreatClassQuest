@@ -10,6 +10,7 @@ import { getChronicleExtraPages } from '../features/homeChronicleContext.js';
 import { phoneCardsHtml, wakeCards } from '../features/homeCards.js';
 import { gatherSchoolHome, gatherClassHome, todaysLessons } from '../features/homeFacts.js';
 import { playClick } from '../utils/sound/taps.js';
+import { popAway, endLeaving } from '../ui/windowMotion.js';
 import { getGreetingSkyHtml } from '../features/homeGreetingScene.js';
 import { getDayRingEmblemHtml, startDayRingClock, syncDayRing } from '../features/homeSundial.js';
 import { morphChildNodes, morphInto } from '../utils/domMorph.mjs';
@@ -262,7 +263,7 @@ function attachHomeListeners() {
             toolsOpen = !toolsOpen;
             button.setAttribute('aria-expanded', String(toolsOpen));
             const tray = root.querySelector('.hv-tray');
-            if (tray) tray.hidden = !toolsOpen;
+            if (tray && toolsOpen) { endLeaving(tray); tray.hidden = false; } else if (tray) popAway(tray, { then: () => { tray.hidden = true; } });
         } else if (on('[data-home-story]')) {
             storyOpen = !storyOpen;
             turnStoryPage(button, storyOpen);

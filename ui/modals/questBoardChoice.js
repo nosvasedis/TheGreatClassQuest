@@ -3,6 +3,7 @@
 // only photocopies. Resolves 'update', 'new' or null (back to the board).
 import { escapeHtml } from '../../features/roles/shared.js';
 import { studySign } from '../../features/scholarStudyArt.mjs';
+import { popIn, popAway } from '../windowMotion.js';
 
 export function askUpdateOrNew({ pinnedText = '', pinnedPages = 0, pinnedWhen = '', addingPages = 0, hasText = false } = {}) {
     const board = document.querySelector('#quest-assignment-modal .qb-wall');
@@ -34,11 +35,12 @@ export function askUpdateOrNew({ pinnedText = '', pinnedPages = 0, pinnedWhen = 
         </div>
         <button type="button" class="qb-btn" data-choice="">Back to the board</button>`;
     board.appendChild(wrap);
+    popIn(wrap);
     wrap.querySelector('[data-choice="update"]').focus();
     return new Promise((resolve) => {
         const done = (value) => {
             document.removeEventListener('keydown', onKey, true);
-            wrap.remove();
+            popAway(wrap);
             resolve(value);
         };
         const onKey = (e) => {

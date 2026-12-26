@@ -3,6 +3,7 @@
 // --- IMPORTS ---
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
+import { popIn, popAway, isPoppingAway } from '../windowMotion.js';
 import { auth, signOut } from '../../firebase.js';
 import { walkOutThroughGate } from '../authGate.js';
 import { setupHomeListeners } from '../../features/home.js';
@@ -148,9 +149,12 @@ export function setupUIListeners() {
 
     document.getElementById('add-student-toggle-btn').addEventListener('click', () => {
         const panel = document.getElementById('add-student-panel');
-        const isNowVisible = panel.classList.toggle('hidden');
-        document.getElementById('add-student-toggle-btn').setAttribute('aria-expanded', String(!isNowVisible));
-        if (!isNowVisible) document.getElementById('student-name').focus();
+        const opens = panel.classList.contains('hidden') || isPoppingAway(panel);
+        document.getElementById('add-student-toggle-btn').setAttribute('aria-expanded', String(opens));
+        if (!opens) { popAway(panel, { then: () => panel.classList.add('hidden') }); return; }
+        panel.classList.remove('hidden');
+        popIn(panel, { near: true });
+        document.getElementById('student-name').focus();
     });
 
     document.getElementById('add-student-form').addEventListener('submit', async (e) => {
@@ -158,7 +162,8 @@ export function setupUIListeners() {
         await handleAddStudent();
         // Auto-collapse the panel on success (input will be empty after a successful add)
         if (!document.getElementById('student-name').value) {
-            document.getElementById('add-student-panel').classList.add('hidden');
+            const panel = document.getElementById('add-student-panel');
+            popAway(panel, { then: () => panel.classList.add('hidden') });
             document.getElementById('add-student-toggle-btn').setAttribute('aria-expanded', 'false');
         }
     });

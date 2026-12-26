@@ -12,6 +12,7 @@
 import '../../styles/class_tools.css';
 import '../../styles/hero_duels.css';
 import * as utils from '../../utils.js';
+import { popAway } from '../windowMotion.js';
 import { heroReacts } from '../core/heroReacts.js';
 import { playDuelSfx, setDuelMusic, stopDuelMusic, warmDuelAudio } from '../../features/heroDuelsAudio.js';
 import { makeTeams, teamsForDay, teamBanner, TEAM_MODES, MAX_TEAMS } from '../../features/teamMakerCore.mjs';
@@ -1041,7 +1042,7 @@ export async function openHeroDuels(classId = null) {
         if (!ui) return;
         const t = e.target;
         const showing = root.querySelector(':scope > .hd-crowning');
-        if (showing?.contains(t)) { showing.remove(); return undefined; }
+        if (showing?.contains(t)) { popAway(showing); return undefined; }
         if (t.closest('[data-hd-close]')) return close();
         if (t.closest('[data-hd-fresh]')) return freshGame();
         if (t.closest('[data-hd-music]')) return toggleMusic();

@@ -38,6 +38,7 @@ import {
 } from './wallpaperDeck.mjs';
 import { playPortalOpen, playPortalClose, enterFullscreen, leaveFullscreen } from './wallpaperPortal.js';
 import { HOURGLASS } from './wallpaperScene.mjs';
+import { popIn, popAway, isPoppingAway } from './windowMotion.js';
 import { lessonPhase, orderDeck } from './wallpaperDirector.mjs';
 import { wallIcon } from './wallpaperIcons.mjs';
 import { classIconHtml } from './classIcons/index.mjs';
@@ -323,7 +324,7 @@ function stopHourglass() {
 function toggleTimerTray() {
     const tray = document.getElementById('wall-timer-tray');
     if (!tray) return;
-    if (!tray.hidden) { closeTimerTray(); return; }
+    if (!tray.hidden && !isPoppingAway(tray)) { closeTimerTray(); return; }
     tray.innerHTML = `${HOURGLASS}
         <p class="wall-tray__words">Class hourglass<small>How many minutes?</small></p>
         <div class="wall-tray__times">
@@ -331,16 +332,16 @@ function toggleTimerTray() {
             ${wallHourglass ? '<button type="button" class="wall-tray__stop" data-hourglass="stop">Stop</button>' : ''}
         </div>`;
     tray.hidden = false;
+    popIn(tray, { near: true });
     document.querySelector('[data-wall-action="timer"]')?.setAttribute('aria-expanded', 'true');
     wakeWallControls(15000);
 }
 
 function closeTimerTray() {
     const tray = document.getElementById('wall-timer-tray');
-    if (!tray || tray.hidden) return false;
-    tray.hidden = true;
+    if (!tray || tray.hidden || isPoppingAway(tray)) return false;
     // Emptied too: two hourglasses in the page share their gradients, and a hidden one has none to lend.
-    tray.innerHTML = '';
+    popAway(tray, { then: () => { tray.hidden = true; tray.innerHTML = ''; } });
     document.querySelector('[data-wall-action="timer"]')?.setAttribute('aria-expanded', 'false');
     return true;
 }

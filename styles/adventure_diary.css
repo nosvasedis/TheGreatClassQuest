@@ -489,7 +489,7 @@ body.adventure-log-editor-open { overflow: hidden; }
 
 /* The note swings in and settles at its tilt, as if just stuck on. */
 :is(#note-modal, #award-note-modal) .diary-sticky.modal-origin-start {
-    transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) rotate(-7deg) scale(0.86);
+    transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) rotate(-7deg) scale(0.3);
 }
 
 #award-note-modal .diary-sticky__title { margin-bottom: 0.9rem; }

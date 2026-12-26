@@ -90,6 +90,7 @@ async function playInnerClassSwap(inner, runRender, current) {
 // --- IMPORTS ---
 import { heroEmblemHtml } from '../ui/heroEmblems.mjs';
 import { heroFaceAttr } from '../ui/core/heroFace.mjs';
+import { popIn, popAway } from '../ui/windowMotion.js';
 import '../styles/bulk_trial.css';
 import '../styles/quest_header.css';
 import '../styles/scholar_study.css';
@@ -1054,7 +1055,7 @@ function closePendingTestPrompt() {
         _pendingPromptCleanup = null;
     }
     const existing = document.getElementById('pending-test-prompt-modal');
-    if (existing) existing.remove();
+    if (existing) popAway(existing);
 }
 
 /**
@@ -1071,6 +1072,7 @@ function openPendingTestPrompt({ classData, pendingTests, hasDictations, onLogPe
     overlay.className = 'ptp-overlay fixed inset-0 z-[74] flex items-center justify-center p-3 sm:p-4';
     overlay.innerHTML = pendingTestPromptHtml({ classData, pendingTests, hasDictations, selectedIndex });
     document.body.appendChild(overlay);
+    popIn(overlay);
 
     const onKeyDown = (e) => {
         if (e.key === 'Escape') {

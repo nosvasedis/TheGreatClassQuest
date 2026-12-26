@@ -4,7 +4,7 @@ const { resolve } = require('node:path');
 const src = (file) => readFileSync(resolve(__dirname, '..', file), 'utf8');
 const modules = [
   'ui/modals/base.js', 'features/secretary/officeModal.js', 'templates/modals/base.js',
-  'ui/motionCore.mjs', 'ui/confirmLook.mjs',
+  'ui/motionCore.mjs', 'ui/windowMotion.js', 'ui/confirmLook.mjs',
 ];
 const stubs = {
   'audio.js': 'export const playSound = () => {};',
@@ -126,4 +126,75 @@ test('closing a typed dialog before the next paint does not steal focus', async 
   });
   await expect(page.getByRole('alertdialog')).toBeHidden();
   await expect(page.locator('#opener')).toBeFocused();
+});
+
+// The app-wide rule (ui/windowMotion.js): a window grows out of the pressed button and folds back into it.
+const watchCard = (page, selector) => page.evaluate(selector => {
+  window.frames = [];
+  const look = () => {
+    const card = document.querySelector(selector);
+    const box = card?.getClientRects().length ? card.getBoundingClientRect() : null;
+    window.frames.push(box && { width: box.width, middle: box.left + box.width / 2, seen: +getComputedStyle(card).opacity });
+    window.watching = requestAnimationFrame(look);
+  };
+  cancelAnimationFrame(window.watching);
+  look();
+}, selector);
+
+test('a window built on the spot grows from the press and folds away, even when its sheet holds it', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { popIn, popAway } = await import('/ui/windowMotion.js');
+    const style = document.createElement('style');
+    style.textContent = `@keyframes held { from { opacity: 0 } to { opacity: 1; transform: translate(-50%, -50%) } }
+      #spot-card { position: absolute; left: 50%; top: 50%; width: 400px; height: 300px; transform: translate(-50%, -50%); animation: held 1ms both; background: gold }
+      #opener { position: absolute; left: 10px; top: 10px }`;
+    document.head.append(style);
+    window.spot = { popIn, popAway, gone: 0 };
+    document.querySelector('#opener').onclick = () => {
+      document.body.insertAdjacentHTML('beforeend', '<div id="spot" class="fixed inset-0"><div id="spot-card" role="dialog">Hello</div></div>');
+      popIn(document.querySelector('#spot'));
+    };
+  });
+  await watchCard(page, '#spot-card');
+  await page.locator('#opener').click();
+  await page.waitForTimeout(700);
+  const opening = (await page.evaluate(() => window.frames)).filter(Boolean);
+  const middle = page.viewportSize().width / 2;
+  expect(opening[0].width).toBeLessThan(300);
+  expect(opening[0].middle).toBeLessThan(middle - 100); // towards the button, on the left
+  expect(opening.at(-1).width).toBeCloseTo(400, 0);
+  expect(opening.at(-1).middle).toBeCloseTo(middle, 0); // rests where its own sheet puts it
+
+  await watchCard(page, '#spot-card');
+  await page.evaluate(() => {
+    const el = document.querySelector('#spot'), then = () => { window.spot.gone++; el.remove(); };
+    window.spot.popAway(el, { then }); window.spot.popAway(el, { then });
+  });
+  await expect(page.locator('#spot')).toHaveCount(0);
+  await page.waitForTimeout(100);
+  const closing = (await page.evaluate(() => window.frames)).filter(Boolean);
+  expect(closing.filter(f => f.seen > 0.02 && f.seen < 0.98).length).toBeGreaterThan(3); // it fades, it does not blink out
+  expect(closing.at(-1).width).toBeLessThan(300);
+  expect(await page.evaluate(() => window.spot.gone)).toBe(1);
+});
+
+test('Esc presses the X of the newest window only, and never throws typed words away at once', async ({ page }) => {
+  await page.evaluate(() => {
+    for (const id of ['under', 'over']) {
+      document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="fixed inset-0 flex items-center justify-center hidden">
+        <div class="pop-in" style="width:400px;height:300px;background:#fff"><button class="gcq-close" aria-label="Close">x</button><textarea></textarea></div></div>`);
+      document.querySelector(`#${id} button`).onclick = () => window.dialogs.hideModal(id);
+      window.dialogs.showAnimatedModal(id);
+    }
+  });
+  await page.waitForTimeout(600);
+  await page.locator('#over textarea').fill('A story not saved yet');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  await expect(page.locator('#over')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#over')).toBeHidden();
+  await expect(page.locator('#under')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#under')).toBeHidden();
 });

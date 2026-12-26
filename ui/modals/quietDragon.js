@@ -43,6 +43,7 @@ import {
 import { payQuietDragonGift } from '../../db/actions/quietDragon.js';
 import { keepPendingGift, dropPendingGift, isChunkLoadError } from '../../features/quietDragonPending.js';
 import * as state from '../../state.js';
+import { popAway, popIn, isPoppingAway } from '../windowMotion.js';
 import { myClasses, classById, classRoster, selectedToolClassId, followSelectedClass, reducedMotion, enterFullscreen, leaveFullscreen } from './classTools.js';
 
 const STAGE_ID = 'quiet-dragon-stage';
@@ -522,10 +523,12 @@ function setMinutes(value) {
     if (more) more.disabled = ui.minutes >= 60;
 }
 
-function showMore(on = $('[data-qd-more]')?.hidden) {
+const moreIsOpen = (box) => !!box && !box.hidden && !isPoppingAway(box);
+
+function showMore(on = !moreIsOpen($('[data-qd-more]'))) {
     const box = $('[data-qd-more]');
-    if (!box || box.hidden === !on) return;
-    box.hidden = !on;
+    if (!box || moreIsOpen(box) === !!on) return;
+    if (on) { box.hidden = false; popIn(box, { near: true }); } else popAway(box, { then: () => { box.hidden = true; } });
     $('[data-qd="more"]')?.setAttribute('aria-expanded', String(on));
 }
 

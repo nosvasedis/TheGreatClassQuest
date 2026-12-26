@@ -59,14 +59,14 @@ body {
 
 /* Pop-in Animation (now transition-based for flexibility) */
 .pop-in {
-    transition: transform 0.42s cubic-bezier(0.3, 1.32, 0.5, 1), opacity 0.22s ease-out;
+    transition: transform 0.46s cubic-bezier(0.2, 1.08, 0.32, 1), opacity 0.2s ease-out;
     opacity: 1;
     transform: scale(1);
 }
-/* A window leans in from the side the teacher pressed: ui/modals/base.js sets
-   --modal-from-x / --modal-from-y (ui/motionCore.mjs#modalOrigin). */
+/* A window grows out of the button that was pressed: ui/modals/base.js sets
+   --modal-from-x / --modal-from-y (ui/windowMotion.js#pressOrigin). */
 .modal-origin-start, .pop-in-start {
-    transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(0.86);
+    transform: translate(var(--modal-from-x, 0px), var(--modal-from-y, 18px)) scale(var(--modal-from-scale, 0.3));
     opacity: 0;
 }
 

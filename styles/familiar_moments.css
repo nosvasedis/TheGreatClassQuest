@@ -2,7 +2,7 @@
    Its notice is one of Lumi's ribbons (.herald--familiar in styles/notifications.css). The moment happens at home:
    data-phase goes charge, morph, flash, reveal. Everything that moves is a transform or opacity. */
 
-.fem { --fam-color: #8b5cf6; --fam-accent: #c4b5fd; --size: min(57vh, 74vw); position: fixed; inset: 0; z-index: 130; overflow: hidden; outline: none; color: #3d2f4a; background: #2b2147; font-family: var(--gcq-font-display, 'Fredoka'), sans-serif; animation: fem-in 0.4s ease both; }
+.fem { --fam-color: #8b5cf6; --fam-accent: #c4b5fd; --size: min(57vh, 74vw); position: fixed; inset: 0; z-index: 130; overflow: hidden; outline: none; color: #3d2f4a; background: #2b2147; font-family: var(--gcq-font-display, 'Fredoka'), sans-serif; animation: fem-in 0.4s ease backwards; }
 .fem.is-leaving { opacity: 0; transition: opacity 0.38s ease; }
 @keyframes fem-in { from { opacity: 0; } }
 .fem__place { position: absolute; inset: -2%; }

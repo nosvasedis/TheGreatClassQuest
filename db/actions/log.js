@@ -18,6 +18,7 @@ import {
     deleteField
 } from '../../firebase.js';
 import * as state from '../../state.js';
+import { popIn, popAway } from '../../ui/windowMotion.js';
 import { showToast, showPraiseToast } from '../../ui/effects.js';
 import { showModal, hideModal } from '../../ui/modals/index.js';
 import { callGeminiApi } from '../../api.js';
@@ -542,6 +543,7 @@ function openAdventureLogEditor(logId, log, learnedModule, artwork) {
     });
 
     document.body.appendChild(overlay);
+    popIn(overlay);
     document.body.classList.add('adventure-log-editor-open');
 
     const titleInput = overlay.querySelector('#edit-log-title');
@@ -579,7 +581,7 @@ function openAdventureLogEditor(logId, log, learnedModule, artwork) {
         if (aiRewriteBusy || saving) return;
         overlay._cleanup();
         document.body.classList.remove('adventure-log-editor-open');
-        overlay.remove();
+        popAway(overlay);
     };
 
     const onEscape = (event) => {
@@ -734,7 +736,7 @@ async function saveEditedLogEntry(logId, rootEl = document) {
         if (overlay) {
             overlay._cleanup?.();
             document.body.classList.remove('adventure-log-editor-open');
-            overlay.remove();
+            popAway(overlay);
         }
         showToast('Adventure log entry updated!', 'success');
         if (pictureUpdate.artworkRequestId && log.artworkStoragePath) artwork.discardAdventurePictureObject(log.artworkStoragePath, log);

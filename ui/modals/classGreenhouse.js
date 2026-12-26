@@ -22,6 +22,7 @@
 
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
+import { popIn, popAway } from '../windowMotion.js';
 import { db, doc, getDoc, setDoc } from '../../firebase.js';
 import { dataPath } from '../../utils/tenant.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -555,12 +556,13 @@ function openPacket(id, from = null) {
     view.packetFrom = from;
     layer.innerHTML = packetWindow(t);
     layer.hidden = false;
+    popIn(layer);
     layer.querySelector('[data-gh-close-packet]')?.focus({ preventScroll: true });
 }
 
 function closePacket() {
     const layer = document.querySelector(`#${MODAL_ID} .cg-layer`);
-    if (layer) { layer.hidden = true; layer.innerHTML = ''; }
+    if (layer && !layer.hidden) popAway(layer, { then: () => { layer.hidden = true; layer.innerHTML = ''; } });
     if (view.packetId && view.packetFrom?.isConnected) view.packetFrom.focus({ preventScroll: true });
     view.packetId = null;
     view.packetFrom = null;

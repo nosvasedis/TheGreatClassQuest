@@ -10,6 +10,7 @@
 
 import '../../styles/chronicle.css';
 import * as state from '../../state.js';
+import { popIn, popAway } from '../windowMotion.js';
 import { readNote, noteTheme, NOTE_THEMES } from '../../features/classGreenhouseNotes.mjs';
 import { NOTE_DOMAINS } from '../../features/noteLexicon.mjs';
 import { hashText, tidyText } from '../../features/noteTextCore.mjs';
@@ -130,7 +131,8 @@ function openPicker(note, from) {
     layer.className = 'hc-pick-layer';
     layer.innerHTML = pickerHtml(note);
     book.appendChild(layer);
-    const close = () => { layer.remove(); if (from?.isConnected) from.focus({ preventScroll: true }); };
+    popIn(layer);
+    const close = () => { popAway(layer); if (from?.isConnected) from.focus({ preventScroll: true }); };
     const search = layer.querySelector('.hc-pick__search');
     search.focus({ preventScroll: true });
     search.addEventListener('input', () => {

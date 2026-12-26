@@ -2,6 +2,7 @@
 // It only opens what already exists. Every answer carries the Office's own data hooks, so the click handler in
 // secretaryConsole.js does the opening; this file only looks, lists and moves the highlight.
 import * as state from '../../state.js';
+import { popIn, popAway, isPoppingAway } from '../../ui/windowMotion.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { escapeHtml } from '../roles/shared.js';
 import { byName, getClassMap, isStudentWaiting, liveSchoolClasses, liveStudents, plainText, renderOfficeAvatar } from './helpers.js';
@@ -91,14 +92,17 @@ function paint() {
         + group('Pages', found.pages.map((page) => row(page.attrs || (page.area ? `data-secretary-tab-link="admin" data-secretary-admin-subtab="${page.area}"${page.pane ? ` data-secretary-pane="${page.pane}"` : ''}` : `data-secretary-tab-link="${page.tab}"`), officeObject(page.object), page.name, 'Open this page')));
     panel.innerHTML = html || `<div class="so-find__none">${officeObject('question')}<span><strong>Nothing by that name</strong><small>Try a first name, a class or a teacher.</small></span></div>`;
     panel.querySelectorAll('.so-find__row').forEach((item, index) => { item.id = `secretary-find-${index}`; });
+    const opens = panel.classList.contains('hidden') || isPoppingAway(panel);
     panel.classList.remove('hidden');
+    if (opens) popIn(panel, { near: true });
     box().setAttribute('aria-expanded', 'true');
     move(1);
     panel.scrollTop = 0;
 }
 
 function close() {
-    list()?.classList.add('hidden');
+    const panel = list();
+    if (panel && !panel.classList.contains('hidden')) popAway(panel, { then: () => panel.classList.add('hidden') });
     box()?.setAttribute('aria-expanded', 'false');
     box()?.removeAttribute('aria-activedescendant');
     active = -1;

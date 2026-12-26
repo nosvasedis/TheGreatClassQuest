@@ -64,6 +64,7 @@ import { getWeatherCardHtml, refreshWeatherCardInPlace } from './weatherCard.js'
 import { morphChildNodes } from '../utils/domMorph.mjs';
 import { PUBLIC_DATA_PATH, dataPath } from '../utils/tenant.mjs';
 import { GOLD_COIN_HTML } from '../utils/goldCoin.js';
+import { popAway, endLeaving } from '../ui/windowMotion.js';
 
 export { initializeHeaderQuote, fetchDailySpice };
 
@@ -738,7 +739,7 @@ function setMoreTools(open, { focus = false } = {}) {
     if (!btn || !tray) return;
     moreToolsOpen = open;
     btn.setAttribute('aria-expanded', String(open));
-    tray.hidden = !open;
+    if (open) { endLeaving(tray); tray.hidden = false; } else if (!tray.hidden) popAway(tray, { then: () => { tray.hidden = true; } });
     if (focus) (open ? tray.querySelector('button') : btn)?.focus();
 }
 

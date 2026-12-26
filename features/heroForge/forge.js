@@ -3,6 +3,7 @@
 import '../../styles/desk.css';
 import '../../styles/hero_room.css';
 import '../../styles/hero_forge.css';
+import { popIn, popAway } from '../../ui/windowMotion.js';
 import '../heroArt/element.js';
 import { heroPicture } from '../heroArt/element.js';
 import { heroBook, heroFile } from '../heroArt/files.js';
@@ -83,10 +84,10 @@ export async function openHeroForge(o) {
     }
     /** The Mirror: old and new side by side, then one save. Nothing is spent before the second button. */
     async function look() {
-        const h = steps.now; const box = document.createElement('div'); box.innerHTML = mirrorHtml(Boolean(mirror.before.avatar || mirror.before.hero)); const sheet = box.firstElementChild; root.querySelector('.dk-win').inert = true; root.append(sheet); sheet.querySelector('h3').focus({ preventScroll: true });
+        const h = steps.now; const box = document.createElement('div'); box.innerHTML = mirrorHtml(Boolean(mirror.before.avatar || mirror.before.hero)); const sheet = box.firstElementChild; root.querySelector('.dk-win').inert = true; root.append(sheet); popIn(sheet); sheet.querySelector('h3').focus({ preventScroll: true });
         const urls = []; const show = async (side, pic, frame) => { const url = typeof pic === 'string' ? pic : URL.createObjectURL(await heroPicture(pic, frame === 'whole' ? 640 : 256, { frame })); if (typeof pic !== 'string') urls.push(url); const img = sheet.querySelector(`.${side} [${frame === 'whole' ? 'data-hf-big' : 'data-hf-coin'}]`); if (img) img.src = url; };
         const before = (b) => { const small = sheet.querySelector('.is-before [data-hf-coin]'); small.hidden = !b.avatar; if (b.avatar) void show('is-before', b.avatar, 'bust'); if (b.hero || b.avatar) void show('is-before', b.hero || b.avatar, 'whole'); }; before(mirror.before); void show('is-new', h, 'whole'); void show('is-new', h, 'bust');
-        const away = () => { sheet.remove(); urls.forEach((u) => URL.revokeObjectURL(u)); root.querySelector('.dk-win').inert = false; act('save').focus({ preventScroll: true }); }; const news = sheet.querySelector('.hfg-mirror__news'); const use = sheet.querySelector('[data-hf-act="use-mirror"]'); const keep = sheet.querySelector('[data-hf-act="keep-editing"]');
+        const away = () => { popAway(sheet); urls.forEach((u) => URL.revokeObjectURL(u)); root.querySelector('.dk-win').inert = false; act('save').focus({ preventScroll: true }); }; const news = sheet.querySelector('.hfg-mirror__news'); const use = sheet.querySelector('[data-hf-act="use-mirror"]'); const keep = sheet.querySelector('[data-hf-act="keep-editing"]');
         look.away = away; keep.onclick = () => { if (!busy) away(); };
         use.onclick = async () => {
             if (busy) return; busy = true; use.disabled = keep.disabled = true; const word = use.querySelector('span'); const was = word.textContent; word.textContent = say('Saving…'); news.textContent = '';

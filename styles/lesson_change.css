@@ -16,7 +16,7 @@
     position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 1.2rem;
     background: radial-gradient(circle at 50% 40%, rgba(16, 74, 80, 0.74), rgba(10, 24, 40, 0.88));
     color: var(--lc-ink); font-family: var(--gcq-font-display);
-    animation: lc-fade 0.2s ease-out both;
+    animation: lc-fade 0.2s ease-out backwards;
 }
 body.gcq-mobile .lc-overlay { z-index: 2350; } /* above the phone app's windows */
 .lc-overlay.is-leaving { opacity: 0; transition: opacity 0.2s ease-in; animation: none; }
@@ -24,7 +24,7 @@ body.gcq-mobile .lc-overlay { z-index: 2350; } /* above the phone app's windows 
 @keyframes lc-fade { from { opacity: 0; } }
 @keyframes lc-rise { from { transform: translateX(-3.5rem) rotate(-2.5deg); opacity: 0; } }
 
-.lc-slip { position: relative; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); width: min(70rem, 100%); height: min(46rem, calc(100dvh - 2.6rem)); border: 1.5px solid var(--lc-rim-dark); border-radius: 1.6rem; background: linear-gradient(180deg, #fffdf6 0%, #f8f0dc 100%); box-shadow: inset 0 0 0 1px rgba(242, 200, 118, 0.3), 0 4px 0 -2px #ead7ad, 0 1.6rem 2.6rem -0.8rem rgba(6, 14, 30, 0.74); animation: lc-rise 420ms var(--gcq-ease-out) both; }
+.lc-slip { position: relative; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); width: min(70rem, 100%); height: min(46rem, calc(100dvh - 2.6rem)); border: 1.5px solid var(--lc-rim-dark); border-radius: 1.6rem; background: linear-gradient(180deg, #fffdf6 0%, #f8f0dc 100%); box-shadow: inset 0 0 0 1px rgba(242, 200, 118, 0.3), 0 4px 0 -2px #ead7ad, 0 1.6rem 2.6rem -0.8rem rgba(6, 14, 30, 0.74); animation: lc-rise 420ms var(--gcq-ease-out) backwards; }
 .lc-slip::before {
     content: '';
     position: absolute;

@@ -5,7 +5,7 @@
    Chapters are classes on the frame (is-ch0 … is-end); is-skipped jumps to the last frame.
    Motion is transform and opacity only. */
 
-.ps-host { position: fixed; inset: 0; z-index: 9600; background: #120d3a; animation: ps-fade 0.45s ease both; }
+.ps-host { position: fixed; inset: 0; z-index: 9600; background: #120d3a; animation: ps-fade 0.45s ease backwards; }
 .ps-host.is-leaving { opacity: 0; transition: opacity 0.5s ease; pointer-events: none; }
 @keyframes ps-fade { from { opacity: 0; } }
 

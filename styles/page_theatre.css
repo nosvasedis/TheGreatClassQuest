@@ -1,6 +1,6 @@
 /* A diary page shown to the class (ui/modals/pageTheatre.js): the picture fills the screen, the story is read under it. */
 body.pgt-open { overflow: hidden; }
-.pgt { --dl-round: 'Fredoka', sans-serif; position: fixed; inset: 0; z-index: 1300; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: .6rem; padding: 1rem 1rem 1.1rem; color: #23344c; background: radial-gradient(90% 80% at 50% 34%, #fffdf6, #fbf0d8 55%, #efdcb4); animation: pgtIn .35s ease both; }
+.pgt { --dl-round: 'Fredoka', sans-serif; position: fixed; inset: 0; z-index: 1300; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: .6rem; padding: 1rem 1rem 1.1rem; color: #23344c; background: radial-gradient(90% 80% at 50% 34%, #fffdf6, #fbf0d8 55%, #efdcb4); animation: pgtIn .35s ease backwards; }
 .pgt.is-leaving { opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 @keyframes pgtIn { from { opacity: 0; } }
 .pgt__stage { display: grid; place-items: center; width: 100%; min-height: 0; container-type: size; }

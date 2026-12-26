@@ -8,8 +8,8 @@
 .tv__show::before { content: ''; position: absolute; inset: 0; opacity: 0; background: linear-gradient(rgba(14, 8, 44, 0.88), rgba(14, 8, 44, 0) 24%, rgba(14, 8, 44, 0) 74%, rgba(14, 8, 44, 0.9)); transition: opacity 900ms ease; }
 .tv.is-tense .tv__show::before { opacity: 1; }
 
-.tv-skip { position: absolute; right: 1.1rem; bottom: calc(var(--tv-foot, 0px) + 0.9rem); padding: 0.45rem 1.2rem 0.52rem; color: #ffeccb; border: 0; border-radius: 99px; background: rgba(60, 34, 14, 0.82); box-shadow: 0 4px 14px rgba(20, 8, 0, 0.4), inset 0 1px 0 rgba(255, 214, 150, 0.4); font: 600 1rem 'Fredoka', system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
-.tv-skip:hover { background: rgba(92, 54, 24, 0.95); }
+.tv-skip { position: absolute; right: 1.1rem; bottom: calc(var(--tv-foot, 0px) + 0.9rem); padding: 0.45rem 1.2rem 0.52rem; color: var(--tv-ink); border: 0; border-radius: 99px; background: var(--tv-glass); box-shadow: var(--tv-shade); transition: transform 200ms ease; font: 600 1rem 'Fredoka', system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
+.tv-skip:hover { transform: translateY(-2px); }
 .tv-skip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .tv-say { position: absolute; left: 50%; top: calc(var(--tv-top, 0px) + clamp(0.9rem, 4vh, 2.6rem)); display: grid; justify-items: center; width: max-content; max-width: calc(100% - 3rem); transform: translateX(-50%); }

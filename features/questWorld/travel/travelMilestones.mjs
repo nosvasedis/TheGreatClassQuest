@@ -8,6 +8,7 @@
 import { formatQuestStars, starsToReachPercent } from '../../teamQuestRace.mjs';
 import { PORTAL, REALM_PLACES } from '../worldGeometry.mjs';
 import { BEYOND_FROM, BEYOND_MARKS, beyondPoint } from '../starwardWay.mjs';
+import { SMALLEST_STEP } from '../raceMemory.mjs';
 
 const TALES = {
     bronze: 'Every class sets off from this village, on the first day of the month.',
@@ -41,8 +42,10 @@ export function milestoneInfo(id, parties) {
     if (index < 0) return null;
     const mark = MILESTONES[index]; const next = MILESTONES[index + 1];
     const reached = (party, m) => party.at >= m.at;
-    const here = parties.filter((p) => reached(p, mark) && !(next && reached(p, next)));
-    const passed = parties.filter((p) => next && reached(p, next));
+    // Whoever has stepped through the Portal (`up`) no longer stands at it.
+    const gone = (p) => Boolean(next && reached(p, next)) || (id === 'portal' && Boolean(p.up));
+    const here = parties.filter((p) => reached(p, mark) && !gone(p));
+    const passed = parties.filter((p) => reached(p, mark) && gone(p));
     const coming = parties.filter((p) => !reached(p, mark)).map((p) => ({ ...p, starsLeft: starsTo(p, mark.at) })).sort((a, b) => b.at - a.at || a.name.localeCompare(b.name));
     return { ...mark, here, passed, coming, reached: here.length + passed.length > 0, before: MILESTONES[index - 1]?.id || null, after: next?.id || null };
 }
@@ -51,8 +54,23 @@ const names = (list) => (list.length < 3 ? list.map((p) => p.name).join(' and ')
 export const starsLine = (n) => `${formatQuestStars(n)} ${n === 1 ? 'star' : 'stars'} to go`;
 
 /** The one line of the small card: who is here, else how far your class is, else the nearest one. */
+/**
+ * What has happened since the last look, for a class that was already up in the Crystal Sky: its scroll opens up there,
+ * so only the climbs up there are told. The classes on the land simply stand where they are now.
+ * The day it steps through the Portal itself, the whole story is told. `from` = where the Way is first stood on.
+ */
+export function skyNews(news, from) {
+    const own = news.entries.find((e) => e.mine);
+    if (news.kind !== 'since' || !own?.up || own.from <= 100) return news;
+    const entries = news.entries.map((e) => {
+        const start = !e.up ? e.to : e.from <= 100 ? 100 : Math.min(e.to, Math.max(from, e.from)); const moved = Boolean(e.up) && e.to - start >= SMALLEST_STEP;
+        return { ...e, from: moved ? start : e.to, moved };
+    });
+    return { ...news, kind: entries.some((e) => e.moved) ? 'since' : 'none', entries };
+}
 export function milestoneLine(info) {
     if (info.here.length) return `${names(info.here)} ${info.here.length === 1 ? 'is' : 'are'} ${info.id === 'portal' ? 'at the Portal' : 'here'}`;
+    if (info.id === 'portal' && info.passed.length) return `${names(info.passed)} ${info.passed.length === 1 ? 'is' : 'are'} up in the Crystal Sky`;
     if (!info.coming.length) return 'Every class has passed';
     const who = info.coming.find((p) => p.mine) || info.coming[0];
     // The sky is reached only through the Portal: until then the way there is the first thing to say.

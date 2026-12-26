@@ -1,6 +1,6 @@
 /* The travelling Team Quest map (features/questWorld/travel/): the land fills the tab, the scroll opens in it, and the
    parties, the milestones and the buttons lie on top. Only transforms and opacity move; the land itself is drawn. */
-.tv { position: relative; isolation: isolate; box-sizing: border-box; overflow: hidden; outline: 0; contain: layout style; color: #55310f; font-family: 'Fredoka', system-ui, sans-serif; background: radial-gradient(ellipse 70% 78% at 50% 48%, #8a74c4 0%, #57509a 46%, #2b2759 100%); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.tv { position: relative; isolation: isolate; box-sizing: border-box; overflow: hidden; overflow: clip; outline: 0; contain: layout style; color: #55310f; font-family: 'Fredoka', system-ui, sans-serif; background: radial-gradient(ellipse 70% 78% at 50% 48%, #8a74c4 0%, #57509a 46%, #2b2759 100%); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .tv.is-full { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100dvh; }
 /* A few still stars in the dusk the scroll waits in. */
 .tv::before { content: ''; position: absolute; inset: 0; background: radial-gradient(1.6px 1.6px at 6% 22%, #fff6d8 98%, transparent), radial-gradient(1.2px 1.2px at 13% 61%, #ffffffb0 98%, transparent), radial-gradient(1.8px 1.8px at 4% 84%, #ffe7a8 98%, transparent), radial-gradient(1.4px 1.4px at 21% 12%, #ffffffa0 98%, transparent), radial-gradient(1.5px 1.5px at 93% 27%, #ffffffc0 98%, transparent), radial-gradient(1.8px 1.8px at 97% 66%, #fff0c0 98%, transparent), radial-gradient(1.2px 1.2px at 86% 90%, #ffffffa0 98%, transparent), radial-gradient(1.5px 1.5px at 79% 9%, #ffe7a8 98%, transparent); }
@@ -56,19 +56,52 @@
 .tv-edge svg:not(.tv-edge__way) { width: 30px; height: 30px; vertical-align: middle; }
 .tv-edge__way { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px; pointer-events: none; }
 
-/* ── The buttons ── */
-.tv__near, .tv__do, .tv__book-side { position: absolute; bottom: calc(var(--tv-foot, 0px) + 0.9rem); display: flex; gap: 0.45rem; opacity: 0; translate: 0 130%; transition: opacity 500ms ease, translate 600ms cubic-bezier(0.2, 1.2, 0.4, 1); }
+/* ── The buttons ── pearl by day, deep glass by night, like the app's header: what they are made of is named here once. */
+.tv { --tv-glass: linear-gradient(180deg, rgba(255, 254, 249, 0.97), rgba(253, 240, 214, 0.95)); --tv-ink: #5b3412; --tv-soft: rgba(196, 140, 50, 0.16); --tv-shade: 0 0 0 1px rgba(170, 112, 40, 0.22), 0 0 0 4px rgba(255, 250, 236, 0.32), 0 10px 24px rgba(52, 26, 6, 0.32), inset 0 1.5px 0 #fff, inset 0 -8px 14px rgba(232, 184, 104, 0.2); }
+.tv[data-night='1'] { --tv-glass: linear-gradient(180deg, rgba(78, 70, 142, 0.95), rgba(40, 33, 88, 0.95)); --tv-ink: #fdf6e6; --tv-soft: rgba(255, 255, 255, 0.13); --tv-shade: 0 0 0 1px rgba(214, 200, 255, 0.4), 0 0 0 4px rgba(150, 132, 230, 0.2), 0 10px 26px rgba(12, 6, 40, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.38), inset 0 -10px 16px rgba(120, 96, 220, 0.24); }
+.tv__near, .tv__do, .tv__book-side { --h: 3.5rem; position: absolute; bottom: calc(var(--tv-foot, 0px) + 0.9rem); display: flex; align-items: center; gap: 0.7rem; opacity: 0; translate: 0 130%; transition: opacity 500ms ease, translate 600ms cubic-bezier(0.2, 1.2, 0.4, 1); }
 .tv.is-open :is(.tv__near, .tv__do, .tv__book-side) { opacity: 1; translate: 0 0; }
-.tv__near { left: 50%; padding: 0.35rem; transform: translateX(-50%); border-radius: 1.4rem; background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
-.tv__do { right: 1.1rem; }
-.tv__book-side { left: 1.1rem; }
-.tv-btn { display: grid; justify-items: center; gap: 0.1rem; min-width: 5.1rem; padding: 0.4rem 0.75rem 0.45rem; color: #ffeccb; border: 0; border-radius: 1.1rem; background: none; font: 600 0.88rem 'Fredoka', system-ui, sans-serif; cursor: pointer; transition: background 200ms, color 200ms; }
-.tv-btn svg { width: 1.9rem; height: 1.9rem; }
-.tv-btn:hover { background: rgba(255, 226, 170, 0.16); }
-.tv__near .tv-btn[aria-pressed='true'] { color: #5b3210; background: linear-gradient(#fff6dd, #f5d793); box-shadow: 0 2px 5px rgba(40, 18, 3, 0.4), inset 0 1px 0 #fff; }
-.tv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.tv :is(.tv__do, .tv__book-side) .tv-btn { background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
-.tv :is(.tv__do, .tv__book-side) .tv-btn:hover { background: linear-gradient(#935f36, #663b1c); }
+/* The middle of the foot stays free: that is where the classes stand when the whole race is in sight. */
+.tv__near { --pad: 0.3rem; left: 12.6rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; box-sizing: border-box; height: var(--h); padding: var(--pad); border-radius: 99px; background: var(--tv-glass); box-shadow: var(--tv-shade); }
+.tv__do { right: 1.2rem; }
+.tv__book-side { left: 1.2rem; }
+.tv-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; box-sizing: border-box; margin: 0; padding: 0 1.05rem 0 0.8rem; color: var(--tv-ink); border: 0; border-radius: 99px; background: none; font: 600 1.02rem 'Fredoka', system-ui, sans-serif; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tv-btn__icon { display: grid; flex: none; place-items: center; transition: transform 260ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+.tv-btn__icon svg { display: block; width: 2.05rem; height: 2.05rem; filter: drop-shadow(0 1.5px 1.5px rgba(50, 24, 6, 0.28)); }
+.tv-btn:hover .tv-btn__icon { transform: translateY(-1px) scale(1.12) rotate(-3deg); }
+.tv-btn:active .tv-btn__icon { transform: scale(0.94); }
+.tv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: var(--tv-shade), 0 0 0 7px rgba(79, 155, 232, 0.9); }
+
+/* How close: a golden bead slides under the distance you are at. */
+.tv__thumb { position: absolute; left: var(--pad); top: var(--pad); bottom: var(--pad); width: calc((100% - 2 * var(--pad)) / 3); border-radius: 99px; background: linear-gradient(180deg, #ffe9a3, #fbc34c 52%, #eea22f); box-shadow: 0 3px 9px rgba(120, 66, 6, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -4px 8px rgba(196, 104, 10, 0.32); transition: transform 460ms cubic-bezier(0.3, 1.3, 0.45, 1), opacity 240ms ease; }
+.tv[data-step='travel'] .tv__thumb { transform: translateX(100%); }
+.tv[data-step='near'] .tv__thumb { transform: translateX(200%); }
+.tv[data-step='close'] .tv__thumb { transform: translateX(200%); opacity: 0; }
+.tv__near .tv-btn { z-index: 1; height: 100%; }
+.tv__near .tv-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tv-soft); opacity: 0; transition: opacity 180ms ease; }
+.tv__near .tv-btn:not([aria-pressed='true']):hover::before { opacity: 1; }
+.tv__near .tv-btn[aria-pressed='true'] { color: #5b2f06; }
+.tv__near .tv-btn:focus-visible { outline-offset: -3px; box-shadow: none; outline-color: #4f9be8; }
+
+/* The ones that lead somewhere, and the two round ones that do something. */
+.tv :is(.tv-btn--place, .tv-btn--round) { height: var(--h); background: var(--tv-glass); box-shadow: var(--tv-shade); transition: transform 220ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.tv :is(.tv-btn--place, .tv-btn--round):hover { transform: translateY(-2px); }
+.tv :is(.tv-btn--place, .tv-btn--round):active { transform: translateY(1px) scale(0.96); }
+.tv-btn--round { width: var(--h); padding: 0; }
+.tv-btn--round svg { width: 1.55rem; height: 1.55rem; filter: none; }
+.tv-btn--round[data-map-replay]:hover .tv-btn__icon { transform: rotate(50deg) scale(1.08); }
+.tv-btn--round[data-map-fill]:hover .tv-btn__icon { transform: scale(1.16); }
+.tv-btn--round .tv-btn__word { position: absolute; right: 0; bottom: calc(100% + 0.65rem); padding: 0.22rem 0.8rem 0.3rem; color: #55310f; font-size: 0.95rem; border-radius: 99px; background: linear-gradient(#fffdf6, #fbeecb); box-shadow: 0 4px 13px rgba(45, 22, 4, 0.4); opacity: 0; transform: translateY(5px); transition: opacity 160ms ease, transform 200ms ease; pointer-events: none; }
+.tv-btn--round:is(:hover, :focus-visible) .tv-btn__word { opacity: 1; transform: none; }
+/* The way up wears the light of the Portal; the way back is a plain one again. */
+.tv .tv-btn--sky:not(.is-home) { color: #fff; background: radial-gradient(120% 130% at 18% 0%, rgba(255, 214, 250, 0.75), transparent 46%), linear-gradient(100deg, #8d6cf0, #6550d2 48%, #3f7fe0); box-shadow: 0 0 0 1px rgba(236, 224, 255, 0.65), 0 0 0 4px rgba(160, 130, 250, 0.3), 0 10px 24px rgba(48, 26, 130, 0.45), inset 0 1.5px 0 rgba(255, 255, 255, 0.65), inset 0 -8px 14px rgba(40, 20, 140, 0.3); text-shadow: 0 1px 2px rgba(40, 20, 110, 0.5); }
+.tv-up { display: inline-flex; align-items: center; margin: 0 -0.45rem 0 0.1rem; }
+.tv-up[hidden] { display: none; }
+.tv-up i { display: grid; place-items: center; box-sizing: border-box; width: 1.95rem; height: 1.95rem; margin-left: -0.5rem; overflow: hidden; font-size: 1.05rem; font-style: normal; line-height: 1; text-shadow: none; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff, #fff3d6 70%, #ecd6a4); box-shadow: 0 0 0 2px #7a63df, 0 2px 5px rgba(30, 12, 90, 0.5); }
+.tv-up i:first-child { margin-left: 0; }
+.tv-up i.is-mine { box-shadow: 0 0 0 2px #ffd35e, 0 2px 5px rgba(30, 12, 90, 0.5); }
+.tv-up svg { width: 1.45rem; height: 1.45rem; }
+.tv-up b { margin-left: 0.3rem; font-size: 0.92rem; }
 .tv__do .tv-btn:disabled { opacity: 0.55; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .tv-party__rose, .tv-party[data-gait] .tv-party__body { animation: none !important; } }
@@ -117,12 +150,12 @@
 .tv-page__logo { display: grid; grid-row: span 2; place-items: center; width: 2.2rem; height: 2.2rem; font-size: 1.4rem; }
 .tv-page__logo svg { width: 1.9rem; height: 1.9rem; }
 .tv-page footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 0.5rem; margin-top: 0.6rem; }
-.tv-page__turn, .tv-page__close { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.3rem 0.7rem; color: #6a3f14; border: 0; border-radius: 1rem; background: rgba(150, 95, 30, 0.13); font: 600 0.92rem 'Fredoka', system-ui, sans-serif; text-align: left; cursor: pointer; }
+.tv-page__turn, .tv-page__close { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.6rem; padding: 0.3rem 0.8rem; color: #6a3f14; border: 0; border-radius: 99px; background: linear-gradient(#fffefa, #f8e9c6); box-shadow: 0 0 0 1px rgba(170, 112, 40, 0.24), 0 2px 6px rgba(90, 50, 10, 0.16), inset 0 1px 0 #fff; font: 600 0.92rem 'Fredoka', system-ui, sans-serif; text-align: left; cursor: pointer; }
 .tv-page__turn svg, .tv-page__close svg { flex: none; width: 1.1rem; height: 1.1rem; }
 .tv-page__turn--on { flex-direction: row-reverse; text-align: right; }
 .tv-page__turn--on svg { rotate: 180deg; }
 .tv-page__close { position: absolute; right: 0.8rem; top: 0.8rem; justify-content: center; width: 2.6rem; padding: 0; }
-.tv-page :is(.tv-page__turn, .tv-page__close):hover { background: rgba(150, 95, 30, 0.24); }
+.tv-page :is(.tv-page__turn, .tv-page__close):hover { background: linear-gradient(#fff, #ffdf9a); }
 .tv-page button:focus-visible { outline: 3px solid #4f9be8; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .tv-card, .tv-page { animation: none; } }
 
@@ -171,7 +204,7 @@
 .tv.is-full.is-settled:not(.is-racing, .has-page) .tq-map-title { display: block; top: 0.9rem; z-index: 3; opacity: 1; visibility: visible; }
 
 /* A realm's own door, on its page. */
-.tv-page__door { display: flex; align-items: center; justify-content: center; gap: 0.5rem; order: -1; flex: 1 0 100%; min-height: 2.9rem; padding: 0.4rem 1rem 0.5rem; color: #fff6e0; font: 600 1.08rem 'Fredoka', system-ui, sans-serif; border: 0; border-radius: 1.1rem; background: linear-gradient(#4f9be8, #2766b8); box-shadow: 0 0.2rem 0 #1b4a8a, 0 0.5rem 0.9rem rgba(20, 50, 110, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45); cursor: pointer; transition: transform 120ms ease; }
+.tv-page__door { display: flex; align-items: center; justify-content: center; gap: 0.5rem; order: -1; flex: 1 0 100%; min-height: 2.9rem; padding: 0.4rem 1rem 0.5rem; color: #5b2f06; font: 600 1.08rem 'Fredoka', system-ui, sans-serif; border: 0; border-radius: 99px; background: linear-gradient(180deg, #ffe9a3, #fbc34c 52%, #eea22f); box-shadow: 0 0 0 1px rgba(170, 100, 20, 0.3), 0 6px 14px rgba(120, 66, 6, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), inset 0 -5px 9px rgba(196, 104, 10, 0.3); cursor: pointer; transition: transform 120ms ease; }
 .tv-page__door:hover { transform: translateY(-1px); }
 .tv-page__door:active { transform: translateY(2px); }
 
@@ -189,24 +222,25 @@
 .tv:is(.is-racing, .is-race-ahead) .tv-party:not(.is-home) :is(small, .tv-party__rank) { visibility: hidden; }
 .tv.is-racing .tv-party { cursor: default; }
 
-@media (max-width: 1150px) {
-    .tv-btn { min-width: 4.3rem; padding-inline: 0.5rem; font-size: 0.84rem; }
-    .tv-btn svg { width: 1.7rem; height: 1.7rem; }
-    .tv__near { padding: 0.25rem; }
-}
 @media (max-width: 760px) {
     .tv__near, .tv__do, .tv__book-side { bottom: calc(var(--tv-foot, 0px) + 0.4rem); }
-    .tv-btn span { display: none; }
-    .tv-btn { min-width: 2.9rem; padding: 0.4rem; }
-    .tv__do { right: 0.4rem; flex-direction: column; }
+    .tv-btn:not(.tv-btn--round) .tv-btn__word { display: none; }
+    .tv-btn { padding: 0 0.7rem; }
+    .tv__do { right: 0.4rem; flex-direction: column; align-items: flex-end; }
     .tv__book-side { left: 0.4rem; }
+    .tv__near { left: 4.4rem; }
 }
-/* A low window: the buttons lie down, so the land keeps its height. */
+/* A low window: slimmer buttons, so the land keeps its height. */
 @media (max-height: 800px) {
-    .tv-btn { grid-auto-flow: column; align-items: center; gap: 0.4rem; min-width: 0; padding: 0.3rem 0.8rem 0.34rem 0.6rem; }
-    .tv-btn svg { width: 1.6rem; height: 1.6rem; }
-    .tv__near { padding: 0.25rem; border-radius: 1.3rem; }
-    .tv__near, .tv__do, .tv__book-side { bottom: calc(var(--tv-foot, 0px) + 0.5rem); }
+    .tv__near, .tv__do, .tv__book-side { --h: 2.9rem; gap: 0.6rem; bottom: calc(var(--tv-foot, 0px) + 0.6rem); }
+    .tv__near { --pad: 0.24rem; left: 10.7rem; gap: 0; }
+    .tv__near .tv-btn { padding: 0 0.7rem 0 0.5rem; }
+    .tv-btn { gap: 0.4rem; padding: 0 0.95rem 0 0.7rem; font-size: 0.96rem; }
+    .tv-btn__icon svg { width: 1.75rem; height: 1.75rem; }
+    .tv-btn--round { padding: 0; }
+    .tv-btn--round svg { width: 1.35rem; height: 1.35rem; }
+    .tv-up i { width: 1.7rem; height: 1.7rem; font-size: 0.92rem; }
+    .tv-up svg { width: 1.25rem; height: 1.25rem; }
     /* A milestone's page keeps its room for the classes: the ways on are arrows beside the door. */
     .tv-page { top: calc(var(--tv-top, 0px) + 0.4rem); bottom: calc(var(--tv-foot, 0px) + 0.4rem); width: min(25rem, calc(100% - 2.2rem)); padding: 0.7rem 0.9rem; }
     .tv-page header { grid-template-columns: 3rem 1fr; }
@@ -220,13 +254,16 @@
     .tv-page__turn { min-width: 2.6rem; justify-content: center; }
     .tv-page footer:has(.tv-page__door) .tv-page__turn span { display: none; }
 }
-/* A narrow projector: the three distances stand beside the Party Book, so nothing lies on anything. */
+/* A narrow projector: everything a little closer together, so nothing lies on anything. */
 @media (min-width: 761px) and (max-width: 1180px) {
-    .tv__near { left: 9.6rem; transform: none; }
-    .tv__do { gap: 0.3rem; }
+    .tv__near { left: 10.2rem; }
+    .tv-btn { gap: 0.3rem; padding: 0 0.75rem 0 0.55rem; font-size: 0.92rem; }
+    .tv-btn--round { padding: 0; }
+    .tv__do { gap: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .tv { transition: none !important; } /* the app's own tiny transition would hide its true place from travelMap.js#fit */
     .tv *, .tv *::before { animation: none !important; }
+    .tv-btn, .tv-btn__icon, .tv-btn__word, .tv__thumb { transition: none !important; }
     .tv :is(.tv__parties, .tv__marks, .tv__near, .tv__do, .tv__book-side, .tv__seals, .tv-flag) { transition: none; }
 }

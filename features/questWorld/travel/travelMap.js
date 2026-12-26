@@ -28,7 +28,7 @@ import { mountQuestScroll } from '../questScroll.js';
 import { mountCord } from '../scrollCord.mjs';
 import { scrollRolls } from '../scrollGeometry.mjs';
 import { CLOSING, OPENING, closingAt, openingAt } from '../scrollShow.mjs';
-import { BEYOND_FROM, BEYOND_MAX, beyondFoot, beyondPoint } from '../starwardWay.mjs';
+import { BEYOND_MAX, beyondFoot, beyondLanes, beyondPoint } from '../starwardWay.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from '../raceMemory.mjs';
 import { planJourney } from '../journeyPlan.mjs';
 import { PORTAL, REALM_LANDMARKS, REALM_PLACES, furthestRealm, pointAtProgress } from '../worldGeometry.mjs';
@@ -43,8 +43,8 @@ import { createCampHeroes } from './travelHeroes.js';
 import { easeLook, lookFor } from './travelLook.mjs';
 import { getPainting, keptPainting, widthFor } from './travelPainting.js';
 import { campSpot, paintAtlas, piecesFor } from './travelPieces.js';
-import { gentleStory } from './travelMilestones.mjs';
-import { TRAVEL_ICONS } from './travelShell.mjs';
+import { gentleStory, skyNews } from './travelMilestones.mjs';
+import { buttonFace } from './travelShell.mjs';
 import { paintSkyAtlas, skyPiecesFor } from './travelSky.js';
 import { travelSound, warmTravelSounds } from './travelSounds.js';
 import { createTravelView } from './travelView.js';
@@ -53,6 +53,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const PACE = 1.3; const INTO_MS = 2500; const FLY_AT = { full: 3050, lite: 1950 };
 /** The way through the Portal: how long, and when its light is all there is to see. */
 const PASS_MS = 2700; const PASS_TURN = 0.64;
+/** Fresh out of the Portal a class stands on the first step of the Way, clear of the clouds at its foot. */
+const SKY_FROM = 107;
 const SLEEP_MS = 4 * 60000;
 const LITE_DAY = 'gcq-team-quest-map-slow-day';
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -108,7 +110,7 @@ export function mountTravel(root, { memory, story, fail }) {
         }
         p.el.className = `tv-party${p.mine ? ' is-mine' : ''}${p.leader ? ' is-leader' : ''}${p.sealed ? ' is-sealed' : ''}`; p.el.dataset.rim = p.rim;
         p.el.innerHTML = `<span class="tv-party__body"><img class="tv-party__rose" src="${TOKEN_ROSES[p.rim]}" alt="" draggable="false"><span class="tv-party__logo">${classLogoHtml(p.logo)}</span><img class="tv-party__rim" src="${TOKEN_RIMS[p.rim]}" alt="" draggable="false">${quietNumbers ? '' : `<span class="tv-party__rank">${p.rank}</span>`}${p.sealed ? '<span class="tv-party__lock"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.500 9V6.500a4.500 4.500 0 0 1 9 0V9" fill="none" stroke="#fff3d0" stroke-width="2.400"/><rect x="3.500" y="8.500" width="13" height="9" rx="2.500" fill="#f4c24c"/><circle cx="10" cy="12.500" r="1.700" fill="#7a4a10"/></svg></span>' : ''}</span><span class="tv-party__name">${escapeHtml(p.name)}${numberOf(p)}</span>`;
-        p.el.setAttribute('aria-label', `${p.name}: ${quietNumbers ? '' : `place ${p.rank}, ${percent(p)} of the monthly quest, `}${formatQuestStars(p.stars)} of ${formatQuestStars(p.goal)} stars${p.up ? ', in the Crystal Sky' : p.inside ? ', inside the Crystal Portal' : ''}.`);
+        p.el.setAttribute('aria-label', `${p.name}: ${quietNumbers ? '' : `place ${p.rank}, ${percent(p)} of the monthly quest, `}${formatQuestStars(p.stars)} of ${formatQuestStars(p.goal)} stars${p.up ? ', in the Crystal Sky' : ''}.`);
         p.edge.setAttribute('aria-label', `Go to ${p.name}`);
         p.edge.innerHTML = `<svg class="tv-edge__way" viewBox="-37 -37 74 74" aria-hidden="true"><path d="M24 -8 36 0 24 8z" fill="#fff3d0"/></svg>${classLogoHtml(p.logo)}`;
         p.size = 0;
@@ -122,16 +124,16 @@ export function mountTravel(root, { memory, story, fail }) {
             const p = old || { key: item.tokenKey, show: 1, joy: 0 };
             Object.assign(p, {
                 id: String(c.id || ''), name: c.name || 'Class', logo: c.logo || '📚', mine: item.isMine, leader: item.isLeader, rank: item.rankPosition, rim: item.pinTier,
-                pct: item.pct, reach: item.reach, stars: item.liveMonthlyStars, goal: item.goal, inside: item.inside, up: Boolean(item.beyond), sealed: item.pct >= 100 && !item.inside && Boolean(item.portal) && !item.portal.open,
-                at: item.beyond ? Math.min(BEYOND_MAX, item.reach) : item.pct, lane: item.lane || 0, upLane: item.beyondLane || 0, seat: item.insideIndex || 0, seats: item.insideCount || 1,
+                pct: item.pct, reach: item.reach, stars: item.liveMonthlyStars, goal: item.goal, up: Boolean(item.inside || item.beyond), sealed: item.pct >= 100 && !item.inside && Boolean(item.portal) && !item.portal.open,
+                at: item.inside || item.beyond ? clamp(Number(item.reach) || 0, SKY_FROM, BEYOND_MAX) : item.pct, lane: item.lane || 0, upLane: 0,
                 cloth: order.indexOf(item) % 6, heroes: (c.heroes || []).map((h) => (h.hero || !h.living ? h : { ...h, hero: heroNow(h.id) })).filter((h) => h.hero)
             });
             dressParty(p);
             return p;
         });
         kept.forEach((p) => { p.el.remove(); p.edge.remove(); });
-        // On the land everyone beyond the goal waits side by side in the Portal's light.
-        const through = parties.filter((p) => p.up || p.inside); through.forEach((p, i) => { p.seat = i; p.seats = through.length; });
+        // Whoever has stepped through the Portal is in the Crystal Sky, and nowhere else.
+        const through = parties.filter((p) => p.up); const lanes = beyondLanes(through.map((p) => ({ key: p.key, reach: p.at }))); through.forEach((p) => { p.upLane = lanes.get(p.key) || 0; });
         root.classList.toggle('has-mine', Boolean(mine())); dressPass();
         $('[data-token-cards]').innerHTML = data.cardsHtml;
         layCamps(); laySeals();
@@ -146,7 +148,7 @@ export function mountTravel(root, { memory, story, fail }) {
         // The first look for a place belongs to your class.
         [...parties].sort((a, b) => Number(b.mine) - Number(a.mine)).forEach((p) => {
             const at = `${p.up}|${Math.round(p.at * 2)}|${p.upLane}`;
-            if (p.campAt !== at || !p.camp) { p.campAt = at; p.camp = p.up ? raft(p) : p.inside ? null : campSpot(relief, p.at, taken); }
+            if (p.campAt !== at || !p.camp) { p.campAt = at; p.camp = p.up ? raft(p) : campSpot(relief, p.at, taken); }
             if (p.camp && !p.up) taken.push(p.camp);
         });
         heroes?.gather(parties.filter((p) => p.camp && p.heroes.length).map((p) => ({ key: p.key, x: p.camp[0], y: p.camp[1], place: p.up ? 'sky' : 'land', mine: p.mine, kids: p.heroes })));
@@ -159,7 +161,7 @@ export function mountTravel(root, { memory, story, fail }) {
     /** The leading class flies its flag over the furthest realm. */
     const flagEl = document.createElement('span'); flagEl.className = 'tv-flag'; flagEl.setAttribute('aria-hidden', 'true'); sealLayer.after(flagEl);
     const raiseFlag = () => {
-        const lead = parties.find((p) => p.leader && p.at > 0); const spot = lead && !root.classList.contains('is-race-ahead') && REALM_LANDMARKS[furthestRealm(Math.min(100, lead.at)) || 'bronze'];
+        const lead = parties.find((p) => p.leader && p.at > 0 && !p.up); const spot = lead && !root.classList.contains('is-race-ahead') && REALM_LANDMARKS[furthestRealm(Math.min(100, lead.at)) || 'bronze'];
         flagEl.__at = spot || null; if (spot && flagEl.dataset.logo !== lead.logo) { flagEl.dataset.logo = lead.logo; flagEl.innerHTML = `<i></i><b>${classLogoHtml(lead.logo)}</b>`; }
     };
 
@@ -217,22 +219,27 @@ export function mountTravel(root, { memory, story, fail }) {
         }
         if (one.go >= 1) { passing = null; root.classList.remove('is-passing'); $('[data-sky-go]').disabled = Boolean(race); one.finish(); }
     }
-    const setWord = (button, icon, word) => { button.innerHTML = `${TRAVEL_ICONS[icon]}<span>${word}</span>`; };
+    const upEl = document.createElement('span'); upEl.className = 'tv-up'; upEl.setAttribute('aria-hidden', 'true');
+    const setWord = (button, icon, word) => { if (button.dataset.word === word) return; button.dataset.word = word; button.innerHTML = buttonFace(icon, word); };
     function dressPass() {
         setWord($('[data-sky-go]'), inSky() ? 'land' : 'sky', inSky() ? 'Back to land' : 'Crystal Sky');
-        steps.querySelector('button[data-step="whole"] span').textContent = inSky() ? 'Whole sky' : 'Whole race'; steps.querySelector('button[data-step="travel"] span').textContent = inSky() ? 'The Way' : 'The road';
-        steps.querySelector('button[data-step="near"] span').textContent = mine() ? 'My class' : 'Up close';
+        const name = (step, word) => { steps.querySelector(`button[data-step="${step}"] .tv-btn__word`).textContent = word; };
+        name('whole', inSky() ? 'Whole sky' : 'Whole race'); name('travel', inSky() ? 'The Way' : 'The road'); name('near', mine() ? 'My class' : 'Up close');
+        // Seen from the land: whose class is up there.
+        const up = inSky() ? [] : parties.filter((p) => p.up).sort((a, b) => Number(b.mine) - Number(a.mine) || b.at - a.at); const go = $('[data-sky-go]');
+        upEl.hidden = !up.length; upEl.innerHTML = up.slice(0, 3).map((p) => `<i class="${p.mine ? 'is-mine' : ''}">${classLogoHtml(p.logo)}</i>`).join('') + (up.length > 3 ? `<b>+${up.length - 3}</b>` : ''); go.append(upEl);
+        go.setAttribute('aria-label', inSky() ? 'Back to land' : `Crystal Sky${up.length ? `. Up there: ${up.map((p) => p.name).join(', ')}` : ''}`); go.classList.toggle('is-home', inSky());
     }
 
     // ── What answers a hand ───────────────────────────────────────────────
-    const cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : p.inside ? 100 : Math.min(p.sealed ? 99.99 : 100, p.at) })), visit(mark) {
+    const cards = mountCards({ root, parties: () => parties.map((p) => ({ ...p, at: p.up ? p.at : Math.min(p.sealed ? 99.99 : 100, p.at) })), visit(mark) {
         book.close();
         const there = () => { const zoom = wholeZoom() * mark.near; return keep({ x: mark.x + Math.min(210, view.width * 0.16) / zoom, y: mark.y + lift(zoom) * 0.4, zoom }); };
         const to = mark.place === 'sky' ? SKY_PLACE : LAND_PLACE; travelSound(`mark-${mark.id}`, { wait: to === place ? 0 : 1700 });
         if (to === place) flyTo(there()); else pass(to, there);
     } });
     on(cards.layer, 'click', (e) => { const id = e.target.closest('[data-mark]')?.dataset.mark; if (id && !moved && !race && !options.peeking) cards.open(id); });
-    const book = mountBook({ root, story, parties: () => parties, spotOf: (p) => (p.up || p.inside ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
+    const book = mountBook({ root, story, parties: () => parties, spotOf: (p) => (p.up ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
         opened(p) { cards.close(); if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { wake(); } });
     const stepNow = () => { const k = camera.zoom / wholeZoom(); return k < 1.45 ? 'whole' : k < 3.1 ? 'travel' : 'near'; };
     on(steps, 'click', (e) => { const step = e.target.closest('[data-step]')?.dataset.step; if (!step || passing || race) return; cards.close(); book.close(); if (step === 'near') goTo(mine() || heading(), step); else flyTo(step === 'whole' ? wholeLand() : seat(heart(), step)); });
@@ -249,6 +256,8 @@ export function mountTravel(root, { memory, story, fail }) {
     const touches = new Map(); let speed = [0, 0]; let last = 0;
     on(root, 'pointerdown', (e) => {
         if (!canMove() || e.button > 0 || e.target.closest('nav, .tv__do, .tv__book-side, .tv-edge, .tv-page, .tq-popover, .tq-wax')) return;
+        // A hand on the map: it is in sight, whatever was thought before. And a mouse has one hand only.
+        isCovered = false; wake(); if (e.pointerType === 'mouse') touches.clear();
         touches.set(e.pointerId, spotOf(e)); moved = false; speed = [0, 0]; last = performance.now();
     });
     on(window, 'pointermove', (e) => {
@@ -363,7 +372,7 @@ export function mountTravel(root, { memory, story, fail }) {
     on(window, 'resize', refit); const sizes = new ResizeObserver(() => { if (root.parentElement?.clientWidth && Math.abs((root.closest('main')?.clientWidth || view.width) - view.width) > 1 && !isMapFull()) refit(); }); if (root.parentElement) sizes.observe(root.parentElement);
 
     const fillButton = $('[data-map-fill]');
-    const nameFill = () => { const full = isMapFull(); setWord(fillButton, full ? 'small' : 'fill', full ? 'Smaller' : 'Fill screen'); fillButton.setAttribute('aria-pressed', String(full)); };
+    const nameFill = () => { const full = isMapFull(); setWord(fillButton, full ? 'small' : 'fill', full ? 'Smaller' : 'Fill screen'); fillButton.setAttribute('aria-pressed', String(full)); fillButton.setAttribute('aria-label', full ? 'Smaller' : 'Fill screen'); };
     const fill = (next) => {
         if (race || passing || phase !== 'open') return;
         book.close(); const step = stepNow(); const at = { ...camera }; const k = camera.zoom / wholeZoom();
@@ -439,7 +448,7 @@ export function mountTravel(root, { memory, story, fail }) {
     // ── The race ──────────────────────────────────────────────────────────
     let race = null; let hold = null;
     const standings = () => parties.map((p) => ({ key: p.key, stars: p.stars, up: p.up, name: p.name, mine: p.mine, reach: p.at, rank: p.rank }));
-    const raceToShow = () => { if (options.peeking || !options.leagueKey || memory.caughtUp || calm || !view.width) return null; const news = whatHappened(standings(), lastSeen(options.viewer, options.leagueKey)); return news.kind === 'none' ? null : news; };
+    const raceToShow = () => { if (options.peeking || !options.leagueKey || memory.caughtUp || calm || !view.width) return null; const news = skyNews(whatHappened(standings(), lastSeen(options.viewer, options.leagueKey)), SKY_FROM); return news.kind === 'none' ? null : news; };
     const markSeen = () => { memory.caughtUp = true; if (!options.peeking) rememberSeen(options.viewer, options.leagueKey, standings()); };
     const plan = (news, endView) => { const told = quietNumbers ? gentleStory(raceStory(news), news.entries) : raceStory(news); return { told, plan: planJourney(news.entries, { kind: news.kind, hero: told.hero, endView, style: told.style, own: told.own }) }; };
     /** Until the race has told it, nothing on the map may give its ending away. */
@@ -556,13 +565,18 @@ export function mountTravel(root, { memory, story, fail }) {
     let ticking = 0; let before = 0; let t = 0; let seen = null; let shown = false; let turn = 0; let ownStep = '';
     let sharp = Math.min(lite ? 1 : 1.5, devicePixelRatio || 1); let frames = []; let gauge = 0; let slow = 0; let flash = 0; let bolt = null; let nextBolt = 0; let coverAt = 0; let isCovered = false;
     /** A window lies over the map: it holds still until it is seen again. */
-    const covered = () => Boolean(document.querySelector('.fixed.inset-0:not(.hidden)[id$="modal"], .ro:not(.hidden)'));
+    // Asked of the page itself: a window that is put away may leave its contents behind (the realm windows do).
+    const covered = () => {
+        if (![...document.querySelectorAll('.fixed.inset-0:not(.hidden)[id$="modal"]')].some((el) => el.getClientRects().length)) return false;
+        const box = root.getBoundingClientRect(); const top = document.elementFromPoint(box.left + box.width / 2, clamp(box.top + box.height / 2, 0, window.innerHeight - 1));
+        return Boolean(top) && !root.contains(top);
+    };
     function wake() { if (!ticking && !over && travel && shown && phase !== 'rolled' && !document.hidden) { before = performance.now(); ticking = requestAnimationFrame(frame); } }
     const poseOf = (p) => {
         const told = race?.pose(p.key); if (told !== undefined) return told;
         const at = p.walk?.now ?? p.walk?.from ?? p.at;
         if (inSky()) { if (!p.up) return null; const s = beyondPoint(at, p.upLane); return { x: s.x, y: s.y, at, run: p.walk ? 0.8 : 0 }; }
-        if (p.up || (p.inside && !p.walk)) return { x: PORTAL.x + (p.seats > 1 ? clamp(260 / (p.seats - 1), 30, 62) * (p.seat - (p.seats - 1) / 2) : 0), y: PORTAL.y + 20, at: 100, depth: 0 };
+        if (p.up) return null;
         const s = pointAtProgress(at); return { x: s.x, y: s.y, nx: s.normalX, ny: s.normalY, lane: p.lane, at, run: p.walk ? 0.8 : 0 };
     };
     function arrange(l, busy) {
@@ -673,7 +687,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const mineNow = turn; const stop = () => over || mineNow !== turn || !shown;
         coming = (async () => {
             const news = raceToShow(); holdBack(news);
-            const start = news ? plan(news, heading()?.up ? 'sky' : 'land').plan.startView : options.keepView || (heading()?.up && mine() ? 'sky' : 'land');
+            const start = news ? plan(news, heading()?.up ? 'sky' : 'land').plan.startView : (mine()?.up ? 'sky' : 'land');
             turnTo(start === 'sky' ? SKY_PLACE : LAND_PLACE);
             await Promise.all([ensureBuilt(), inkReady, warmTravelSounds(), news ? import('./travelRace.js').then((m) => Promise.race([m.warmTravelRace(), wait(8000)])).catch(quietly('travelMap race')) : null]);
             if (inSky()) await skyReady;
@@ -693,7 +707,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const now = entry.isIntersecting; clearTimeout(sleeping);
         syncMapStage(now || Boolean(entry.boundingClientRect.width)); nameFill();
         if (!now && !entry.boundingClientRect.width) {
-            shown = false; race?.stop('left'); if (!calm || phase !== 'open') rollShut(); options.keepView = null; sleeping = setTimeout(sleep, SLEEP_MS);
+            shown = false; race?.stop('left'); if (!calm || phase !== 'open') rollShut(); sleeping = setTimeout(sleep, SLEEP_MS);
         } else if (now && !shown) { shown = true; fit(); wake(); if (!root.classList.contains('is-idle')) void come(); }
     }, { threshold: 0.02 });
     on(document, 'visibilitychange', () => { if (!document.hidden) { race?.resume?.(); wake(); } });
@@ -716,14 +730,14 @@ export function mountTravel(root, { memory, story, fail }) {
         /** One render of the tab. Returns what worldMap.js's controller asks of a map. */
         enter(fresh, { leagueKey = '', replay = false, peeking = false, viewer = null } = {}) {
             const mineNow = ++turn; const continuing = !replay && Boolean(leagueKey) && memory.leagueKey === leagueKey; const previous = continuing ? new Map(memory.tokens) : new Map(); const wasMine = memory.mineKey; const openBook = continuing ? memory.pinnedKey : null;
-            race?.stop('left'); data = fresh; quietNumbers = leagueKey === 'Pre-Junior'; options = { leagueKey, peeking, viewer, keepView: continuing ? memory.view : null };
+            race?.stop('left'); data = fresh; quietNumbers = leagueKey === 'Pre-Junior'; options = { leagueKey, peeking, viewer };
             if (!continuing) memory.pinnedKey = null;
             idleNote(''); mark('is-idle', false); mark('is-resealing', false); if (peeking) root.dataset.peek = 'true'; else delete root.dataset.peek;
             const seasonNow = monthLookFor(Date.now()); if (seasonNow !== season) season = seasonNow;
             takeStandings(); fit();
             const me = mine(); const mineChanged = continuing && Boolean(me) && wasMine !== me.key; memory.mineKey = me?.key || null;
             const viewerKey = `${viewer?.id || ''}|${viewer?.lesson ? 'lesson' : 'look'}`; if (!continuing || memory.viewerKey !== viewerKey) memory.caughtUp = false; memory.viewerKey = viewerKey;
-            memory.leagueKey = leagueKey || null; memory.tokens = new Map(parties.map((p) => [p.key, { progress: p.pct, stars: p.stars, lane: p.lane, reach: p.reach }]));
+            memory.leagueKey = leagueKey || null; memory.tokens = new Map(parties.map((p) => [p.key, { progress: p.pct, stars: p.stars, lane: p.lane, reach: p.reach, up: p.up }]));
             if (replay && phase === 'open' && shown) { void api.rollUp({ quick: true }).then(() => { if (turn === mineNow) void come(); }); }
             else if (replay && phase !== 'rolled') { rollShut(); if (shown) void come(); }
             else if (phase === 'open') {
@@ -732,7 +746,7 @@ export function mountTravel(root, { memory, story, fail }) {
                 else {
                     holdBack(null); root.classList.add('is-underway'); if (memory.caughtUp && continuing) walkOn(previous); markSeen();
                     if (openBook) book.renew(openBook);
-                    if (me && (mineChanged || (me.up && (previous.get(me.key)?.reach || 0) < BEYOND_FROM))) { beacon(me); if (placeOf(me) !== place || mineChanged) setTimeout(() => { if (turn === mineNow && !race) void goTo(me, 'travel'); }, 450); }
+                    if (me && (mineChanged || (me.up && !previous.get(me.key)?.up))) { beacon(me); if (placeOf(me) !== place || mineChanged) setTimeout(() => { if (turn === mineNow && !race) void goTo(me, 'travel'); }, 450); }
                     wake();
                 }
             } else if (shown) void come();

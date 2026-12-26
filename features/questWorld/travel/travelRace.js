@@ -106,7 +106,7 @@ export function playTravelRace({ root, layer, plan, news, told, parties, quietNu
     function work(key) {
         const p = partyOf(key); const star = starring.has(key);
         if (stage.place === 'land') {
-            const r = runs.get(key); if (!r) return p.up || p.inside ? undefined : onRoad(p.at, p.lane, { star });
+            const r = runs.get(key); if (!r) return p.up ? undefined : onRoad(p.at, p.lane, { star });
             const lineSide = whole ? 0 : (r.side || 0) * 0.55;
             if (clock < r.at) {
                 if (!whole) return onRoad(r.from, p.lane * 0.6, { star, ready: true, trail: r.from > 3 ? undefined : waitTrail(pointAtProgress(r.from).x, pointAtProgress(r.from).y, 'land') });

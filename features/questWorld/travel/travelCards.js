@@ -48,7 +48,7 @@ export function mountCards({ root, parties, visit }) {
         point(null); opened = id; page.hidden = false; root.classList.add('has-page');
         page.innerHTML = `<button type="button" class="tv-page__close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
             <header><img src="${art(id)}" alt=""><h2 id="tv-page-name" tabindex="-1">${safe(info.label)}</h2><small>${where(info)}</small></header><p>${safe(info.tale)}</p>
-            <div class="tv-page__lists">${list('Here now', info.here.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}${list('On the way', info.coming.map((p) => row(p, starsLine(p.starsLeft), Math.min(1, p.at / info.at))))}${list('Been here', info.passed.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}</div>
+            <div class="tv-page__lists">${list('Here now', info.here.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}${list('On the way', info.coming.map((p) => row(p, starsLine(p.starsLeft), Math.min(1, p.at / info.at))))}${list(info.id === 'portal' ? 'Up in the Crystal Sky' : 'Been here', info.passed.map((p) => row(p, `${formatQuestStars(p.stars)} stars`, null)))}</div>
             <footer>${turn(info.before, 'back')}${door(info)}${turn(info.after, 'on')}</footer>`;
         page.querySelector('h2').focus({ preventScroll: true });
         visit(info);

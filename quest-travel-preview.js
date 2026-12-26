@@ -24,7 +24,7 @@ function draw({ replay = false, leader = Number(q.get('leader') || 80) } = {}) {
     initializeLivingQuestMap(slot, { leagueKey: name, replay, peeking: q.has('peek'), viewer });
     applySky();
 }
-const seen = (leader) => rememberSeen(viewer, name, league(leader).map((c) => ({ key: String(c.id), stars: c.currentMonthlyStars, up: false, reach: Math.min(200, c.progress), rank: 1 })));
+const seen = (leader) => rememberSeen(viewer, name, league(leader).map((c) => ({ key: String(c.id), stars: c.currentMonthlyStars, up: Boolean(c.portal?.completed), reach: c.portal?.completed ? Math.min(200, Math.max(107, c.progress)) : Math.min(100, c.progress), rank: 1 })));
 if (q.get('race') === '0') seen(Number(q.get('leader') || 80));
 if (q.get('race') === 'gain') seen(Number(q.get('leader') || 80) * 0.7);
 if (!q.get('race')) { try { localStorage.removeItem('gcq-quest-race-seen'); } catch { /* private mode */ } }

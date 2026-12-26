@@ -19,15 +19,19 @@ const MEDIA = '(any-hover: hover) and (any-pointer: fine) and (forced-colors: no
 // The cursor is inherited, so a new picture on a huge container restyles all it holds: a short show there.
 const HEAVY = 1800;
 const HEAVY_LITE = 600;
-// How much of the page around the mouse carries the present picture: the wider part only a form at
-// rest, the closer one every in-between as well.
+// How much of the page around the mouse carries the present picture: the wider part a form at rest
+// and a few in-betweens, the closer one all of them.
 const AROUND = 1800;
 const AROUND_LITE = 600;
 const CLOSE = 500;
 // After a press, for so long, whatever the page opens or redraws elsewhere gets the present picture too:
 // a window that slides in under a resting mouse.
 const ANSWER_MS = 1500;
-const GUESTS = 24;
+const CARRIERS = 24;
+// What such a press sends past a resting mouse (a pane sliding down over its own button) is only passing:
+// the form changes when it has stayed this long, or when the mouse moves.
+const PASSING_MS = 800;
+const RESTING_MS = 80;
 const KEYWORDS = [...new Set(Object.values(FORMS).map(form => form[2]))];
 // Leaving and re-entering a busy place quickly keeps the hourglass where it was.
 const HOURGLASS_MEMORY = 1500;
@@ -38,7 +42,7 @@ const ART = {
     48: [() => import('./questCursorArt/first48.js'), () => import('./questCursorArt/more48.js')],
     64: [() => import('./questCursorArt/first64.js'), () => import('./questCursorArt/more64.js')],
 };
-const HALFWAY = />\w+\.3$|^seed$/;
+const MILESTONE = />\w+\.[036]$|~1$|^seed$/;
 let teardown;
 
 // text_selection.css marks selectable regions with --gcq-select because Firefox reports a
@@ -105,12 +109,17 @@ export function setupQuestCursor() {
     let revision = 0;
     let dragging = false;
     let pressed = false;
-    const regions = new Map(); // the parts of the page round the target that carry the present picture: size limit -> element
-    const guests = new Set(); // what a press has just opened elsewhere on the page, likewise
+    const carriers = new Map(); // the parts of the page that carry the present picture: element -> is it a big one
+    let covered = null; // the target they were chosen for
     let pressedAt = -Infinity;
     let bare = false; // the plain arrow the page already has: nothing to mark
     let timer = 0; // the one clock: a change of form, the sand or the glint
     let painted = 0; // ... which waits for the screen, so a busy page delays the pictures and never drops them
+    let wished = null; // the form that patience is for
+    let passing = false; // ... and whether it is the long one, for something passing a resting mouse
+    let spot = null; // where the mouse last really moved to, and when
+    let travelledAt = -Infinity;
+    let scouted = null;
     let waiting = 0; // the patience before a change of form
     let movedAt = 0;
     let glints = 0;
@@ -139,53 +148,70 @@ export function setupQuestCursor() {
     }
     const presentPicture = () => [frame, restFrame(goal), CARRIED[goal], 'default'].find(item => ready.has(item));
     /** The browser picks the cursor of a new element before the page hears of it, and a click may put new
-        elements under the mouse. So everything around the target carries the present picture too. */
+        elements under the mouse. So the parts of the page round the target carry the present picture too,
+        and keep it when the mouse goes on, until the cursor is the arrow again. */
     function surround() {
         const name = presentPicture();
-        if (name === 'default') { leaveRegions(); dismissGuests(); return; } // the page itself rests as the arrow
-        for (const [limit, region] of regions) if (region === target || !region.contains(target)) leaveRegion(limit);
-        for (const limit of [lite() ? AROUND_LITE : AROUND, CLOSE]) {
-            let region = regions.get(limit);
-            if (region) {
-                if ((limit === CLOSE || frame === null || HALFWAY.test(frame)) && region.getAttribute('data-gcq-now') !== name) region.setAttribute('data-gcq-now', name);
-            } else {
-                for (let up = target.parentElement; up && !up.getElementsByTagName('*')[limit]; up = up.parentElement) region = up;
-                if (!region || [...regions.values()].includes(region)) continue;
-                const own = getComputedStyle(region).cursor.split(',').at(-1).trim(), keyword = own === 'auto' ? 'default' : own;
-                if (!KEYWORDS.includes(keyword)) continue;
-                regions.set(limit, region);
-                region.setAttribute('data-gcq-around', keyword);
-                region.setAttribute('data-gcq-now', name);
-            }
-            region.toggleAttribute('data-gcq-edge', Boolean(edges));
+        if (name === 'default') { dropCarriers(); return; } // the page itself rests as the arrow
+        if (covered !== target) {
+            covered = target;
+            for (const limit of [CLOSE, lite() ? AROUND_LITE : AROUND]) carry(partAround(target.parentElement, limit), name);
         }
-        for (const guest of guests) if (guest.getAttribute('data-gcq-now') !== name) guest.setAttribute('data-gcq-now', name);
+        for (const [part, big] of carriers) {
+            if ((!big || frame === null || MILESTONE.test(frame)) && part.getAttribute('data-gcq-now') !== name) part.setAttribute('data-gcq-now', name);
+            if (part.hasAttribute('data-gcq-edge') !== Boolean(edges)) part.toggleAttribute('data-gcq-edge', Boolean(edges));
+        }
     }
+    /** The largest part of the page round an element that is not too much to restyle. */
+    function partAround(element, limit) {
+        let part = null;
+        for (let up = element; up && !up.getElementsByTagName('*')[limit]; up = up.parentElement) part = up;
+        return part;
+    }
+    function carry(part, name) {
+        if (!part || carriers.has(part)) return;
+        const own = getComputedStyle(part).cursor.split(',').at(-1).trim(), keyword = own === 'auto' ? 'default' : own;
+        if (!KEYWORDS.includes(keyword)) return;
+        if (carriers.size >= CARRIERS) drop([...carriers.keys()].find(old => !old.contains(target)) || carriers.keys().next().value);
+        carriers.set(part, Boolean(part.getElementsByTagName('*')[CLOSE]));
+        part.setAttribute('data-gcq-around', keyword);
+        part.setAttribute('data-gcq-now', name);
+    }
+    const carried = node => { for (const part of carriers.keys()) if (part.contains(node)) return true; return false; };
+    const plain = () => !target || goal === 'default' && !frame;
+    /** What a press opens or redraws elsewhere on the page. */
     function welcome(records) {
-        if (!target || goal === 'default' && !frame || performance.now() - pressedAt > ANSWER_MS) return;
-        const name = presentPicture();
-        for (const { type, target: changed, addedNodes } of records) for (const node of type === 'childList' ? addedNodes : [changed]) {
-            if (guests.size >= GUESTS) return;
-            if (!(node instanceof HTMLElement) || guests.has(node) || !node.isConnected || node.contains(target) ||
-                [...regions.values()].some(region => region.contains(node)) || node.getElementsByTagName('*')[AROUND]) continue;
-            guests.add(node);
-            node.setAttribute('data-gcq-guest', '');
-            node.setAttribute('data-gcq-now', name);
+        if (plain() || performance.now() - pressedAt > ANSWER_MS) return;
+        const size = node => node.getElementsByTagName('*').length;
+        const fresh = [...new Set(records.flatMap(({ type, target: changed, addedNodes }) => type === 'childList' ? [...addedNodes] : [changed]))]
+            .filter(node => node instanceof HTMLElement).map(node => [node, size(node)]).sort((a, b) => b[1] - a[1]); // a window before its trimmings
+        for (const [node, held] of fresh) {
+            if (carriers.size >= CARRIERS) return;
+            if (held <= AROUND && node.isConnected && !node.contains(target) && !carried(node)) carry(node, presentPicture());
         }
     }
-    function dismissGuests() {
-        for (const guest of guests) {
-            guest.removeAttribute('data-gcq-guest');
-            if (!guest.hasAttribute('data-gcq-around')) guest.removeAttribute('data-gcq-now');
+    /** What lies under the pressed thing: a press may take that away. */
+    function lookBeneath() {
+        if (plain()) return;
+        for (const node of document.elementsFromPoint(pointer.x, pointer.y)) {
+            if (carriers.size >= CARRIERS / 4) return;
+            if (!node.contains(target) && !carried(node)) carry(partAround(node, CLOSE) || partAround(node, AROUND), presentPicture());
         }
-        guests.clear();
     }
-    function leaveRegion(limit) {
-        for (const name of ['data-gcq-around', 'data-gcq-now', 'data-gcq-edge']) regions.get(limit).removeAttribute(name);
-        regions.delete(limit);
+    /** What the mouse is heading for: a frame or so ahead of it. */
+    function scout(from, to) {
+        const dx = to.x - from.x, dy = to.y - from.y;
+        if (plain() || Math.abs(dx) + Math.abs(dy) < 4) return;
+        const ahead = document.elementFromPoint(to.x + dx * 1.5, to.y + dy * 1.5);
+        if (ahead && ahead !== target && !ahead.contains(target) && !carried(ahead)) carry(partAround(ahead, CLOSE), presentPicture());
     }
-    function leaveRegions() {
-        for (const limit of [...regions.keys()]) leaveRegion(limit);
+    function drop(part) {
+        for (const name of ['data-gcq-around', 'data-gcq-now', 'data-gcq-edge']) part.removeAttribute(name);
+        carriers.delete(part);
+    }
+    function dropCarriers(keep = () => false) {
+        for (const part of [...carriers.keys()]) if (!keep(part)) drop(part);
+        covered = null;
     }
     /** Near an edge of the window: the same picture with cuts that still fit (see edgeCuts). */
     function showEdge() {
@@ -233,10 +259,25 @@ export function setupQuestCursor() {
         };
         next();
     }
-    /** The glass turns into the form that belongs here, from whatever it looks like now. */
-    function become() {
+    function calmDown() {
         clearTimeout(waiting);
         waiting = 0;
+        wished = null;
+        passing = false;
+    }
+    /** The browser also reports moves when only the page moved: count those that go somewhere. */
+    function travel(at) {
+        if (spot && Math.abs(at.x - spot.x) + Math.abs(at.y - spot.y) < 3) return;
+        spot = at;
+        travelledAt = performance.now();
+        if (!passing) return;
+        passing = false;
+        clearTimeout(waiting);
+        waiting = setTimeout(become, patience(goal, mode));
+    }
+    /** The glass turns into the form that belongs here, from whatever it looks like now. */
+    function become() {
+        calmDown();
         if (!target || goal === mode) return;
         const from = goal, now = performance.now(), shown = frame || restFrame(from);
         goal = mode;
@@ -267,7 +308,8 @@ export function setupQuestCursor() {
         timer = setTimeout(runSand, Math.max(slow ? 1000 : 16, remaining));
     }
     function apply(nextTarget, nextMode, plain = false) {
-        if (nextTarget !== target) {
+        const movedOn = nextTarget !== target;
+        if (movedOn) {
             unmark();
             target = nextTarget;
             glints = 0;
@@ -275,11 +317,9 @@ export function setupQuestCursor() {
         mode = nextMode;
         bare = plain;
         if (!target) {
-            leaveRegions();
-            dismissGuests();
+            dropCarriers();
             stop();
-            clearTimeout(waiting);
-            waiting = 0;
+            calmDown();
             goal = 'native';
             frame = null;
             pressed = false;
@@ -287,8 +327,7 @@ export function setupQuestCursor() {
         }
         if (mode === goal) {
             // The same form on something new, or back in time: carry on exactly where it was.
-            clearTimeout(waiting);
-            waiting = 0;
+            calmDown();
             show(frame);
             if (!timer && !pressed) ANIMATED_STATES.has(goal) ? runSand() : restForGlint();
             return;
@@ -297,14 +336,18 @@ export function setupQuestCursor() {
         const patient = heavy() ? 0 : patience(goal, mode);
         if (!patient) { become(); return; }
         show(frame);
-        clearTimeout(waiting);
-        waiting = setTimeout(become, patient);
+        if (waiting && wished === mode) return;
+        calmDown();
+        wished = mode;
+        passing = movedOn && ['default', 'pointer', 'text', 'quill'].includes(mode) &&
+            performance.now() - pressedAt < ANSWER_MS && performance.now() - travelledAt > RESTING_MS;
+        waiting = setTimeout(become, passing ? PASSING_MS : patient);
     }
     function hide() {
         pointer = null;
         pointerHit = null;
         pressed = false;
-        seen = null;
+        seen = scouted = null;
         apply(null, 'native');
         effects.replaceChildren();
     }
@@ -367,6 +410,7 @@ export function setupQuestCursor() {
         if (event.target === pointerHit && edgesAt(at, innerWidth, innerHeight) === edges) return;
         pointer = at;
         movedAt = performance.now();
+        travel(at);
         refresh(event.target);
     }
     function move(event) {
@@ -378,17 +422,24 @@ export function setupQuestCursor() {
             }
             return;
         }
+        const before = scouted;
         pointer = { x: event.clientX, y: event.clientY };
+        if (event.type === 'pointermove') {
+            if (before) scout(before, pointer);
+            scouted = pointer;
+        }
         movedAt = performance.now();
+        travel(pointer);
         // Movement itself never touches styles; only crossing into another element or an edge does.
         if (event.type === 'pointerover' || !pointerHit || edgesAt(pointer, innerWidth, innerHeight) !== edges) refresh(event.target);
     }
     function press(event) {
         move(event);
         pressedAt = performance.now();
-        dismissGuests();
+        dropCarriers(part => target && part.contains(target));
         if (!allowed() || event.pointerType !== 'mouse' || event.button !== 0) return;
         refresh();
+        lookBeneath();
         if (!target || !animate()) return;
         if (mode === 'blocked') { if (goal === mode && !turning()) play([...Object.keys(NUDGES), 'nudge1'].map(kind => `blocked!${kind}`), 62); return; }
         if (!PRESSED.includes(mode)) return;
@@ -485,7 +536,7 @@ export function setupQuestCursor() {
         attributeFilter: ['class', 'style', 'disabled', 'readonly', 'aria-disabled', 'aria-busy', 'hidden', 'inert', 'data-cursor-busy'] });
 
     /** The page at rest shows the arrow, also on everything the app gives another cursor: that form comes
-        with its change. It brings its cuts for the bottom edge, where the tabs are, and short blob
+        with its change. It brings its cuts for the edges (the finest at the bottom, where the tabs are), and short blob
         addresses, because every button on the page reads them (scripts/postcss-quest-cursor.cjs). */
     function plainRule() {
         const made = [];
@@ -498,10 +549,12 @@ export function setupQuestCursor() {
             return url;
         };
         const item = ready.get('default'), [x, y, data] = item.picture;
-        const cuts = cutsOf(item, 'b').map(([hx, hy, url]) => [hx, hy, blob(url)]);
+        const every = (n, list) => list.filter((_, i) => i % n === n - 1 || i === list.length - 1);
+        const cuts = [...cutsOf(item, 'b'), ...every(3, cutsOf(item, 'r')), ...every(2, cutsOf(item, 't')), ...every(2, cutsOf(item, 'l'))]
+            .map(([hx, hy, url]) => [hx, hy, blob(url)]);
         const css = edgeCss([x, y, blob(`data:image/webp;base64,${data}`)], cuts, artSize, '', imageSet).trim();
         const around = KEYWORDS.map(keyword => `[data-gcq-around="${keyword}"] { cursor: var(--gcq-cursor-now, var(--gcq-cursor-rest,)) ${keyword} !important; }`);
-        return { made, rule: `@media ${MEDIA} {\nhtml.gcq-quest-cursor { --gcq-cursor-rest: ${css}; cursor: var(--gcq-cursor-rest) default; }\n${around.join('\n')}\n@layer base { [data-gcq-guest] { cursor: var(--gcq-cursor-now, var(--gcq-cursor-rest,)) default; } }\n}` };
+        return { made, rule: `@media ${MEDIA} {\nhtml.gcq-quest-cursor { --gcq-cursor-rest: ${css}; cursor: var(--gcq-cursor-rest) default; }\n${around.join('\n')}\n}` };
     }
     function dropBlobs(old) {
         for (const [url] of old) URL.revokeObjectURL(url);
@@ -549,8 +602,7 @@ export function setupQuestCursor() {
         stop();
         clearTimeout(waiting);
         unmark();
-        leaveRegions();
-        dismissGuests();
+        dropCarriers();
         effects.remove();
         sheets.forEach(sheet => sheet.remove());
         dropBlobs(blobs);

@@ -217,6 +217,37 @@ test('leaving a button, or a window opening under the mouse, never shows another
   expect(await now(page.locator('#cursor-sheet'))).toBeGreaterThan(0);
 });
 
+test('a pane sliding over its own button on the way in does not change the cursor of a resting mouse', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'Changes of form need a mouse');
+  await page.evaluate(() => {
+    document.getElementById('cursor-test-surface').remove();
+    const field = document.createElement('div');
+    field.id = 'cursor-field';
+    field.style.cssText = 'position:fixed;inset:0;z-index:2000000001;background:#fff;user-select:none';
+    field.innerHTML = '<button style="position:absolute;left:200px;top:200px;width:200px;height:80px">.</button>';
+    const pane = document.createElement('div');
+    pane.hidden = true;
+    pane.style.cssText = 'position:fixed;inset:0;z-index:2000000002;background:#eef;user-select:none';
+    field.firstChild.onclick = () => { pane.hidden = false; setTimeout(() => { pane.hidden = true; }, 350); };
+    document.body.append(field, pane);
+  });
+  const button = page.locator('#cursor-field button');
+  await page.mouse.move(300, 240);
+  await expect(button).toHaveAttribute('data-gcq-cursor', 'pointer');
+  await expect(button).not.toHaveAttribute('data-gcq-frame');
+  await page.waitForTimeout(150);
+  const frames = page.evaluate(() => new Promise(resolve => {
+    const seen = new Set();
+    const watch = new MutationObserver(records => records.forEach(({ target }) => target.dataset.gcqFrame && seen.add(target.dataset.gcqFrame)));
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-gcq-frame'] });
+    setTimeout(() => { watch.disconnect(); resolve([...seen]); }, 1000);
+  }));
+  await page.mouse.down();
+  await page.mouse.up();
+  for (const frame of await frames) expect(frame).toMatch(/^pointer[!*]/); // A press and its spring, nothing else.
+  await expect(button).toHaveAttribute('data-gcq-cursor', 'pointer');
+});
+
 test('busy controls, reduced motion, contrast and preference keep usable cursors', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile', 'Native cursor preferences require a mouse');
   const surface = page.locator('#cursor-test-surface');

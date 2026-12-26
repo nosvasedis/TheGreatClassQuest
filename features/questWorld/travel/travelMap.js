@@ -132,7 +132,7 @@ export function mountTravel(root, { memory, story, fail }) {
         kept.forEach((p) => { p.el.remove(); p.edge.remove(); });
         // On the land everyone beyond the goal waits side by side in the Portal's light.
         const through = parties.filter((p) => p.up || p.inside); through.forEach((p, i) => { p.seat = i; p.seats = through.length; });
-        root.classList.toggle('has-mine', Boolean(mine()));
+        root.classList.toggle('has-mine', Boolean(mine())); dressPass();
         $('[data-token-cards]').innerHTML = data.cardsHtml;
         layCamps(); laySeals();
     }
@@ -220,6 +220,7 @@ export function mountTravel(root, { memory, story, fail }) {
     function dressPass() {
         setWord($('[data-sky-go]'), inSky() ? 'land' : 'sky', inSky() ? 'Back to land' : 'Crystal Sky');
         steps.querySelector('button[data-step="whole"] span').textContent = inSky() ? 'Whole sky' : 'Whole race'; steps.querySelector('button[data-step="travel"] span').textContent = inSky() ? 'The Way' : 'The road';
+        steps.querySelector('button[data-step="near"] span').textContent = mine() ? 'My class' : 'Up close';
     }
 
     // ── What answers a hand ───────────────────────────────────────────────
@@ -230,8 +231,8 @@ export function mountTravel(root, { memory, story, fail }) {
         if (to === place) flyTo(there()); else pass(to, there);
     } });
     on(cards.layer, 'click', (e) => { const id = e.target.closest('[data-mark]')?.dataset.mark; if (id && !moved && !race && !options.peeking) cards.open(id); });
-    const book = mountBook({ root, story, parties: () => parties, still: () => calm, remember: (key) => { memory.pinnedKey = key; },
-        opened(p) { cards.close(); p.spot = p.inside ? { x: PORTAL.x, y: PORTAL.y } : pointAtProgress(Math.min(100, p.at)); if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { wake(); } });
+    const book = mountBook({ root, story, parties: () => parties, spotOf: (p) => (p.up || p.inside ? { x: PORTAL.x, y: PORTAL.y + 40 } : pointAtProgress(Math.min(100, p.at))), still: () => calm, remember: (key) => { memory.pinnedKey = key; },
+        opened(p) { cards.close(); if (placeOf(p) === place && !passing) flyTo(seat(p.at, 'near'), 1500); }, closed() { wake(); } });
     const stepNow = () => { const k = camera.zoom / wholeZoom(); return k < 1.45 ? 'whole' : k < 3.1 ? 'travel' : 'near'; };
     on(steps, 'click', (e) => { const step = e.target.closest('[data-step]')?.dataset.step; if (!step || passing || race) return; cards.close(); book.close(); if (step === 'near') goTo(mine() || heading(), step); else flyTo(step === 'whole' ? wholeLand() : seat(heart(), step)); });
     on($('[data-sky-go]'), 'click', () => { if (!race) void pass(inSky() ? LAND_PLACE : SKY_PLACE); });

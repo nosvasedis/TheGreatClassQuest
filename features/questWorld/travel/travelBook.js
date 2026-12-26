@@ -6,10 +6,10 @@ import { quietly } from '../../../utils/runtimeMetrics.js';
 import { bookPicturesReady, leafAway, paintBookPlace, placeBook } from '../partyBookStage.js';
 
 /**
- * `parties()` = [{ key, name, el, mine, leader, up, spot }] in the order of the race; `story(classId)` opens the Portal
+ * `parties()` = [{ key, name, el, mine, leader, up }] in the order of the race; `story(classId)` opens the Portal
  * story; `opened(party)` and `closed()` tell the map; `remember(key)` keeps the open book through a live update.
  */
-export function mountBook({ root, parties, story, opened, closed, remember, still }) {
+export function mountBook({ root, parties, spotOf, story, opened, closed, remember, still }) {
     const popover = root.querySelector('[data-map-popover]'); const body = popover.querySelector('[data-map-popover-body]');
     let open = null; let pinned = false; let quiet = false; let showing = 0; let hiding = 0; let folding = 0;
     const of = (el) => parties().find((p) => p.el === el) || null;
@@ -50,7 +50,7 @@ export function mountBook({ root, parties, story, opened, closed, remember, stil
             body.replaceChildren(page.content.cloneNode(true));
             if (leaving) leafAway(body, leaving);
             open = party;
-            if (pinned && !party.up) paintBookPlace(popover, root, party.spot);
+            if (pinned) paintBookPlace(popover, root, spotOf(party));
         }
         popover.setAttribute('aria-label', pinned ? `${party.name}: quest party` : 'Quest party'); popover.dataset.pinned = String(pinned);
         if (pinned) remember(party.key);

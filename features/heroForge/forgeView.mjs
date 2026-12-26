@@ -75,7 +75,7 @@ export function starLineHtml(o, showing) {
     return `<button type="button" class="hfg-star" data-hf-act="road" aria-expanded="${showing}"><span class="hfg-star__count">${ICONS.star}${n}</span><span class="hfg-star__words">${words}</span><span class="hfg-star__bar" aria-hidden="true"><i style="transform:scaleX(${r.share.toFixed(3)})"></i></span><span class="hfg-star__more">${showing ? 'Back to the shelf' : 'All chests'}</span></button>`;
 }
 /** What Lumi asks at every step of a new hero (slate.mjs). */
-const ASKS = { kind: ['Who will your hero be?', 'Pick one, and I will sprinkle the stardust!'], hair: ['Now some hair!', 'Pick a style, then a colour.'], face: ['Give your hero a face!', 'Pick a feeling, and your hero wakes up.'], outfit: ['What will your hero wear?', 'Pick any clothes you like.'], ready: ['In a hurry?', 'Pick a ready hero, and change anything you like.'] };
+const ASKS = { kind: ['Who will your hero be?', 'Pick one, and I will sprinkle the stardust!'], hair: ['Now some hair!', 'Pick a style, then a colour.'], face: ['Give your hero a face!', 'Pick a feeling, and your hero wakes up.'], outfit: ['What will your hero wear?', 'Pick any clothes you like.'], ready: ['In a hurry?', 'Pick a ready hero, then choose its clothes.'] };
 export const askHtml = (shelf) => (ASKS[shelf] ? `<p class="hfg-ask"><span class="hfg-ask__lumi" aria-hidden="true">${lumiHerald(shelf === 'face' ? 'wow' : 'smile', 'ask')}</span><b>${ASKS[shelf][0]}</b><span>${ASKS[shelf][1]}</span></p>` : '');
 /** Every chest of the Star Road with what lies in it, as small pictures. */
 const SHOWN = { kind: 'kind', outfit: 'body', hat: 'hat', face: 'face', back: 'back', prop: 'prop', tail: 'tail' };

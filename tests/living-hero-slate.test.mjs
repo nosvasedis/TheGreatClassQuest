@@ -4,7 +4,7 @@ import * as C from '../functions/livingHero/catalogue.mjs';
 import { heroFromPreset, heroKey, normalizeHero, settleHero } from '../functions/livingHero/recipe.mjs';
 import { choose, itemsFor, shelfCards, shelvesFor, sortsFor, surprise, tabsFor } from '../features/heroForge/forgeCore.mjs';
 import { groupOf, SORTS, sortOf } from '../features/heroForge/sorts.mjs';
-import { asSlate, firstHero, stepAfter, STEPS, stepsOf } from '../features/heroForge/slate.mjs';
+import { afterChoice, asSlate, firstHero, stepAfter, STEPS, stepsOf } from '../features/heroForge/slate.mjs';
 import { askHtml, forgeHtml, mirrorHtml, railHtml, roomHeadHtml, shelfHtml } from '../features/heroForge/forgeView.mjs';
 import { KEEP_GREEK, KEEP_WORDS } from '../features/heroForge/keepWords.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -31,6 +31,13 @@ test('a new hero starts as moonstone and is made in four steps, or three for an 
     const h = firstHero(); assert.deepEqual(normalizeHero(h), h); const none = asSlate(h, new Set()); assert.equal(none.hair, undefined); assert.notDeepEqual(none.coat, h.coat); assert.notDeepEqual(none.wear, h.wear);
     assert.equal(heroKey(asSlate(h, new Set(STEPS))), heroKey({ ...h, scene: 'night' })); assert.deepEqual(stepsOf(h, {}), STEPS); assert.deepEqual(stepsOf(choose(h, 'kind', 'fox'), {}), ['kind', 'face', 'outfit']);
     assert.equal(stepAfter(h, new Set(['kind']), 'kind', {}), 'face'); assert.equal(stepAfter(h, new Set(['kind', 'hair', 'outfit']), 'outfit', {}), 'face'); assert.equal(stepAfter(h, new Set(['kind', 'hair', 'face']), 'outfit', {}), '');
+});
+test('every shelf opens the moment the clothes are chosen, never because of a ready hero or a surprise', () => {
+    for (const made of [new Set(), new Set(['kind', 'face'])]) for (const got of [afterChoice(made, 'ready', 'ready'), afterChoice(made, 'kind', 'kind', true), afterChoice(made, 'outfit', 'kind', true)]) {
+        assert.ok(got); assert.ok(!got.has('outfit')); const h = choose(firstHero(), 'ready', 'witch'); assert.equal(stepAfter(h, got, 'ready', {}), 'outfit'); assert.equal(heroKey(asSlate(h, got)), heroKey({ ...h, scene: 'night' }), 'the ready hero is seen as it is');
+        assert.equal(afterChoice(got, 'outfit', 'outfit'), null); assert.equal(afterChoice(got, 'outfit', 'dress'), null);
+    }
+    assert.deepEqual([...afterChoice(new Set(['kind']), 'face', 'mood')], ['kind', 'face']); assert.ok(afterChoice(new Set(['kind']), 'outfit', 'pattern')); assert.equal(afterChoice(new Set(['kind']), 'outfit', 'outfit'), null);
 });
 test('the simple hero can be saved by a child without a single star, exactly as it is', () => {
     const h = firstHero(); assert.equal(heroKey(settleHero(h, {}, { totalStars: 0 })), heroKey(h));

@@ -12,7 +12,7 @@ import { choose, createHistory, dressSteps, heroWords, recolour, reroll, shelfCa
 import { lightRoom } from './forgeRoom.mjs';
 import { createPreviews } from './forgePreviews.js';
 import { askHtml, CLASS_FRAME, forgeHtml, mirrorHtml, potsHtml, railHtml, roadHtml, roomHeadHtml, sayWith, shelfHtml, slotOf, starLineHtml } from './forgeView.mjs';
-import { asSlate, firstHero, stepAfter, STEPS, stepsOf } from './slate.mjs';
+import { afterChoice, asSlate, firstHero, isOpen, stepAfter, STEPS, stepsOf } from './slate.mjs';
 import { createLumi } from './lumiMaker.js';
 import { KEEP_WORDS } from './keepWords.mjs';
 import { morphInto } from '../../utils/domMorph.mjs';
@@ -57,8 +57,10 @@ export async function openHeroForge(o) {
     const slates = new WeakMap(); const remember = () => slates.set(steps.now, slate); remember();
     /** Where on the stage something of the hero is: all of it, or the part that has just changed. */
     function place(part) { const s = $('.hfg-hero').getBoundingClientRect(); const r = hero.getBoundingClientRect(); const p = part || { x: 0.24, y: 0.14, width: 0.52, height: 0.76 }; return { x: r.x - s.x + p.x * r.width, y: r.y - s.y + p.y * r.height, width: p.width * r.width, height: p.height * r.height }; }
-    /** All made: the hero stands there, and the other shelves open. */
-    function finish() { slate = null; remember(); shelf = 'gear'; tab = ''; pot = ''; const had = new Set([...rail.children].map((b) => b.id)); o.changed?.(steps.now, null); dirty = true; show({ top: true }); act('save').focus({ preventScroll: true }); lumi.celebrate(place()); mirrorSeal(); hero.ready?.then(() => hero.play('cheer')); if (!calm()) [...rail.children].filter((b) => !had.has(b.id)).forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateX(-1.4rem) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160 + i * 110, easing: 'cubic-bezier(.3, 1.5, .5, 1)', fill: 'backwards' })); }
+    /** All made: the sun comes up, the hero stands there, and the other shelves slide in after the ones in `had`. */
+    function celebrate(had) { lumi.celebrate(place()); mirrorSeal(); hero.ready?.then(() => hero.play('cheer')); if (!calm()) [...rail.children].filter((b) => !had.has(b.id)).forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateX(-1.4rem) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 160 + i * 110, easing: 'cubic-bezier(.3, 1.5, .5, 1)', fill: 'backwards' })); }
+    const onRail = () => new Set([...rail.children].map((b) => b.id));
+    function finish() { slate = null; remember(); shelf = 'gear'; tab = ''; pot = ''; const had = onRail(); o.changed?.(steps.now, null); dirty = true; show({ top: true }); act('save').focus({ preventScroll: true }); celebrate(had); }
     /** The big button of a new hero: on to the next step. What was not chosen, Lumi makes. */
     function onward() {
         if (!slate) return;
@@ -69,14 +71,14 @@ export async function openHeroForge(o) {
     /** Which small pictures of this hero the open tab needs, the ones in view first. */
     function wanted(h) {
         if (road) return [];
-        if (tab === 'dress') return [...dressSteps(h).map((s) => ({ slot: slotOf(tab, String(s.step)), hero: { ...h, dress: undefined, step: s.step }, frame: 'body', bare: true })), { slot: slotOf(tab, 'own'), hero: tryOn(h, tab, 'own'), frame: 'body', bare: true }]; const T = tabOf(tab); const cards = shelfCards(h, tab, { ...more, group, all: all === tab, slate: Boolean(slate), fresh: Boolean(slate) && !slate.has(shelf) }); const list = [...cards.open, ...cards.shut]; const body = shelf === 'kind' ? undressed(h) : h;
+        if (tab === 'dress') return [...dressSteps(h).map((s) => ({ slot: slotOf(tab, String(s.step)), hero: { ...h, dress: undefined, step: s.step }, frame: 'body', bare: true })), { slot: slotOf(tab, 'own'), hero: tryOn(h, tab, 'own'), frame: 'body', bare: true }]; const T = tabOf(tab); const cards = shelfCards(h, tab, { ...more, group, all: all === tab, slate: Boolean(slate), fresh: isOpen(slate, shelf) }); const list = [...cards.open, ...cards.shut]; const body = shelf === 'kind' ? undressed(h) : h;
         if (T.live) return list.map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(body, tab, x.id), frame: T.live === 'aura' ? 'whole' : T.live, bare: Boolean(T.plain) || !['aura', 'whole'].includes(T.live) }));
         if (tab === 'magic') return list.map((x) => ({ slot: slotOf(tab, x.id), hero: { ...h, magic: 'none', aura: 'none' }, frame: 'whole', bare: false }));
         return list.filter((x) => x.id === 'class' || x.live).map((x) => ({ slot: slotOf(tab, x.id), hero: tryOn(h, tab, x.id), frame: x.live || CLASS_FRAME[tab], bare: true }));
     }
     function inView(list) { const box = room.getBoundingClientRect(); const near = (w) => { const r = room.querySelector(`[data-hf-live="${CSS.escape(w.slot)}"]`)?.getBoundingClientRect(); return r && r.bottom > box.top && r.top < box.bottom ? 0 : 1; }; const seen = new Map(list.map((w) => [w, near(w)])); return [...list].sort((a, b) => seen.get(a) - seen.get(b)); }
     function show({ top = false } = {}) {
-        const fresh = Boolean(slate) && !slate.has(shelf); const h = slate ? asSlate(steps.now, slate) : steps.now; const tried = slate ? asSlate(steps.now, new Set([...slate, shelf])) : h; if (!shelvesFor(h, more).some((s) => s.id === shelf)) { shelf = 'kind'; tab = 'kind'; } const tabs = tabsFor(h, shelf, { ...more, slate: Boolean(slate) }); if (!tabs.includes(tab)) [tab] = tabs;
+        const fresh = isOpen(slate, shelf); const h = slate ? asSlate(steps.now, slate) : steps.now; const tried = slate ? asSlate(steps.now, new Set([...slate, shelf])) : h; if (!shelvesFor(h, more).some((s) => s.id === shelf)) { shelf = 'kind'; tab = 'kind'; } const tabs = tabsFor(h, shelf, { ...more, slate: Boolean(slate) }); if (!tabs.includes(tab)) [tab] = tabs;
         // On the Body shelf an animal stands without its clothes, so that tummy, marks and tail can be seen.
         const plain = undressed(h); const veiled = shelf === 'kind' && plain !== h; const peekBtn = act('peek'); const naked = Boolean(slate) && !slate.has('outfit'); peekBtn.hidden = !veiled || naked; if (veiled) { peekBtn.setAttribute('aria-pressed', String(peek)); peekBtn.querySelector('span').textContent = peek ? 'Show clothes' : 'Hide clothes'; }
         hero.toggleAttribute('asleep', Boolean(slate) && !slate.has('face')); hero.hero = veiled && (peek || naked) ? plain : h; lightRoom($('.hfr-light'), heroFile(sceneOf(h))); morphInto(rail, railHtml(h, shelf, more, slate && stepsOf(h, more), slate)); morphInto($('.hfg-room__head'), roomHeadHtml(h, shelf, tab, { ...more, slate: Boolean(slate) })); morphInto($('.hfg-starline'), slate ? askHtml(shelf) : starLineHtml(more, road)); morphInto(room, road ? roadHtml(more, sheets) : shelfHtml(tried, tab, sheets, { ...more, group, fresh, slate: Boolean(slate), all: all === tab, urlOf: previews.urlOf })); room.dataset.tab = tab; room.setAttribute('aria-labelledby', `hfg-tab-${shelf}`); morphInto($('.hfg-pots'), road ? '' : potsHtml(tried, tab, pot, book)); room.dataset.road = road ? '1' : '';
@@ -88,13 +90,14 @@ export async function openHeroForge(o) {
     function waits(b) { const n = Number(b.dataset.hfWaits); const left = Math.ceil(n - o.stars); clearTimeout(waits.end); const line = sayWith(left === 1 ? 'It opens at {n} stars. Only 1 more!' : 'It opens at {n} stars. {left} more to go!', { n, left }); bubble(line); waits.end = setTimeout(() => { if ($('.hfg-bubble').textContent === line) bubble(''); }, 3200); hero.play('wow'); }
     /** The wave on the voice that is speaking moves while it speaks. */
     function talk() { clearTimeout(talk.end); room.querySelector('.is-talking')?.classList.remove('is-talking'); const card = room.querySelector('.hfv[aria-pressed="true"]'); if (!card) return; card.classList.add('is-talking'); talk.end = setTimeout(() => card.classList.remove('is-talking'), 2600); }
+    /** Puts a choice on the hero. A new hero is made the moment it gets its clothes; a ready hero or a surprise only fills the steps before them. */
     function put(next, answer, whole = false) {
-        const done = slate && (whole || shelf === 'ready' ? null : new Set([...slate, shelf])); const newly = Boolean(slate) && (!done || done.size > slate.size); if (!steps.push(next) && !newly) {
+        const done = slate && afterChoice(slate, shelf, answer, whole); const newly = Boolean(slate) && (!done || done.size > slate.size); if (!steps.push(next) && !newly) {
             if (answer === 'power') hero.play('power');
             if (answer === 'voice') { bubble(''); cheerFor(steps.now, { say: bubble }); hero.play('cheer'); talk(); }
             return;
         }
-        dirty = true; const h = steps.now; if (answer && answer !== tab) group = ''; const woke = newly && done?.has('face') && !slate.has('face'); slate = done; remember(); o.changed?.(h, slate && [...slate]); show(); void hero.ready?.then(() => { if (steps.now === h) lumi.dust(place(hero.changed)); }); if (!answer) return;
+        dirty = true; const h = steps.now; if (answer && answer !== tab) group = ''; const woke = newly && done?.has('face') && !slate.has('face'); const opens = Boolean(slate) && !done; const had = onRail(); slate = done; remember(); o.changed?.(h, slate && [...slate]); show(); if (opens) { celebrate(had); return; } void hero.ready?.then(() => { if (steps.now === h) lumi.dust(place(hero.changed)); }); if (!answer) return;
         if (answer === 'voice') { bubble(''); cheerFor(h, { preview: true, say: bubble }); hero.play('wave'); talk(); return; } const play = woke ? 'wow' : ANSWER[answer]; if (play) hero.ready?.then(() => hero.play(play));
     }
     async function close(ask = true) {
@@ -128,7 +131,7 @@ export async function openHeroForge(o) {
         if (d.hfShelf) { if (shelf !== d.hfShelf) tab = ''; shelf = d.hfShelf; pot = ''; show({ top: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
         else if (d.hfTab) { tab = d.hfTab; pot = ''; show({ top: true }); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
         else if (d.hfGroup) { group = d.hfGroup; all = ''; show(); room.scrollTop = 0; }
-        else if (d.hfKey) put(choose(steps.now, d.hfKey, d.hfValue, { ...more, keep: Boolean(slate) && !slate.has(shelf) }), d.hfKey);
+        else if (d.hfKey) put(choose(steps.now, d.hfKey, d.hfValue, { ...more, keep: isOpen(slate, shelf) }), d.hfKey);
         else if (d.hfAct === 'next') onward();
         else if (d.hfPot) { pot = d.hfPot; show(); }
         else if (d.hfPaint) put(recolour(steps.now, d.hfField, d.hfPaint));
@@ -138,7 +141,7 @@ export async function openHeroForge(o) {
         else if (d.hfAct === 'again') { road = false; group = ''; put(reroll(steps.now, tab, Math.random, more), tab); }
         else if (d.hfAct === 'surprise') { road = false; put(surprise(Math.random, steps.now, more), 'kind', true); show({ top: true }); }
         else if (d.hfAct === 'undo') goBack('back'); else if (d.hfAct === 'redo') goBack('forward');
-        else if (d.hfAct === 'reset') { if (mirror.before.hero) put(mirror.before.hero, 'kind', true); else { steps.push(firstHero()); slate = new Set(); remember(); shelf = 'kind'; tab = ''; o.changed?.(steps.now, []); } show({ top: true }); }
+        else if (d.hfAct === 'reset') { if (mirror.before.hero) { slate = null; put(mirror.before.hero, 'kind', true); } else { steps.push(firstHero()); slate = new Set(); remember(); shelf = 'kind'; tab = ''; o.changed?.(steps.now, []); } show({ top: true }); }
         else if (d.hfAct === 'perform') { const t = TRICKS[trick++ % TRICKS.length]; hero.play(t); if (t === 'power' || t === 'cheer') { bubble(''); cheerFor(steps.now, { say: bubble }); } }
         else if (d.hfAct === 'save') save(); else if (d.hfAct === 'close') close();
         else if (d.hfAct === 'portraits') close().then(() => { if (!open) o.portraits(); });

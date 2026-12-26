@@ -33,6 +33,7 @@ import { startClock, clockSeconds, clockIsUp, clockNextIn } from './trainingGrou
 import { passTo, settlePassage } from './trainingGrounds/passage.js';
 import { morphInto } from '../utils/domMorph.mjs';
 import { restWhenCovered } from '../utils/restWhenCovered.mjs';
+import { milestoneReceipt, firstPending, pendingPath } from './trainingGrounds/milestones.mjs';
 import { dataPath } from '../utils/tenant.mjs';
 
 const TAB_KEY = 'tg-active-game';
@@ -205,6 +206,7 @@ export function renderTrainingGrounds() {
         tg.views = {};
     }
     showActiveTab();
+    resumeMilestone();
     renderKnots();
     for (const key of ROUND_GAMES) renderGame(key, { keepStage: true });
 }
@@ -288,7 +290,10 @@ function drawStage(gameKey, v) {
     } else {
         const hadFocus = slotEl.contains(document.activeElement);
         slotEl.innerHTML = html;
-        if (slotEl.dataset.classId === tg.classId && !isIdle(v)) requestAnimationFrame(() => showWholeStage(slotEl.closest('[data-tg-stage]')));
+        const classId = tg.classId;
+        if (slotEl.dataset.classId === classId && !isIdle(v)) requestAnimationFrame(() => {
+            if (tg.classId === classId && tg.active === gameKey && slotEl.dataset.phase === v.phase) showWholeStage(slotEl.closest('[data-tg-stage]'));
+        });
         if (hadFocus) (slotEl.querySelector('.tg-cta') || slotEl.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
     }
     slotEl.dataset.phase = v.phase;
@@ -303,7 +308,7 @@ function drawStage(gameKey, v) {
 
 /** A new picture has to be seen whole: the page moves up when part of the board is off the screen. */
 function showWholeStage(stage) {
-    if (activeBoard() || stage.closest('[data-tg-panel]')?.classList.contains('hidden')) return;
+    if (!stage?.isConnected || activeBoard() || stage.closest('.hidden, [inert], .is-leaving')) return;
     const box = stage.closest('main')?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
     const rect = stage.getBoundingClientRect();
     if (rect.top >= box.top && rect.bottom <= box.bottom) return;
@@ -442,12 +447,16 @@ async function saveRound(gameKey, payload) {
     tg.saving = true;
     try {
         const classRef = doc(db, dataPath('classes'), classId);
+        const roll = { today, classId, teacherId: state.get('currentUserId'), yearKey: state.getActiveSchoolYearKey(), students: state.get('allStudents'), attendance: state.get('allAttendanceRecords') };
         await runTransaction(db, async (transaction) => {
             const snap = await transaction.get(classRef);
             if (!snap.exists()) throw new Error('Class not found');
             const fresh = normalizeGameState(gameKey, snap.data()?.trainingGrounds?.[gameKey]);
             outcome = recordRound(gameKey, fresh, { today, ...payload });
-            transaction.update(classRef, { [`trainingGrounds.${gameKey}`]: { ...outcome.next, savedAt: Date.now() } });
+            const pending = milestoneReceipt({ outcome, ...roll });
+            transaction.update(classRef, { [`trainingGrounds.${gameKey}`]: { ...outcome.next, savedAt: Date.now() },
+                ...(pending ? { [pendingPath(gameKey, pending.round)]: pending } : {}) });
+            outcome.pending = pending;
         });
         tg.saved[`${classId}:${gameKey}`] = { ...outcome.next, savedAt: Date.now() };
     } catch (error) {
@@ -461,15 +470,35 @@ async function saveRound(gameKey, payload) {
     return outcome;
 }
 
-function offerStar(gameKey, classId, round = 0) {
-    // The star card is a page overlay, so the board steps out of full screen to show it.
-    if (activeBoard()) exitBoard();
-    import('../ui/modals/trainingMilestone.js')
-        .then((m) => m.offerTrainingMilestoneStar({ gameKey, classId, round }))
-        .catch((error) => {
-            console.error('Training Grounds milestone card failed to open:', error);
-            showToast('The milestone star could not open. Refresh the page and try again.', 'error');
-        });
+const offersInFlight = new Set();
+const settledOffers = new Set();
+function resumeMilestone() {
+    const pending = firstPending(classData(), tg.active);
+    if (pending) queueOffer(tg.active, tg.classId, pending);
+}
+function queueOffer(gameKey, classId, pending, delay = 1400) {
+    const school = dataPath('classes');
+    const teacher = state.get('currentUserId');
+    const year = state.getActiveSchoolYearKey();
+    const owner = `${school}/${teacher}/${year}/${classId}/${gameKey}/${pending.round}/${pending.day}`;
+    const inScope = () => school === dataPath('classes') && teacher === state.get('currentUserId') && year === state.getActiveSchoolYearKey()
+        && currentClassId() === classId && tg.active === gameKey && document.getElementById('reward-ideas-tab')?.isConnected
+        && !document.getElementById('reward-ideas-tab').closest('.hidden, [inert]');
+    if (!teacher || pending.teacherId !== teacher || pending.yearKey !== year || !inScope() || offersInFlight.has(owner) || settledOffers.has(owner)) return;
+    offersInFlight.add(owner);
+    // Not a round animation: clearTimers() may safely stop the animation but not this entitlement.
+    setTimeout(async () => {
+        try {
+            if (!inScope() || document.querySelector('.tgm:not(.is-leaving)')) return;
+            const m = await import('../ui/modals/trainingMilestone.js');
+            if (!inScope()) return;
+            if (activeBoard()) await exitBoard();
+            const settled = await m.presentPendingMilestone({ gameKey, classId, pending, inScope });
+            if (settled) settledOffers.add(owner);
+        } catch (error) {
+            console.warn('Milestone remains available for the class.', error);
+        } finally { offersInFlight.delete(owner); }
+    }, delay);
 }
 
 async function finishRound(gameKey, payload, applyResult) {
@@ -485,7 +514,7 @@ async function finishRound(gameKey, payload, applyResult) {
     } else {
         playSound('award_undo');
     }
-    if (outcome.starMoment) later(() => offerStar(gameKey, classId, outcome.next?.rounds), 1400);
+    if (outcome.pending) queueOffer(gameKey, classId, outcome.pending);
 }
 
 function celebrate(gameKey) {
@@ -725,6 +754,7 @@ function selectGame(key) {
     writeActiveGame(key);
     passTo(from, panelOf(key), { way, lite: LITE, draw: () => {
         showActiveTab();
+        resumeMilestone();
         if (STAGE_HTML[key]) renderGame(key, { keepStage: true });
     } });
 }
@@ -999,6 +1029,7 @@ function bindOnce(root) {
     });
     document.addEventListener('fullscreenchange', onBoardChange);
     // storyWeaver.js reports a new page this way (it does not import this module).
+    document.addEventListener('tg:earned-story-milestone', ({ detail }) => queueOffer('story', detail.classId, detail.pending, 0));
     document.addEventListener('tg:progress', () => {
         renderKnots();
         if (activeBoard()) fitBoard();

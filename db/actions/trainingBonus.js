@@ -15,6 +15,8 @@ import { applyAwardOutwardSkillEffects, applyReasonAwardScoreTransaction, showHe
 import { heroClassEarnsFrom } from '../../features/heroSkillTree.js';
 import { TRAINING_BONUS_STARS, TRAINING_GAMES } from '../../features/trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
+import { dataPath } from '../../utils/tenant.mjs';
+import { pendingPath, receiptTransition } from '../../features/trainingGrounds/milestones.mjs';
 import { absentIdsOn } from '../../features/attendancePending.mjs';
 
 const trainingBonusInFlight = new Set();
@@ -60,6 +62,22 @@ export function trainingBonusRoll(classId) {
     };
 }
 
+/** Claim the original roster before paying. Competing dismissals/acceptances serialize on the
+ * same class receipt. A failed/partial payout leaves it available with the same per-hero IDs. */
+export async function transitionTrainingReceipt(classId, gameKey, pending, action) {
+    const ref = doc(db, dataPath('classes'), classId);
+    return runTransaction(db, async (tx) => {
+        const snap = await tx.get(ref);
+        const live = snap.data()?.trainingPending?.[gameKey]?.[`r${pending.round}`];
+        if (!live || live.day !== pending.day) return null;
+        if (live.teacherId !== state.get('currentUserId') || live.yearKey !== state.getActiveSchoolYearKey()) throw new Error('Milestone session changed');
+        const transition = receiptTransition(live, action);
+        if (!transition.accepted) return null;
+        if (transition.update) tx.update(ref, { [pendingPath(gameKey, pending.round)]: transition.update === 'remove' ? deleteField() : { ...live, status: transition.update } });
+        return live;
+    });
+}
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 
@@ -76,14 +94,18 @@ const TRAINING_PRAISE = {
  * (Teamwork, Creativity, Respect or Focus). `trainingMilestone` marks the row as a bonus, so it
  * never touches the daily skill award. Heroes marked absent today get nothing. Vanguards also get their Gold, skills and Hero Path.
  */
-export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey = '', quiet = false } = {}) {
+export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey = '', quiet = false, eligibleIds = null, inScope = () => true } = {}) {
     const game = TRAINING_GAMES[gameKey];
     if (!game) return { paid: 0, missed: 0 };
     // Only the heroes here today: an absent hero was not in the game.
-    const { here: studentsInClass } = trainingBonusRoll(classId);
+    const { here } = trainingBonusRoll(classId);
+    const eligible = Array.isArray(eligibleIds) ? new Set(eligibleIds) : null;
+    const studentsInClass = eligible ? (state.get('allStudents') || []).filter((s) => eligible.has(s.id) && s.classId === classId) : here;
+    // Never redirect a missing/transferred hero's payment to someone else or silently settle it.
+    const unavailable = eligible ? eligible.size - studentsInClass.length : 0;
     if (studentsInClass.length === 0) {
         showToast("No heroes here today to award bonus stars to.", "info");
-        return { paid: 0, missed: 0 };
+        return { paid: 0, missed: unavailable };
     }
 
     const key = milestoneKey || trainingMilestoneKey(classId, gameKey, Date.now());
@@ -100,12 +122,13 @@ export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey
             let lastError = null;
             for (let attempt = 0; attempt < WRITE_TRIES && !done; attempt++) {
                 if (attempt) await wait(600 * attempt);
-                done = await payTrainingGroup({ group, classId, game, milestoneKey: key }).catch((error) => {
+                if (!inScope()) break;
+                done = await payTrainingGroup({ group, classId, game, milestoneKey: key, verifyRoster: Boolean(eligible), inScope }).catch((error) => {
                     lastError = error;
                     return null;
                 });
             }
-            if (done) awards.push(...done);
+            if (done) { awards.push(...done.awards); waiting.push(...done.held); }
             else {
                 console.error('Error awarding bonus stars to a group of heroes:', lastError);
                 waiting.push(...group);
@@ -124,7 +147,7 @@ export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey
             modals.showModal(
                 'Some stars are still waiting',
                 `The bonus could not be saved for ${waiting.length} hero${waiting.length === 1 ? '' : 'es'} (${names}). Check the connection and try again. Nobody will get it twice.`,
-                () => awardTrainingBonusToClass(classId, gameKey, { milestoneKey: key }),
+                () => awardTrainingBonusToClass(classId, gameKey, { milestoneKey: key, eligibleIds }),
                 'Try again',
                 'Later'
             );
@@ -133,7 +156,7 @@ export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey
         } else {
             showToast('This bonus was already given to every hero.', 'info');
         }
-        if (!awards.length) return { paid: 0, missed: waiting.length, waitingNames };
+        if (!awards.length) return { paid: 0, missed: waiting.length + unavailable, waitingNames };
         const quillNames = awards.filter((a) => a.quill).map((a) => a.student.name.split(' ')[0]);
         if (quillNames.length) {
             setTimeout(() => showPraiseToast(`Archivist's Quill: a full star for ${quillNames.join(', ')}!`, '✒️'), 900);
@@ -163,11 +186,11 @@ export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey
             showPraiseToast(praise.fallback, praise.emoji);
         }
 
-        return { paid: awards.length, missed: waiting.length, waitingNames };
+        return { paid: awards.length, missed: waiting.length + unavailable, waitingNames };
     } catch (error) {
         console.error("Error awarding bonus stars:", error);
         showToast("Failed to award bonus stars.", "error");
-        return { paid: 0, missed: studentsInClass.length };
+        return { paid: 0, missed: studentsInClass.length + unavailable };
     } finally {
         trainingBonusInFlight.delete(flightKey);
     }
@@ -178,19 +201,27 @@ export async function awardTrainingBonusToClass(classId, gameKey, { milestoneKey
  * milestone already exists was paid before and is skipped. The Archivist's Quill
  * (storyWeaverDoubleNext, kept name) is spent in the same write, so it is never used twice.
  */
-function payTrainingGroup({ group, classId, game, milestoneKey }) {
+function payTrainingGroup({ group, classId, game, milestoneKey, verifyRoster, inScope }) {
+    const dataRoot = PUBLIC_DATA_PATH;
     const yearKey = state.getActiveSchoolYearKey();
     const teacher = { uid: state.get('currentUserId'), name: state.get('currentTeacherName') };
     return runTransaction(db, async (transaction) => {
-        const awards = [];
+        if (!inScope()) throw new Error('Training scope changed');
+        const awards = [], held = [];
         const reads = [];
         for (const student of group) {
-            const scoreRef = doc(db, `${PUBLIC_DATA_PATH}/student_scores`, student.id);
-            const logRef = doc(db, `${PUBLIC_DATA_PATH}/award_log`, trainingAwardLogId(milestoneKey, student.id));
-            reads.push({ student, scoreRef, logRef, scoreSnap: await transaction.get(scoreRef), logSnap: await transaction.get(logRef) });
+            const scoreRef = doc(db, `${dataRoot}/student_scores`, student.id);
+            const logRef = doc(db, `${dataRoot}/award_log`, trainingAwardLogId(milestoneKey, student.id));
+            const [scoreSnap, logSnap, studentSnap] = await Promise.all([
+                transaction.get(scoreRef), transaction.get(logRef),
+                verifyRoster ? transaction.get(doc(db, `${dataRoot}/students`, student.id)) : null
+            ]);
+            reads.push({ student, scoreRef, logRef, scoreSnap, logSnap, studentSnap });
         }
-        for (const { student, scoreRef, logRef, scoreSnap, logSnap } of reads) {
+        if (!inScope()) throw new Error('Training scope changed');
+        for (const { student, scoreRef, logRef, scoreSnap, logSnap, studentSnap } of reads) {
             if (logSnap.exists()) continue;
+            if (verifyRoster && studentSnap.data()?.classId !== classId) { held.push(student); continue; }
             const scoreData = scoreSnap.exists() ? scoreSnap.data() : null;
             const doubleNext = scoreData?.storyWeaverDoubleNext === true;
             const starAmount = doubleNext ? TRAINING_BONUS_STARS * 2 : TRAINING_BONUS_STARS;
@@ -220,6 +251,6 @@ function payTrainingGroup({ group, classId, game, milestoneKey }) {
                 createdBy: teacher
             }, yearKey));
         }
-        return awards;
+        return { awards, held };
     });
 }

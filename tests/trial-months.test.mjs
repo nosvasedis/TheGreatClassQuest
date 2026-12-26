@@ -66,3 +66,33 @@ test('a mark saved while its month is on the way is not lost', async () => {
     send([{ id: 'a', date: '2026-09-10', scoreNumeric: 50 }, { id: 'b', date: '2026-09-11' }]);
     assert.deepEqual((await job).map((r) => [r.id, r.scoreNumeric]), [['a', 90]]);
 });
+
+test('earlier edits and both directions across a mid-month opening day keep one complete mark', async () => {
+    const year = new Date(2026, 8, 12);
+    const months = createTrialMonths({ getStart: () => year, readMonth: async ({ key, bounds }) => {
+        if (key === EARLIER) return [{ id: 'm', date: '2026-08-20', scoreNumeric: 50, title: 'Paper' }];
+        assert.equal(bounds.from, '2026-09-12');
+        return [];
+    } });
+    await months.open('A', EARLIER); await months.open('A', '2026-09');
+    months.note({ classId: 'A', saved: [{ id: 'm', date: '2026-08-20', scoreNumeric: 90 }] });
+    assert.equal(months.rows('A', EARLIER)[0].scoreNumeric, 90);
+    months.note({ classId: 'A', saved: [{ id: 'm', date: '2026-09-12' }] });
+    assert.deepEqual(months.rows('A', EARLIER), []);
+    assert.equal(months.rows('A', '2026-09')[0].title, 'Paper');
+    months.note({ classId: 'A', saved: [{ id: 'm', date: '2026-09-11' }] });
+    assert.equal(months.rows('A', EARLIER)[0].scoreNumeric, 90);
+    assert.deepEqual(months.rows('A', '2026-09'), []);
+});
+
+test('a late read cannot restore marks after clear or remove the next session’s pending read', async () => {
+    const fulfill = [];
+    let scope = 0;
+    const m = createTrialMonths({ getScope: () => scope, readMonth: () => new Promise(r => fulfill.push(r)) });
+    const first = m.open('A', '2026-09'); m.clear();
+    const next = m.open('A', '2026-09');
+    fulfill[0]([{ id: 'old' }]); assert.deepEqual(await first, []);
+    assert.equal(m.isReading('A', '2026-09'), true);
+    fulfill[1]([{ id: 'fresh' }]); await next;
+    assert.ok(m.find('fresh')); scope++; assert.equal(m.find('fresh'), null);
+});

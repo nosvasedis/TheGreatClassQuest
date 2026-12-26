@@ -85,3 +85,25 @@ test('an old month keeps what its ceremony announced', async (t) => {
     const unread = await createArchiveReader({ reads: reads({ ceremonies: async () => { throw new Error('offline'); } }) }).month('2026-10');
     assert.deepEqual(unread.missing, ['ceremony']);
 });
+
+test('a later transfer does not move an earlier class’s stars, even after the hero left the live roster', async () => {
+    const classes = state.get('allSchoolClasses'), heroes = state.get('allStudents');
+    try {
+        state.setAllSchoolClasses([cls, { ...cls, id: 'c2', teamQuestBonuses: {} }]);
+        state.setAllStudents([{ id: 'moved', classId: 'c2' }]);
+        const logs = [
+            { id: 'l', studentId: 'moved', classId: 'c1', stars: 4, date: '08-10-2026' },
+            { id: 'gone', studentId: 'gone', classId: 'c1', stars: 2, date: '09-10-2026' }
+        ];
+        const source = reads({ monthLogs: async () => logs, managerLogs: async () => [logs[0]], monthTotals: async () => ({ moved: 20 }) });
+        const month = () => createArchiveReader({ reads: source }).month('2026-10');
+        const entries = (await month()).byLeague.get('Junior B');
+        assert.equal(entries.find((c) => c.id === 'c1').totalStars, 32);
+        assert.equal(entries.find((c) => c.id === 'c2').totalStars, 0);
+        logs.push({ id: 'x', studentId: 'moved', classId: 'c2', stars: 7, date: '27-10-2026' });
+        const split = (await month()).byLeague.get('Junior B');
+        assert.equal(split.find((c) => c.id === 'c1').totalStars, 16);
+        assert.equal(split.find((c) => c.id === 'c2').totalStars, 7);
+        assert.ok(split.every((c) => c.partialStarAllocation));
+    } finally { state.setAllSchoolClasses(classes); state.setAllStudents(heroes); }
+});

@@ -91,3 +91,19 @@ test('the prompt stays inside its limits for every league and still carries ever
         assert.ok(requiredAdventureSections(context).length === 0);
     }
 });
+
+test('grade in title fails closed; exactly assigned page numbers survive in junior homework; removed claims lose coverage', () => {
+    const context = lesson('Pre-Junior', { assignments: [row({createdAt:new Date(2026,9,2),text:'Read page 12'})] });
+    const answer = { title:'Our English lesson', paragraph:'We read with our friends. We like our book and we play together. For Monday we will read page 12.', highlights:['Our reading','Our friends','Next lesson'], keywords:['read','book','lesson'], coveredSections:diaryPlan(context).must };
+    assert.deepEqual(diaryPlan(context).must, ['homework']);
+    assert.equal(parseChroniclerDiary(JSON.stringify({...answer,title:'Maria 10/10'}),context),null);
+    const good = parseChroniclerDiary(JSON.stringify(answer),context);
+    assert.match(good.entry,/page 12/);
+    assert.deepEqual(good.coveredSections,['homework']);
+    const wrong = parseChroniclerDiary(JSON.stringify({...answer,paragraph:'We read with our good friends. We like our book and we play together. We were glad to be here. For Monday we will read page 99.'}),context);
+    assert.ok(wrong.brokeRule);
+    assert.doesNotMatch(wrong.entry,/99/);
+    assert.deepEqual(wrong.coveredSections,[]);
+    const older = lesson('C', {});
+    assert.equal(parseChroniclerDiary(JSON.stringify({...answer,title:'Maria 10/10',paragraph:'We worked with our friends and practised our English together. We liked our book and several of us read the story aloud together. We look forward to another lesson.',coveredSections:diaryPlan(older).must}),older),null);
+});

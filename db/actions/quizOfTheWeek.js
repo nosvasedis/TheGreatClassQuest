@@ -1,7 +1,7 @@
 import { db, doc, setDoc, getDoc, getDocs, collection, serverTimestamp, increment, runTransaction, where, query, deleteDoc } from '../../firebase.js';
 import * as state from '../../state.js';
 import { compressImageBase64, getTodayDateString, getLeagueAiAudience, getLeagueAiVisualStyle, getAgeCategoryForLeague } from '../../utils.js';
-import { getTargetWeekKey, updateGuildScores } from '../../features/guildScoring.js';
+import { getISOWeekKey, getTargetWeekKey, updateGuildScores } from '../../features/guildScoring.js';
 import { callGeminiApi, callCloudflareAiImageApi } from '../../api.js';
 import { applyClassQuestBonusDelta } from './fortuneWheelEffects.js';
 import { playSound } from '../../audio.js';
@@ -47,29 +47,32 @@ function weekKey() {
     return getTargetWeekKey();
 }
 
-function quizDocId(classId) {
-    return `${classId}_${weekKey()}`;
+function quizDocId(classId, week = weekKey()) {
+    return `${classId}_${week}`;
 }
 
-function quizDocRef(classId) {
-    return doc(db, `${PUBLIC_DATA_PATH}/quiz_of_the_week`, quizDocId(classId));
+function quizDocRef(classId, week) {
+    return doc(db, `${PUBLIC_DATA_PATH}/quiz_of_the_week`, quizDocId(classId, week));
 }
 
-function quizAttemptsCollectionRef(classId) {
-    return collection(db, `${PUBLIC_DATA_PATH}/quiz_of_the_week/${quizDocId(classId)}/attempts`);
+function quizAttemptsCollectionRef(classId, week) {
+    return collection(db, `${PUBLIC_DATA_PATH}/quiz_of_the_week/${quizDocId(classId, week)}/attempts`);
 }
 
 // =============================================================================
 // 1. CRUD
 // =============================================================================
 
-export async function getQuizForClass(classId) {
-    const ref = quizDocRef(classId);
+export async function getQuizForClass(classId, week) {
+    const ref = quizDocRef(classId, week);
     const snap = await getDoc(ref);
     if (!snap.exists()) return null;
     const data = snap.data();
     return { id: snap.id, ...data };
 }
+
+// The running class plays this calendar week; weekend preparation still targets the next one.
+export function getPlayableQuizForClass(classId) { return getQuizForClass(classId, getISOWeekKey()); }
 
 export async function saveQuizCurriculum(classId, { type, categories, keywords, cover = null, note = '', lessonFocus = null, questLevel, reviewBeforeLive = false, carryForward = [] }) {
     const wk = weekKey();
@@ -118,8 +121,8 @@ export async function updateQuizStatus(classId, status, questions = null) {
     await setDoc(ref, updates, { merge: true });
 }
 
-export async function markQuizCompleted(classId, results) {
-    const ref = quizDocRef(classId);
+export async function markQuizCompleted(classId, results, playWeek = getISOWeekKey()) {
+    const ref = quizDocRef(classId, playWeek);
     await setDoc(ref, {
         status: 'completed',
         results,
@@ -428,13 +431,13 @@ export async function generateQuizQuestions(classId, { onProgress } = {}) {
 // 3. QUIZ ATTEMPTS (LOGGING)
 // =============================================================================
 
-export async function logQuizAttempt(classId, { studentId, questionId, correct, attemptNumber, answeredAt, selectedAnswer }) {
-    const ref = doc(quizAttemptsCollectionRef(classId));
+export async function logQuizAttempt(classId, { studentId, questionId, correct, attemptNumber, answeredAt, selectedAnswer }, playWeek = getISOWeekKey()) {
+    const ref = doc(quizAttemptsCollectionRef(classId, playWeek));
     await setDoc(ref, {
-        quizId: quizDocId(classId),
+        quizId: quizDocId(classId, playWeek),
         studentId,
         classId,
-        weekKey: weekKey(),
+        weekKey: playWeek,
         questionId,
         selectedAnswer,
         correct,
@@ -531,7 +534,7 @@ async function grantQuizPrize(classId, studentId, tier, league) {
  * Pays this week's quiz once. `attempts` are the turns logged during the show.
  * Returns what was paid so the curtain call can show it.
  */
-export async function distributeQuizRewards(classId, results, { attempts = [] } = {}) {
+export async function distributeQuizRewards(classId, results, { attempts = [], playWeek = getISOWeekKey() } = {}) {
     const tier = computeQuizRewardTier(results.firstTryCorrectPct);
     const heroRewards = computeHeroRewards(attempts);
     const empty = { tier, distributed: false, studentRewards: [], questBonus: 0, guildGloryByGuild: {}, prize: null };
@@ -555,7 +558,7 @@ export async function distributeQuizRewards(classId, results, { attempts = [] } 
         for (const [index, group] of groups.entries()) {
             const last = index === groups.length - 1;
             await runTransaction(db, async (transaction) => {
-                const quizSnap = await transaction.get(quizDocRef(classId));
+                const quizSnap = await transaction.get(quizDocRef(classId, playWeek));
                 const quizData = quizSnap.exists() ? quizSnap.data() : {};
                 if (quizData.rewardsPaidAt || quizData.status === 'completed') {
                     throw new Error(QUIZ_ALREADY_PAID);
@@ -608,7 +611,7 @@ export async function distributeQuizRewards(classId, results, { attempts = [] } 
                     }
                 }
                 const paidIds = [...already, ...todo.map((hero) => String(hero.studentId))];
-                transaction.set(quizDocRef(classId), {
+                transaction.set(quizDocRef(classId, playWeek), {
                     rewardsPaidIds: paidIds,
                     ...(last ? { rewardsPaidAt: serverTimestamp() } : {}),
                     updatedAt: serverTimestamp()

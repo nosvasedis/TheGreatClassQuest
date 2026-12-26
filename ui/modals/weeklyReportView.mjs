@@ -212,7 +212,7 @@ function readingParts(reading, { students = [], print = false } = {}) {
             <div class="wr-family__head"><h5>${icon('house')}Note for families</h5>
             ${print ? '' : `<button type="button" class="hw-btn hw-btn--ivory hw-btn--sm" data-wr-action="copy-family">${icon('copy')}Copy</button>`}</div>
             <p>${esc(reading.familyNote)}</p>
-            ${named.length && !print ? `<p class="wr-family__warn">${icon('🔔')}<span>It names ${joinWords(named.map(esc))}. Take the name out before you send it to every family.</span></p>` : ''}
+            ${named.length ? `<p class="wr-family__warn">${icon('🔔')}<span>It names ${joinWords(named.map(esc))}. Take the name out before you send it to every family.</span></p>` : ''}
         </div>` : '',
     };
 }
@@ -283,7 +283,7 @@ export function renderReportProblem() {
 }
 
 /** The printed report, cut into blocks that never break across two pages. */
-export function renderReportPrintBlocks(model, reading = null) {
+export function renderReportPrintBlocks(model, reading = null, students = []) {
     const row = (...cards) => `<div class="wr-grid">${cards.join('')}</div>`;
     const blocks = [
         medals(model),
@@ -293,7 +293,7 @@ export function renderReportPrintBlocks(model, reading = null) {
         model.trials.length ? row(trialsCard(model)) : '',
     ];
     if (reading) {
-        const parts = readingParts(reading, { print: true });
+        const parts = readingParts(reading, { print: true, students });
         blocks.push(`<section class="wr-reading">${readingHead}${parts.story}</section>`, parts.lists, parts.quest, parts.family);
     }
     return blocks.filter(Boolean);

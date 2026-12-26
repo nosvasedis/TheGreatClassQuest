@@ -9,6 +9,7 @@
 import '../styles/award_press.css';
 import { leadPlan, pressOf } from '../features/awardPressPlan.mjs';
 import { quietly } from '../utils/runtimeMetrics.js';
+import * as state from '../state.js';
 import { arcFrames, expectWelcome, hangCharm, noteAttendancePress } from './awardAttendanceFx.js';
 import {
     centerOf, flyComet, getLayer, isLitePower, isOnScreen, popElement, prefersReducedMotion, run, spawn, throwPicture, throwRing
@@ -80,15 +81,22 @@ const isOpen = (id) => Boolean(document.getElementById(id)?.classList.contains('
 let leading = false;
 
 /** Shows the pressed things, opens the window, and answers whether it did open. */
-async function openAfter(plan, open, id) {
+async function openAfter(plan, open, id, valid) {
     leading = true;
     try {
         await wait(plan.hold);
+        if (!valid()) return false;
         await open();
         return isOpen(id);
     } finally {
         leading = false;
     }
+}
+
+function scopeOf(button) {
+    const classId = state.get('globalSelectedClassId');
+    const tab = button?.closest('.app-tab');
+    return () => classId === state.get('globalSelectedClassId') && (!button || button.isConnected) && (!tab || (tab.isConnected && !tab.classList.contains('hidden')));
 }
 
 /** The heart rises, and becomes the balloon of the Hero's Boon window. */
@@ -101,7 +109,7 @@ export async function leadToHeroBoon(event, button, open) {
     const lifted = liftCharm(heart, 'heart', plan);
     throwRing(getLayer(), lifted.home, 'rgba(251, 113, 133, 0.85)', { size: 0.62, duration: 520 });
     let opened = false;
-    try { opened = await openAfter(plan, open, 'bestow-boon-modal'); } catch (error) { lifted.sink(); throw error; }
+    try { opened = await openAfter(plan, open, 'bestow-boon-modal', scopeOf(button)); } catch (error) { lifted.sink(); throw error; }
     const balloon = document.querySelector('#bestow-boon-modal .pb-balloon');
     if (!opened || !balloon) { lifted.sink(); return; }
 
@@ -135,7 +143,7 @@ export async function leadToTeacherBoon(event, open) {
     if (plan.still || stars.length < 2) { await open(); return; }
     const lifted = stars.map((star, i) => liftCharm(star, 'star', plan, { up: 15 + i * 9, grow: 1.3 }));
     let opened = false;
-    try { opened = await openAfter(plan, open, 'teacher-boon-modal'); } catch (error) { lifted.forEach((s) => s.sink()); throw error; }
+    try { opened = await openAfter(plan, open, 'teacher-boon-modal', scopeOf(button)); } catch (error) { lifted.forEach((s) => s.sink()); throw error; }
     const shell = document.getElementById('teacher-boon-shell');
     const places = [...document.querySelectorAll('#teacher-boon-stars .tb-star')];
     if (!opened || places.length < 2) { lifted.forEach((s) => s.sink()); return; }

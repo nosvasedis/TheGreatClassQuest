@@ -10,7 +10,7 @@ import { TRIAL_TYPE_GUIDE } from './trialTypesCore.mjs';
 import { normalizeChroniclerText } from './adventurePageCore.mjs';
 import { trainingGameOfAwardLog } from './trainingGroundsCore.mjs';
 import { isStarfallNote } from './growthStarfallCore.mjs';
-import { countWords, dropForbiddenSentences, planDiaryStory, trimToSentences, wordFloor, wordLimit } from './diaryStoryPlan.mjs';
+import { countWords, breaksNumberRule, dropForbiddenSentences, planDiaryStory, trimToSentences, wordFloor, wordLimit } from './diaryStoryPlan.mjs';
 
 export { normalizeChroniclerText };
 
@@ -288,7 +288,7 @@ FACT RULES
 - homework was SET today for the next lesson: something to look forward to ("For Monday we will..."). Never say we did it today.
 - Never claim that pages, exercises, a unit or a book were covered: the app does not know what the coursebook lesson was.
 - The Hero of the Day is chosen by a fair rotation so everyone gets a turn: name the hero once, warmly, but never give a reason for the choice or imply they were the best.
-- Name only virtues that were recorded today (Teamwork, Creativity, Respect, Focus). Turn the star groups into moments ("Focus carried our lesson") rather than a ledger of who got how many stars. observedAction is the teacher's own note of what happened; you may retell it. ${context.early ? 'Never mention stars, scores, ranks, grades, totals or any numbers.' : 'At most one number on the whole page; never a list of star counts.'}
+- Name only virtues that were recorded today (Teamwork, Creativity, Respect, Focus). Turn the star groups into moments ("Focus carried our lesson") rather than a ledger of who got how many stars. observedAction is the teacher's own note of what happened; you may retell it. ${context.early ? 'Never mention stars, scores, ranks, grades, totals or any numbers except an exact page or exercise number from today’s assigned homework, when describing the next lesson.' : 'At most one number on the whole page; never a list of star counts.'}
 - Name at most ${context.early ? 'two' : 'three'} children.
 - ${TRIAL_TYPE_GUIDE} Say only that the written work happened and what it was about; never mention marks, results, counts or who did best.
 - background.classQuest is where our Team Quest stands right now on this month's road. It is never news from today. Only finishedThisMonth: true means the quest is complete; otherwise never say we finished, completed or reached the end of anything, never say "one hundred percent" and never claim we arrived in a realm (only realmArrival in "today" says that).
@@ -361,15 +361,27 @@ export function parseChroniclerDiary(raw, context) {
         const covered = unique(list(parsed.coveredSections));
         if (plan.must.some(key => !covered.includes(key))) return null;
         // Results, and any figure for the youngest, are cut sentence by sentence; then the length.
-        const allowed = dropForbiddenSentences(full, !!context?.early);
+        const early = !!context?.early;
+        const homework = (context?.sections?.homework?.items || []).map(item => item.text || '').join(' ');
+        const title = clean(normalizeChroniclerText(parsed.title), 90);
+        // A private result must not escape through a title, highlight or keyword.
+        if (!title || breaksNumberRule(title, early) || countWords(title) > 6) return null;
+        const allowed = dropForbiddenSentences(full, early, homework);
         const limit = wordLimit(plan);
         const entry = countWords(allowed) > limit ? trimToSentences(allowed, limit) : allowed;
         if (countWords(entry) < wordFloor(plan)) return null;
+        // Once the model's paragraph has been edited, its original coverage assertion
+        // is not evidence that the retained sentences still cover those domains.
+        // Leave coverage unknown on the sanitized fallback; the caller attempts a repair.
+        const edited = entry !== full;
+        const safeHighlights = highlights.filter(h => !breaksNumberRule(h, early)).slice(0, 3).map(h => clean(h, 60));
+        const safeKeywords = keywords.filter(k => !breaksNumberRule(k.replace(/_/g, ' '), early));
+        if (safeKeywords.length < 3) return null;
         return {
-            title: clean(parsed.title, 90), entry, keywords,
-            highlights: highlights.filter(h => dropForbiddenSentences(h, !!context?.early)).slice(0, 3).map(h => clean(h, 60)),
-            coveredSections: covered.filter(k => context?.sections?.[k]),
-            tooLong: countWords(full) > limit, brokeRule: allowed !== full
+            title, entry, keywords: safeKeywords,
+            highlights: safeHighlights,
+            coveredSections: edited ? [] : covered.filter(k => context?.sections?.[k]),
+            tooLong: countWords(full) > limit, brokeRule: allowed !== full || safeHighlights.length < Math.min(highlights.length, 3) || safeKeywords.length !== keywords.length
         };
     } catch { return null; }
 }

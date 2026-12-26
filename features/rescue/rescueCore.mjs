@@ -60,7 +60,8 @@ export function endingAt(rescue, plan = [], endTimes = {}) {
     if (!last) return addDays(rescue.end, 1);
     const day = readDate(last);
     const minutes = plan.filter((p) => p.lessons.includes(last)).map((p) => {
-        const m = String(endTimes[p.classId] || '').match(/^(\d{1,2}):(\d{2})/);
+        const endTime = typeof endTimes === 'function' ? endTimes(p.classId, last) : endTimes[p.classId];
+        const m = String(endTime || '').match(/^(\d{1,2}):(\d{2})/);
         return m ? Number(m[1]) * 60 + Number(m[2]) : 22 * 60;
     });
     return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, Math.max(...minutes));

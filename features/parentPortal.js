@@ -29,7 +29,52 @@ import {
     isHomeworkNew
 } from './parent/helpers.js';
 
+import { createMessageDrafts } from './parent/messageDrafts.mjs';
+
 let listenersWired = false;
+const messageDrafts = createMessageDrafts();
+const fieldOwners = new WeakMap();
+const replyField = 'parent-message-text';
+const composeField = 'parent-compose-text';
+const fieldId = () => state.get('parentView')?.messageView === 'compose' ? composeField : replyField;
+const currentScope = (id) => {
+    const compose = id === composeField;
+    const user = state.get('currentUserId');
+    return messageDrafts.select(user && JSON.stringify([state.getSessionRevision(), user]), state.get('currentUserProfile')?.linkedStudentId,
+        compose ? 'compose' : 'thread', compose ? state.get('parentView')?.composeTopic || 'question' : getActiveThread()?.id);
+};
+function bindDraft(el, entry) {
+    if (!el) return;
+    fieldOwners.set(el, entry);
+    el.value = entry?.text || '';
+    setBusy(el.form?.querySelector('button[type="submit"]'), !!entry?.pending);
+    autoGrow(el);
+}
+function currentField(ticket, id) {
+    const el = document.getElementById(id);
+    return el && fieldOwners.get(el) === ticket.entry ? el : null;
+}
+function stillReading(ticket, id) {
+    return getActiveTabKey() === 'messages' && fieldId() === id && currentField(ticket, id) && currentScope(id) === ticket.entry;
+}
+
+function beginSend(field) {
+    const entry = fieldOwners.get(field);
+    if (!entry || entry !== currentScope(field.id)) return null;
+    messageDrafts.write(entry, field.value);
+    const ticket = messageDrafts.begin(entry);
+    if (ticket) setBusy(field.form?.querySelector('button[type="submit"]'), true);
+    return ticket;
+}
+function settleSend(ticket, id, sent) {
+    const live = currentField(ticket, id);
+    if (live) messageDrafts.write(ticket.entry, live.value);
+    if (messageDrafts.finish(ticket, sent) && live) {
+        live.value = '';
+        autoGrow(live);
+    }
+    if (live) setBusy(live.form?.querySelector('button[type="submit"]'), false);
+}
 
 /** The shell is plain HTML in the first download; its drawings are put in here, once. */
 function dressShell(screen) {
@@ -118,14 +163,15 @@ export function renderParentTab(tabKey, { entering = false } = {}) {
     const section = document.querySelector(`[data-parent-section="${resolved}"]`);
     if (!renderer || !section) return;
 
-    // Live updates re-render the tab; keep whatever the family was typing.
-    const drafts = ['parent-message-text', 'parent-compose-text'].map((id) => {
-        const el = document.getElementById(id);
-        return el ? { id, value: el.value, focused: document.activeElement === el } : null;
-    }).filter(Boolean);
-
+    const messaging = resolved === 'messages';
+    const id = messaging ? fieldId() : null;
+    const old = messaging ? section.querySelector('textarea') : null;
+    if (old) messageDrafts.write(fieldOwners.get(old), old.value);
+    const entry = messaging ? currentScope(id) : null;
+    const sameDraft = !old || fieldOwners.get(old) === entry;
+    const restoreFocus = old && sameDraft && document.activeElement === old;
     const html = renderer();
-    if (!entering && section.dataset.drawn && drawnTabs.get(section) === html) return updateBadges();
+    if (!entering && sameDraft && section.dataset.drawn && drawnTabs.get(section) === html) return updateBadges();
     drawnTabs.set(section, html);
     section.dataset.drawn = '1';
     section.classList.toggle('is-still', !entering);
@@ -134,13 +180,11 @@ export function renderParentTab(tabKey, { entering = false } = {}) {
     if (!entering) stillTimer = setTimeout(() => section.classList.remove('is-still'), 3000);
     section.innerHTML = html;
 
-    drafts.forEach(({ id, value, focused }) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.value = value;
-        if (focused) el.focus();
-        autoGrow(el);
-    });
+    if (messaging) {
+        const el = section.querySelector('textarea');
+        bindDraft(el, entry);
+        if (restoreFocus) el?.focus();
+    }
 
     if (resolved === 'progress') hydrateTreasures(section);
     if (resolved === 'home') { greetPet(section, state.get('currentParentSnapshot')); greetHero(section, state.get('currentParentSnapshot')); }
@@ -294,7 +338,7 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
 
     // Logging out by accident means finding the password again, so the portal asks first.
     document.getElementById('parent-logout-btn')?.addEventListener('click', async () => {
-        if (await confirmLogout()) onLogout?.();
+        if (await confirmLogout()) { messageDrafts.clear(); onLogout?.(); }
     });
     document.getElementById('parent-lang-btn')?.addEventListener('click', openLanguageSheet);
     const checkForNews = async () => {
@@ -314,7 +358,10 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
     document.getElementById('parent-refresh-btn')?.addEventListener('click', checkForNews);
 
     const screen = document.getElementById('parent-screen');
-    screen?.addEventListener('input', (event) => autoGrow(event.target));
+    screen?.addEventListener('input', ({ target }) => {
+        messageDrafts.write(fieldOwners.get(target), target.value);
+        autoGrow(target);
+    });
     wirePullToRefresh(screen?.querySelector('.fp-main'), checkForNews);
     wireKeyboardRoom(screen);
 
@@ -445,7 +492,11 @@ export function wireParentPortalListeners({ onLogout, onRefresh, onSelectThread 
                 btn.setAttribute('aria-pressed', String(active));
             });
             const text = document.getElementById('parent-compose-text');
-            if (text) text.placeholder = topic.placeholder;
+            if (text) {
+                messageDrafts.write(fieldOwners.get(text), text.value);
+                text.placeholder = topic.placeholder;
+                bindDraft(text, currentScope(composeField));
+            }
             prefillCompose(key);
             return;
         }
@@ -484,6 +535,7 @@ function prefillCompose(topicKey) {
     if (!text) return;
     if (topicKey === 'absence' && !text.value.trim()) {
         text.value = absenceStarter();
+        messageDrafts.write(fieldOwners.get(text), text.value);
     }
     text.focus();
     text.setSelectionRange?.(text.value.length, text.value.length);
@@ -491,15 +543,16 @@ function prefillCompose(topicKey) {
 
 async function sendReply(form) {
     const thread = getActiveThread();
-    const field = document.getElementById('parent-message-text');
+    const field = form.querySelector('textarea');
     const body = field?.value?.trim();
     const linkedStudentId = state.get('currentUserProfile')?.linkedStudentId;
     if (!thread || !body || !linkedStudentId) {
         showToast(tr('Write a message first.', 'Γράψτε πρώτα ένα μήνυμα.'), 'info');
         return;
     }
-    const button = form.querySelector('button[type="submit"]');
-    setBusy(button, true);
+    const ticket = beginSend(field);
+    if (!ticket) return;
+    let sent = false;
     try {
         await postCommunicationMessage({
             threadId: thread.id,
@@ -507,19 +560,18 @@ async function sendReply(form) {
             body,
             messageType: thread.threadType || 'school-message'
         });
-        field.value = '';
-        autoGrow(field);
-        markThreadSeen(thread);
+        sent = true;
+        if (stillReading(ticket, replyField)) markThreadSeen(thread);
     } catch (error) {
         console.error('Could not send parent message:', error);
         showToast(error?.message || tr('Could not send the message right now.', 'Δεν ήταν δυνατή η αποστολή του μηνύματος αυτή τη στιγμή.'), 'error');
     } finally {
-        setBusy(button, false);
+        settleSend(ticket, field.id, sent);
     }
 }
 
 async function sendNewMessage(form, onSelectThread) {
-    const field = document.getElementById('parent-compose-text');
+    const field = form.querySelector('textarea');
     const body = field?.value?.trim();
     const topic = state.get('parentView')?.composeTopic || 'question';
     if (!body) {
@@ -527,11 +579,13 @@ async function sendNewMessage(form, onSelectThread) {
         field?.focus();
         return;
     }
-    const button = form.querySelector('button[type="submit"]');
-    setBusy(button, true);
+    const ticket = beginSend(field);
+    if (!ticket) return;
+    let sent = false;
     try {
         const result = await sendFamilyMessage({ topic, body });
-        field.value = '';
+        sent = true;
+        if (!stillReading(ticket, composeField) || ticket.entry.revision !== ticket.revision) return;
         showToast(tr('Sent. The school will reply here.', 'Στάλθηκε. Το σχολείο θα απαντήσει εδώ.'), 'success');
         if (result?.threadId) {
             onSelectThread?.(result.threadId);
@@ -544,7 +598,7 @@ async function sendNewMessage(form, onSelectThread) {
         const notReady = /not[- ]found|internal/i.test(String(error?.code || ''));
         showToast(notReady ? tr('Messaging is being updated. Please try again later.', 'Τα μηνύματα ενημερώνονται. Δοκιμάστε ξανά αργότερα.') : (error?.message || tr('Could not send the message right now.', 'Δεν ήταν δυνατή η αποστολή του μηνύματος αυτή τη στιγμή.')), 'error');
     } finally {
-        setBusy(button, false);
+        settleSend(ticket, field.id, sent);
     }
 }
 

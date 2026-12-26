@@ -98,7 +98,10 @@ async function loadReportModules() {
 }
 
 function reportReadingKey() {
-    return reportModel ? reportCore.weeklyReadingKey(reportModel) : '';
+    return reportModel ? reportCore.weeklyReadingKey(reportModel, {
+        owner: [state.getSessionRevision(), state.get('currentUserId')],
+        audience: utils.getLeagueAiAudience?.(reportModel.league) || 'young learners',
+    }) : '';
 }
 
 function reportStudents() {
@@ -257,7 +260,7 @@ function wireReportModal() {
     document.getElementById('report-copy-btn')?.addEventListener('click', () => {
         if (!reportModel) return;
         const reading = reportReadingState.status === 'ready' ? reportReadingState.reading : null;
-        copyToClipboard(reportCore.buildWeeklyReportText(reportModel, reading), 'Weekly report copied.');
+        copyToClipboard(reportCore.buildWeeklyReportText(reportModel, reading, reportStudents()), 'Weekly report copied.');
     });
     document.getElementById('report-pdf-btn')?.addEventListener('click', () => downloadWeeklyReportPdf());
     modal.addEventListener('click', (event) => {
@@ -267,7 +270,9 @@ function wireReportModal() {
         else if (action === 'reload') openReport(reportClassId);
         else if (action === 'copy-family') {
             const note = reportReadingState.reading?.familyNote;
-            if (note) copyToClipboard(note, 'Family note copied.');
+            const named = reportCore.namesInFamilyNote(note, reportStudents());
+            if (named.length) showToast(`It names ${reportCore.joinWords(named)}. Take the name out before you send it to every family.`, 'info');
+            else if (note) copyToClipboard(note, 'Family note copied.');
         }
     });
     modal.addEventListener('keydown', (event) => {
@@ -331,7 +336,7 @@ const imagesReady = (root, ms = 6000) => Promise.all([...root.querySelectorAll('
 }));
 
 /** Lay the report's blocks on A4 pages, a new page whenever the next block would be cut. */
-async function layReportPages(host, model, reading, { portraits, scene, logo }) {
+async function layReportPages(host, model, reading, { portraits, scene, logo, students }) {
     const pages = [];
     const addPage = () => {
         host.insertAdjacentHTML('beforeend', reportView.renderReportPrintPage(model, { first: !pages.length, scene, logo }));
@@ -341,7 +346,7 @@ async function layReportPages(host, model, reading, { portraits, scene, logo }) 
         return page.querySelector('.wr-page__body');
     };
     let body = addPage();
-    for (const html of reportView.renderReportPrintBlocks(model, reading)) {
+    for (const html of reportView.renderReportPrintBlocks(model, reading, students)) {
         body.insertAdjacentHTML('beforeend', html);
         const block = body.lastElementChild;
         block.querySelectorAll('.wr-avatar img').forEach((img) => {
@@ -366,6 +371,7 @@ async function downloadWeeklyReportPdf() {
     const btn = document.getElementById('report-pdf-btn');
     if (!btn || btn.disabled || !reportModel || reportModel.isEmpty) return;
     const model = reportModel;
+    const students = reportStudents();
     const reading = reportReadingState.status === 'ready' ? reportReadingState.reading : null;
     const done = busyButton(btn, 'Preparing…');
     let host = null;
@@ -377,7 +383,7 @@ async function downloadWeeklyReportPdf() {
         Object.assign(host.style, { position: 'fixed', left: '-12000px', top: '0', width: '794px', pointerEvents: 'none', zIndex: '-1' });
         document.body.appendChild(host);
         const pages = await layReportPages(host, model, reading, {
-            portraits,
+            portraits, students,
             scene: villageSrc('realm', villagePicture(Number(model.week.key.slice(5, 7)) - 1, 'day')),
             logo: icons?.classIconSvg(model.classLogo) || escapeHtml(model.classLogo),
         });

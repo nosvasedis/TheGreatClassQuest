@@ -1,7 +1,8 @@
 import { quietly } from '../utils/runtimeMetrics.js';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
-import { getTargetWeekKey } from '../features/guildScoring.js';
+import { getISOWeekKey } from './guildScoring.js';
+import { quizLessonWindow } from './quizLessonWindow.mjs';
 import { GUILDS } from './guilds.js';
 import { canUseFeature } from '../utils/subscription.js';
 import {
@@ -30,8 +31,9 @@ export async function shouldShowQuizButton(classId) {
     if (!classId) return false;
     if (!canUseFeature('quizOfTheWeek')) return false;
 
-    const quiz = await getQuizForClass(classId);
-    const currentWeek = getTargetWeekKey();
+    const now = new Date();
+    const currentWeek = getISOWeekKey(now);
+    const quiz = await getQuizForClass(classId, currentWeek);
 
     // No quiz at all for this week → don't show
     if (!quiz) {
@@ -54,10 +56,12 @@ export async function shouldShowQuizButton(classId) {
     }
 
     // Only allow starting the quiz on the first lesson day of the week, during lesson time
-    if (!isFirstLessonDay(classId)) {
+    const { first, within } = quizLessonWindow(classId, { now, classes: state.get('allSchoolClasses') || [],
+        overrides: state.get('allScheduleOverrides') || [], endDates: state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {} });
+    if (!first) {
         return 'not_first_lesson';
     }
-    if (!isWithinLessonTime(classId)) {
+    if (!within) {
         return 'outside_time';
     }
 
@@ -82,95 +86,6 @@ export function getQuizButtonState(classId) {
     if (students.length === 0) return null;
 
     return { classId, classData };
-}
-
-// =============================================================================
-// 2. FIRST-LESSON-OF-THE-WEEK LOGIC
-// =============================================================================
-
-function isFirstLessonDay(classId) {
-    const classes = state.get('allSchoolClasses') || [];
-    const classData = classes.find(c => c.id === classId);
-    if (!classData || !classData.scheduleDays || classData.scheduleDays.length === 0) return false;
-
-    const today = new Date();
-    const todayDayOfWeek = today.getDay();
-
-    // Check if class meets today
-    const scheduleDays = classData.scheduleDays.map(Number);
-    if (!scheduleDays.includes(todayDayOfWeek)) return false;
-
-    // Check that today is the first scheduled day in the week for this class
-
-    // Check if there's an earlier scheduled day this week that was cancelled
-    // If so, and today is the next available day, it should also count
-    const earliestAvailableDay = getEarliestAvailableDayThisWeek(classData);
-    return todayDayOfWeek === earliestAvailableDay;
-}
-
-function getEarliestAvailableDayThisWeek(classData) {
-    const scheduleOverrides = state.get('allScheduleOverrides') || [];
-    const today = new Date();
-    const todayDayOfWeek = today.getDay();
-    const todayStr = utils.getTodayDateString();
-
-    const scheduleDays = (classData.scheduleDays || []).map(Number).sort((a, b) => a - b);
-
-    for (const day of scheduleDays) {
-        if (day < todayDayOfWeek) {
-            // This day has already passed this week
-            const dayOffset = day - todayDayOfWeek;
-            const pastDate = new Date(today);
-            pastDate.setDate(today.getDate() + dayOffset);
-            const pastDateStr = utils.getDDMMYYYY(pastDate);
-
-            const wasCancelled = scheduleOverrides.some(o =>
-                o.classId === classData.id &&
-                o.date === pastDateStr &&
-                o.isCancelled === true
-            );
-
-            if (wasCancelled) continue;
-            // Already passed without being cancelled — not relevant for today
-            continue;
-        }
-
-        if (day === todayDayOfWeek) {
-            // Today
-            const todayCancelled = scheduleOverrides.some(o =>
-                o.classId === classData.id &&
-                o.date === todayStr &&
-                o.isCancelled === true
-            );
-            if (!todayCancelled) return day;
-            continue;
-        }
-
-        // Future day — but we don't care about future days for "first lesson" check
-        // We only care about what's happening today
-    }
-
-    return todayDayOfWeek; // Fallback
-}
-
-function isWithinLessonTime(classId) {
-    const classes = state.get('allSchoolClasses') || [];
-    const classData = classes.find(c => c.id === classId);
-    if (!classData) return false;
-
-    // Older classes may not have explicit times yet; treat as whole-day eligibility.
-    if (!classData.timeStart && !classData.timeEnd) return true;
-
-    const startMinutes = utils.parseClockToMinutes(classData.timeStart);
-    const endMinutes = utils.parseClockToMinutes(classData.timeEnd);
-    if (startMinutes == null || endMinutes == null) {
-        // Be permissive for malformed legacy time strings instead of hiding the button.
-        return true;
-    }
-
-    const now = new Date();
-    const currentMinutes = (now.getHours() * 60) + now.getMinutes();
-    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
 }
 
 // =============================================================================
@@ -266,7 +181,7 @@ export function getQuizState(classId) {
  * 'no_questions' | 'no_students' | 'all_absent'.
  */
 export async function loadQuizForClass(classId, { quiz: knownQuiz = null, participationHistory = null } = {}) {
-    const quiz = knownQuiz || await getQuizForClass(classId);
+    const quiz = knownQuiz || await getQuizForClass(classId, getISOWeekKey());
     if (!quiz || !quiz.questions || quiz.questions.length === 0) return 'no_questions';
 
     const students = state.get('allStudents')?.filter(s => s.classId === classId) || [];
@@ -282,6 +197,7 @@ export async function loadQuizForClass(classId, { quiz: knownQuiz = null, partic
     if (presentStudents.length === 0) return 'all_absent';
 
     const qs = initQuiz(classId);
+    qs.weekKey = quiz.weekKey || getISOWeekKey();
     // Every kind (choice, Listen and choose, Picture question, Fix the sentence) plays as four gems.
     // Typed-answer questions from very old quizzes are left out of the live show.
     qs.questions = [...quiz.questions].filter((q) => q.type === 'mcq' && Array.isArray(q.options) && q.options.length >= 2);
@@ -344,7 +260,7 @@ export function getActiveTurn(classId) {
 /** True when this class has a quiz that was started and not finished in this page session. */
 export function hasResumableQuiz(classId) {
     const qs = quizState[classId];
-    if (!qs || !qs.inProgress) return false;
+    if (!qs || !qs.inProgress || (qs.weekKey && qs.weekKey !== getISOWeekKey())) return false;
     return qs.attempts.length > 0 || qs.answeredQuestions.length > 0 || Boolean(qs.currentQuestion);
 }
 
@@ -392,7 +308,7 @@ export async function handleAnswer(classId, selectedAnswer, correct) {
 
     // Saved in the background: the verdict appears at once, even on a slow connection.
     // The rewards are paid from the attempts kept here, not from this log.
-    logQuizAttempt(classId, attempt).catch((e) => console.warn('Failed to log quiz attempt:', e));
+    logQuizAttempt(classId, attempt, qs.weekKey).catch((e) => console.warn('Failed to log quiz attempt:', e));
 
     let questionPassedToNextStudent = false;
     let questionResolved = false;
@@ -535,7 +451,7 @@ export async function finalizeQuiz(classId) {
     };
 
     try {
-        const rewardResult = await distributeQuizRewards(classId, results, { attempts: qs.attempts || [] });
+        const rewardResult = await distributeQuizRewards(classId, results, { attempts: qs.attempts || [], playWeek: qs.weekKey });
         if (rewardResult?.alreadyPaid) return results;
 
         // Every hero who took a turn, with what they earned, for the curtain call.
@@ -586,7 +502,7 @@ export async function finalizeQuiz(classId) {
         // The rewards are paid by now: saving the curtain call gets a few tries on a shaky connection.
         for (let attempt = 0; ; attempt += 1) {
             try {
-                await markQuizCompleted(classId, finalResults);
+                await markQuizCompleted(classId, finalResults, qs.weekKey);
                 break;
             } catch (error) {
                 if (attempt >= 2) {

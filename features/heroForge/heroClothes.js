@@ -15,8 +15,10 @@ export const heroNow = (id, more = {}) => { const student = live(id); return wit
 
 /** Paints a hero's portrait and saves both: new clothes from the Market, or of a new level. False when another hero was saved meanwhile. */
 export async function wearHero(id, hero) {
-    const was = live(id)?.livingPortrait; const [{ heroPicture }, { saveLivingHero }] = await Promise.all([import('../heroArt/element.js'), import('./openForge.js')]); const picture = await asBase64(await heroPicture(hero, 512));
-    if (live(id)?.livingPortrait !== was) return false; await saveLivingHero(id, hero, picture); return true;
+    const was = live(id)?.avatar; if (!was || was !== live(id)?.livingPortrait) return false; const [{ heroPicture }, { saveLivingHero }] = await Promise.all([import('../heroArt/element.js'), import('./openForge.js')]); const picture = await asBase64(await heroPicture(hero, 512));
+    if (live(id)?.avatar !== was) return false;
+    try { await saveLivingHero(id, hero, picture, was); return true; }
+    catch (error) { if (error?.details?.reason === 'changed') return false; throw error; }
 }
 async function dress(id, more) {
     const student = live(id); const was = livingHeroOf(student); if (!was) return false; const hero = withStanding(was, { ...standingOf(student, scoreOf(id)), ...more }); if (hero === was) return false;

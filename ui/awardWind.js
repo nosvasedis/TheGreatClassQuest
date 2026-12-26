@@ -6,6 +6,7 @@ import { WIND_TIMES, windInDelays, windInKeyframes, windOut } from '../features/
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const flights = new Map(); // cloud element -> its running animation
+const leaverInert = new WeakMap();
 const leavers = new Map(); // what the breeze is carrying off -> its animation
 let gust = 0;
 
@@ -34,7 +35,15 @@ function land(el) {
 function stopAwardWind() {
     [...flights.keys()].forEach(land);
     // The class may have been changed back meanwhile, so the same clouds are wanted again.
-    leavers.forEach((leaving, el) => { leaving.cancel(); el.style.pointerEvents = ''; });
+    leavers.forEach((leaving, el) => {
+        leaving.cancel();
+        if (leaverInert.has(el)) {
+            const previous = leaverInert.get(el);
+            el.inert = previous.inert;
+            el.style.pointerEvents = previous.pointerEvents;
+            leaverInert.delete(el);
+        }
+    });
     leavers.clear();
 }
 
@@ -49,6 +58,9 @@ export async function blowAwardCloudsAway(list) {
         const { delay, to } = windOut(box, n, window.innerWidth);
         // A cloud still flying in turns from where it is; one at rest starts from its place.
         const from = flights.has(el) ? {} : { transform: 'none', opacity: 1 };
+        if (!leaverInert.has(el)) leaverInert.set(el, { inert: el.inert, pointerEvents: el.style.pointerEvents });
+        // The card itself opts in to pointer-events; the ancestor's none is not enough.
+        el.inert = true;
         el.style.pointerEvents = 'none';
         leavers.set(el, el.animate([from, to], { duration: WIND_TIMES.out, delay, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)', fill: 'forwards' }));
     });

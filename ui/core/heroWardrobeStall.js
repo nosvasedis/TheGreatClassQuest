@@ -49,7 +49,7 @@ export function showWardrobeShopper(studentId, purse = {}) { if (studentId !== s
 function tryOn(ids, on) { for (const id of ids) { const w = wareById(id); if (on) tried.set(w.slot, id); else if (tried.get(w.slot) === id) tried.delete(w.slot); } }
 async function wear() {
     const { own, hero } = inMirror(); const id = shopper; if (!own || busy) return; busy = true; paintRoom();
-    try { const { wearHero } = await import('../../features/heroForge/heroClothes.js'); await wearHero(id, hero); busy = false; if (shopper === id) { tried = new Map(); paintRoom({ act: 'spin>proud' }); } import('../../features/avatar.js').then((m) => m.refreshVisibleStudentPortraits?.()).catch(quietly('portraits')); } catch (error) { console.error('The new clothes were not saved:', error); busy = false; paintRoom(); showToast('The clothes could not be saved. Please try again.', 'error'); }
+    try { const { wearHero } = await import('../../features/heroForge/heroClothes.js'); const saved = await wearHero(id, hero); busy = false; if (!saved) { if (shopper === id) { paintRoom(); showToast('The clothes could not be saved. Please try again.', 'error'); } return; } if (shopper === id) { tried = new Map(); paintRoom({ act: 'spin>proud' }); } import('../../features/avatar.js').then((m) => m.refreshVisibleStudentPortraits?.()).catch(quietly('portraits')); } catch (error) { console.error('The new clothes were not saved:', error); busy = false; paintRoom(); showToast('The clothes could not be saved. Please try again.', 'error'); }
 }
 async function make() { const student = studentAt(shopper); if (!student) return; const { openLivingHeroFor } = await import('../../features/heroForge/openForge.js'); await openLivingHeroFor(student, { refresh: () => paintRoom({ act: 'wave' }) }); }
 

@@ -28,7 +28,7 @@ export function starsByDay(logs = []) {
  * @returns {{ studentId: string, name: string, avatar: string, sealId: string, date: string, found: number, at: number }[]}
  */
 export function sealsOnRoad({ students = [], scoreOf = () => null, days = new Map(), reach = 0, monthKey = '' } = {}) {
-    const stars = [...days.entries()];
+    const stars = [...days.entries()].filter(([day]) => !monthKey || day.startsWith(`${monthKey}-`));
     const total = stars.reduce((n, [, stars]) => n + Math.max(0, stars), 0);
     const now = Math.min(100, Math.max(0, Number(reach) || 0));
     const standing = (date) => {

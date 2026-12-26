@@ -2,6 +2,9 @@
 
 /** Last class id used to render Scholar's Scroll (for swap animations on header class change). */
 let lastRenderedScrollClassId = null;
+let scrollRenderGeneration = 0;
+let swappingClass = false;
+let starfallGeneration = 0;
 
 function scrollMotionReduced() {
     return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -43,6 +46,7 @@ function waitForAnimation(el, animName, fallbackMs) {
         const finish = () => {
             if (done) return;
             done = true;
+            clearTimeout(timer);
             el.removeEventListener('animationend', onEnd);
             resolve();
         };
@@ -50,7 +54,7 @@ function waitForAnimation(el, animName, fallbackMs) {
             if (e.target === el && e.animationName === animName) finish();
         };
         el.addEventListener('animationend', onEnd);
-        setTimeout(finish, fallbackMs);
+        const timer = setTimeout(finish, fallbackMs);
     });
 }
 
@@ -58,15 +62,15 @@ function bumpInnerReflow(inner) {
     if (inner) void inner.offsetWidth;
 }
 
-async function playInnerEnter(inner) {
+async function playInnerEnter(inner, current) {
     if (!inner || scrollMotionReduced()) return;
     inner.classList.remove('scroll-dashboard-inner--swap-out');
     inner.classList.add('scroll-dashboard-inner--swap-in');
     await waitForAnimation(inner, 'scroll-dash-inner-swap-in', 560);
-    inner.classList.remove('scroll-dashboard-inner--swap-in');
+    if (current()) inner.classList.remove('scroll-dashboard-inner--swap-in');
 }
 
-async function playInnerClassSwap(inner, runRender) {
+async function playInnerClassSwap(inner, runRender, current) {
     if (!inner || scrollMotionReduced()) {
         runRender();
         return;
@@ -74,12 +78,13 @@ async function playInnerClassSwap(inner, runRender) {
     inner.classList.remove('scroll-dashboard-inner--swap-in');
     inner.classList.add('scroll-dashboard-inner--swap-out');
     await waitForAnimation(inner, 'scroll-dash-inner-swap-out', 400);
+    if (!current()) return;
     runRender();
     inner.classList.remove('scroll-dashboard-inner--swap-out');
     bumpInnerReflow(inner);
     inner.classList.add('scroll-dashboard-inner--swap-in');
     await waitForAnimation(inner, 'scroll-dash-inner-swap-in', 560);
-    inner.classList.remove('scroll-dashboard-inner--swap-in');
+    if (current()) inner.classList.remove('scroll-dashboard-inner--swap-in');
 }
 
 // --- IMPORTS ---
@@ -573,8 +578,13 @@ export function avatarMarkup(student, cls = 'sdy-av', { enlargeable = false } = 
 
 export async function renderScholarsScrollTab(selectedClassId = null, opts = {}) {
     const subtleReenter = opts.subtleReenter === true;
-    const currentVal = selectedClassId || state.get('globalSelectedClassId');
+    const activeClass = state.get('globalSelectedClassId');
+    // Lazy callers may have captured the previous header selection before the module loaded.
+    if (selectedClassId && selectedClassId !== activeClass) return;
+    const currentVal = selectedClassId || activeClass;
     const inner = document.getElementById('scroll-dashboard-inner');
+    // Same-class live data arriving during a swap will be read by the pending render.
+    if (currentVal && lastRenderedScrollClassId === currentVal && swappingClass) return;
 
     if (currentVal) {
         const prevRendered = lastRenderedScrollClassId;
@@ -583,21 +593,29 @@ export async function renderScholarsScrollTab(selectedClassId = null, opts = {})
         if (prevRendered !== currentVal) Object.assign(rollPrefs, { tier: 'all', paper: '' });
 
         lastRenderedScrollClassId = currentVal;
+        const generation = classChanged || firstDashboardShow || subtleReenter ? ++scrollRenderGeneration : scrollRenderGeneration;
+        const current = () => generation === scrollRenderGeneration && lastRenderedScrollClassId === currentVal
+            && state.get('globalSelectedClassId') === activeClass;
         setScrollPanelStack(true);
 
         const runRender = () => {
+            if (!current()) return;
             renderTestDesk(currentVal);
-            renderStarfallCallFor(currentVal);
+            renderStarfallCallFor(currentVal, current);
             renderScrollDashboard(currentVal);
         };
 
         if (classChanged) {
-            await playInnerClassSwap(inner, runRender);
+            swappingClass = true;
+            try { await playInnerClassSwap(inner, () => { swappingClass = false; runRender(); }, current); }
+            finally { if (current()) swappingClass = false; }
         } else {
             runRender();
-            if (firstDashboardShow || subtleReenter) await playInnerEnter(inner);
+            if (firstDashboardShow || subtleReenter) await playInnerEnter(inner, current);
         }
     } else {
+        ++scrollRenderGeneration;
+        swappingClass = false;
         lastRenderedScrollClassId = null;
         document.getElementById('scroll-starfall-call')?.remove();
         paintScrollHead(null);
@@ -608,14 +626,15 @@ export async function renderScholarsScrollTab(selectedClassId = null, opts = {})
 }
 
 /** The Starfall waiting for this class's lesson (its module loads only when stars are waiting). */
-function renderStarfallCallFor(classId) {
+function renderStarfallCallFor(classId, current) {
+    const generation = ++starfallGeneration;
     const waiting = findScrollClass(classId)?.pendingStarfalls;
     if (!Array.isArray(waiting) || !waiting.length) {
         document.getElementById('scroll-starfall-call')?.remove();
         return;
     }
     import('./pendingStarfall.js')
-        .then((m) => m.renderStarfallCall(classId, getScrollQueuesHost()))
+        .then((m) => { if (current() && generation === starfallGeneration) m.renderStarfallCall(classId, getScrollQueuesHost()); })
         .catch((error) => console.warn('Starfall call skipped:', error));
 }
 

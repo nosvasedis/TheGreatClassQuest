@@ -54,6 +54,24 @@ import { handleFamilyLoginsClick, setFamilyLoginsListener } from './secretary/fa
 import { wireOfficeFinder } from './secretary/finder.js';
 import { openStudentCard } from './secretary/studentCard.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
+import { createMessageDrafts } from './parent/messageDrafts.mjs';
+
+const officeDrafts = createMessageDrafts();
+const officeFields = new WeakMap();
+function activeOfficeDraft() {
+    const thread = getActiveThread();
+    const user = state.get('currentUserId');
+    return officeDrafts.select(user && JSON.stringify([user, state.getSessionRevision()]), 'office', 'thread',
+        thread?.id && JSON.stringify([thread.studentId, thread.id]));
+}
+function wireOfficeDraft(section) {
+    const field = section.querySelector('#secretary-message-text');
+    if (!field) return;
+    const entry = activeOfficeDraft();
+    officeFields.set(field, entry);
+    field.value = entry?.text || '';
+    setBusyState(field.form.querySelector('button[type="submit"]'), !!entry?.pending, 'Sending...');
+}
 
 
 let listenersWired = false;
@@ -157,6 +175,8 @@ export function renderSecretaryTab(tabKey) {
     const active = document.activeElement;
     const focusId = active?.id && section.contains(active) ? active.id : '';
     const caret = focusId && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+    const oldReply = section.querySelector('#secretary-message-text');
+    if (oldReply) officeDrafts.write(officeFields.get(oldReply), oldReply.value);
     const before = readPlace(section);
     try {
         section.innerHTML = renderer();
@@ -166,6 +186,7 @@ export function renderSecretaryTab(tabKey) {
         return;
     }
     restorePlace(section, before);
+    if (resolved === 'messages') wireOfficeDraft(section);
     if (resolved === getActiveTabKey()) markShelf(resolved);
     wireAssessmentEditorsForTab(resolved);
     revealActiveChips(section);
@@ -176,6 +197,7 @@ export function renderSecretaryTab(tabKey) {
     applySecretaryTierUi();
     if (focusId) {
         const target = document.getElementById(focusId);
+        if (oldReply === active && officeFields.get(oldReply) !== officeFields.get(target)) return;
         target?.focus({ preventScroll: true });
         if (caret && typeof target?.setSelectionRange === 'function') target.setSelectionRange(caret[0], caret[1]);
     }
@@ -788,13 +810,21 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
         if (event.target.id === 'secretary-message-form') {
             event.preventDefault();
             const activeThread = getActiveThread();
-            const body = document.getElementById('secretary-message-text')?.value?.trim();
+            const field = event.target.querySelector('#secretary-message-text');
+            const body = field?.value?.trim();
             const messageType = document.getElementById('secretary-message-type')?.value || 'school-message';
             const sendBtn = document.getElementById('secretary-message-send-btn');
             if (!activeThread || !body) {
                 showToast('Write a message first.', 'info');
                 return;
             }
+            const entry = officeFields.get(field);
+            if (!entry || entry !== activeOfficeDraft()) return;
+            officeDrafts.write(entry, field.value);
+            const session = state.getSessionRevision();
+            const ticket = officeDrafts.begin(entry);
+            if (!ticket) return;
+            let sent = false;
             try {
                 setBusyState(sendBtn, true, 'Sending...');
                 await postCommunicationMessage({
@@ -803,13 +833,17 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
                     body,
                     messageType
                 });
-                document.getElementById('secretary-message-text').value = '';
-                showToast('Message sent.', 'success');
+                sent = true;
+                if (state.getSessionRevision() === session) showToast('Message sent.', 'success');
             } catch (error) {
                 console.error('Could not send secretary message:', error);
-                showToast(error?.message || 'Could not send the message right now.', 'error');
+                if (state.getSessionRevision() === session) showToast(error?.message || 'Could not send the message right now.', 'error');
             } finally {
-                setBusyState(sendBtn, false);
+                const live = document.getElementById('secretary-message-text');
+                const same = live && officeFields.get(live) === entry;
+                if (same) officeDrafts.write(entry, live.value);
+                if (officeDrafts.finish(ticket, sent) && same) live.value = '';
+                if (same) setBusyState(live.form.querySelector('button[type="submit"]'), false);
             }
             return;
         }
@@ -864,6 +898,10 @@ export function wireSecretaryConsoleListeners({ onLogout, onSelectThread }) {
     });
 
     document.getElementById('secretary-screen')?.addEventListener('input', (event) => {
+        if (event.target.id === 'secretary-message-text') {
+            officeDrafts.write(officeFields.get(event.target), event.target.value);
+            return;
+        }
         if (event.target.id === 'holiday-name') {
             updateOwnBreakPreview();
             return;

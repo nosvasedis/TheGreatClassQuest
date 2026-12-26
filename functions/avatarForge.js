@@ -124,21 +124,46 @@ function createAvatarForgeHandlers({ requireStudentManager, requireFeatureEnable
     const { student } = await requireStudentManager(request, studentId);
     if (!request.data?.hero || typeof request.data.hero !== 'object') throw new HttpsError('invalid-argument', 'There is no hero to save.');
     // Class clothes, guild and treasures come from the school's records, never from the request.
-    const score = await getFirestore().doc(`${publicDataPath()}/student_scores/${studentId}`).get();
-    const livingHero = (await loadHeroRecipe()).settleHero(request.data.hero, student, score.exists ? score.data() : {});
+    const db = getFirestore();
+    const studentRef = db.doc(`${publicDataPath()}/students/${studentId}`);
+    const scoreRef = db.doc(`${publicDataPath()}/student_scores/${studentId}`);
+    const changed = () => new HttpsError('failed-precondition', 'The hero changed while it was being painted. Please try again.', { reason: 'changed' });
+    // Old clients omit seen: still protect everything from the manager read onward.
+    const expected = Object.hasOwn(request.data, 'seen') ? request.data.seen : student.avatar || '';
+    if (expected !== (student.avatar || '')) throw changed();
+    const { settleHero, heroKey, normalizeHero } = await loadHeroRecipe();
+    const score = await scoreRef.get();
+    const livingHero = settleHero(request.data.hero, student, score.exists ? score.data() : {});
+    const paintedKey = heroKey(livingHero);
+    if (Object.hasOwn(request.data, 'seen') && heroKey(normalizeHero(request.data.hero)) !== paintedKey) throw changed();
     const { contentType, bytes } = parseImageDataUrl(request.data?.imageDataUrl);
+    const name = `living-${crypto.randomUUID()}`;
     let avatar;
     try {
-      avatar = await uploadPortrait(studentId, bytes, contentType, `living-${crypto.randomUUID()}`);
+      avatar = await uploadPortrait(studentId, bytes, contentType, name);
     } catch (error) {
       console.error('saveLivingHero upload failed:', error?.message || error);
       throw new HttpsError('unavailable', 'The hero could not be stored. Try again in a moment.');
     }
-    const portraitBefore = student.avatar && student.avatar !== student.livingPortrait ? student.avatar : student.portraitBefore || null;
-    await getFirestore().doc(`${publicDataPath()}/students/${studentId}`).update({
-      avatar, livingHero, livingPortrait: avatar, portraitBefore, updatedAt: FieldValue.serverTimestamp()
-    });
-    return { avatar, livingHero, portraitBefore };
+    try {
+      return await db.runTransaction(async (tx) => {
+        const [liveStudent, liveScore] = await Promise.all([tx.get(studentRef), tx.get(scoreRef)]);
+        if (!liveStudent.exists) throw changed();
+        const now = liveStudent.data();
+        if ((now.avatar || '') !== expected || now.createdBy?.uid !== student.createdBy?.uid ||
+            heroKey(settleHero(request.data.hero, now, liveScore.exists ? liveScore.data() : {})) !== paintedKey) throw changed();
+        const portraitBefore = now.avatar && now.avatar !== now.livingPortrait ? now.avatar : now.portraitBefore || null;
+        tx.update(studentRef, { avatar, livingHero, livingPortrait: avatar, portraitBefore, updatedAt: FieldValue.serverTimestamp() });
+        return { avatar, livingHero, portraitBefore };
+      });
+    } catch (error) {
+      // Only a definitive conflict proves this unique upload has no owner. A lost commit reply does not.
+      if (error?.details?.reason === 'changed') {
+        const ext = contentType === 'image/webp' ? 'webp' : contentType === 'image/jpeg' ? 'jpg' : 'png';
+        await dropHeroPortrait(`avatars/${studentId}/${name}.${ext}`).catch(() => {});
+      }
+      throw error;
+    }
   }
 
   return { forgeStudentAvatar, saveStudentAvatar, saveLivingHero };

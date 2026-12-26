@@ -1,7 +1,7 @@
 // features/trialMonths.js — the older months of trials read in this session (rules: trialMonthsCore.mjs).
 import { fetchClassTrialsBetween } from '../db/queries.js';
 import * as state from '../state.js';
-import { createTrialMonths, firstOfSeptember, monthBounds } from './trialMonthsCore.mjs';
+import { createTrialMonths, firstOfSeptember } from './trialMonthsCore.mjs';
 
 /** The first day the Trial History road shows. */
 export const trialYearStart = () => state.getActiveSchoolYearStartDate() || firstOfSeptember();
@@ -9,7 +9,10 @@ export const trialYearStart = () => state.getActiveSchoolYearStartDate() || firs
 const listeners = new Set();
 
 export const trialMonths = createTrialMonths({
-    readMonth: ({ classId, key }) => fetchClassTrialsBetween(classId, monthBounds(key, trialYearStart()))
+    getStart: trialYearStart,
+    getScope: () => JSON.stringify([state.getSessionRevision(), state.get('currentUserId'), state.getActiveSchoolYearKey(),
+        trialYearStart().getTime(), !!state.get('schoolYearState')?.enforceActiveYearQueries]),
+    readMonth: ({ classId, bounds }) => fetchClassTrialsBetween(classId, bounds)
 });
 
 /** After marks were saved or deleted: the months already read stay true without another read. */

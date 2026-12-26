@@ -220,3 +220,27 @@ test('a family note that names a child is caught, in Greek too', () => {
     assert.deepEqual(namesInFamilyNote("Anna's team and ίρις did well.", students), ['Anna', 'Ίρις']);
     assert.deepEqual(namesInFamilyNote('Annabel is a nice word.', students), []);
 });
+
+test('identical weekly totals do not reuse another hero, note, virtue, day, audience or account', () => {
+    const base = buildWeeklyReportModel(fixture());
+    for (const change of [m => { m.shining[0].firstName = 'Other'; }, m => { m.notes = ['Other']; },
+        m => { m.virtues[0].stars++; }, m => { m.days[0].stars++; }]) {
+        const m = structuredClone(base); change(m);
+        assert.notEqual(weeklyReadingKey(m), weeklyReadingKey(base));
+    }
+    assert.equal(weeklyReadingKey(structuredClone(base)), weeklyReadingKey(base));
+    assert.notEqual(weeklyReadingKey(base, { owner: 'A' }), weeklyReadingKey(base, { owner: 'B' }));
+    assert.notEqual(weeklyReadingKey(base, { audience: 'teens' }), weeklyReadingKey(base));
+});
+
+test('accent-insensitive whole names are flagged in family copies and teacher PDFs, not safe text', async () => {
+    const students = [{ name: '\u039c\u03b1\u03c1\u03af\u03b1 X' }];
+    const note = '\u039c\u0391\u03a1\u0399\u0391 did well.';
+    assert.deepEqual(namesInFamilyNote(note, students), [students[0].name.split(' ')[0]]);
+    assert.deepEqual(namesInFamilyNote(note.replace(' ', 'na '), students), []);
+    const model = buildWeeklyReportModel(fixture()), reading = { story:'Good week.', wins:[], watch:[], familyNote:note };
+    assert.match(buildWeeklyReportText(model, reading, students), /Take the name out/);
+    const { renderReportPrintBlocks } = await import('../ui/modals/weeklyReportView.mjs');
+    assert.match(renderReportPrintBlocks(model, reading, students).join(''), /Take the name out/);
+    assert.doesNotMatch(renderReportPrintBlocks(model, { ...reading, familyNote:'Great teamwork.' }, students).join(''), /Take the name out/);
+});

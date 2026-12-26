@@ -19,6 +19,11 @@ test('a seal stands where the party stood that day; quiet, late and older ones s
     assert.deepEqual(sealsOnRoad({ students, scoreOf: () => null, days, reach: 60, monthKey: '2026-10' }), []);
 });
 
+test('older and newer award logs cannot move this month’s seal markers', () => {
+    const mixed = new Map([...days, ['2026-09-30', 100], ['2026-11-01', 10]]);
+    assert.deepEqual(sealsOnRoad({ students, scoreOf: (id) => scores[id], days: mixed, reach: 60, monthKey: '2026-10' }), road());
+});
+
 test('neighbours share a marker, the newest seal on top', () => {
     const stones = sealStones([{ at: 10, date: '2026-10-02', found: 1, sealId: 'x' }, { at: 13, date: '2026-10-03', found: 2, sealId: 'y' }, { at: 40, date: '2026-10-09', found: 3, sealId: 'z' }]);
     assert.deepEqual(stones.map((s) => [s.at, s.top.sealId, s.seals.length]), [[11.5, 'y', 2], [40, 'z', 1]]);

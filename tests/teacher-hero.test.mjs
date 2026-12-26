@@ -107,3 +107,9 @@ test('a class shows its own teacher only', () => {
     const bare = { id: 'b', createdBy: { uid: 't1' } }; const other = { id: 'c', createdBy: { uid: 't2' } }; const old = { id: 'd', status: 'archived', createdBy: { uid: 't1' } };
     assert.deepEqual(classesToRefresh([mine, bare, other, old], 't1', url).map((c) => c.id), ['b']); assert.deepEqual(classesToRefresh([mine, bare, other], 't1', '').map((c) => c.id), ['a']);
 });
+
+test('a closed or old-year class cannot prevent active class portraits refreshing', () => {
+    const owner = { createdBy: { uid: 'teacher' }, schoolYearKey: '2026' };
+    const rows = [{ ...owner, id: 'live' }, { ...owner, id: 'closed', status: 'closed' }, { ...owner, id: 'old', schoolYearKey: '2025' }, { ...owner, id: 'old-active', activeSchoolYearKey: '2025' }];
+    assert.deepEqual(classesToRefresh(rows, 'teacher', 'https://x/new.webp', '2026').map((c) => c.id), ['live']);
+});

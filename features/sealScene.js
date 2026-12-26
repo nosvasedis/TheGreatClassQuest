@@ -171,12 +171,12 @@ export function openSealPressing(groups) {
 
 /** Everything the class's page shows, from what the app already holds. */
 async function classModel(classId) {
+    const { getClassQuestProgressData } = await import('./worldMap.js');
+    const { getSealOutlook } = await import('./heroSeals.js');
     const own = (state.get('allTeachersClasses') || []).some((c) => c.id === classId);
     const classData = (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
         || (state.get('allTeachersClasses') || []).find((c) => c.id === classId);
     if (!classData) return null;
-    const { getClassQuestProgressData } = await import('./worldMap.js');
-    const { getSealOutlook } = await import('./heroSeals.js');
     const students = (state.get('allStudents') || []).filter((s) => s.classId === classId && s.enrollmentStatus !== 'inactive')
         .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
@@ -189,18 +189,19 @@ async function classModel(classId) {
         reach,
         monthKey: utils.getLocalIsoDateString(now).slice(0, 7)
     });
+    const stones = sealStones(onRoad, window.innerWidth < 760 ? 15 : 5);
     return {
         name: classData.name || 'Class',
         logo: classData.logo || '',
         month: now.toLocaleString('en-GB', { month: 'long' }),
         reach,
         // A phone's road is short: seals share a stone sooner there.
-        stones: sealStones(onRoad, window.innerWidth < 760 ? 15 : 5),
+        stones: own ? stones : stones.map(({ at, top, seals }) => ({ at, count: seals.length, top: { sealId: top.sealId } })),
         close: own ? sealsWithinReach(students.map((student) => ({ student, outlook: getSealOutlook(student.id) }))) : [],
-        heroes: students.map((student) => {
+        heroes: own ? students.map((student) => {
             const book = buildSealBookView({ student, heroSeals: scores.get(student.id)?.heroSeals });
             return { student, count: book.earnedCount, total: FULL_BOOK, latest: book.pressed.slice(0, 3) };
-        }),
+        }) : [],
         // Another teacher's class shows its road, never its children's books.
         canOpen: own
     };
@@ -213,6 +214,7 @@ export async function openClassSeals(classId) {
     const host = open(classSheetHtml(model), { label: `Hero Seals of ${model.name}` });
     host.querySelector('.ssc__close')?.focus({ preventScroll: true });
     sound('click');
+    if (!model.canOpen) return;
     const { ensureHeroSealsForClass } = await import('./heroSeals.js');
     await ensureHeroSealsForClass(classId);
     if (scene?.host !== host) return;

@@ -44,7 +44,7 @@ const logo = (row) => (row.logo ? classLogoHtml(row.logo) : '');
 /** @param view features/rescue/rescue.js#buildRescueView. `options.api` replaces the live module (preview page). */
 export function openRescueStage(view, options = {}) {
     if (el || !view) return;
-    api = options.api || live; v = view; mode = 'place'; m = plan = film = null; help = 0; shown = null; focus = [50, 50, 1];
+    api = options.api || live; v = view; mode = 'place'; m = plan = film = saving = null; help = 0; shown = null; focus = [50, 50, 1];
     opener = document.activeElement;
     el = document.createElement('div');
     el.id = 'great-rescue';
@@ -62,13 +62,14 @@ export function openRescueStage(view, options = {}) {
     el.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', frame);
-    unsub = [api.subscribeRescue?.((next) => { if (next && next.rescue.rescueId === v.rescue.rescueId) { v = next; if (mode === 'place') draw(); } }), state.subscribe('globalSelectedClassId', () => { if (mode === 'place' && el) { draw(); goHome(); } })].filter(Boolean);
+    const opening = el;
+    unsub = [api.subscribeRescue?.((next) => { if (el === opening && next && next.rescue.rescueId === v.rescue.rescueId) { v = next; if (mode === 'place') draw(); } }), state.subscribe('globalSelectedClassId', () => { if (mode === 'place' && el === opening) { draw(); goHome(); } })].filter(Boolean);
     loadClassIcons?.();
     warmRescueSounds();
     // The place is shown once its pictures can be painted, never half empty.
     const first = [...el.querySelectorAll('.grc-land__lost, .grc-land__saved')].map((i) => i.decode().catch(() => {}));
     Promise.race([Promise.all(first), new Promise((r) => { setTimeout(r, 2500); })]).then(() => {
-        if (!el) return;
+        if (el !== opening) return;
         el.classList.add('is-open'); draw(); goHome(0);
         const story = waiting();
         if (story) startFilm(story); else { rescueMusic('place', v.rescue.season.id); }
@@ -82,9 +83,11 @@ export function closeRescueStage() {
     clearTimeout(film?.timer); clearTimeout(slipTimer);
     unsub.forEach((f) => f()); unsub = [];
     document.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', frame);
+    old.removeEventListener('click', onClick);
+    old.inert = true;
     stopRescueSounds();
     document.documentElement.classList.remove('is-great-rescue');
-    el = null; m = null; film = null;
+    el = null; m = null; plan = null; film = null; saving = null;
     old.classList.remove('is-open'); old.classList.add('is-leaving');
     setTimeout(() => old.remove(), calm() ? 0 : 320);
     opener?.focus?.({ preventScroll: true });
@@ -205,7 +208,10 @@ function step(action) {
     else rescueSound('tap');
     if (m.phase === 'done') { finish(); return; }
     draw();
-    if (m.phase === 'out') setTimeout(goneDark, calm() ? 300 : 2100);
+    if (m.phase === 'out') {
+        const opening = el, mission = m;
+        setTimeout(() => { if (el === opening && m === mission) goneDark(); }, calm() ? 300 : 2100);
+    }
 }
 
 const TEASES = ['Hee hee! This spark is mine!', 'Oops! I like that one!', 'Yum! Light!', 'Thank you, thank you!', 'Ha! Too slow!'];
@@ -233,17 +239,20 @@ async function goneDark() {
 }
 
 async function finish() {
-    if (saving) return;
+    if (saving || !el || !plan || !m) return;
+    const opening = el, missionPlan = plan;
+    const alive = () => el === opening && plan === missionPlan;
     const spoke = plan.order.slice(0, Math.min(plan.order.length, m.turn + 1));
     const card = () => { m = null; mode = 'result'; draw(); };
     $('.grc-ui').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
         saving = api.saveMission({ rescueId: v.rescue.rescueId, targetId: plan.target.classId, classId: plan.classId, className: plan.name, missions: plan.target.missions, kind: plan.kind, spoke, now: today() });
         const saved = await saving;
+        if (!alive()) return;
         saving = null;
-        if (!el) return;
         card();
         if (saved.late) { morphInto($('.grc-ui'), message('The week is already over', 'Another class’s app has closed the week. Your mission was still a good one!')); return; }
+        if (saved.saved === false) { morphInto($('.grc-ui'), message('The road has moved on', 'Another mission has already been saved. Back to the rescue to see what is next.')); return; }
         // The colour melts back in front of the class, on the picture they will see all week.
         const id = v.rescue.season.id;
         const ids = v.rows.map((r) => r.classId);
@@ -253,12 +262,12 @@ async function finish() {
         const light = [...shown.light];
         const share = saved.ready ? 1 : Math.min(1, ((target?.done || 0) + 1) / plan.target.missions);
         at.corners.forEach((c) => { light[c] = Math.max(light[c], share); });
-        setTimeout(() => { if (el) { setLights({ ...shown, light }); rescueSound(saved.ready ? 'part' : 'half'); rescueMusic('place', id); } }, calm() ? 0 : 500);
-        setTimeout(() => { if (el && mode === 'result') morphInto($('.grc-ui'), V.wonMissionUi({ season: id, ready: saved.ready, helped: Boolean(plan.helping), name: plan.helping || plan.name })); }, calm() ? 100 : 2600);
+        setTimeout(() => { if (alive() && mode === 'result') { setLights({ ...shown, light }); rescueSound(saved.ready ? 'part' : 'half'); rescueMusic('place', id); } }, calm() ? 0 : 500);
+        setTimeout(() => { if (alive() && mode === 'result') morphInto($('.grc-ui'), V.wonMissionUi({ season: id, ready: saved.ready, helped: Boolean(missionPlan.helping), name: missionPlan.helping || missionPlan.name })); }, calm() ? 100 : 2600);
     } catch (error) {
-        saving = null;
         console.warn('The Great Rescue: the mission was not saved.', error);
-        if (!el) return;
+        if (!alive()) return;
+        saving = null;
         const ui = $('.grc-ui');
         mode = 'result';
         morphInto(ui, message('We could not save it yet', 'The mission is finished, but the internet did not answer.', 'retry', 'Save again'));

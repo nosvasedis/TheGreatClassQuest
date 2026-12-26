@@ -51,3 +51,14 @@ test('teacher edits are optional additions and removals', () => {
     assert.match(edited.summary, /Describing animals/);
     assert.deepEqual(applyLearnedTodayEdits(learned).items, learned.items);
 });
+
+test('eight activity slots and a long summary never displace the separate assignment slip', () => {
+    const categories = Array.from({length: 9}, (_, i) => `Grammar category ${i} ${'review '.repeat(16)}`);
+    const text = 'Read page 12. ' + 'Practise vocabulary and spelling. '.repeat(8);
+    const learned = collectLearnedToday({ quiz: { playedToday: true, curriculum: { categories } }, assignment: { createdToday: true, text } });
+    assert.equal(learned.items.filter(i => i.source === 'quiz').length, 8);
+    assert.equal(learned.items.at(-1).source, 'homework');
+    assert.equal(learned.items.at(-1).detail, text.trim());
+    assert.match(learned.summary, /Next quest: Read page 12/);
+    assert.ok(learned.summary.length <= 600);
+});

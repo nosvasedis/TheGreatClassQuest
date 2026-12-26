@@ -51,13 +51,36 @@ test('ceremony.js imports getDoc from the Firebase adapter', () => {
   );
 });
 
-test('Story Weaver creates the class story parent before the first chapter', () => {
+test('Story Weaver first commits an owned class parent, then the chapter and active-year bonus', async () => {
+  const { commitStoryPage } = await import('../features/trainingGrounds/storyCommit.mjs');
   const fn = lockInSentenceFn();
-  assert.match(fn, /storyDocExists/);
-  assert.match(
-    fn,
-    /if\s*\(\s*!storyDocExists\s*\)[\s\S]*await setDoc\(\s*storyDocRef[\s\S]*await setDoc\(\s*newHistoryDoc/
-  );
+  assert.match(fn, /storyRef: storyDocRef, pageRef: newHistoryDoc, classRef, classId, mayNeedParent: !storyDocExists/);
+  assert.match(fn, /yearKey: state.getActiveSchoolYearKey\(\)/);
+  const c = { id: 'class' }, story = { id: 'class' }, page = { id: 'page' };
+  const teacher = { uid: 'teacher', name: 'Teacher' }, year = '2026-2027';
+  const docs = new Map([[c, { trainingGrounds: { story: { rounds: 1, lastCountedDate: '01-10-2026' } } }]]);
+  const commits = [];
+  const run = async (fn) => {
+    const changes = new Map();
+    const out = await fn({
+      get: async (ref) => ({ exists: () => docs.has(ref), data: () => docs.get(ref) }),
+      set(ref, value) {
+        if (ref === page) assert.deepEqual(docs.get(story), { createdBy: teacher }, 'the parent must already be committed');
+        changes.set(ref, value);
+      },
+      update: (ref, fields) => changes.set(ref, { ...docs.get(ref), ...fields })
+    });
+    for (const [ref, value] of changes) docs.set(ref, value);
+    commits.push([...changes.keys()]);
+    return out;
+  };
+  await commitStoryPage({ run, storyRef: story, pageRef: page, classRef: c, classId: c.id, teacher, mayNeedParent: true,
+    expectedPage: '', expectedSentence: '', sentence: 'Our new story', word: 'story', today: '02-10-2026', now: 1,
+    students: [{ id: 'hero', classId: c.id }], attendance: [], yearKey: year });
+  assert.deepEqual(commits[0], [story]);
+  assert.deepEqual(new Set(commits[1]), new Set([story, page, c]));
+  assert.equal(docs.get(c)['trainingPending.story.r2'].yearKey, year);
+  assert.equal(docs.get(story).currentPageId, page.id);
 });
 
 test('saving an avatar refreshes Award Stars, Students, and Home', () => {

@@ -124,7 +124,7 @@ export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, 
         document.removeEventListener('keydown', onKey);
         root.classList.add('is-leaving');
         setTimeout(() => root.remove(), 420);
-        if (typeof onClose === 'function') onClose();
+        if (typeof onClose === 'function') onClose(root.dataset.phase);
     };
     const onKey = (event) => {
         if (event.key === 'Escape') close();
@@ -194,5 +194,37 @@ export async function offerTrainingMilestoneStar({ gameKey, classId, round = 0 }
         className: cls?.name || '',
         heroCount,
         award: () => actions.awardTrainingBonusToClass(classId, gameKey, { milestoneKey, quiet: true })
+    });
+}
+
+
+// Recovery uses the same painted card, not a second award flow.
+export async function presentPendingMilestone({ gameKey, classId, pending, inScope }) {
+    const [state, actions] = await Promise.all([import('../../state.js'), import('../../db/actions/trainingBonus.js')]);
+    if (!inScope() || document.querySelector('.tgm:not(.is-leaving)')) return false;
+    const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === classId);
+    const key = actions.trainingMilestoneKey(classId, gameKey, pending.round, pending.day);
+    let settled = false;
+    return new Promise((resolve) => {
+        showTrainingMilestone({ gameKey, className: cls?.name || '', heroCount: pending.heroes.length,
+            award: async () => {
+                if (!inScope()) return { missed: pending.heroes.length || 1 };
+                const live = await actions.transitionTrainingReceipt(classId, gameKey, pending, 'award');
+                if (!live) { settled = true; return { paid: 0, missed: 0 }; }
+                if (!inScope()) return { missed: live.heroes.length || 1 };
+                const result = await actions.awardTrainingBonusToClass(classId, gameKey, { milestoneKey: key, quiet: true, eligibleIds: live.heroes, inScope });
+                if (result?.busy) return { ...result, missed: live.heroes.length || 1 };
+                if (!result.missed && inScope()) { await actions.transitionTrainingReceipt(classId, gameKey, pending, 'paid'); settled = true; }
+                return result;
+            },
+            onClose: async (phase) => {
+                try {
+                    if (!settled && phase === 'ask' && inScope()) {
+                        settled = Boolean(await actions.transitionTrainingReceipt(classId, gameKey, pending, 'dismiss'));
+                    }
+                } catch (error) { console.warn('Milestone decision will be retried.', error); }
+                resolve(settled);
+            }
+        });
     });
 }

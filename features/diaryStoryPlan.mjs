@@ -143,11 +143,17 @@ export function trimToSentences(text, limit) {
 const RESULT = /\b\d+(?:[.,]\d+)?\s*(?:%|percent\b)|\b\d+\s*(?:\/|out of)\s*\d+\b|\b(?:grade|mark|score)s? (?:of|was|were) \d/i;
 
 /** A sentence the diary may never print: a result, or any figure for the youngest leagues. */
-export function breaksNumberRule(sentence, early = false) {
-    return RESULT.test(sentence) || (early && (/\d/.test(sentence) || /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty) (?:gold(?:en)? )?stars?\b/i.test(sentence)));
+export function breaksNumberRule(sentence, early = false, homework = '') {
+    // Numbers printed in an assigned page/exercise are instructions, not academic results.
+    // Permit only a future assignment reference that the teacher actually recorded.
+    const reference = /\b(?:pages?|pp?\.|exercises?|ex\.|units?)\s*\d+(?:\s*[-–]\s*\d+)?/gi;
+    const refs = new Set((String(homework).match(reference) || []).map(x => x.toLowerCase().replace(/\s+/g, '')));
+    const future = /\b(?:will|shall|going to|homework|next lesson|for (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow))\b/i.test(sentence);
+    const ordinary = future ? sentence.replace(reference, match => refs.has(match.toLowerCase().replace(/\s+/g, '')) ? '' : match) : sentence;
+    return RESULT.test(sentence) || (early && (/\d/.test(ordinary) || /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty) (?:gold(?:en)? )?stars?\b/i.test(sentence)));
 }
 
 /** The text without the sentences that break a number rule. */
-export function dropForbiddenSentences(text, early = false) {
-    return splitSentences(text).filter((s) => !breaksNumberRule(s, early)).join(' ');
+export function dropForbiddenSentences(text, early = false, homework = '') {
+    return splitSentences(text).filter((s) => !breaksNumberRule(s, early, homework)).join(' ');
 }

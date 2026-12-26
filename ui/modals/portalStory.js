@@ -175,6 +175,9 @@ function play(host, story) {
         if (chapter === 'is-ch2') stage.classList.add(open ? 'is-open' : story.variant === 'guardian' ? 'is-guarded' : 'is-shut');
         if (chapter !== 'is-end') return;
         ended = true;
+        // Every score event has already been queued by the closing beat. Let the final sound
+        // ring out unchanged, but stop polling the clock; closing will still fade it.
+        cancelAnimationFrame(clock);
         const end = frame.querySelector('[data-ps-end]');
         end.inert = false;
         end.querySelector('.ps-btn--main')?.focus({ preventScroll: true });
@@ -200,7 +203,7 @@ function play(host, story) {
         import('../../audio.js').then(async ({ ensureAudioReady, playJourneyMusic }) => {
             if (!await ensureAudioReady() || gone || ended) return;
             music = playJourneyMusic(portalNotes(story, beats));
-            const tick = () => { if (!music) return; music.at(performance.now() - zero); clock = requestAnimationFrame(tick); };
+            const tick = () => { if (!music || gone || ended) return; music.at(performance.now() - zero); clock = requestAnimationFrame(tick); };
             tick();
         }).catch(quietly('ui/modals/portalStory.js'));
     };

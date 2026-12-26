@@ -13,6 +13,8 @@ import '../styles/class_sky.css';
 import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { playSound } from '../audio.js';
+import { getEffectiveHolidayRanges } from '../utils/schoolCalendar.mjs';
+import { getSchoolYearOpeningDay } from '../utils/schoolYearOpening.mjs';
 import { escapeHtml } from '../utils/html.mjs';
 import { morphChildNodes } from '../utils/domMorph.mjs';
 import { getQuestLeagueDefinition } from '../constants.js';
@@ -31,6 +33,7 @@ const HEM = 24;
 const MARGIN = 14;
 
 let isOpen = false;
+let opening = 0;
 let running = [];
 /** The pill's width as a part of the sheet's: how narrow the sky is when it starts to come down. */
 let fromX = 0.3;
@@ -78,11 +81,15 @@ function lessonsOn(dateString) {
 
 /** Looked up once per opening (and again if classes or the calendar changed meanwhile). */
 function nextLessons(classes) {
-    const key = [
+    const key = JSON.stringify([
         utils.getTodayDateString(),
-        (state.get('allScheduleOverrides') || []).length,
-        ...classes.map((c) => `${c.id}${c.scheduleDays}${c.timeStart}`)
-    ].join('|');
+        (state.get('allScheduleOverrides') || []).map(({ classId, date, type, timeStart, timeEnd }) => [classId, date, type, timeStart, timeEnd]),
+        state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {},
+        getEffectiveHolidayRanges(),
+        getSchoolYearOpeningDay(),
+        classes.map((c) => c.id),
+        (state.get('allSchoolClasses') || []).map(({ id, scheduleDays, timeStart, timeEnd }) => [id, scheduleDays, timeStart, timeEnd])
+    ]);
     if (nextDays.key !== key) {
         nextDays = { key, map: nextLessonDays(classes.map((c) => c.id), (d) => lessonsOn(utils.getDDMMYYYY(d))) };
     }
@@ -380,6 +387,7 @@ export function openClassSky({ onPillSync } = {}) {
     const panel = panelEl();
     const pill = pillEl();
     if (!panel || !pill || isOpen) return;
+    const owner = ++opening;
     settle();
     const at = measure();
     if (!at) {
@@ -417,6 +425,7 @@ export function openClassSky({ onPillSync } = {}) {
     } else {
         unfurl(false)?.finished.then(() => {
             // At rest nothing keeps a layer of its own.
+            if (owner !== opening || !isOpen) return;
             stopMotion();
             panel.classList.remove('is-arriving');
         }).catch(() => {});
@@ -437,6 +446,7 @@ export function closeClassSky({ focusPill = false, after = null } = {}) {
     if (focusPill) pill?.focus({ preventScroll: true });
     if (!panel || !isOpen) return Promise.resolve();
     isOpen = false;
+    const owner = ++opening;
     clearInterval(ticker);
     stopMotion();
     panel.classList.remove('is-arriving');
@@ -445,7 +455,7 @@ export function closeClassSky({ focusPill = false, after = null } = {}) {
         ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'both' })
         : unfurl(true);
     return (gone ? ended(gone, CLOSE_MS) : Promise.resolve()).then(() => after).then(() => {
-        if (isOpen) return;
+        if (isOpen || owner !== opening) return;
         panel.classList.add('hidden');
         panel.classList.remove('is-leaving', 'is-picking');
         stopMotion();
@@ -484,7 +494,8 @@ function toggleFollow() {
         }
     };
     // A beat to see the sun come out, then the sky goes home and the class follows.
-    setTimeout(() => { if (isOpen && state.get('classFollowSchedule')) closeClassSky({ focusPill: true }); }, reduced() ? 0 : 520);
+    const owner = opening;
+    setTimeout(() => { if (owner === opening && isOpen && state.get('classFollowSchedule')) closeClassSky({ focusPill: true }); }, reduced() ? 0 : 520);
 }
 
 // ---------------------------------------------------------------------------

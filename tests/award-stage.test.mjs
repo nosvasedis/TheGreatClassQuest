@@ -33,6 +33,19 @@ test('a scene that never leaves cannot hold the others for ever', async () => {
     assert.ok(shown);
 });
 
+test('a later scene releasing first cannot clear the stage while an earlier scene still holds it', async () => {
+    const first = takeStage();
+    const second = takeStage();
+    let shown = 0;
+    whenStageClears(() => { shown += 1; });
+    second();
+    await tick();
+    assert.equal(shown, 0);
+    first();
+    await tick();
+    assert.equal(shown, 1);
+});
+
 test('the Teacher Boon window hands over to its scene and holds the stage while it saves', async () => {
     const { readFileSync } = await import('node:fs');
     const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');

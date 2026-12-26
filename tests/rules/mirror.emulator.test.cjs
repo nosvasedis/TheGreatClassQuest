@@ -75,3 +75,19 @@ mirrorTest('class clothes, guild and treasures come from the records, not from t
   await save('mum', 10, { hero: { ...recipe.heroFromPreset('fox'), calling: 'sage', step: 5, house: 'dragon_flame', mantle: 'dragon_flame', badge: true, relic: 'leg_quill', gold: 999, avatar: 'https://evil' } });
   const h = (await student('anna').get()).data().livingHero; assert.deepEqual([h.calling, h.step, h.house, h.relic, h.gold, h.avatar], ['paladin', 2, 'owl_wisdom', undefined, undefined, undefined]);
 });
+
+mirrorTest('standing, guild and equipped inventory must still match the rendered picture on commit', async () => {
+  await score('anna').update({ inventory: [M(1), { id: 'leg_quill' }] });
+  paint = async () => { await Promise.all([student('anna').update({ heroClass: 'Sage', guildId: 'dragon_flame' }), score('anna').update({ heroLevel: 4, inventory: [M(1)] })]); };
+  const hero = { ...recipe.heroFromPreset('fox'), relic: 'leg_quill', badge: true };
+  await assert.rejects(save('mum', 11, { hero }), (e) => e.details.reason === 'changed');
+  assert.equal(await mirrors('anna'), 1); assert.equal(kept.size, 0); assert.equal((await student('anna').get()).data().avatar, 'old');
+  paint = null;
+  const retry = await save('mum', 11, { hero }); assert.equal(retry.hero.calling, 'sage'); assert.equal(retry.hero.step, 4);
+  assert.equal(retry.hero.house, 'dragon_flame'); assert.equal(retry.hero.relic, undefined); assert.equal(await mirrors('anna'), 0);
+  assert.equal((await save('mum', 11, { hero })).avatar, retry.avatar);
+});
+mirrorTest('unrelated score updates while painting do not make a valid save fail', async () => {
+  paint = () => score('anna').update({ gold: 80 }); const out = await save('mum', 12);
+  assert.equal(out.done, true); assert.equal(await mirrors('anna'), 1); assert.equal((await score('anna').get()).data().gold, 80);
+});

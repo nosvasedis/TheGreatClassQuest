@@ -17,7 +17,7 @@ test('Training Grounds bonus passes by heroes marked absent today', () => {
     const src = read('../db/actions/trainingBonus.js');
     assert.match(src, /export function trainingBonusRoll\(classId\)/);
     assert.match(src, /absentIdsOn\(state\.get\('allAttendanceRecords'\)/);
-    assert.match(src, /const \{ here: studentsInClass \} = trainingBonusRoll\(classId\);/, 'only heroes here today are paid');
+    assert.match(src, /const \{ here \} = trainingBonusRoll\(classId\);/, 'regular payouts use today’s attendance');
     assert.match(src, /HEROES_PER_WRITE = 5/, 'five heroes per write, inside the rules lookup limit');
     const card = read('../ui/modals/trainingMilestone.js');
     assert.match(card, /actions\.trainingBonusRoll\(classId\)/, 'the card counts only heroes here');

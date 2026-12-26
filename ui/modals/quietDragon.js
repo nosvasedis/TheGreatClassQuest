@@ -133,7 +133,7 @@ export function openQuietDragon({ from = 'header', lite: forceLite = null, origi
     // The camera waits at the tunnel's first view, so the lair never flashes before the journey.
     if (journey) {
         camera = flyCamera(stage, { duration: lite ? 2000 : 4200, story: true, paused: true });
-        camera.done.then(() => arrive());
+        camera.done.then(() => { if (seq === openSeq) arrive(); });
     }
     const reveal = () => {
         if (!stage || seq !== openSeq) return;
@@ -237,8 +237,7 @@ function closeQuietDragon() {
     const putAway = () => {
         el.remove();
         if (!stage) releasePictures();
-        document.body.classList.remove('qdr-open');
-        if (!stage) restApp(false);
+        if (!stage) { document.body.classList.remove('qdr-open'); restApp(false); }
     };
     if (gate) {
         const home = pointOf(btn) || { x: window.innerWidth / 2, y: window.innerHeight * 0.62, size: 30 };
@@ -607,9 +606,10 @@ function syncFullscreen() {
 
 async function keepScreenOn(on) {
     try {
-        if (on && !run?.wakeLock && navigator.wakeLock?.request) {
+        if (on && run && !run.wakeLock && navigator.wakeLock?.request) {
+            const owner = run;
             const lock = await navigator.wakeLock.request('screen');
-            if (run) run.wakeLock = lock; else lock.release().catch(() => {});
+            if (run === owner && owner.timer && !owner.wakeLock) owner.wakeLock = lock; else lock.release().catch(() => {});
         } else if (!on && run?.wakeLock) {
             const lock = run.wakeLock;
             run.wakeLock = null;
@@ -624,12 +624,15 @@ function onVisibility() {
 }
 
 async function startSession() {
-    if (!ui.classId || !giftIsReady(ui.gift) || ui.starting) return;
-    ui.starting = true;
-    try { await beginSession(); } finally { if (ui) ui.starting = false; }
+    if (!stage || !ui.classId || !giftIsReady(ui.gift) || ui.starting) return;
+    const owner = ui;
+    const seq = openSeq;
+    owner.starting = true;
+    try { await beginSession(owner, seq); } finally { owner.starting = false; }
 }
 
-async function beginSession() {
+async function beginSession(owner, seq) {
+    const current = () => stage && ui === owner && seq === openSeq;
     const media = navigator.mediaDevices;
     if (!media?.getUserMedia) {
         ui.error = 'This browser cannot use a microphone here. Try Chrome or Edge on the classroom computer.';
@@ -644,20 +647,32 @@ async function beginSession() {
     try {
         stream = await media.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (error) {
+        if (!current()) return;
         ui.error = error?.name === 'NotAllowedError'
             ? 'The dragon needs the microphone to hear the room. Allow it in the browser (the icon in the address bar) and try again.'
             : 'No microphone was found. Plug one in or check the laptop’s sound settings, then try again.';
         renderPanel();
         return;
     }
-    if (!stage) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+    if (!current()) { stream.getTracks().forEach((tr) => tr.stop()); return; }
     ui.error = '';
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const source = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
-    source.connect(analyser);
+    let ctx, analyser;
+    try {
+        ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        source.connect(analyser);
+    } catch (error) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        try { await ctx?.close(); } catch { /* already closed */ }
+        if (current()) {
+            ui.error = 'No microphone was found. Plug one in or check the laptop’s sound settings, then try again.';
+            renderPanel();
+        }
+        return;
+    }
     if (ctx.state === 'suspended') ctx.resume().catch(quietly('ui/modals/quietDragon.js'));
 
     const level = levelByKey(ui.level);
@@ -698,13 +713,15 @@ async function beginSession() {
     stage.classList.remove('is-lulling');
     void stage.offsetWidth;
     stage.classList.add('is-lulling');
-    setTimeout(() => stage?.classList.remove('is-lulling'), 3600);
+    const session = run;
+    const lair = stage;
+    setTimeout(() => lair.classList.remove('is-lulling'), 3600);
     if (panel && !stage.classList.contains('qdr-stage--still')) {
         panel.classList.add('is-leaving');
         await new Promise((resolve) => setTimeout(resolve, 380));
         panel.classList.remove('is-leaving');
     }
-    if (!stage || !run) return;
+    if (!current() || run !== session || !run.stream) return;
     run.calibrateFrom = performance.now();
     run.calibrateUntil = run.calibrateFrom + CALIBRATE_SECONDS * 1000;
     run.last = run.calibrateFrom;
@@ -712,9 +729,9 @@ async function beginSession() {
     setPanel(calibrateHtml({ radius: CAL_R, length: CAL_LENGTH }));
     paintClock();
     paintDepth();
-    keepScreenOn(true);
     document.addEventListener('visibilitychange', onVisibility);
     run.timer = setInterval(tick, TICK_MS);
+    keepScreenOn(true);
 }
 
 function stopListening() {

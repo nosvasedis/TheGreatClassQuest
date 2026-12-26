@@ -295,7 +295,7 @@ async function crownHeroOfTheDay(classId, classData) {
                 createdAt: serverTimestamp()
             })
         });
-        recentlyCrowned.set(classId, { date: lessonDate, logId: crowned.logId, at: Date.now() });
+        if (crowned.logId) recentlyCrowned.set(classId, { date: lessonDate, logId: crowned.logId, at: Date.now() });
         show = await opening;
 
         if (crowned.already) {
@@ -766,6 +766,7 @@ async function placeTodaysCrown({ classId, lessonDate, presentStudents, buildPag
         newPageRef: doc(collection(db, `${PUBLIC_DATA_PATH}/adventure_logs`)),
         pageRefOf: (id) => doc(db, `${PUBLIC_DATA_PATH}/adventure_logs`, id),
         scoreRefOf: (id) => doc(db, `${PUBLIC_DATA_PATH}/student_scores`, id),
+        studentRefOf: (id) => doc(db, `${PUBLIC_DATA_PATH}/students`, id),
         present: presentStudents.map(s => ({ id: s.id, name: s.name, score: scores.get(s.id) || null })),
         rosterIds: state.get('allStudents').filter(s => s.classId === classId && s.enrollmentStatus !== 'inactive').map(s => s.id),
         buildPage: (heroName, heroStudentId) => withSchoolYear(buildPage(heroName, heroStudentId), yearKey),

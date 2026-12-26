@@ -146,7 +146,7 @@ const STEADY = 1.5;
  * (a first race), or the one that ends in front had to come from behind the other's place.
  */
 function findDuel(entries, whole) {
-    const [a, b] = [...entries].sort((x, y) => y.to - x.to || x.from - y.from);
+    const [a, b] = [...entries].sort((x, y) => y.to - x.to || (y.logicalReach ?? y.to) - (x.logicalReach ?? x.to) || x.from - y.from);
     if (!b || !a.moved) return null;
     const sky = Boolean(a.up && b.up);
     // One beyond, the other on the road: the road decides it.
@@ -154,7 +154,7 @@ function findDuel(entries, whole) {
     const meet = sky ? b.to : Math.min(100, b.to);
     const start = (e) => Math.max(floor, whole ? 0 : e.from);
     if (meet - start(a) < (whole ? 4 : 2) || start(a) > start(b) + 0.05) return null;
-    return { act: sky ? 'sky' : 'road', a: a.key, b: b.key, meet, tie: a.to === b.to, standing: !whole && !(b.moved && meet - start(b) >= 0.05), from: { a: start(a), b: start(b) } };
+    return { act: sky ? 'sky' : 'road', a: a.key, b: b.key, meet, tie: (a.logicalReach ?? a.to) === (b.logicalReach ?? b.to), standing: !whole && !(b.moved && meet - start(b) >= 0.05), from: { a: start(a), b: start(b) } };
 }
 
 /** The duel's course for one of the two: [share of its time, share of its way]. */

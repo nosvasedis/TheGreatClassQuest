@@ -102,6 +102,9 @@ export async function turnHome({ page, next, apply }) {
     scrollerOf(page)?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
 
     const leaving = pieces(page).filter((el) => !steady.has(el));
+    // The global selection already belongs to the next page; the old controls
+    // must not open another class while their departure animation runs.
+    leaving.forEach((el) => { el.inert = true; });
     const seen = leaving.filter(onScreen);
     const goodbyes = seen.map((el, i) => move(el, { show: false, to: [0, el.matches('.hv-sign, .hv-words > .hv-fold, .hv-bunting__cord') ? -12 : 16, 0.97], ms: LEAVE_MS, delay: Math.min(i * 10, 90), easing: 'ease-in' }));
     const sameTitle = page.querySelector('[data-greeting-title]')?.dataset.text === next.querySelector('[data-greeting-title]')?.dataset.text;

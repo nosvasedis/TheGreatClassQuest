@@ -34,13 +34,14 @@ function database(seed) {
     return {
         get: (path) => store.get(path)?.data,
         remove: (path) => store.delete(path),
-        crown(children, { date = '25-12-2026', fail, draw, roster = children } = {}) {
+        change: (path, fields) => { const row = store.get(path); Object.assign(row.data, fields); row.version++; },
+        crown(children, { date = '25-12-2026', fail, draw, roster = children, cached = {} } = {}) {
             pages += 1;
             const newPageRef = ref(`logs/page${pages}`);
             return run((transaction) => crownInTransaction(transaction, {
                 lessonDate: date, yearKey: '2026', yearContext: { activeYearKey: '2026', lastClosedYearKey: '2025' },
-                classRef: ref('classes/c'), newPageRef, pageRefOf: (id) => ref(`logs/${id}`), scoreRefOf: (id) => ref(`scores/${id}`),
-                present: children.map((id) => ({ id, name: id.toUpperCase(), score: structuredClone(store.get(`scores/${id}`)?.data) || null })),
+                classRef: ref('classes/c'), newPageRef, pageRefOf: (id) => ref(`logs/${id}`), scoreRefOf: (id) => ref(`scores/${id}`), studentRefOf: (id) => ref(`students/${id}`),
+                present: children.map((id) => ({ id, name: id.toUpperCase(), score: cached[id] || structuredClone(store.get(`scores/${id}`)?.data) || null })),
                 rosterIds: roster, buildPage: (hero, heroStudentId) => ({ hero, heroStudentId, pageStatus: 'awaiting', date }),
                 newScore: (data) => data, serverTimestamp: () => 'now', increment: (add) => ({ add }), draw
             }), { fail });
@@ -48,7 +49,7 @@ function database(seed) {
     };
 }
 const children = ['a', 'b', 'c'];
-const fresh = (extra = {}) => database({ 'classes/c': {}, ...Object.fromEntries(children.map((id) => [`scores/${id}`, { heroOfDayWins: 0, heroOfDayWinsYearKey: '2026', ...extra[id] }])) });
+const fresh = (extra = {}) => database({ 'classes/c': { createdBy: { uid: 'teacher' } }, ...Object.fromEntries(children.map((id) => [`students/${id}`, { classId: 'c', createdBy: { uid: 'teacher' } }])), ...Object.fromEntries(children.map((id) => [`scores/${id}`, { heroOfDayWins: 0, heroOfDayWinsYearKey: '2026', ...extra[id] }])) });
 
 test('one press writes the page, the +1 and the turn together', async () => {
     const db = fresh();
@@ -71,7 +72,7 @@ test('two computers at the same moment make one hero', async () => {
 test('a save that fails costs nobody a turn or a Mask', async () => {
     const db = fresh({ b: { pendingHeroStatus: true } });
     await assert.rejects(db.crown(children, { fail: true }), /offline/);
-    assert.deepEqual(db.get('classes/c'), {});
+    assert.equal(db.get('classes/c').heroRotation, undefined);
     assert.equal(db.get('scores/b').pendingHeroStatus, true);
     const { heroStudentId } = await db.crown(children);
     assert.equal(heroStudentId, 'b');
@@ -101,4 +102,44 @@ test('last year\'s crowns start again from one, and a child without a score gets
     assert.equal(db.get('scores/a').heroOfDayWins, 1);
     const { heroStudentId } = await db.crown(['new'], { date: 'x' });
     assert.equal(db.get(`scores/${heroStudentId}`).heroOfDayWins, 1);
+});
+
+test('live Mask and crown count take priority over stale local scores', async () => {
+    const db = fresh({ b: { pendingHeroStatus: true } });
+    const cached = { a: { pendingHeroStatus: true }, b: { pendingHeroStatus: false } };
+    const out = await db.crown(children, { cached, draw: () => 0 });
+    assert.equal(out.heroStudentId, 'b'); assert.equal(db.get('scores/b').pendingHeroStatus, false);
+    const stale = fresh({ a: { heroOfDayWins: 3 } });
+    assert.equal((await stale.crown(['a', 'b'], { cached: { a: { heroOfDayWins: 0 }, b: { heroOfDayWins: 2 } }, draw: () => 0 })).heroStudentId, 'b');
+});
+test('redrawing a deleted crown transfers exactly one win, restores the old Mask and turn, even with two clients', async () => {
+    const db = fresh({ b: { pendingHeroStatus: true } });
+    const first = await db.crown(children); assert.equal(first.heroStudentId, 'b'); db.remove(`logs/${first.logId}`);
+    const args = { roster: children, draw: () => 0 };
+    const [a, b] = await Promise.all([db.crown(['a', 'c'], args), db.crown(['a', 'c'], args)]);
+    assert.equal(a.logId, b.logId);
+    assert.deepEqual(children.map((id) => db.get(`scores/${id}`).heroOfDayWins), [1, 0, 0]);
+    assert.equal(db.get('scores/b').pendingHeroStatus, true); assert.equal(db.get('classes/c').heroRotation.turns.b, 0);
+    db.remove(`logs/${a.logId}`); await db.crown(children, args);
+    assert.deepEqual(children.map((id) => db.get(`scores/${id}`).heroOfDayWins), [0, 1, 0]);
+    assert.equal(db.get('scores/b').pendingHeroStatus, false);
+});
+test('same winner during redraw gets only the original win; legacy deletion never spends or grants a second crown', async () => {
+    const db = fresh(); const first = await db.crown(['a']); db.remove(`logs/${first.logId}`); await db.crown(['a']);
+    assert.equal(db.get('scores/a').heroOfDayWins, 1);
+    const old = database({ 'classes/c': { heroRotation: { lastCrown: { date: '25-12-2026', logId: 'old' } } }, 'scores/a': { heroOfDayWins: 1 } });
+    assert.equal((await old.crown(['a'])).already, true); assert.equal(old.get('scores/a').heroOfDayWins, 1);
+});
+
+test('redraw cannot touch a transferred student, reset score, new Mask or another crown', async () => {
+    for (const [path, change] of [['students/b', { createdBy: { uid: 'other' } }], ['students/b', { classId: 'd' }],
+        ['scores/b', { pendingHeroStatus: true }], ['scores/b', { heroOfDayWinsYearKey: '2027', heroOfDayWins: 3 }],
+        ['scores/b', { lastHeroCrownLogId: 'another-class' }]]) {
+        const db = fresh({ b: { pendingHeroStatus: true } }); const first = await db.crown(children);
+        db.remove(`logs/${first.logId}`); db.change(path, change);
+        const before = structuredClone(db.get('scores/b')); const out = await db.crown(['a', 'c'], { roster: children });
+        assert.equal(out.already, true); assert.equal(out.logId, first.logId);
+        assert.equal(db.get(`logs/${out.logId}`).heroStudentId, 'b');
+        assert.deepEqual(db.get('scores/b'), before); assert.equal(db.get('scores/a').heroOfDayWins, 0);
+    }
 });

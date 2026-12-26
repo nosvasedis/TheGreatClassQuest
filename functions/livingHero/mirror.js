@@ -66,7 +66,9 @@ function createMirrorHandlers({ db, FieldValue, HttpsError, dataRoot, requireLin
     const before = check(...first);
     if (before) return before;
     // Class clothes, guild things and treasures come from the school's records, never from the phone.
-    const hero = (await import('./recipe.mjs')).settleHero(request.data.hero, ...first.map((snap) => snap.data()));
+    const { settleHero, heroKey } = await import('./recipe.mjs');
+    const hero = settleHero(request.data.hero, ...first.map((snap) => snap.data()));
+    const paintedKey = heroKey(hero);
 
     let picture;
     try {
@@ -83,6 +85,10 @@ function createMirrorHandlers({ db, FieldValue, HttpsError, dataRoot, requireLin
         const already = check(student, score);
         if (already) return already;
         const now = student.data(); const s = score.data();
+        // The student's portrait URL can stay the same while class, rank or privately owned gear changes.
+        if (heroKey(settleHero(request.data.hero, now, s)) !== paintedKey) {
+          throw refuse('changed', 'The hero was changed at school meanwhile.', face(now));
+        }
         const inventory = [...s.inventory]; inventory.splice(inventory.findIndex(isMirror), 1);
         const avatar = picture.avatar; const mirrors = countMirrors(inventory);
         transaction.update(at.student, {

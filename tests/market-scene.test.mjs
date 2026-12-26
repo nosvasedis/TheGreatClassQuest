@@ -68,3 +68,14 @@ test('a market card is never wider inside than outside, so long words cannot be 
     }
     assert.doesNotMatch(rule('.mm-shelves .mm-ware .shop-buy-btn'), /nowrap/);
 });
+
+test('live ledger gold refresh only patches the amount, not the selected row or search input', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const source = await readFile(new URL('../ui/core/marketShopperLedger.js', import.meta.url), 'utf8');
+    const start = source.indexOf('export function refreshLedgerGold()');
+    const body = source.slice(start, source.indexOf('\nfunction entries(', start)).replace('export ', '');
+    let text = 'old10'; let label = '10 gold'; let writes = 0; const first = { dataset: { value: 'a' }, hidden: true, querySelector: () => ({ getAttribute: () => label, setAttribute: (_, v) => { label = v; }, set innerHTML(v) { text = v; writes++; } }) };
+    const panel = { querySelectorAll: () => [first] };
+    const run = Function('isOpen', 'openHost', 'HOSTS', 'goldOf', 'GOLD_COIN_HTML', body + ';return refreshLedgerGold;')(() => true, 'till', { till: { panel: () => panel } }, () => 15, 'coin');
+    run(); run(); assert.equal(text, 'coin15'); assert.equal(writes, 1); assert.equal(first.hidden, true);
+});

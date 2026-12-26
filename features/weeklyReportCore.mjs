@@ -375,27 +375,24 @@ function listNames(heroes, max = 3) {
 }
 
 /** What a reading was written from: once the week's records change, the old words no longer fit. */
-export function weeklyReadingKey(model) {
-    return [model.classId, model.week.key, model.totalStars, model.lessonCount, model.noticed, model.absences,
-        model.trials.map((t) => `${t.title}:${t.count}:${t.average ?? ''}`).join(','), model.crowns.length].join('|');
+export function weeklyReadingKey(model, { audience = 'young learners', owner = '' } = {}) {
+    // Exact, session-memory-only identity: never persist/log it. A small prompt/model tuple
+    // avoids both aggregate collisions and re-reading when a purely decorative image changes.
+    return JSON.stringify([owner, model.classId, model.week.key, weeklyPromptData(model, audience),
+        model.days.map((d) => [d.date, d.lesson, d.stars, d.scheduled, d.future]),
+        model.trials.map((t) => t.count), model.noticed, model.absences,
+        model.shining.map((h) => h.id), model.unseen.map((h) => h.id)]);
 }
 
 /** Heroes the family note names although it must not (it goes to every family). */
 export function namesInFamilyNote(note, students = []) {
-    const words = new Set(String(note || '').toLocaleLowerCase().split(/[^\p{L}]+/u).filter(Boolean));
-    return [...new Set(students.map((s) => firstName(s.name)).filter((n) => n.length > 1 && words.has(n.toLocaleLowerCase())))];
+    const fold = (s) => String(s || '').normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/\u03c2/g, '\u03c3');
+    const words = new Set(fold(note).split(/[^\p{L}]+/u).filter(Boolean));
+    return [...new Set(students.map((s) => firstName(s.name)).filter((n) => n.length > 1 && words.has(fold(n))))];
 }
 
-/** Compact prompt: the proxy caps output around 1200 tokens, so ask for short JSON. */
-export function buildWeeklyReportPrompt(model, { audience = 'young learners' } = {}) {
-    const system = [
-        "You are the Quest Master, a warm, practical coach for a teacher of English as a foreign language at a private school in Greece.",
-        'You read one class\'s week and reply with ONLY a JSON object, no markdown fences.',
-        'Stars reward observable actions (Teamwork, Creativity, Respect, Focus); they are not grades.',
-        TRIAL_TYPE_GUIDE,
-        'Be specific, kind and brief. Never invent facts or names that are not in the data. Use first names only.',
-    ].join(' ');
-    const data = {
+function weeklyPromptData(model, audience) {
+    return {
         class: model.className,
         league: model.league,
         learners: audience,
@@ -414,6 +411,18 @@ export function buildWeeklyReportPrompt(model, { audience = 'young learners' } =
         trials: model.trials.map((t) => ({ title: t.title, type: t.type, averagePercent: t.average })),
         teacherNotes: model.notes.map((n) => n.slice(0, 140)),
     };
+}
+
+/** Compact prompt: the proxy caps output around 1200 tokens, so ask for short JSON. */
+export function buildWeeklyReportPrompt(model, { audience = 'young learners' } = {}) {
+    const system = [
+        "You are the Quest Master, a warm, practical coach for a teacher of English as a foreign language at a private school in Greece.",
+        'You read one class\'s week and reply with ONLY a JSON object, no markdown fences.',
+        'Stars reward observable actions (Teamwork, Creativity, Respect, Focus); they are not grades.',
+        TRIAL_TYPE_GUIDE,
+        'Be specific, kind and brief. Never invent facts or names that are not in the data. Use first names only.',
+    ].join(' ');
+    const data = weeklyPromptData(model, audience);
     const user = `Class data for the week:\n${JSON.stringify(data)}\n\nReply with this JSON shape (keep every string short):\n{"headline":"a 4–8 word title for the week","story":"2 short paragraphs (max 90 words) linking behaviour and learning","wins":["2–3 concrete wins"],"watch":["1–2 gentle things to watch"],"miniQuest":{"name":"quest name","goal":"what the class must do next week","howToWin":"how the teacher checks it","reward":"a small in-class reward"},"familyNote":"2 sentences a teacher can send to families, no student names"}`;
     return { system, user };
 }
@@ -460,7 +469,7 @@ export function parseWeeklyReading(text) {
 }
 
 /** Plain-text version for the clipboard. */
-export function buildWeeklyReportText(model, reading = null) {
+export function buildWeeklyReportText(model, reading = null, students = []) {
     const lines = [];
     lines.push(`${model.className}: Weekly Report`);
     lines.push(`${model.week.label}${model.league ? ` · ${model.league}` : ''}`);
@@ -489,7 +498,11 @@ export function buildWeeklyReportText(model, reading = null) {
             if (q.howToWin) lines.push(`  How to win: ${q.howToWin}`);
             if (q.reward) lines.push(`  Reward: ${q.reward}`);
         }
-        if (reading.familyNote) lines.push('', `For families: ${reading.familyNote}`);
+        if (reading.familyNote) {
+            lines.push('', `For families: ${reading.familyNote}`);
+            const named = namesInFamilyNote(reading.familyNote, students);
+            if (named.length) lines.push(`It names ${joinWords(named)}. Take the name out before you send it to every family.`);
+        }
     }
     return lines.join('\n');
 }

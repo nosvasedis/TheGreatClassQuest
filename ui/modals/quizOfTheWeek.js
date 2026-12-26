@@ -16,7 +16,7 @@ import {
     finalizeQuiz,
     getQuizState
 } from '../../features/quizOfTheWeek.js';
-import { getQuizForClass, getQuizParticipationHistory } from '../../db/actions/quizOfTheWeek.js';
+import { getPlayableQuizForClass, getQuizParticipationHistory } from '../../db/actions/quizOfTheWeek.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getAgeCategoryForLeague } from '../../utils.js';
 import { prefetchSpeech, speakText, stopSpeech } from '../../features/tts.js';
@@ -819,7 +819,7 @@ export async function openQuizModal(classId) {
     const participation = resumable ? null : getQuizParticipationHistory(classId, 10).catch(() => []);
     let quiz;
     try {
-        quiz = await getQuizForClass(classId);
+        quiz = await getPlayableQuizForClass(classId);
     } catch (error) {
         console.error('Quiz stage: could not fetch the quiz', error);
         if (!stale()) showLoadError(classId, 'The quiz could not be fetched. Please check the connection and try again.');

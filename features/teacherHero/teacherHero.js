@@ -15,7 +15,7 @@ const record = () => doc(db, 'teacher_metadata', me());
 
 /** Puts the picture's address on the teacher's classes that miss it. */
 export async function refreshClassPortraits() {
-    const uid = me(); const url = state.get('teacherHero')?.portrait || ''; const list = classesToRefresh(state.get('allTeachersClasses'), uid, url); if (!list.length) return;
+    const uid = me(); const url = state.get('teacherHero')?.portrait || ''; const list = classesToRefresh(state.get('allTeachersClasses'), uid, url, state.getActiveSchoolYearKey()); if (!list.length) return;
     const batch = writeBatch(db); list.forEach((c) => batch.update(doc(db, dataPath('classes'), c.id), { teacherPortrait: url ? { uid, url } : null })); await batch.commit();
 }
 /** The figure is saved once the record is; a class that could not be reached is tried again when My profile opens. */
@@ -24,7 +24,7 @@ async function put(questMaster) {
 }
 export async function saveTeacherHero(figure, imageDataUrl) {
     const { uploadImageToStorage } = await import('../../utils.js'); const uid = me();
-    const portrait = await uploadImageToStorage(imageDataUrl, `avatars/${uid}/${uid}/quest-master.webp`, { cacheControl: AVATAR_IMAGE_CACHE_CONTROL });
+    const portrait = await uploadImageToStorage(imageDataUrl, `avatars/${uid}/${uid}/quest-master-${crypto.randomUUID()}.webp`, { cacheControl: AVATAR_IMAGE_CACHE_CONTROL });
     await put({ ...teacherRecord(figure), portrait });
 }
 export const removeTeacherHero = () => put(null);

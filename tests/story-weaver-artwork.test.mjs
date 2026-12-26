@@ -49,8 +49,9 @@ function saveHarness({ paint, failSave = false, existing = true } = {}) {
     const sw = { weaving: false, redrawing: false, shownKey: '' };
     const persist = async () => { events.push('save'); if (failSave) throw new Error('offline'); };
     const deps = {
-        sw, db: {}, state: { get: key => values[key] }, canUseFeature: () => true, storyWeaverClassId: () => 'class',
-        document: { getElementById: node }, currentPages: () => [], storyRef: () => ({}), historyRef: () => ({}), doc: () => ({ id: 'page' }),
+        sw, db: {}, state: { get: key => values[key], getActiveSchoolYearKey: () => '2026-27' }, canUseFeature: () => true, storyWeaverClassId: () => 'class',
+        document: { getElementById: node, dispatchEvent() {} }, CustomEvent: class {}, PUBLIC_DATA_PATH: 'fixture',
+        storyWeaverClassData: () => ({}), getTodayDateString: () => '01-10-2026', commitStoryPage: async () => { await persist(); return { saved: true }; }, currentPages: () => [], storyRef: () => ({}), historyRef: () => ({}), doc: () => ({ id: 'page' }),
         increment: () => 1, serverTimestamp: () => 'ts', setDoc: persist,
         writeBatch: () => ({ set() {}, update() {}, commit: persist }), runTransaction: () => {},
         paintStoryPage: async () => { events.push('paint'); return paint?.() || 'fox.jpg'; },

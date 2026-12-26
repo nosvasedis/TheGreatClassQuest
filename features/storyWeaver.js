@@ -4,7 +4,7 @@
 import '../styles/training_grounds.css';
 import '../styles/story.css';
 import { quietly } from '../utils/runtimeMetrics.js';
-import { db, auth, doc, getDocs, collection, query, orderBy, setDoc, updateDoc, writeBatch, runTransaction, serverTimestamp, increment, limit, onSnapshot } from '../firebase.js';
+import { db, auth, doc, getDocs, collection, query, orderBy, setDoc, updateDoc, writeBatch, runTransaction, serverTimestamp, limit, onSnapshot } from '../firebase.js';
 
 import * as state from '../state.js';
 import * as modals from '../ui/modals/index.js';
@@ -14,7 +14,7 @@ import { callGeminiApi, callCloudflareAiImageApi } from '../api.js';
 import { canUseFeature } from '../utils/subscription.js';
 import { simpleHashCode, compressImageBase64, getAgeGroupForLeague, getTodayDateString } from '../utils.js';
 import * as constants from '../constants.js';
-import { awardTrainingBonusToClass, handleDeleteCompletedStory, handleEndStory } from '../db/actions/index.js';
+import { handleDeleteCompletedStory, handleEndStory } from '../db/actions/index.js';
 import { isSpeaking, speakText, stopSpeech, isTtsSupported } from './tts.js';
 import { loadPdfTools } from '../utils/lazyLibraries.js';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
@@ -24,7 +24,8 @@ import {
     lastPageHtml, libraryBookHtml, libraryEmptyHtml
 } from './storyWeaverView.js';
 import { logHtml } from './trainingGroundsView.mjs';
-import { recordRound, storyGameState } from './trainingGroundsCore.mjs';
+import { commitStoryPage } from './trainingGrounds/storyCommit.mjs';
+import { storyGameState } from './trainingGroundsCore.mjs';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 import { buildStoryIllustrationPrompt, attachStoryIllustration } from './storyWeaverArtwork.mjs';
 function storyWeaverClassId() {
@@ -642,7 +643,6 @@ export async function handleLockInSentence() {
     const storyRecord = state.get('currentStoryData')[classId];
     const storyDocExists = Boolean(storyRecord);
     const currentStory = storyRecord || {};
-    const isNewStory = !currentStory.currentSentence;
     const recentHistory = currentPages(classId).slice(-3).map((page) => page.sentence).join(' ');
 
     if (newSentence === (currentStory.currentSentence || '')) {
@@ -692,46 +692,17 @@ export async function handleLockInSentence() {
         // Commit the words before spending any inference or waiting on a picture.
         const storyDocRef = storyRef(classId);
         const newHistoryDoc = doc(historyRef(classId));
-        const storyDataToSet = {
-            currentSentence: newSentence,
-            currentImageUrl: null,
-            currentPageId: newHistoryDoc.id,
-            currentWord: wordOfTheDay,
-            storyAdditionsCount: increment(1),
-            updatedAt: serverTimestamp(),
-            createdBy: currentStory.createdBy || { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-        };
-        const historyPayload = {
-            sentence: newSentence,
-            word: wordOfTheDay,
-            imageUrl: null,
-            createdAt: serverTimestamp(),
-            createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-        };
-
-        // Chapter writes are only allowed once the parent story_data doc exists.
-        if (!storyDocExists) {
-            await setDoc(storyDocRef, storyDataToSet);
-            await setDoc(newHistoryDoc, historyPayload);
-        } else {
-            const batch = writeBatch(db);
-            if (isNewStory) {
-                batch.set(storyDocRef, storyDataToSet);
-            } else {
-                batch.update(storyDocRef, storyDataToSet);
-            }
-            batch.set(newHistoryDoc, historyPayload);
-            await batch.commit();
-        }
+        const classRef = doc(db, `${PUBLIC_DATA_PATH}/classes`, classId);
+        const round = await commitStoryPage({ run: (fn) => runTransaction(db, fn),
+            storyRef: storyDocRef, pageRef: newHistoryDoc, classRef, classId, mayNeedParent: !storyDocExists,
+            expectedPage: currentStory.currentPageId || '', expectedSentence: currentStory.currentSentence || '',
+            sentence: newSentence, word: wordOfTheDay || '', timestamp: serverTimestamp(),
+            teacher: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }, today: getTodayDateString(), now: Date.now(),
+            students: state.get('allStudents'), attendance: state.get('allAttendanceRecords'), yearKey: state.getActiveSchoolYearKey() });
         sentenceSaved = true;
-        // Same rule as the other games: the first page of the day ties a knot.
-        let round = null;
-        try {
-            round = await saveStoryRounds(classId, currentStory, (now) => recordRound('story', now, { today: getTodayDateString(), success: true }));
-        } catch (error) {
-            console.error('Story knot could not be saved:', error);
-            showToast('The page is saved, but its knot could not be tied. Check the connection.', 'error');
-        }
+        const cls = storyWeaverClassData(classId);
+        if (cls && round.game) cls.trainingGrounds = { ...cls.trainingGrounds, story: round.game };
+        document.dispatchEvent(new CustomEvent('tg:progress'));
         let imageUrl = null;
         try {
             imageUrl = await paintStoryPage(classId, newSentence, recentHistory);
@@ -742,14 +713,8 @@ export async function handleLockInSentence() {
             console.error('Story picture failed; the sentence is already saved:', imageError);
         }
 
-        if (round?.starMoment) {
-            const rounds = round.next.rounds;
-            import('../ui/modals/trainingMilestone.js')
-                .then((m) => m.offerTrainingMilestoneStar({ gameKey: 'story', classId, round: rounds }))
-                .catch((error) => {
-                    console.error('Story milestone card failed to open:', error);
-                    modals.showModal('Two knots tied!', 'Give every student in the class a +0.5 Creativity bonus star?', () => awardTrainingBonusToClass(classId, 'story', { milestoneKey: `story_${classId}_${rounds}_${Date.now()}` }), 'Yes, give the star', 'Not this time');
-                });
+        if (round.pending) {
+            document.dispatchEvent(new CustomEvent('tg:earned-story-milestone', { detail: { classId, pending: round.pending } }));
         } else if (imageUrl) {
             showToast("Story updated successfully!", "success");
         }

@@ -114,7 +114,9 @@ export function collectLearnedToday({ quiz = null, story = null, games = [], que
         if (whole.length > HOMEWORK_LABEL && last?.source === 'homework') last.detail = whole;
     }
 
-    const finalItems = items.slice(0, MAX_ITEMS);
+    // The assignment has its own diary slip, not one of the lesson's eight activity slots.
+    const finalItems = [...items.filter(item => item.source !== 'homework').slice(0, MAX_ITEMS),
+        ...items.filter(item => item.source === 'homework')];
     const finalWords = words.slice(0, MAX_WORDS);
     return { items: finalItems, words: finalWords, summary: buildLearnedTodaySummary({ items: finalItems, words: finalWords }) };
 }
@@ -144,9 +146,14 @@ export function nextQuestSteps(item) {
 
 /** One compact line for the AI Chronicler prompt and for plain-text displays. */
 export function buildLearnedTodaySummary({ items = [], words = [] } = {}) {
-    const parts = items.map((item) => item.label);
+    const normal = [...items.map(item => item.label), ...(words.length ? [`Target words: ${words.join(', ')}`] : [])].join('; ');
+    if (normal.length <= 600) return normal;
+    const parts = items.filter(item => item.source !== 'homework').map(item => item.label);
+    const assignment = items.filter(item => item.source === 'homework').map(item => item.label).join('; ');
     if (words.length) parts.push(`Target words: ${words.join(', ')}`);
-    return parts.join('; ').slice(0, 600);
+    // Preserve the closing assignment even when the summary's earlier topics fill its budget.
+    const rest = parts.join('; ').slice(0, Math.max(0, 600 - assignment.length - (assignment ? 2 : 0)));
+    return [rest, assignment].filter(Boolean).join('; ').slice(0, 600);
 }
 
 export function hasLearnedToday(learned) {

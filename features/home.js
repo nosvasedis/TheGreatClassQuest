@@ -818,6 +818,7 @@ async function openCreateClassForm(scopedLeague) {
 
 /** Every button of Home that opens something, on the computer and on the phone. */
 export async function handleAction(action, data) {
+    if (['open-attendance', 'open-teacher-boon'].includes(action) && data?.id && data.id !== state.get('globalSelectedClassId')) return;
     const scopedLeague = (data?.league || '').trim();
     if (scopedLeague) {
         state.setGlobalSelectedLeague(scopedLeague, false);
@@ -825,7 +826,7 @@ export async function handleAction(action, data) {
 
     if (action === 'open-day-planner') modals.openDayPlannerModal(utils.getTodayDateString(), document.body);
     else if (action === 'open-attendance') {
-        const id = state.get('globalSelectedClassId');
+        const id = data?.id || state.get('globalSelectedClassId');
         if (id) modals.openAttendanceChronicle(id); else tabs.showTab('adventure-log-tab');
     }
     else if (action === 'open-enter') { state.setGlobalSelectedClass(data.id, true); renderHomeTab(); }
@@ -938,7 +939,7 @@ async function injectQuizButton() {
         if (quizState === 'show') {
             // Show Quiz button
             const quiz = await import('../db/actions/quizOfTheWeek.js').then(m =>
-                m.getQuizForClass(classId)
+                m.getPlayableQuizForClass(classId)
             );
             const questionCount = (quiz?.questions || []).filter(q => q.type === 'mcq').length;
 

@@ -63,7 +63,7 @@ export function skyNews(news, from) {
     const own = news.entries.find((e) => e.mine);
     if (news.kind !== 'since' || !own?.up || own.from <= 100) return news;
     const entries = news.entries.map((e) => {
-        const start = !e.up ? e.to : e.from <= 100 ? 100 : Math.min(e.to, Math.max(from, e.from)); const moved = Boolean(e.up) && e.to - start >= SMALLEST_STEP;
+        const start = !e.up ? e.to : e.from <= 100 ? 100 : Math.min(e.to, Math.max(from, e.from)); const moved = Boolean(e.up) && (e.to - start >= SMALLEST_STEP || e.capRankChanged);
         return { ...e, from: moved ? start : e.to, moved };
     });
     return { ...news, kind: entries.some((e) => e.moved) ? 'since' : 'none', entries };

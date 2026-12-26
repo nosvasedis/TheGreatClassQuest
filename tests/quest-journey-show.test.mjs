@@ -258,3 +258,23 @@ test('the race never runs on a frame loop, which weak computers cannot afford', 
     assert.match(source, /setInterval\(\(\) => step\(performance\.now\(\)\), 40\)/);
     assert.doesNotMatch(source, /requestAnimationFrame\(step\)/);
 });
+
+test('the capped map does not manufacture a tie or hide a real rank change', async () => {
+    const { skyNews } = await import('../features/questWorld/travel/travelMilestones.mjs');
+    const before = [party('a', 200, { logicalReach: 230, rank: 1, stars: 230 }), party('b', 200, { logicalReach: 210, rank: 2, stars: 210, mine: true })];
+    const whole = show(before, null, 'sky');
+    assert.equal(whole.story.ending, 'A leads the way!');
+    assert.equal(whole.story.own.top, 'Second place!');
+    assert.ok(whole.plan.climbs.every((c) => c.to === 200));
+    assert.equal(whole.plan.duel.tie, false); assert.equal(whole.plan.duel.a, 'a');
+    const store = box(), now = new Date(2026, 11, 26, 17), viewer = { id: 'b', lesson: true };
+    rememberSeen(viewer, 'A', before, { now, box: store });
+    const after = [before[0], { ...before[1], logicalReach: 240, stars: 240, rank: 1 }]; after[0] = { ...after[0], rank: 2 };
+    const seen = lastSeen(viewer, 'A', { now, box: store });
+    const news = skyNews(whatHappened(after, seen), 101); assert.equal(news.kind, 'since');
+    const story = raceStory(news, now); assert.equal(story.hero, 'b'); assert.equal(story.ending, 'B takes the lead!'); assert.equal(story.top, 'First place!');
+    const course = planJourney(news.entries, { kind: 'since', hero: story.hero, endView: 'sky' });
+    assert.ok(course.climbs.every((c) => c.to === 200 && c.from === 200 && Number.isFinite(c.duration)));
+    const tied = [{...before[0], logicalReach: 240, rank: 1}, after[1]];
+    assert.equal(show(tied, null, 'sky').story.top, 'First place, together!');
+});

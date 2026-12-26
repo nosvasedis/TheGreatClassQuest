@@ -72,3 +72,28 @@ test('the window has only our own signs, and only transform and opacity move', (
         assert.doesNotMatch(css, /backdrop-filter|:has\(/);
     }
 });
+
+test('snapshot copies and reordered inventories preserve a viewed relic stack or treasure, not the old index', async () => {
+    const { itemSelection, findSelection } = await import('../ui/core/itemCloseUpSelection.mjs');
+    const { buildTrophySatchel } = await import('../features/trophyRoomCore.mjs');
+    const bag = (list) => buildTrophySatchel(list, { isUsable: (name) => name.startsWith('Relic') });
+    const a = { id: 'a', name: 'Relic A' }, b = { id: 'b', name: 'Relic B' };
+    const p = { id: 'treasure', name: 'Treasure', acquiredAt: '2026-12-01' }, q = { ...p, acquiredAt: '2026-12-02' };
+    const old = [a, b, p, q]; const fresh = structuredClone([q, b, p, { ...b, acquiredAt: '2026-12-03' }]);
+    assert.equal(findSelection(itemSelection(old, bag(old), 1), fresh, bag(fresh)), 1);
+    assert.equal(findSelection(itemSelection(old, bag(old), 2), fresh, bag(fresh)), 2);
+    const removed = fresh.filter((i) => i.acquiredAt !== p.acquiredAt);
+    assert.equal(findSelection(itemSelection(old, bag(old), 2), removed, bag(removed)), -1);
+    const noFirstB = fresh.filter((i) => i !== fresh[1]);
+    assert.equal(findSelection(itemSelection(old, bag(old), 1), noFirstB, bag(noFirstB)), 2);
+});
+
+test('a replaced portrait must not produce a wardrobe celebration or discard tried choices', async () => {
+    const source = read('../ui/core/heroWardrobeStall.js');
+    const start = source.indexOf('async function wear()');
+    const body = source.slice(start, source.indexOf('async function make()', start)).replace("await import('../../features/heroForge/heroClothes.js')", '({ wearHero: save })');
+    const create = Function('save', 'paintRoom', 'showToast', 'inMirror', 'quietly', "let shopper='a', tried=new Map([['hat','hat:owl']]), busy=false;" + body + ';return {wear, tried: () => tried.size, busy: () => busy};');
+    const acts = []; const errors = [];
+    const fixture = create(async () => false, (opt) => acts.push(opt?.act), (...args) => errors.push(args), () => ({ own: {}, hero: {} }), () => () => {});
+    await fixture.wear(); assert.equal(fixture.tried(), 1); assert.equal(fixture.busy(), false); assert.ok(!acts.includes('spin>proud')); assert.equal(errors.length, 1);
+});

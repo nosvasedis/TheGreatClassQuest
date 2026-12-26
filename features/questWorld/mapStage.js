@@ -22,29 +22,44 @@ export const isMapFlying = () => Boolean(flight);
 const nextFrames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 /** The browser's own full screen, on or off; resolves once the window has its new size. */
-async function takeScreen(on) {
+async function takeScreen(on, owner = null) {
     const page = document.documentElement;
     if (on === Boolean(document.fullscreenElement) || (on && !page.requestFullscreen)) return;
-    if (!on && !tookScreen) return;
-    let timer;
+    if (!on && (!tookScreen || document.fullscreenElement !== page)) return;
+    let timer, done;
     const changed = new Promise((resolve) => {
-        document.addEventListener('fullscreenchange', resolve, { once: true });
-        timer = setTimeout(resolve, SCREEN_WAIT_MS);
+        done = resolve;
+        document.addEventListener('fullscreenchange', done, { once: true });
+        timer = setTimeout(done, SCREEN_WAIT_MS);
     });
+    const clean = () => {
+        clearTimeout(timer);
+        document.removeEventListener('fullscreenchange', done);
+    };
     if (on) {
         try {
             await page.requestFullscreen();
+            if (document.fullscreenElement !== page) { clean(); return; }
+            if (owner?.stopped || (owner && flight !== owner)) {
+                // A late grant belongs to the abandoned map request, not the next view.
+                // Do not exit another element's fullscreen or any newer map ownership.
+                if (flight === owner && document.fullscreenElement === page) {
+                    await document.exitFullscreen?.().catch(() => {});
+                }
+                clean();
+                return;
+            }
             tookScreen = true;
             // One press of Esc flies the map back, instead of the browser dropping out under it.
             navigator.keyboard?.lock?.(['Escape']).catch(() => {});
-        } catch { clearTimeout(timer); return; }
+        } catch { clean(); return; }
     } else {
         tookScreen = false;
         navigator.keyboard?.unlock?.();
         document.exitFullscreen?.().catch(() => {});
     }
     await changed;
-    clearTimeout(timer);
+    clean();
     await nextFrames();
 }
 
@@ -54,9 +69,9 @@ export function syncMapStage(open) {
     if (flight && open) return;
     flight?.stop();
     const full = Boolean(open && wanted);
+    if (!full) takeScreen(false);
     if (full === isMapFull()) return;
     document.body.classList.toggle('is-map-full', full);
-    if (!full) takeScreen(false);
 }
 
 /** The button, Esc and F; `fit` puts everything on the map in its new place. Resolves once it has landed. */
@@ -74,7 +89,7 @@ export async function setMapFull(next, { root = null, lite = false, calm = false
     const mine = flight;
     try {
         // Settled before anything is measured, so the flight never lands in the wrong place.
-        await takeScreen(full);
+        await takeScreen(full, mine);
         if (mine.stopped) return;
         if (root?.isConnected) await flyMap({ root, full, lite, calm, turn, flight: mine });
         else turn();

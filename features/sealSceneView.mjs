@@ -86,6 +86,14 @@ function monthRoadHtml({ stones, reach, canOpen }) {
         <span class="ssc-road__bed"></span><span class="ssc-road__done"></span>
         ${STOPS.map(([id, at]) => `<img class="ssc-road__stop${reach >= at ? ' is-reached' : ''}" src="${id === 'portal' ? PORTAL_SWIRL.open : REALM_CRESTS[id]}" alt="" style="left:${at}%" draggable="false">`).join('')}
         ${stones.map((stone, i) => {
+            if (!canOpen) {
+                const count = stone.count ?? stone.seals.length;
+                const label = plural(count, 'seal');
+                return `<button type="button" class="ssc-stone" style="left:${stone.at.toFixed(1)}%;--i:${i}" aria-label="${label}">
+                    ${sealArtHtml(stone.top.sealId, { size: 62 })}${count > 1 ? `<i>${count}</i>` : ''}
+                    <span class="ssc-stone__tip${stone.at > 78 ? ' is-left' : stone.at < 22 ? ' is-right' : ''}"><span>${label}</span></span>
+                </button>`;
+            }
             const names = stone.seals.map((s) => `${firstNameOf(s.name)}, ${getSeal(s.sealId).name}`);
             return `<button type="button" class="ssc-stone" style="left:${stone.at.toFixed(1)}%;--i:${i}"${canOpen ? ` data-ssc-book="${esc(stone.top.studentId)}" data-ssc-seal="${esc(stone.top.sealId)}"` : ''} aria-label="${esc(names.join('; '))}">
                 ${sealArtHtml(stone.top.sealId, { size: 62 })}${stone.seals.length > 1 ? `<i>${stone.seals.length}</i>` : ''}
@@ -101,7 +109,7 @@ function monthRoadHtml({ stones, reach, canOpen }) {
  *   `close` is sealsWithinReach(); it is empty for a class of another teacher.
  */
 export function classSheetHtml(model) {
-    const pressed = model.stones.reduce((n, stone) => n + stone.seals.length, 0);
+    const pressed = model.stones.reduce((n, stone) => n + (stone.count ?? stone.seals.length), 0);
     return `
         <div class="ssc-class">
             <header class="ssc-class__head">
@@ -110,7 +118,7 @@ export function classSheetHtml(model) {
                 <p>${pressed ? `${plural(pressed, 'seal')} pressed on the road in ${esc(model.month)}` : `No seal pressed yet in ${esc(model.month)}`}</p>
             </header>
             ${monthRoadHtml(model)}
-            <div class="ssc-class__pages${model.close.length ? '' : ' is-single'}">
+            ${model.canOpen ? `<div class="ssc-class__pages${model.close.length ? '' : ' is-single'}">
                 ${model.close.length ? `<section class="ssc-close">
                     <h3>Within reach</h3>
                     <ul>${model.close.map(({ student, seal, have, need, next }) => `<li>
@@ -128,6 +136,6 @@ export function classSheetHtml(model) {
                             <span class="ssc-hero__seals">${latest.map((s) => sealArtHtml(s, { size: 30 })).join('')}</span>
                         </button></li>`).join('')}</ul>
                 </section>
-            </div>
+            </div>` : ''}
         </div>`;
 }

@@ -21,7 +21,8 @@ export const firstOfSeptember = (now = new Date()) => new Date(now.getMonth() >=
 export function monthBounds(key, start = null) {
     if (key === EARLIER) return { from: '', to: isoDay(start) };
     const first = firstOf(key);
-    return { from: isoDay(first), to: isoDay(new Date(first.getFullYear(), first.getMonth() + 1, 1)) };
+    const from = start && monthKeyOf(start) === key ? isoDay(start) : isoDay(first);
+    return { from, to: isoDay(new Date(first.getFullYear(), first.getMonth() + 1, 1)) };
 }
 
 export function monthName(key, { start = null, year = false } = {}) {
@@ -65,55 +66,66 @@ export function monthsText(keys, start = null) {
  * The months read so far, per class.
  * readMonth({ classId, key }) → rows. It must throw when the month could not be read in full.
  */
-export function createTrialMonths({ readMonth }) {
-    const kept = new Map(); // `${classId}|${key}` → Map(id → row)
-    const reading = new Map();
-    const slot = (classId, key) => `${classId}|${key}`;
-
-    function open(classId, key) {
-        const at = slot(classId, key);
-        if (kept.has(at)) return Promise.resolve([...kept.get(at).values()]);
-        if (!reading.has(at)) {
-            const changes = [];
-            const job = readMonth({ classId, key })
-                .then((rows) => {
-                    kept.set(at, new Map(rows.map((row) => [row.id, row])));
-                    // A mark saved while the month was on its way still counts.
-                    changes.forEach(note);
-                    return [...kept.get(at).values()];
-                })
-                .finally(() => reading.delete(at));
-            reading.set(at, { job, changes });
+export function createTrialMonths({ readMonth, getStart = () => firstOfSeptember(), getScope = () => '' }) {
+    const kept = new Map(), reading = new Map();
+    const slot = (classId, key) => JSON.stringify([classId, key]);
+    let owner = getScope();
+    const clear = () => { kept.clear(); reading.clear(); };
+    function sync() {
+        const scope = getScope();
+        if (scope !== owner) { clear(); owner = scope; }
+    }
+    function apply(bucket, saved, removed) {
+        for (const id of removed) bucket.rows.delete(id);
+        for (const savedRow of saved) {
+            const row = { ...bucket.rows.get(savedRow.id), ...savedRow };
+            if (row.date && row.date >= bucket.bounds.from && row.date < bucket.bounds.to) bucket.rows.set(row.id, row);
+            else bucket.rows.delete(row.id);
         }
-        return reading.get(at).job;
+    }
+    function open(classId, key) {
+        sync();
+        const at = slot(classId, key);
+        if (kept.has(at)) return Promise.resolve([...kept.get(at).rows.values()]);
+        if (reading.has(at)) return reading.get(at).job;
+        const bounds = monthBounds(key, getStart());
+        const pending = { classId, changes: [] };
+        reading.set(at, pending);
+        pending.job = (async () => {
+            try {
+                const rows = await readMonth({ classId, key, bounds });
+                sync();
+                if (reading.get(at) !== pending) return [];
+                const bucket = { classId, bounds, rows: new Map(rows.map((r) => [r.id, r])) };
+                for (const change of pending.changes) apply(bucket, change.saved, change.removed);
+                kept.set(at, bucket);
+                return [...bucket.rows.values()];
+            } finally {
+                if (reading.get(at) === pending) reading.delete(at);
+            }
+        })();
+        return pending.job;
     }
 
-    /** changes: { classId, saved: [{ id, date, … }], removed: [id] }, already written to the database. */
-    function note(change) {
-        const { classId, saved = [], removed = [] } = change;
-        const before = new Map();
-        kept.forEach((rows, at) => {
-            if (classId && !at.startsWith(`${classId}|`)) return;
-            [...removed, ...saved.map((row) => row.id)].forEach((id) => {
-                if (!rows.has(id)) return;
-                before.set(id, rows.get(id));
-                rows.delete(id);
-            });
+    /** Local committed changes update loaded buckets and are replayed only on matching pending reads. */
+    function note({ classId, saved = [], removed = [] }) {
+        sync();
+        const buckets = [...kept.values()].filter((b) => !classId || b.classId === classId);
+        // Keep the rest of the original mark if just its date or score was edited.
+        const merged = saved.map((row) => {
+            const old = buckets.find((b) => b.rows.has(row.id))?.rows.get(row.id);
+            return { ...old, ...row };
         });
-        saved.forEach((row) => {
-            const rows = kept.get(slot(classId, String(row.date || '').slice(0, 7)));
-            rows?.set(row.id, { ...before.get(row.id), ...row });
-        });
-        reading.forEach(({ changes }) => { if (!changes.includes(change)) changes.push(change); });
+        for (const bucket of buckets) apply(bucket, merged, removed);
+        for (const pending of reading.values()) {
+            if (!classId || pending.classId === classId) pending.changes.push({ saved: merged, removed });
+        }
     }
-
     return {
-        open,
-        note,
-        has: (classId, key) => kept.has(slot(classId, key)),
-        isReading: (classId, key) => reading.has(slot(classId, key)),
-        rows: (classId, key) => [...(kept.get(slot(classId, key))?.values() || [])],
-        find: (id) => { for (const rows of kept.values()) if (rows.has(id)) return rows.get(id); return null; },
-        clear: () => kept.clear()
+        open, note, clear,
+        has: (classId, key) => { sync(); return kept.has(slot(classId, key)); },
+        isReading: (classId, key) => { sync(); return reading.has(slot(classId, key)); },
+        rows: (classId, key) => { sync(); return [...(kept.get(slot(classId, key))?.rows.values() || [])]; },
+        find: (id) => { sync(); for (const { rows } of kept.values()) if (rows.has(id)) return rows.get(id); return null; },
     };
 }

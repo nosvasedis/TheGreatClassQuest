@@ -470,7 +470,7 @@ export function mountTravel(root, { memory, story, fail }) {
 
     // ── The race ──────────────────────────────────────────────────────────
     let race = null; let hold = null;
-    const standings = () => parties.map((p) => ({ key: p.key, stars: p.stars, up: p.up, name: p.name, mine: p.mine, reach: p.at, rank: p.rank }));
+    const standings = () => parties.map((p) => ({ key: p.key, stars: p.stars, up: p.up, name: p.name, mine: p.mine, reach: p.at, logicalReach: p.up ? p.reach : p.at, rank: p.rank }));
     const raceToShow = () => { if (options.peeking || !options.leagueKey || memory.caughtUp || calm || !view.width) return null; const news = skyNews(whatHappened(standings(), lastSeen(options.viewer, options.leagueKey)), SKY_FROM); return news.kind === 'none' ? null : news; };
     const markSeen = () => { memory.caughtUp = true; if (!options.peeking) rememberSeen(options.viewer, options.leagueKey, standings()); };
     const plan = (news, endView) => { const told = quietNumbers ? gentleStory(raceStory(news), news.entries) : raceStory(news); return { told, plan: planJourney(news.entries, { kind: news.kind, hero: told.hero, endView, style: told.style, own: told.own }) }; };

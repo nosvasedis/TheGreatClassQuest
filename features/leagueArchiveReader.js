@@ -9,6 +9,7 @@ import * as utils from '../utils.js';
 import { questLeagues } from '../constants.js';
 import { getAwardLogMonthlyStarCredit, STAR_MANAGER_SOURCE } from './awardLogReasonMeta.js';
 import {
+    awardLogMonthKey,
     buildArchiveMonthEntry,
     collectArchiveCrossings,
     keepCeremonyResults,
@@ -132,27 +133,51 @@ export function createArchiveReader({ reads = schoolReads, patience = PATIENCE_M
         const overrides = state.get('allScheduleOverrides') || [];
         const allClasses = state.get('allSchoolClasses') || [];
         const scoresById = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s]));
-        const logTotals = sumArchiveLogStarsByStudent([...(monthLogs || []), ...(managerLogs || [])], monthKey, getAwardLogMonthlyStarCredit);
+        const logs = [...(monthLogs || []), ...(managerLogs || [])];
+        const logTotals = sumArchiveLogStarsByStudent(logs, monthKey, getAwardLogMonthlyStarCredit);
         const crossings = collectArchiveCrossings(allClasses, questHistory || []);
         const tables = readCeremonyTables(ceremonies || [], state.getActiveSchoolYearKey());
         const toldGoals = new Map([...tables.values()].flat().map((row) => [row.id, Number(row.goal) || 0]));
+        const toldLeague = new Map([...tables].flatMap(([league, rows]) => rows.map((row) => [row.id, league])));
+        // A hero's counter belongs to the hero, not necessarily their present class. The month's
+        // dated rows locate it. On a mid-month transfer use recorded credits, never duplicate
+        // the whole counter or invent which class earned the unexplained difference.
+        const byStudent = new Map();
+        const seen = new Set();
+        for (const row of logs) {
+            if (!row?.studentId || !row.classId || awardLogMonthKey(row) !== monthKey || (row.id && seen.has(row.id))) continue;
+            if (row.id) seen.add(row.id);
+            if (!byStudent.has(row.studentId)) byStudent.set(row.studentId, new Map());
+            const classes = byStudent.get(row.studentId);
+            classes.set(row.classId, (classes.get(row.classId) || 0) + (Number(getAwardLogMonthlyStarCredit(row)) || 0));
+        }
         const rosters = new Map();
-        (state.get('allStudents') || []).forEach((student) => {
-            if (!existedBy(student, monthEnd)) return;
-            if (!rosters.has(student.classId)) rosters.set(student.classId, []);
-            rosters.get(student.classId).push(student);
-        });
+        const students = new Map((state.get('allStudents') || []).map((s) => [s.id, s]));
+        for (const id of new Set([...students.keys(), ...byStudent.keys()])) {
+            const student = students.get(id);
+            if (student && !existedBy(student, monthEnd) && !byStudent.has(id)) continue;
+            const classes = byStudent.get(id);
+            const total = resolveArchiveHeroStars({ studentId: id, monthKey, history: totals || {}, score: scoresById.get(id), logTotals }).stars;
+            const rows = classes ? [...classes] : (student?.classId ? [[student.classId, 0]] : []);
+            const incompleteAllocation = rows.length > 1 && Math.abs(rows.reduce((sum, [, n]) => sum + n, 0) - total) > 0.0001;
+            for (const [classId, loggedCredit] of rows) {
+                if (!rosters.has(classId)) rosters.set(classId, []);
+                rosters.get(classId).push({ id, stars: rows.length === 1 ? total : loggedCredit, estimatedRoster: !classes, incompleteAllocation });
+            }
+        }
 
         const byLeague = new Map();
         for (const league of questLeagues) {
-            const entries = allClasses.filter((c) => c.questLevel === league && existedBy(c, monthEnd)).map((c) => {
+            const entries = allClasses.filter((c) => (toldLeague.get(c.id) || c.questLevel) === league && existedBy(c, monthEnd)).map((c) => {
                 const roster = rosters.get(c.id) || [];
-                const heroStars = roster.reduce((sum, s) => sum + resolveArchiveHeroStars({
-                    studentId: s.id, monthKey, history: totals || {}, score: scoresById.get(s.id), logTotals
-                }).stars, 0);
+                const heroStars = roster.reduce((sum, s) => sum + s.stars, 0);
                 const lessons = utils.getMonthlyLessonBalanceForDate(c, ranges, overrides, monthStart);
                 return {
                     ...c,
+                    questLevel: league,
+                    estimatedRoster: roster.some((s) => s.estimatedRoster),
+                    partialStarAllocation: roster.some((s) => s.incompleteAllocation),
+                    estimatedLeague: !toldLeague.has(c.id),
                     ...buildArchiveMonthEntry({
                         heroStars,
                         classBonus: Number(c.teamQuestBonuses?.[monthKey]) || 0,

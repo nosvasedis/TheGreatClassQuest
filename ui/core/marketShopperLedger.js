@@ -224,6 +224,19 @@ function renderLedger(host = 'till') {
         </div>` : ''}`;
 }
 
+// Update only the numbers; rebuilding the panel would discard search, focus and scroll.
+export function refreshLedgerGold() {
+    if (!isOpen() || !openHost) return;
+    const panel = HOSTS[openHost].panel();
+    panel?.querySelectorAll('.mm-ledger__entry').forEach((entry) => {
+        const coins = entry.querySelector('.mm-ledger__coins');
+        const gold = goldOf(entry.dataset.value);
+        if (!coins || coins.getAttribute('aria-label') === `${gold} gold`) return;
+        coins.setAttribute('aria-label', `${gold} gold`);
+        coins.innerHTML = `${GOLD_COIN_HTML}${gold}`;
+    });
+}
+
 function entries(host = openHost || 'till') {
     return [...(HOSTS[host]?.panel()?.querySelectorAll('.mm-ledger__entry:not([hidden])') || [])];
 }
@@ -436,7 +449,7 @@ export function bindShopperLedger({ onPick } = {}) {
     });
 
     // purchases, relic uses and live score updates change what the Satchel holds
-    state.subscribe(['allStudentScores'], () => syncSatchelButton());
+    state.subscribe(['allStudentScores'], () => { syncSatchelButton(); refreshLedgerGold(); });
 
     window.addEventListener('resize', () => {
         if (isOpen('till')) placeLedger(HOSTS.till.panel());

@@ -13,6 +13,8 @@ import { trustedStore } from "./utils/deviceCache.js";
 
 // --- Internal State Store ---
 let state = {};
+let sessionRevision = 0;
+export const getSessionRevision = () => sessionRevision;
 
 function getCalendarDefaultDate() {
     return new Date();
@@ -237,6 +239,7 @@ export function resetState() {
         }
     });
     state = defaults;
+    sessionRevision++;
 }
 
 // --- Individual Setters ---

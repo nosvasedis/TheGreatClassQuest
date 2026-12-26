@@ -16,41 +16,68 @@ import { isAwaitingAdventurePage } from '../features/adventurePageCore.mjs';
  * @returns {Promise<{ logId: string, heroStudentId?: string|null, already?: boolean, awaiting?: boolean }>}
  */
 export async function crownInTransaction(transaction, {
-    lessonDate, yearKey, yearContext, classRef, newPageRef, pageRefOf, scoreRefOf,
+    lessonDate, yearKey, yearContext, classRef, newPageRef, pageRefOf, scoreRefOf, studentRefOf,
     present, rosterIds, buildPage, newScore, serverTimestamp, increment, draw
 }) {
     const classDoc = await transaction.get(classRef);
-    const rotation = classDoc.exists() ? (classDoc.data().heroRotation || {}) : {};
-    if (rotation.lastCrown?.date === lessonDate && rotation.lastCrown.logId) {
-        // A page the teacher deleted frees the day again.
-        const page = await transaction.get(pageRefOf(rotation.lastCrown.logId));
-        if (page.exists()) return { already: true, logId: rotation.lastCrown.logId, awaiting: isAwaitingAdventurePage(page.data()) };
+    const stored = classDoc.exists() ? (classDoc.data().heroRotation || {}) : {};
+    let rotation = stored; let undo = null;
+    if (stored.lastCrown?.date === lessonDate && stored.lastCrown.logId) {
+        const page = await transaction.get(pageRefOf(stored.lastCrown.logId));
+        if (page.exists()) return { already: true, logId: stored.lastCrown.logId, awaiting: isAwaitingAdventurePage(page.data()) };
+        // Deleting today's page permits a redraw, not two awards. Older crowns have no
+        // receipt to undo safely (no way to know if a Mask bought the turn).
+        undo = stored.lastCrown.undo;
+        if (!undo || (undo.yearKey || null) !== (yearKey || null)) return { already: true, logId: null, awaiting: false };
+        rotation = undo.rotation;
     }
 
-    // The app's copy says who may wear a Mask; the database has the last word.
-    const read = new Map();
-    const maybeMasked = present.filter((child) => child.score?.pendingHeroStatus === true).map((child) => child.id);
-    for (const id of maybeMasked) read.set(id, await transaction.get(scoreRefOf(id)));
+    const ids = [...new Set([...present.map((child) => child.id), ...(undo?.winner ? [undo.winner] : [])])];
+    const snapshots = await Promise.all(ids.map((id) => transaction.get(scoreRefOf(id))));
+    const read = new Map(ids.map((id, i) => [id, snapshots[i]]));
+    const data = (id) => read.get(id)?.data() || {};
+    const wins = (id) => getYearScopedHeroOfDayWins(data(id), yearContext);
+    const willUndo = undo?.winner && read.get(undo.winner)?.exists();
+    if (undo?.winner) {
+        const id = undo.winner; const score = data(id);
+        const child = await transaction.get(studentRefOf(id));
+        // A transfer, an intervening crown, a reset or a new Mask makes a refund ambiguous.
+        // Recreate only the requested page with its original winner, never someone else's award.
+        if (!child.exists() || child.data().classId !== classRef.id ||
+            child.data().createdBy?.uid !== classDoc.data()?.createdBy?.uid || !rosterIds.includes(id) ||
+            !willUndo || score.lastHeroCrownLogId !== stored.lastCrown.logId ||
+            (yearKey && score.heroOfDayWinsYearKey !== yearKey) || wins(id) < 1 ||
+            (undo.usedMask && score.pendingHeroStatus === true)) {
+            const oldRef = pageRefOf(stored.lastCrown.logId);
+            transaction.set(oldRef, buildPage(undo.name, id));
+            return { already: true, logId: oldRef.id, awaiting: true };
+        }
+    }
+    const effectiveWins = (id) => Math.max(0, wins(id) - (willUndo && id === undo.winner ? 1 : 0));
     const turn = drawHeroOfTheDay({
-        presentIds: present.map((child) => child.id),
-        rosterIds,
-        rotation,
-        // This year's crowns are already counted on each score: no extra reads.
-        crowns: Object.fromEntries(present.map((child) => [child.id, getYearScopedHeroOfDayWins(child.score || {}, yearContext)])),
-        maskIds: maybeMasked.filter((id) => read.get(id).exists() && read.get(id).data().pendingHeroStatus === true),
-        yearKey,
-        ...(draw ? { draw } : {})
+        presentIds: present.map((child) => child.id), rosterIds, rotation,
+        crowns: Object.fromEntries(present.map(({ id }) => [id, effectiveWins(id)])),
+        maskIds: present.filter(({ id }) => data(id).pendingHeroStatus === true || (willUndo && id === undo.winner && undo.usedMask)).map(({ id }) => id),
+        yearKey, ...(draw ? { draw } : {})
     });
     const heroStudentId = turn.heroId;
-    if (heroStudentId && !read.has(heroStudentId)) read.set(heroStudentId, await transaction.get(scoreRefOf(heroStudentId)));
 
     // Everything has been read; now everything is written.
     const heroName = present.find((child) => child.id === heroStudentId)?.name || 'The Class Team';
     transaction.set(newPageRef, buildPage(heroName, heroStudentId));
     if (classDoc.exists()) {
+        // Keep only one day's pre-draw state; never nest receipts from earlier days.
+        const before = { ...rotation }; delete before.lastCrown; delete before.updatedAt;
+        const receipt = { rotation: before, winner: heroStudentId, name: heroName, usedMask: turn.usedMask, yearKey: yearKey || null };
         transaction.update(classRef, {
-            heroRotation: { ...(turn.rotation || rotation), lastCrown: { date: lessonDate, logId: newPageRef.id }, updatedAt: serverTimestamp() }
+            heroRotation: { ...(turn.rotation || rotation), lastCrown: { date: lessonDate, logId: newPageRef.id, undo: receipt }, updatedAt: serverTimestamp() }
         });
+    }
+    if (willUndo && undo.winner !== heroStudentId) {
+        const patch = { lastHeroCrownLogId: null };
+        if (wins(undo.winner) > 0) patch.heroOfDayWins = effectiveWins(undo.winner);
+        if (undo.usedMask) patch.pendingHeroStatus = true;
+        transaction.update(scoreRefOf(undo.winner), patch);
     }
     if (heroStudentId) {
         const scoreRef = scoreRefOf(heroStudentId);
@@ -58,12 +85,15 @@ export async function crownInTransaction(transaction, {
         if (scoreDoc.exists()) {
             const win = nextHeroOfDayWinWrite(scoreDoc.data() || {}, yearContext);
             transaction.update(scoreRef, {
-                heroOfDayWins: win.increment ? increment(1) : win.heroOfDayWins,
+                lastHeroCrownLogId: newPageRef.id,
+                heroOfDayWins: willUndo && undo.winner === heroStudentId
+                    ? effectiveWins(heroStudentId) + 1 : (win.increment ? increment(1) : win.heroOfDayWins),
                 ...(win.heroOfDayWinsYearKey ? { heroOfDayWinsYearKey: win.heroOfDayWinsYearKey } : {}),
                 ...(turn.usedMask ? { pendingHeroStatus: false } : {})
             });
         } else {
             transaction.set(scoreRef, newScore({
+                lastHeroCrownLogId: newPageRef.id,
                 heroOfDayWins: 1,
                 ...(yearContext.activeYearKey ? { heroOfDayWinsYearKey: yearContext.activeYearKey } : {})
             }), { merge: true });

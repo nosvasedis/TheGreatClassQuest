@@ -42,17 +42,17 @@ const liveRows = (classId) => (state.get('allWrittenScores') || []).filter((s) =
 
 /** The months, newest first, with the rows of those at hand. */
 function readRoad(classId) {
+    const start = trialYearStart();
     const live = new Map();
     liveRows(classId).forEach((row) => {
         const time = timeOf(row);
         if (time === null) return;
-        const key = monthKeyOf(new Date(time));
+        const key = time < start.getTime() ? EARLIER : monthKeyOf(new Date(time));
         if (!live.has(key)) live.set(key, []);
         live.get(key).push(row);
     });
-    const start = trialYearStart();
     const wholeYearOnly = state.get('schoolYearState')?.enforceActiveYearQueries === true;
-    return monthRoad({ start, extra: [...live.keys()], withEarlier: !wholeYearOnly }).map((m) => {
+    return monthRoad({ start, extra: [...live.keys()].filter((k) => k !== EARLIER), withEarlier: !wholeYearOnly }).map((m) => {
         const has = m.live || trialMonths.has(classId, m.key);
         const rows = new Map();
         if (has) {
@@ -72,17 +72,22 @@ function readRoad(classId) {
 
 /** Opens one month in place. Nothing else on the page moves while it is on its way. */
 async function openMonth(classId, key) {
-    view.failed.delete(key);
+    const failures = view.failed;
+    const session = state.getSessionRevision(), year = state.getActiveSchoolYearKey();
+    const stillOpen = () => failures === view.failed && view.classId === classId && isOpen()
+        && state.getSessionRevision() === session && state.getActiveSchoolYearKey() === year;
+    failures.delete(key);
     view.moved = false;
     const job = trialMonths.open(classId, key);
-    if (view.classId === classId && isOpen()) renderTrialHistoryContent(classId, kindNow());
+    if (stillOpen()) renderTrialHistoryContent(classId, kindNow());
     try {
         await job;
     } catch (error) {
+        if (!stillOpen()) return;
         console.warn('Trial month could not be read:', error);
-        view.failed.add(key);
+        failures.add(key);
     }
-    if (view.classId === classId && isOpen()) renderTrialHistoryContent(classId, kindNow());
+    if (stillOpen()) renderTrialHistoryContent(classId, kindNow());
 }
 
 function goToMonth(key) {
@@ -182,7 +187,8 @@ export function openTrialHistoryModal(classId, options = {}) {
     const pressMonth = (key) => {
         const month = readRoad(classId).find((m) => m.key === key);
         if (!month) return;
-        const go = () => { if (view.mode === 'trial' && !view.query) goToMonth(key); };
+        const opening = view.opened;
+        const go = () => { if (isOpen() && opening === view.opened && view.mode === 'trial' && !view.query) goToMonth(key); };
         if (month.state === 'open') { go(); return; }
         if (month.state === 'reading') return;
         const job = openMonth(classId, key);
@@ -341,18 +347,15 @@ export function renderTrialHistoryContent(classId, kind) {
     const rows = open.flatMap((m) => m.rows).filter((s) => s.type === kind);
     // Grouped over all open months at once, so a makeup in the next month still joins its paper.
     let sessions = groupTrialSessions(rows, timeOf).sort((a, b) => (b.time ?? 0) - (a.time ?? 0));
-    const perMonth = new Map();
-    sessions.forEach((s) => {
-        const key = s.time ? monthKeyOf(new Date(s.time)) : '';
-        perMonth.set(key, (perMonth.get(key) || 0) + 1);
-    });
     const start = trialYearStart();
     const monthOf = (s) => {
+        if (s.time && s.time < start.getTime()) return EARLIER;
         const key = s.time ? monthKeyOf(new Date(s.time)) : months[0].key;
         return months.some((m) => m.key === key) ? key : EARLIER;
     };
-    const earlierCount = sessions.filter((s) => monthOf(s) === EARLIER).length;
-    const roadMonths = months.map((m) => ({ ...m, count: m.key === EARLIER ? earlierCount : perMonth.get(m.key) || 0 }));
+    const perMonth = new Map();
+    sessions.forEach((s) => { const key = monthOf(s); perMonth.set(key, (perMonth.get(key) || 0) + 1); });
+    const roadMonths = months.map((m) => ({ ...m, count: perMonth.get(m.key) || 0 }));
     const span = monthsText(open.map((m) => m.key), start);
 
     if (!view.here) view.here = months[0].key;

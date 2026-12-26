@@ -15,6 +15,7 @@ import { currentArtifactFor, isItemUsable, handleUseItem, pathfinderUsedThisMont
 import { buildTrophySatchel } from '../../features/trophyRoomCore.mjs';
 import { closeButton, closeUpWordsHtml, firstName, pagerHtml, relicMoment, riteLook, sceneHtml, splitKeptPromise } from './itemWindowView.mjs';
 import { flyOntoStage, pictureReady, standInForLostPicture } from './itemWindowMotion.js';
+import { findSelection, itemSelection } from './itemCloseUpSelection.mjs';
 import { handWindowOver } from './itemUseRite.js';
 
 /** The picture that must be ready before a thing is shown: a relic's own, or the item's. */
@@ -148,14 +149,20 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
 
     // Without a student (or an index) the card still shows the item, just without flipping or using.
     const fallbackInventory = [item];
-    const snapshot = (list = readScore()?.inventory || fallbackInventory) => {
+    const snapshot = (list = readScore()?.inventory || (studentId ? [] : fallbackInventory)) => {
         const bag = buildTrophySatchel(list, { isUsable: isItemUsable, present: currentArtifactFor });
         return { inventory: list, satchel: bag, order: flipOrder(bag) };
     };
 
     let { inventory, satchel, order } = snapshot();
     let at = index >= 0 && inventory[index] === item ? index : inventory.indexOf(item);
+    if (at < 0 && item) {
+        const original = snapshot(fallbackInventory);
+        at = findSelection(itemSelection(original.inventory, original.satchel, 0), inventory, satchel);
+    }
+    let detached = false;
     if (at < 0) {
+        detached = Boolean(studentId);
         ({ inventory, satchel, order } = snapshot(fallbackInventory));
         at = 0;
     }
@@ -180,7 +187,7 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     let busy = false;
     let shown = {};
 
-    const describe = (i) => describeSatchelItem(inventory, i, { satchel, student, score: readScore() });
+    const describe = (i) => describeSatchelItem(inventory, i, { satchel, student: detached ? null : student, score: readScore() });
 
     function paint(direction = '') {
         const info = describe(at);
@@ -236,11 +243,14 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
         if (busy || order.length < 2) return;
         const pos = order.indexOf(at);
         const next = order[(pos + step + order.length) % order.length];
+        const selected = itemSelection(inventory, satchel, next);
         busy = true;
         await pictureReady(pictureOf(inventory[next]), 250);
         busy = false;
-        if (active !== me || !order.includes(next)) return;
-        at = next;
+        if (active !== me) return;
+        const current = findSelection(selected, inventory, satchel);
+        if (!order.includes(current)) return;
+        at = current;
         paint(step > 0 ? 'next' : 'prev');
     }
 
@@ -249,9 +259,11 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
     }
 
     async function use() {
-        if (busy || !studentId) return;
+        if (busy || !studentId || detached) return;
+        const fresh = snapshot();
+        const usedIndex = findSelection(itemSelection(inventory, satchel, at), fresh.inventory, fresh.satchel);
+        if (usedIndex < 0) { closeCloseUp(); return; }
         busy = true;
-        const usedIndex = at;
         letGo();
         // The window stays where it is; the Use moment asks, wakes the magic and reveals in it.
         handWindowOver({ overlay, previousFocus: me.previousFocus });
@@ -325,13 +337,11 @@ export function openItemCloseUp({ item, studentId = '', index = -1, from = null,
         ? state.subscribe(['allStudentScores'], () => {
             if (active !== me) return;
             const fresh = snapshot();
-            const kept = inventory[at];
-            const wasAt = Math.max(0, order.indexOf(at));
+            const kept = itemSelection(inventory, satchel, at);
             ({ inventory, satchel, order } = fresh);
-            const nextAt = inventory.indexOf(kept);
-            if (nextAt >= 0) at = relicOf(nextAt)?.indices[0] ?? nextAt;
-            else if (!order.length) { closeCloseUp(); return; }
-            else at = order[Math.min(order.length - 1, wasAt)];
+            const nextAt = findSelection(kept, inventory, satchel);
+            if (nextAt < 0) { closeCloseUp(); return; }
+            detached = false; at = relicOf(nextAt)?.indices[0] ?? nextAt;
             paint();
         })
         : null;

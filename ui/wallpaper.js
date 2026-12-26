@@ -207,6 +207,29 @@ let wallControlsBound = false;
 const backStack = [];
 // Timer bounties this screen already announced (the synced status can lag a moment behind).
 const finishedTimerIds = new Set();
+const timerSettlements = new Map();
+const timerOwner = () => JSON.stringify([PUBLIC_DATA_PATH, state.get('currentUserId')]);
+const timerKey = (timer) => timer.isHourglass ? timer.id : JSON.stringify([timerOwner(), timer.id, timer.deadline]);
+
+function retryTimerSettlements() {
+    for (const [key, job] of timerSettlements) {
+        if (job.owner !== timerOwner()) continue;
+        if (job.pending || Date.now() < job.retryAt) continue;
+        job.pending = true;
+        import('../firebase.js').then(({ runTransaction }) => runTransaction(db, async (transaction) => {
+            const snap = await transaction.get(job.ref);
+            const current = snap.data();
+            // The same expiry can be reconciled by another screen; never overwrite a replacement.
+            if (current?.status === 'active' && current.type === 'timer' && current.deadline === job.deadline) {
+                transaction.update(job.ref, { status: 'completed' });
+            }
+        })).then(() => { timerSettlements.delete(key); }).catch((e) => {
+            job.pending = false;
+            job.retryAt = Date.now() + Math.min(60000, 1000 * 2 ** Math.min(job.failures++, 6));
+            console.warn('Could not mark the timer bounty complete:', e);
+        });
+    }
+}
 
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
@@ -1313,12 +1336,13 @@ function findWallTimer() {
     if (wallHourglass && finishedTimerIds.has(wallHourglass.id)) wallHourglass = null;
     const classId = state.get('globalSelectedClassId');
     // A bounty's clock comes first; the class hourglass started on this screen is next.
-    return (state.get('allQuestBounties') || []).find((b) => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(b.id)) || wallHourglass;
+    return (state.get('allQuestBounties') || []).find((b) => b.classId === classId && b.status === 'active' && b.type === 'timer' && !finishedTimerIds.has(timerKey(b))) || wallHourglass;
 }
 
 /** Once a second: hangs, updates or takes away the countdown sign. */
 function syncWallTimer() {
     if (!isRunning || portalBusy) return;
+    retryTimerSettlements();
     const timer = findWallTimer();
     let sign = document.getElementById('wall-timer-overlay');
     if (!sign) {
@@ -1355,15 +1379,16 @@ function takeSignAway(sign, pill) {
 }
 
 async function finishWallTimer(timer) {
-    finishedTimerIds.add(timer.id);
+    const key = timerKey(timer);
+    if (finishedTimerIds.has(key)) return;
+    finishedTimerIds.add(key);
     const sign = document.getElementById('wall-timer-overlay');
-    takeSignAway(sign, sign.querySelector('[data-wall-timer-card]'));
+    if (sign) takeSignAway(sign, sign.querySelector('[data-wall-timer-card]'));
     if (timer.isHourglass) {
         wallHourglass = null;
     } else {
-        import('../firebase.js')
-            .then(({ updateDoc }) => updateDoc(doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, timer.id), { status: 'completed' }))
-            .catch((e) => console.warn('Could not mark the timer bounty complete:', e));
+        timerSettlements.set(key, { owner: timerOwner(), ref: doc(db, `${PUBLIC_DATA_PATH}/quest_bounties`, timer.id), deadline: timer.deadline, pending: false, retryAt: 0, failures: 0 });
+        retryTimerSettlements();
     }
     import('../audio.js').then(({ playSound }) => playSound('magic_chime')).catch(quietly('ui/wallpaper.js'));
 

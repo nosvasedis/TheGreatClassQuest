@@ -1,16 +1,16 @@
 // One big moment at a time. A scene takes the stage; whatever else wants to be seen (a notice, a
 // level-up) waits until it is empty. Pure, tested in tests/award-stage.test.mjs.
 
-let current = null;
+const active = new Set();
 
 /** Take the stage. Returns the function that gives it back (safe to call twice). */
 export function takeStage(maxMs = 15000) {
     let free;
     const show = new Promise((resolve) => { free = resolve; });
-    current = show;
+    active.add(show);
     const leave = () => {
         clearTimeout(timer);
-        if (current === show) current = null;
+        active.delete(show);
         free();
     };
     // Whatever goes wrong in a scene, the ones waiting are shown in the end.
@@ -21,6 +21,6 @@ export function takeStage(maxMs = 15000) {
 
 /** Run `show` now, or as soon as nobody is on stage. */
 export function whenStageClears(show) {
-    if (!current) show();
-    else current.then(() => whenStageClears(show));
+    if (!active.size) show();
+    else Promise.all([...active]).then(() => whenStageClears(show));
 }

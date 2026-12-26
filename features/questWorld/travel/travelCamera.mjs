@@ -1,5 +1,5 @@
 /**
- * The travelling view of the Quest World (a trial, quest-travel-preview.html): the sums of its camera. Pure.
+ * The travelling view of the Quest World: the sums of its camera. Pure.
  *
  * The land is one painting laid over a coarse relief of itself, so each spot has a place on the map
  * (sx, sy: map units, 1600 × 900 as everywhere) and a distance from the eye it was painted from. The camera looks at
@@ -40,6 +40,16 @@ export const SKY_PLACE = Object.freeze({ id: 'sky', bounds: Object.freeze([-20, 
 
 /** The zoom at which a place just covers the window: "the whole land". */
 export const wholeZoom = ({ width, height }, { bounds } = LAND_PLACE) => Math.max(width / (bounds[2] - bounds[0]), height / (bounds[3] - bounds[1]));
+/** From top to bottom, what must be in sight for the race to be seen whole. */
+const STORY = 735;
+/**
+ * The furthest the camera draws back: until the whole race stands between what hangs over the window's top (`top`
+ * pixels) and what covers its foot (`foot`). In a low, wide window the land then floats between banks of cloud.
+ */
+export function farZoom(view, place = LAND_PLACE) {
+    const covers = wholeZoom(view, place); const { width, height, top = 0, foot = 0 } = view;
+    return Math.min(covers, Math.max((height - top - foot * 0.75) / STORY, width / (PAINTED[2] * 1.32), covers * 0.6));
+}
 /** The three distances, as steps from the whole land. */
 export const DISTANCES = Object.freeze({ whole: 1, travel: 2.35, near: 4.1 });
 export const MAX_STEP = 5;
@@ -47,10 +57,10 @@ export const MAX_STEP = 5;
 /** A camera that never shows past the painting. */
 export function keepInside(camera, view, place = LAND_PLACE) {
     const whole = wholeZoom(view, place); const edge = place.bounds;
-    const zoom = clamp(camera.zoom, whole, whole * MAX_STEP);
+    const zoom = clamp(camera.zoom, farZoom(view, place), whole * MAX_STEP); const { top = 0, foot = 0 } = view;
     const hx = view.width / 2 / zoom; const hy = view.height / 2 / zoom;
     const fit = (v, a, b) => (a > b ? (a + b) / 2 : clamp(v, a, b));
-    return { x: fit(camera.x, edge[0] + hx, edge[2] - hx), y: fit(camera.y, edge[1] + hy, edge[3] - hy), zoom };
+    return { x: fit(camera.x, edge[0] + hx, edge[2] - hx), y: fit(camera.y, edge[1] + hy - top / zoom, edge[3] - hy + (foot * 0.6) / zoom), zoom };
 }
 
 /** Everything the drawing needs from a camera: where the eye went, what is in the middle, how big. */

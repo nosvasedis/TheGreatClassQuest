@@ -47,18 +47,18 @@ void main(){
   float drift=soft(vWorld*.012+uT*vec2(.0035,.001))*.6+soft(vWorld*.03-uT*.004)*.4; float asleep=smoothstep(uReached+3.,uReached+17.,vAlong+(drift-.5)*16.);
   vec3 grey=vec3(dot(c.rgb,vec3(.3,.59,.11))); c.rgb=mix(c.rgb,mix(grey,uMist,.55+.3*drift)*c.a,asleep*.62);
   // The painting's own ends dissolve in the air.
-  float ends=smoothstep(.0,.075,vUv.x)*smoothstep(1.,.925,vUv.x); c.rgb=mix(uMist*c.a,c.rgb,mix(.25,1.,ends));
+  float brim=vUv.x+((soft(vec2(vUv.x*1.1,vUv.y*.55)+uT*.0012)-.5)*.10+(soft(vUv*vec2(3.1,1.9)-uT*.0021)-.5)*.045)*smoothstep(.2,.02,min(vUv.x,1.-vUv.x)); float ends=smoothstep(.02,.085,brim)*smoothstep(.98,.915,brim); c.rgb=mix(uMist*c.a,c.rgb,mix(.25,1.,ends));
   c.rgb*=1.-.17*smoothstep(.6,1.5,length(vScreen*vec2(.86,.92)));
-  o=c*smoothstep(0.,.03,vUv.x)*smoothstep(1.,.97,vUv.x); }`;
+  o=c*smoothstep(.012,.05,brim)*smoothstep(.988,.95,brim)*smoothstep(0.,.012,min(vUv.x,1.-vUv.x)); }`;
 
 export const SKY_VS = FULL;
 export const SKY_FS = /* glsl */`#version 300 es
-precision highp float; in vec2 vP; out vec4 o; ${LENS} ${NOISE}
+precision highp float; in vec2 vP; out vec4 o; ${LENS} ${NOISE} ${HASH}
 uniform vec3 uTop,uLow,uSunHue; uniform vec4 uSun,uMoon,uBolt; uniform float uT,uNight,uStars,uCover,uFlash; // sun: map x, map y, size, glow; moon: x, y, size, age; bolt: x, seed, foot, light
 void main(){ vec2 q=vP*uFrame.yz*.5/uFrame.x+uMiddle; vec2 s=vec2(800.+q.x*.94,450.-q.y);
   float h=smoothstep(330.,-150.,s.y); vec3 c=mix(uLow,uTop,pow(h,.85)); float d=distance(s,uSun.xy);
   c+=uSunHue*(exp(-d/150.)*.42+exp(-d/420.)*.24)*uSun.w; if(uSun.z>1.) c=mix(c,vec3(1.,.985,.93),smoothstep(uSun.z,uSun.z-3.,d));
-  if(uStars>.01){ vec2 cell=floor(s/7.); vec2 r=vec2(soft(cell*.0173),soft(cell*.0291+.5)); float star=step(.74,r.x)*smoothstep(1.7,.2,distance(fract(s/7.)*7.,2.+r*3.)); c+=star*uStars*h*(.55+.45*sin(uT*1.7+r.y*60.)); }
+  if(uStars>.01){ vec2 cell=floor(s/7.); vec2 r=vec2(hash(cell+3.),hash(cell+71.)); float star=step(.86,r.x)*(.35+.65*fract(r.y*7.3))*smoothstep(1.1+.7*fract(r.x*31.),.15,distance(fract(s/7.)*7.,2.+r.yy*3.*vec2(1.,.7))); c+=star*uStars*h*(.55+.45*sin(uT*1.7+r.y*60.)); }
   // The real moon of tonight: its lit side and the pale rest of the disc.
   if(uMoon.z>1.){ vec2 p=(s-uMoon.xy)/uMoon.z; float e=length(p); c+=vec3(.62,.70,1.)*(exp(-e*e*.16)*.20+exp(-e*.55)*.16);
     float w=sqrt(max(0.,1.-p.y*p.y)); float k=cos(6.28318*uMoon.w); float side=uMoon.w<.5?p.x-k*w:-p.x-k*w; float lit=smoothstep(-.07,.09,side); float disc=smoothstep(1.,.95,e);

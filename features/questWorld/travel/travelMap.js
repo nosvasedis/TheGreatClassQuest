@@ -34,7 +34,7 @@ import { planJourney } from '../journeyPlan.mjs';
 import { PORTAL, REALM_LANDMARKS, REALM_PLACES, furthestRealm, pointAtProgress } from '../worldGeometry.mjs';
 import { dressProps } from '../worldPainter.js';
 import { mountBook } from './travelBook.js';
-import { DISTANCES, LAND_PLACE, MAX_STEP, PAINTED, SKY_PLACE, WAY_DEPTH, flight, keepInside as inside, lens, onScreen, reliefFrom, wholeZoom as wholeOf } from './travelCamera.mjs';
+import { DISTANCES, LAND_PLACE, MAX_STEP, PAINTED, SKY_PLACE, WAY_DEPTH, farZoom, flight, keepInside as inside, lens, onScreen, reliefFrom, wholeZoom as wholeOf } from './travelCamera.mjs';
 import { mountCards } from './travelCards.js';
 import { createFx } from './travelFx.js';
 import { restTravel } from './travelGate.mjs';
@@ -176,7 +176,7 @@ export function mountTravel(root, { memory, story, fail }) {
         const here = standAt(at); const ahead = standAt(Math.min(inSky() ? 200 : 100, at + (step === 'near' ? 3 : 8))); const k = step === 'near' ? 0.15 : 0.35; const zoom = wholeZoom() * DISTANCES[step];
         return keep({ x: here.x + (ahead.x - here.x) * k, y: here.y + (ahead.y - here.y) * k - (step === 'near' ? 6 : 8) + lift(zoom), zoom });
     };
-    const wholeLand = () => keep({ x: 800, y: inSky() ? 440 : 430 + lift(wholeZoom()) * 0.6, zoom: 0 });
+    const wholeLand = () => { const zoom = farZoom(view, place); return keep({ x: 800, y: (inSky() ? 440 : 452) + (view.foot * 0.75 - view.top) / 2 / zoom, zoom }); };
     const flyTo = (to, ms) => { chase = null; const f = flight(camera, to, view); fly = { ...f, ms: ms || f.ms, since: performance.now(), to }; goal = { ...to }; if (calm) { camera = { ...to }; fly = null; } else if (!race && phase === 'open' && Math.abs(Math.log(to.zoom / camera.zoom)) + Math.hypot(to.x - camera.x, to.y - camera.y) / 600 > 0.5) travelSound('fly'); wake(); return wait(calm ? 0 : fly?.ms || 0); };
     const goTo = (p, step) => (placeOf(p) === place ? flyTo(seat(p.at, step)) : pass(placeOf(p), () => seat(p.at, step)));
     const heart = () => { const p = heading(); if (p && placeOf(p) === place) return p.at; const here = parties.filter((one) => placeOf(one) === place).map((one) => one.at); return here.length ? Math.max(...here) : inSky() ? 112 : 84; };
@@ -238,7 +238,7 @@ export function mountTravel(root, { memory, story, fail }) {
 
     const spotOf = (e) => { const box = root.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
     const zoomAt = (px, py, by) => {
-        fly = null; chase = null; const whole = wholeZoom(); const zoom = clamp(goal.zoom * by, whole, whole * MAX_STEP); const dx = px - view.width / 2; const dy = py - view.height / 2;
+        fly = null; chase = null; const zoom = clamp(goal.zoom * by, farZoom(view, place), wholeZoom() * MAX_STEP); const dx = px - view.width / 2; const dy = py - view.height / 2;
         goal = keep({ x: goal.x + dx / goal.zoom - dx / zoom, y: goal.y + dy / goal.zoom - dy / zoom, zoom }); wake();
     };
     const canMove = () => phase === 'open' && !passing && !race;

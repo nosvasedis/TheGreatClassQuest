@@ -122,6 +122,8 @@ export function piecesFor({ view, relief, atlas, look, glass, lite = false }) {
     const put = (name, x, y, depth, w, extra = {}) => parts[name] && view.add({ x, y, depth, w, h: w / shape[name], part: parts[name], ...extra });
     const flip = ([a, b, c, d]) => [c, b, a, d];
     const glow = (x, y, depth, r, colour, a) => view.add({ x, y, depth, w: r * 2, h: r * 2, kind: 2, tint: [...colour, a] });
+/** The clouds round the land when all of it is in sight: x, y, width, which cloud, before (1) or behind (0) its ends. */
+const SEA = [[-330, 250, 420, 1, 0], [-250, 470, 460, 3, 0], [-400, 640, 470, 0, 0], [1930, 230, 430, 2, 0], [2010, 440, 450, 0, 0], [1900, 600, 440, 3, 0], [-190, 180, 330, 2, 1], [-160, 560, 420, 1, 1], [-300, 790, 520, 2, 1], [-90, 840, 430, 0, 1], [1790, 170, 320, 1, 1], [1770, 500, 410, 2, 1], [1900, 780, 520, 1, 1], [1700, 850, 420, 3, 1]];
     const FAR_CLOUDS = [[0, 60, 330, 0, 2.3], [430, 128, 230, 2, 3.1], [820, 20, 380, 1, 1.9], [1210, 96, 250, 3, 2.7], [1560, 40, 340, 0, 2.2], [1900, 150, 260, 2, 2.9]];
     const flags = BANNERS.map(([x, y, kind], i) => ({ x, y, tint: [...FLAGS[kind], 1], depth: relief.at(x, y + 8), seed: i * 1.7 }));
     const mills = WINDMILLS.map((m) => ({ ...m, depth: relief.at(m.x, m.y) - 1 }));
@@ -166,6 +168,8 @@ export function piecesFor({ view, relief, atlas, look, glass, lite = false }) {
                 put('eagle', 690 + Math.cos(t * 0.33) * 120, 82 + Math.sin(t * 0.33) * 30, 168, 27, { part: Math.sin(t * 0.33) > 0 ? parts.eagle : flip(parts.eagle || [0, 0, 0, 0]) });
                 if (!lite) put('kite', 246 + Math.sin(t * 0.8) * 14, 392 + Math.sin(t * 1.27) * 9, 150, 34, { turn: Math.sin(t * 0.9) * 0.16 });
             }
+            // Seen from very far the whole land lies among clouds, one bank behind another.
+            if (zoomStep < 0.99) { const k = Math.min(1, (0.99 - zoomStep) * 7); SEA.forEach(([x, y, w, shape, near], i) => put(`cloud-${shape}`, x + Math.sin(t * 0.05 + i * 1.7) * (near ? 22 : 12), y, near ? 146 : 190, w, { tint: [...look.cloud, (near ? 0.97 : 0.8) * k] })); }
             // Banks of cloud lie where the painting ends, and a few drift between the eye and the land.
             [[-150, 360, 470, 0], [-185, 640, 420, 2], [1765, 330, 470, 1], [1800, 620, 440, 0], [-120, 880, 380, 3], [1735, 880, 380, 2]].forEach(([x, y, w, k], i) => put(`cloud-${k}`, x + Math.sin(t * 0.06 + i) * 16, y, 150, w, { tint: [...look.cloud, 0.88 * Math.max(0, Math.min(1, 2 - zoomStep * (i > 3 || i % 2 ? 0.95 : 0.55)))] }));
             const thin = Math.max(0, 1 - Math.abs(zoomStep - 2.2) * 0.75);

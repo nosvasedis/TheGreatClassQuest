@@ -65,7 +65,7 @@
 .tv-btn { display: grid; justify-items: center; gap: 0.1rem; min-width: 5.1rem; padding: 0.4rem 0.75rem 0.45rem; color: #ffeccb; border: 0; border-radius: 1.1rem; background: none; font: 600 0.88rem 'Fredoka', system-ui, sans-serif; cursor: pointer; transition: background 200ms, color 200ms; }
 .tv-btn svg { width: 1.9rem; height: 1.9rem; }
 .tv-btn:hover { background: rgba(255, 226, 170, 0.16); }
-.tv-btn[aria-pressed='true'] { color: #5b3210; background: linear-gradient(#fff6dd, #f5d793); box-shadow: 0 2px 5px rgba(40, 18, 3, 0.4), inset 0 1px 0 #fff; }
+.tv__near .tv-btn[aria-pressed='true'] { color: #5b3210; background: linear-gradient(#fff6dd, #f5d793); box-shadow: 0 2px 5px rgba(40, 18, 3, 0.4), inset 0 1px 0 #fff; }
 .tv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .tv :is(.tv__do, .tv__book-side) .tv-btn { background: linear-gradient(#80502c, #573116); box-shadow: 0 5px 16px rgba(40, 18, 3, 0.45), inset 0 1px 0 rgba(255, 214, 150, 0.45); }
 .tv :is(.tv__do, .tv__book-side) .tv-btn:hover { background: linear-gradient(#935f36, #663b1c); }
@@ -200,7 +200,13 @@
     .tv__do { right: 0.4rem; flex-direction: column; }
     .tv__book-side { left: 0.4rem; }
 }
-@media (max-height: 640px) { .tv-btn { padding-block: 0.25rem 0.3rem; } .tv-btn svg { width: 1.6rem; height: 1.6rem; } }
+/* A low window: the buttons lie down, so the land keeps its height. */
+@media (max-height: 800px) {
+    .tv-btn { grid-auto-flow: column; align-items: center; gap: 0.4rem; min-width: 0; padding: 0.3rem 0.8rem 0.34rem 0.6rem; }
+    .tv-btn svg { width: 1.6rem; height: 1.6rem; }
+    .tv__near { padding: 0.25rem; border-radius: 1.3rem; }
+    .tv__near, .tv__do, .tv__book-side { bottom: calc(var(--tv-foot, 0px) + 0.5rem); }
+}
 @media (prefers-reduced-motion: reduce) {
     .tv *, .tv *::before { animation: none !important; }
     .tv :is(.tv__parties, .tv__marks, .tv__near, .tv__do, .tv__book-side, .tv__seals, .tv-flag) { transition: none; }

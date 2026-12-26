@@ -16,8 +16,10 @@ export function placeBook(popover, root, token) {
         const rect = el?.getBoundingClientRect();
         return rect && rect.height > 0 && rect.height < innerHeight / 3 ? rect[side] : null;
     };
-    const top = Math.max(frame.top, covered('header', 'bottom') ?? 0) + EDGE;
-    const bottom = Math.min(frame.bottom, innerHeight) - EDGE;
+    // The travelling map lies under the hanging board and the dock: the book stands between them.
+    const under = (name) => (root.dataset.travel === undefined ? 0 : Number.parseFloat(root.style.getPropertyValue(name)) || 0);
+    const top = Math.max(frame.top + under('--tv-top'), covered('header', 'bottom') ?? 0) + EDGE;
+    const bottom = Math.min(frame.bottom - under('--tv-foot') * 0.8, innerHeight) - EDGE;
     const width = popover.offsetWidth;
     const height = popover.offsetHeight;
     // Too little map on screen to centre in: use the whole map instead.

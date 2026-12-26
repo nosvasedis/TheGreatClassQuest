@@ -112,6 +112,9 @@ test("last month's stars read as zero until the monthly reset", () => {
     assert.equal(currentMonthStarsFromScore(null, '2026-10-01'), 0);
 });
 
+/** What a reader sees: the markup without its tags. */
+const wordsOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
 const podiumIds = (html) => [...html.split('hcs-ranks')[0].matchAll(/class="hcs-figure[^"]*" data-hcs-mover data-hcs-id="([^"]+)"/g)].map((m) => m[1]);
 
 const entry = (id, rank, score) => ({ id, name: id.toUpperCase(), rank, score, gold: 0, slot: 0, fromSlot: 0 });
@@ -133,7 +136,7 @@ test('everyone tied for 1st stands on the podium, however many', () => {
     assert.match(html, /hcs-podium--tiers/);
     assert.match(html, /5 heroes share the crown/);
     assert.match(html, /Co-Prodigies/);
-    assert.match(html, /5 from the podium/);
+    assert.match(wordsOf(html), /5 to the podium/);
 });
 
 test('a sole leader brings every tied 2nd; ties in 3rd all join too', () => {
@@ -163,7 +166,7 @@ test('a leader level on stars wins the tie-break, and rows say why', () => {
     assert.match(html, /Wins the tie-break/);
     assert.match(html, /Tied for 3rd/);
     assert.match(html, /Behind on tie-break/);
-    assert.match(html, /4 to catch E/);
+    assert.match(wordsOf(html), /4 to catch E/);
 });
 
 test('hero rows explain their road to 1st and mark where the podium starts', () => {
@@ -178,10 +181,10 @@ test('trait chips and role badges share one look', async () => {
     const { renderHeroTraitsHtml, renderHeroRoleBadgesHtml } = await import('../ui/tabs/heroStandings.js');
     const traits = renderHeroTraitsHtml({ prodigy: true, weekStars: 3, streak: 1, skill: { key: 'focus', name: 'Focus' }, egg: { kind: 'soon', remaining: 2 } });
     assert.match(traits, /hcs-trait--crown/);
-    assert.match(traits, /\+3 this week/);
+    assert.match(wordsOf(traits), /\+3 this week/);
     assert.doesNotMatch(traits, /perfect/);
     assert.match(traits, /hcs-trait--amber[^>]*>.*Focus/);
-    assert.match(traits, /2 to hatch/);
+    assert.match(wordsOf(traits), /2 to hatch/);
     assert.equal(renderHeroTraitsHtml(), '');
     assert.match(renderHeroRoleBadgesHtml({ champion: true, color: '#f00' }), /--badge:#f00/);
 });
@@ -219,7 +222,7 @@ test('half stars show and rank exactly on the Hero\'s Challenge board', async ()
     const html = renderStandingsSectionHtml({ id: 'c1', title: 'Owls', entries }, { monthName: 'October' });
     assert.match(html, /data-to="19\.5">19\.5</);
     assert.match(html, /data-to="20">20</);
-    assert.match(html, /Leads by 0\.5/);
+    assert.match(wordsOf(html), /Leads by 0\.5/);
 });
 
 test('the board opens as it was last seen: old places and stars, no marks, newcomers left out', () => {
@@ -233,4 +236,37 @@ test('the board opens as it was last seen: old places and stars, no marks, newco
     assert.deepEqual(open.facts, { heroes: 3 });
     assert.equal(shut, sealed);
     assert.equal(entries[0].rank, 1, 'the new standings are left untouched');
+});
+
+test('the news scroll tells what moved with faces that lead to the hero', async () => {
+    const { renderStandingsHeraldHtml } = await import('../ui/tabs/heroStandings.js');
+    const moved = (id, rank, gain, climb) => ({ ...entry(id, rank, 10 - rank), gain, climb });
+    const section = { id: 'c1', title: 'Owls', entries: [moved('a', 1, 4, 2), moved('b', 2, 0, -1), moved('c', 3, 2.5, 3), moved('d', 4, 0, 0)] };
+    const html = renderStandingsHeraldHtml([section]);
+    assert.match(wordsOf(html), /\+6\.5 for 2 heroes/);
+    assert.match(wordsOf(html), /A took the crown/);
+    assert.match(wordsOf(html), /C climbed 3 places/);
+    assert.match(html, /data-hcs-go="a" data-hcs-in="c1"/);
+    assert.doesNotMatch(html, /in Owls/, 'one class on the board needs no name');
+    assert.match(wordsOf(renderStandingsHeraldHtml([section, { id: 'c2', title: 'Foxes', entries: [] }])), /took the crown in Owls/);
+    assert.equal(renderStandingsHeraldHtml([{ ...section, seal: 'sealed' }]), '', 'a sealed class gives nothing away');
+    assert.equal(renderStandingsHeraldHtml([{ id: 'c1', title: 'Owls', entries: [moved('a', 1, 0, 0)] }]), '');
+});
+
+test('the news scroll says when the last look was', async () => {
+    const { lastLookWords } = await import('../ui/tabs/heroStandings.js');
+    const now = new Date(2026, 11, 14, 12, 0).getTime();
+    assert.equal(lastLookWords(new Date(2026, 11, 14, 10, 20).getTime(), now), 'at 10:20');
+    assert.equal(lastLookWords(new Date(2026, 11, 13, 23, 0).getTime(), now), 'yesterday');
+    assert.equal(lastLookWords(new Date(2026, 11, 11, 18, 0).getTime(), now), 'on Friday');
+    assert.equal(lastLookWords(new Date(2026, 11, 3).getTime(), now), 'on 3 December');
+    assert.equal(lastLookWords(0, now), '');
+});
+
+test('names on the tokens and the scroll are escaped', async () => {
+    const { renderStandingsHeraldHtml } = await import('../ui/tabs/heroStandings.js');
+    const bad = '<img/onerror=x>';
+    const rows = [entry('a', 1, 9), entry('b', 2, 8), entry('c', 3, 7), entry('d', 4, 5), entry('e', 5, 2)].map((e) => ({ ...e, name: bad, gain: 1, climb: 1 }));
+    assert.ok(!renderStandingsSectionHtml({ id: 's', title: 'C', entries: rows }).includes(bad));
+    assert.ok(!renderStandingsHeraldHtml([{ id: 's', title: 'C', entries: rows }]).includes(bad));
 });

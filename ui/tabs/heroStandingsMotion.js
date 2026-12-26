@@ -216,7 +216,7 @@ function badgeArrive(list, el, delay = 0) {
 function badgeLeave(list, oldEl, rect, shift = 0) {
     if (!visible(rect)) return;
     const ghost = oldEl.cloneNode(true);
-    ghost.removeAttribute('title');
+    ghost.removeAttribute('data-tip');
     ghost.classList.add('hcs-fx-ghost');
     const box = document.createElement('div');
     ghost.style.margin = '0';

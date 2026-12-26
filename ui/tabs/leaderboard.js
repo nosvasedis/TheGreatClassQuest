@@ -555,10 +555,26 @@ function heroPeekKey(sectionId) {
     return `${utils.getTodayDateString()}|${sectionId}`;
 }
 
+/** A face on the news scroll was pressed: the board moves to that hero, who glows for a moment. */
+function showHeroOnBoard(list, sectionId, heroId) {
+    const hero = list.querySelector(`[data-hcs-section="${CSS.escape(sectionId)}"] [data-hcs-id="${CSS.escape(heroId)}"]`);
+    if (!hero) return;
+    hero.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    hero.classList.remove('hcs-found');
+    void hero.offsetWidth;
+    hero.classList.add('hcs-found');
+    setTimeout(() => hero.classList.remove('hcs-found'), 2400);
+}
+
 function bindHeroSealControls(list) {
     if (list.__hcsSealBound) return;
     list.__hcsSealBound = true;
     list.addEventListener('click', (event) => {
+        const go = event.target.closest('[data-hcs-go]');
+        if (go) {
+            showHeroOnBoard(list, go.dataset.hcsIn, go.dataset.hcsGo);
+            return;
+        }
         const unseal = event.target.closest('[data-hcs-unseal]');
         const reseal = event.target.closest('[data-hcs-reseal]');
         const sectionEl = (unseal || reseal)?.closest('[data-hcs-section]');
@@ -1035,6 +1051,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
     const toEntry = (s, rank, { showClass }) => ({
         id: s.id,
         name: s.name || '',
+        face: s.avatar || '',
         rank,
         score: s.score,
         gold: s.gold,
@@ -1163,7 +1180,7 @@ export async function renderStudentLeaderboardTab({ freshVisit = false } = {}) {
     const previous = _heroLastShown.get(boardKey) || baseline;
     const moved = annotateStandingsChanges(sections, baseline, previous);
 
-    const heraldHtml = renderStandingsHeraldHtml(sections, { byClass: view === 'class' });
+    const heraldHtml = renderStandingsHeraldHtml(sections, { byClass: view === 'class', since: baseline?.at || 0 });
     const boardHtml = (shown) => [heraldHtml, ...shown.map((section) => renderStandingsSectionHtml(section, { monthName, metric: starMetric }))]
         .map((part) => part.trim())
         .join('');

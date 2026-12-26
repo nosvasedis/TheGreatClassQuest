@@ -10,6 +10,7 @@ import { isPower, powerIconHtml } from '../powerIcons.mjs';
 import { challengeIcon } from '../challengeIcons.mjs';
 import { heroRankBadgeHtml, rankWords } from '../heroRankBadge.mjs';
 import { GOLD_COIN_HTML } from '../../utils/goldCoin.js';
+import { heroFaceAttr } from '../core/heroFace.mjs';
 
 const SNAPSHOT_KEY = 'gcq.heroStandings.v1';
 const SNAPSHOT_LIMIT = 16;
@@ -187,19 +188,50 @@ export function earlierStandings(sections) {
 
 // --- Markup -----------------------------------------------------------------
 
+/**
+ * Every small mark a hero carries is one token: a bead that holds its picture and a plate that says it
+ * (styles/hero_tokens.css). Honours wear silk, everyday news sits on pearl. `tip` is the sentence shown on hover.
+ */
+function tokenHtml({ cls, icon = '', gem = '', words, tip = '', kind = '', silk = false, style = '' }) {
+    const picture = gem || (icon ? (isPower(icon) ? powerIconHtml(icon) : challengeIcon(icon)) : '');
+    return `<span class="hcs-tok ${cls}${silk ? ' hcs-tok--silk' : ''}"${kind ? ` data-hcs-badge="${escapeStandingsHtml(kind)}"` : ''}${style ? ` style="${style}"` : ''}${tip ? ` data-tip="${escapeStandingsHtml(tip)}"` : ''}>`
+        + (silk ? '<span class="hcs-tok__silk" aria-hidden="true"></span>' : '')
+        + (picture ? `<span class="hcs-tok__gem" aria-hidden="true">${picture}</span>` : '')
+        + `<span class="hcs-tok__words">${words}</span></span>`;
+}
+
+/** A small round face: the news scroll, and the hero to catch. */
+function miniFaceHtml(e) {
+    return e.face
+        ? `<img class="hcs-mini" src="${escapeStandingsHtml(e.face)}" alt="" loading="lazy" decoding="async">`
+        : `<span class="hcs-mini hcs-mini--letter"${heroFaceAttr(e.id)}>${escapeStandingsHtml(String(e.name || '?').charAt(0))}</span>`;
+}
+
+function firstName(e) {
+    return escapeStandingsHtml(String(e.name || '').split(' ')[0]);
+}
+
+function starsHtml(n) {
+    return `<b>${formatStandingsStars(n)}</b>${challengeIcon('star', 'hcs-tok__star')}`;
+}
+
 function moveChipHtml(e) {
-    if (e.climb > 0) {
-        return `<span class="hcs-move hcs-move--up" data-hcs-badge="move-up" title="Up ${e.climb} place${e.climb === 1 ? '' : 's'} since your last look">${challengeIcon('climb')}${e.climb}</span>`;
-    }
-    if (e.climb < 0) {
-        return `<span class="hcs-move hcs-move--down" data-hcs-badge="move-down" title="Down ${-e.climb} place${e.climb === -1 ? '' : 's'} since your last look">${challengeIcon('fall')}${-e.climb}</span>`;
-    }
-    return '';
+    if (!e.climb) return '';
+    const n = Math.abs(e.climb);
+    const up = e.climb > 0;
+    return tokenHtml({
+        cls: `hcs-move hcs-move--${up ? 'up' : 'down'}`,
+        icon: up ? 'climb' : 'fall',
+        words: `${up ? 'Up' : 'Down'} <b>${n}</b>`,
+        tip: `${up ? 'Up' : 'Down'} ${n} place${n === 1 ? '' : 's'} since your last look`,
+        kind: up ? 'move-up' : 'move-down'
+    });
 }
 
 function gainChipHtml(e) {
     if (!(e.gain > 0)) return '';
-    return `<span class="hcs-gain" data-hcs-badge="gain" title="${formatStandingsStars(e.gain)} new ${starWord(e.gain)} since your last look">+${formatStandingsStars(e.gain)}</span>`;
+    const n = formatStandingsStars(e.gain);
+    return `<span class="hcs-gain" data-hcs-badge="gain" data-tip="${n} new ${starWord(e.gain)} since your last look"><span class="hcs-gain__burst" aria-hidden="true"></span><b>+${n}</b></span>`;
 }
 
 function countHtml(e) {
@@ -349,8 +381,8 @@ function podiumNoteHtml(e, group, entries) {
     if (!next) return '';
     const leadBy = e.score - next.score;
     return leadBy > 0
-        ? `<span class="hcs-figure__lead">Leads by ${formatStandingsStars(leadBy)}</span>`
-        : '<span class="hcs-figure__lead" title="Level on stars: more 3-star and 2-star awards, more kinds of awards, then the better test average decide">Wins the tie-break</span>';
+        ? tokenHtml({ cls: 'hcs-figure__lead', icon: 'lit', silk: true, words: `Leads by <b>${formatStandingsStars(leadBy)}</b>`, tip: `${formatStandingsStars(leadBy)} ${starWord(leadBy)} ahead of ${next.name}` })
+        : tokenHtml({ cls: 'hcs-figure__lead', icon: 'scales', silk: true, words: 'Wins the tie-break', tip: 'Level on stars. More 3-star and 2-star awards decide, then more kinds of awards, then the better test average.' });
 }
 
 /** Letters in the name's longest word: the podium shrinks a name to fit it whole. */
@@ -461,8 +493,8 @@ const SKILL_TONES = {
     pathfinder_map: 'indigo'
 };
 
-function traitHtml(tone, icon, text, title, kind = tone) {
-    return `<span class="hcs-trait hcs-trait--${tone}" data-hcs-badge="${kind}" title="${escapeStandingsHtml(title)}">${isPower(icon) ? powerIconHtml(icon) : challengeIcon(icon)}<span>${escapeStandingsHtml(text)}</span></span>`;
+function traitHtml(tone, icon, words, tip, kind = tone, silk = false) {
+    return tokenHtml({ cls: `hcs-trait hcs-trait--${tone}`, icon, words, tip, kind, silk });
 }
 
 /**
@@ -474,24 +506,24 @@ export function renderHeroTraitsHtml({ prodigy = false, coProdigy = false, risin
     const out = [];
     if (prodigy) {
         out.push(coProdigy
-            ? traitHtml('crown', 'crown', 'Co-Prodigy', 'Reigning Co-Prodigy: shared Prodigy of the Month', 'prodigy')
-            : traitHtml('crown', 'crown', 'Prodigy', 'Reigning Prodigy of the Month', 'prodigy'));
+            ? traitHtml('crown', 'crown', 'Co-Prodigy', 'Shares the title Prodigy of the Month, won last month', 'prodigy', true)
+            : traitHtml('crown', 'crown', 'Prodigy', 'Prodigy of the Month, won last month', 'prodigy', true));
     }
-    if (risingStar) out.push(traitHtml('rising', 'rising', 'Rising Star', typeof risingStar === 'string' ? `${risingStar}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month', 'rising-star'));
-    if (weekStars > 0) out.push(traitHtml('fire', 'flame', `+${weekStars} this week`, `${weekStars} star${weekStars === 1 ? '' : 's'} this week`));
-    if (streak > 1) out.push(traitHtml('bolt', 'spark', `${streak} perfect`, `${streak} perfect 3-star lessons in a row`));
-    if (skill?.name) out.push(traitHtml(SKILL_TONES[skill.key] || 'sky', skill.key || 'star', skill.name, 'Top skill this month', 'skill'));
-    if (egg?.kind === 'ready') out.push(traitHtml('egg', 'egg', 'Ready to hatch', 'This egg is ready to hatch now'));
-    else if (egg?.kind === 'soon') out.push(traitHtml('egg', 'egg', `${egg.remaining} to hatch`, `${egg.remaining} more star${egg.remaining === 1 ? '' : 's'} until the egg hatches`));
+    if (risingStar) out.push(traitHtml('rising', 'rising', 'Rising Star', typeof risingStar === 'string' ? `${risingStar}'s Rising Star: the biggest climb of the month` : 'Rising Star: the biggest climb of the month', 'rising-star', true));
+    if (weekStars > 0) out.push(traitHtml('fire', 'flame', `<b>+${weekStars}</b> this week`, `${weekStars} star${weekStars === 1 ? '' : 's'} earned this week`));
+    if (streak > 1) out.push(traitHtml('bolt', 'spark', `<b>${streak}</b> perfect`, `${streak} lessons in a row with 3 stars`));
+    if (skill?.name) out.push(traitHtml(SKILL_TONES[skill.key] || 'sky', skill.key || 'star', escapeStandingsHtml(skill.name), `Most stars this month came from ${skill.name}`, 'skill'));
+    if (egg?.kind === 'ready') out.push(traitHtml('egg hcs-trait--ready', 'egg', 'Ready to hatch!', 'The egg can hatch now', 'egg'));
+    else if (egg?.kind === 'soon') out.push(traitHtml('egg', 'egg', `${starsHtml(egg.remaining)} to hatch`, `${egg.remaining} more star${egg.remaining === 1 ? '' : 's'} and the egg hatches`));
     return out.join('');
 }
 
 /** Guild role badges: this month's Guild Champion and the guild's Top Hero. */
 export function renderHeroRoleBadgesHtml({ champion = false, topHero = false, color = '' } = {}) {
-    const style = color ? ` style="--badge:${escapeStandingsHtml(color)}"` : '';
+    const style = color ? `--badge:${escapeStandingsHtml(color)}` : '';
     let html = '';
-    if (champion) html += `<span class="hcs-badge hcs-badge--champion" data-hcs-badge="champion"${style} title="Guild Champion this month">${challengeIcon('champion')}Champion</span>`;
-    if (topHero) html += `<span class="hcs-badge hcs-badge--top" data-hcs-badge="top-hero" title="Top Hero for this guild">${challengeIcon('top')}Top Hero</span>`;
+    if (champion) html += tokenHtml({ cls: 'hcs-badge hcs-badge--champion', icon: 'champion', words: 'Champion', tip: 'Guild Champion this month', kind: 'champion', silk: true, style });
+    if (topHero) html += tokenHtml({ cls: 'hcs-badge hcs-badge--top', icon: 'top', words: 'Top Hero', tip: 'Top Hero of the guild', kind: 'top-hero', silk: true });
     return html;
 }
 
@@ -522,14 +554,16 @@ function rowHtml(e, above, { firstBelowPodium = false, leaderScore = 0, podiumFl
     let gapHtml = '';
     if (above) {
         const gap = above.score - e.score;
-        if (gap > 0 && firstBelowPodium) {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--podium" title="Stars to draw level with ${escapeStandingsHtml(above.name)} on the podium">${challengeIcon('pennant')}${formatStandingsStars(gap)} from the podium</span>`;
-        } else if (gap > 0) {
-            gapHtml = `<span class="hcs-row__gap" title="Stars to draw level with ${escapeStandingsHtml(above.name)}">${challengeIcon('chase')}${formatStandingsStars(gap)} to catch ${escapeStandingsHtml(above.name)}</span>`;
+        const face = `<span class="hcs-tok__face">${miniFaceHtml(above)}</span>`;
+        if (gap > 0) {
+            const tip = `${formatStandingsStars(gap)} more ${starWord(gap)} to draw level with ${above.name}`;
+            gapHtml = firstBelowPodium
+                ? tokenHtml({ cls: 'hcs-row__gap hcs-row__gap--podium', gem: `${face}${challengeIcon('pennant', 'hcs-tok__flag')}`, words: `${starsHtml(gap)}<span>to the podium</span>`, tip })
+                : tokenHtml({ cls: 'hcs-row__gap', gem: face, words: `${starsHtml(gap)}<span>to catch ${firstName(above)}</span>`, tip });
         } else if (above.rank === e.rank) {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="Same stars and the same tie-breakers">${challengeIcon('rings')}Tied for ${ordinal(e.rank)}</span>`;
+            gapHtml = tokenHtml({ cls: 'hcs-row__gap hcs-row__gap--tie', icon: 'rings', words: `Tied for ${ordinal(e.rank)}`, tip: 'Same stars and the same tie-breakers' });
         } else {
-            gapHtml = `<span class="hcs-row__gap hcs-row__gap--tie" title="${escapeStandingsHtml(above.name)} has more 3-star or 2-star awards, more kinds of awards, or a better test average">${challengeIcon('scales')}Behind on tie-break</span>`;
+            gapHtml = tokenHtml({ cls: 'hcs-row__gap hcs-row__gap--tie', icon: 'scales', words: 'Behind on tie-break', tip: `${above.name} has more 3-star or 2-star awards, more kinds of awards, or a better test average` });
         }
     }
     const accent = e.accent ? `--hcs-accent:${escapeStandingsHtml(e.accent)};` : '';
@@ -655,7 +689,7 @@ function resealButtonHtml() {
 /**
  * section: { id, title, logo, facts: [html], mine, live, entries, seal }
  * seal: null, or 'sealed' (curtain drawn) / 'open' (finale day, peeked at)
- * entry: { id, name, rank, score, gold, heroClass, accent, avatarHtml, avatarLargeHtml,
+ * entry: { id, name, face (picture address), rank, score, gold, heroClass, accent, avatarHtml, avatarLargeHtml,
  *          familiarHtml, guildBadgeHtml, titleBadgeHtml, roleBadgesHtml, pillsHtml,
  *          className, classLogo, showClass, slot, fromSlot, fromScore, gain, climb }
  */
@@ -719,43 +753,85 @@ export function renderStandingsSectionHtml(section, { monthName = '', metric = '
         </section>`;
 }
 
-/** One line on what moved since the teacher last looked; empty when nothing did. */
-export function renderStandingsHeraldHtml(sections, { byClass = true } = {}) {
-    let gainers = 0;
-    let starsGained = 0;
-    let bestClimb = null;
-    const newLeaders = [];
+/** When the teacher last looked, in words: "at 10:20", "yesterday", "on Friday", "on 3 December". */
+export function lastLookWords(at, now = Date.now()) {
+    const then = new Date(at);
+    if (!at || Number.isNaN(then.getTime()) || at > now) return '';
+    const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+    const days = day(new Date(now)) - day(then);
+    if (days === 0) return `at ${then.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+    if (days === 1) return 'yesterday';
+    if (days < 7) return `on ${then.toLocaleDateString('en-GB', { weekday: 'long' })}`;
+    return `on ${then.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
+}
+
+const NEWS_FACES = 4;
+
+/**
+ * The news scroll: what moved since the teacher last looked, told with the heroes' own faces. A face (or a whole
+ * piece of news about one hero) is a button that goes to that hero on the board. Empty when nothing moved.
+ * since: when that last look was (ms).
+ */
+export function renderStandingsHeraldHtml(sections, { byClass = true, since = 0 } = {}) {
+    const gainers = [];
+    const leaders = [];
+    let climber = null;
     sections.forEach((section) => {
         if (section.seal === 'sealed') return;
-        section.entries.forEach((e) => {
-            if (e.gain > 0) {
-                gainers += 1;
-                starsGained += e.gain;
-            }
-            if (e.climb > 0 && (!bestClimb || e.climb > bestClimb.entry.climb)) {
-                bestClimb = { entry: e, section };
+        section.entries.forEach((entry) => {
+            if (entry.gain > 0) gainers.push({ entry, section });
+            if (entry.climb > 0 && entry.score > 0) {
+                if (entry.rank === 1) leaders.push({ entry, section });
+                else if (!climber || entry.climb > climber.entry.climb) climber = { entry, section };
             }
         });
-        const top = section.entries[0];
-        if (top && top.score > 0 && top.climb > 0 && top.rank === 1) newLeaders.push({ entry: top, section });
     });
-    if (!gainers && !bestClimb) return '';
-    const bits = [];
-    if (gainers) {
-        bits.push(`<b>${gainers} hero${gainers === 1 ? '' : 'es'}</b> earned <b>${formatStandingsStars(starsGained)} ${starWord(starsGained)}</b>`);
+    if (!gainers.length && !leaders.length && !climber) return '';
+
+    const several = byClass && sections.length > 1;
+    const where = (section) => (several ? ` in ${escapeStandingsHtml(section.title)}` : '');
+    const goTo = ({ entry, section }) => `data-hcs-go="${escapeStandingsHtml(entry.id)}" data-hcs-in="${escapeStandingsHtml(section.id)}"`;
+    const face = (item) => `<button type="button" class="hcs-news__face" ${goTo(item)} data-tip="${escapeStandingsHtml(`${item.entry.name}: +${formatStandingsStars(item.entry.gain)}`)}" aria-label="Show ${escapeStandingsHtml(item.entry.name)} on the board">${miniFaceHtml(item.entry)}</button>`;
+    const words = (main, sub) => `<span class="hcs-news__words"><b>${main}</b><span>${sub}</span></span>`;
+    const news = [];
+
+    if (gainers.length) {
+        gainers.sort((a, b) => b.entry.gain - a.entry.gain);
+        const total = gainers.reduce((n, { entry }) => n + entry.gain, 0);
+        const more = gainers.length - NEWS_FACES;
+        news.push(`<div class="hcs-news hcs-news--stars" data-hcs-key="news-stars">
+            <span class="hcs-news__faces">${gainers.slice(0, NEWS_FACES).map(face).join('')}${more > 0 ? `<span class="hcs-news__more">+${more}</span>` : ''}</span>
+            ${words(`+${formatStandingsStars(total)}${challengeIcon('star')}`, gainers.length === 1 ? `for ${firstName(gainers[0].entry)}` : `for ${gainers.length} heroes`)}
+        </div>`);
     }
-    const where = (section) => (byClass ? ` in ${escapeStandingsHtml(section.title)}` : '');
-    if (newLeaders.length) {
-        const { entry, section } = newLeaders[0];
-        bits.push(`<b>${escapeStandingsHtml(entry.name)}</b> took the crown${where(section)}`);
-    } else if (bestClimb) {
-        const { entry, section } = bestClimb;
-        bits.push(`<b>${escapeStandingsHtml(entry.name)}</b> climbed ${entry.climb} place${entry.climb === 1 ? '' : 's'}${where(section)}`);
+    if (leaders.length) {
+        const shared = leaders.filter(({ section }) => section === leaders[0].section);
+        const rest = leaders.length - 1;
+        const main = rest === 0 ? escapeStandingsHtml(leaders[0].entry.name) : `${firstName(leaders[0].entry)} and ${rest} more`;
+        const sub = rest === 0 ? `took the crown${where(leaders[0].section)}`
+            : shared.length === leaders.length ? 'now share the crown' : 'took a crown';
+        news.push(`<button type="button" class="hcs-news hcs-news--crown" data-hcs-key="news-crown" ${goTo(leaders[0])}>
+            <span class="hcs-news__hero"><span class="hcs-news__crown" aria-hidden="true"></span>${miniFaceHtml(leaders[0].entry)}</span>
+            ${words(main, sub)}
+        </button>`);
     }
+    if (climber) {
+        const { entry, section } = climber;
+        news.push(`<button type="button" class="hcs-news hcs-news--climb" data-hcs-key="news-climb" ${goTo(climber)}>
+            <span class="hcs-news__hero">${miniFaceHtml(entry)}${challengeIcon('climb', 'hcs-news__up')}</span>
+            ${words(escapeStandingsHtml(entry.name), `climbed ${entry.climb} place${entry.climb === 1 ? '' : 's'}${where(section)}`)}
+        </button>`);
+    }
+    const when = lastLookWords(since);
     return `
         <div class="hcs-herald" role="status">
-            <span class="hcs-herald__horn" aria-hidden="true">${challengeIcon('horn')}</span>
-            <p class="hcs-herald__text"><span class="hcs-herald__lead">Since your last look</span> ${bits.join(' · ')}</p>
+            <div class="hcs-herald__paper">
+                <span class="hcs-herald__horn" aria-hidden="true">${challengeIcon('horn')}<i></i><i></i><i></i></span>
+                <p class="hcs-herald__lead"><b>Since your last look</b>${when ? `<span>${when}</span>` : ''}</p>
+                <div class="hcs-herald__news">${news.join('')}</div>
+            </div>
+            <span class="hcs-herald__rod hcs-herald__rod--l" aria-hidden="true"></span>
+            <span class="hcs-herald__rod hcs-herald__rod--r" aria-hidden="true"></span>
         </div>`;
 }
 
@@ -822,7 +898,7 @@ function morphNode(from, to) {
     return from;
 }
 
-const KEEP_CLASSES = /^(?:hcs-landed|hcs-ticking|hcs-section--(?:enter|reveal|picked)|hcs-fx-[\w-]+)$/;
+const KEEP_CLASSES = /^(?:hcs-landed|hcs-found|hcs-ticking|hcs-section--(?:enter|reveal|picked)|hcs-fx-[\w-]+)$/;
 
 /**
  * Who a child is: a hero (by id), a badge (by kind), a keyed piece (a

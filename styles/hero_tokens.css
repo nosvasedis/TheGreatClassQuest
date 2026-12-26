@@ -1,0 +1,417 @@
+/* ==========================================================================
+   Hero's Challenge: the small marks beside a hero, and the news scroll above the board.
+   Markup: tokenHtml() and renderStandingsHeraldHtml() in ui/tabs/heroStandings.js. Imported by hero_board.css.
+
+   One token = a bead that holds a picture + a plate that says it.
+     pearl (.hcs-tok)        everyday news: this week, perfect lessons, best skill, the egg, stars to catch
+     silk (.hcs-tok--silk)   honours: Prodigy, Rising Star, Champion, Top Hero, the leader's lead
+   --t is the token's own colour. Only transform and opacity move, and little moves on its own.
+   ========================================================================== */
+
+.hcs-tok {
+    --t: #7c3aed;
+    --deep: color-mix(in srgb, var(--t) 62%, #1f0f47);
+    --gem: 1.7rem;
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    height: 1.45rem;
+    margin-left: 0.3rem;
+    padding: 0 0.6rem 0 calc(var(--gem) - 0.1rem);
+    border-radius: 0.5rem 0.8rem 0.8rem 0.5rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--deep);
+    background: linear-gradient(180deg, #fff 12%, color-mix(in srgb, var(--t) 15%, #fff));
+    box-shadow:
+        inset 0 1px 0 #fff,
+        inset 0 -1px 0 color-mix(in srgb, var(--t) 24%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--t) 26%, #fff),
+        0 4px 7px -4px color-mix(in srgb, var(--deep) 70%, transparent);
+}
+.hcs-tok__words { display: inline-flex; align-items: center; gap: 0.24em; min-width: 0; }
+.hcs-tok__words b { font-size: 1.16em; font-weight: 700; letter-spacing: -0.01em; }
+.hcs-tok__star { width: 1.05em; height: 1.05em; margin: -0.1em 0 0 -0.12em; vertical-align: 0; }
+
+/* The bead: glass in the token's colour, lit from the upper left, in a thin gold setting */
+.hcs-tok__gem {
+    position: absolute;
+    z-index: 1;
+    left: -0.4rem;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: var(--gem);
+    height: var(--gem);
+    margin-top: calc(var(--gem) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #fff 8%, color-mix(in srgb, var(--t) 20%, #fff) 48%, color-mix(in srgb, var(--t) 58%, #fff) 100%);
+    box-shadow:
+        inset 0 -2px 3px color-mix(in srgb, var(--deep) 28%, transparent),
+        0 0 0 1.5px #fff6d8,
+        0 0 0 2.5px #d9a23c,
+        0 3px 5px rgba(52, 24, 96, 0.35);
+}
+.hcs-tok__gem > i,
+.hcs-tok__gem > i.gcq-pi { width: 1.28rem; height: 1.28rem; margin: 0; font-size: 1rem; border-radius: 0; background-color: transparent; box-shadow: none; }
+
+/* ─── What each colour means ────────────────────────────────────────────── */
+
+.hcs-trait--fire   { --t: #f0702a; }
+.hcs-trait--bolt   { --t: #4c62e6; }
+.hcs-trait--violet { --t: #8250ec; }
+.hcs-trait--pink   { --t: #e04591; }
+.hcs-trait--green  { --t: #22a565; }
+.hcs-trait--amber  { --t: #d99512; }
+.hcs-trait--sky    { --t: #1f8fd0; }
+.hcs-trait--indigo { --t: #5548d8; }
+.hcs-trait--egg    { --t: #12a08a; }
+
+/* ─── Silk: honours are won, so they are worn ───────────────────────────── */
+
+.hcs-tok--silk {
+    --silk-1: #ffe9a3;
+    --silk-2: #f0b63c;
+    --silk-3: #cf8a1d;
+    --edge-1: #fff3c4;
+    --edge-2: #b8761b;
+    height: 1.5rem;
+    padding-right: 0.95rem;
+    border-radius: 0;
+    font-weight: 600;
+    color: #56300a;
+    background: none;
+    box-shadow: none;
+}
+.hcs-tok__silk { position: absolute; z-index: -1; inset: 0; filter: drop-shadow(0 2px 2px rgba(52, 24, 96, 0.32)); }
+.hcs-tok__silk::before,
+.hcs-tok__silk::after { content: ''; position: absolute; clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%); }
+.hcs-tok__silk::before { inset: 0; background: linear-gradient(180deg, var(--edge-1), var(--edge-2)); }
+.hcs-tok__silk::after {
+    inset: 1.5px 2.5px 1.5px 0;
+    background:
+        linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%) 220% 0 / 220% 100% no-repeat,
+        repeating-linear-gradient(97deg, rgba(255, 255, 255, 0.13) 0 0.5rem, rgba(0, 0, 0, 0.05) 0.95rem, rgba(255, 255, 255, 0.13) 1.4rem),
+        linear-gradient(180deg, var(--silk-1), var(--silk-2) 48%, var(--silk-3));
+}
+.hcs-trait--crown { --t: #f0a81c; }
+.hcs-trait--rising { --t: #9a63f2; --silk-1: #9467e8; --silk-2: #6a3cc4; --silk-3: #4a2596; --edge-1: #ffe9a0; --edge-2: #d99a34; color: #fff6d6; }
+.hcs-badge--champion {
+    --t: var(--badge, #7c3aed);
+    --silk-1: color-mix(in srgb, var(--t) 72%, #fff);
+    --silk-2: color-mix(in srgb, var(--t) 90%, #2a1259);
+    --silk-3: color-mix(in srgb, var(--t) 66%, #2a1259);
+    --edge-1: #ffe9a0;
+    --edge-2: #d99a34;
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(30, 10, 60, 0.55);
+}
+.hcs-badge--top { --t: #6d86b8; --silk-1: #ffffff; --silk-2: #dfe6f3; --silk-3: #b4c1d9; --edge-1: #fff; --edge-2: #8296ba; color: #2f3c66; }
+
+/* The leader's lead: a ribbon with two tails, centred under the crown */
+.hcs-figure__lead { --t: #f5b52e; height: 1.7rem; margin-left: 0; padding: 0 1.2rem 0 1.05rem; font-size: 0.92rem; }
+.hcs-figure__lead > .hcs-tok__silk::before,
+.hcs-figure__lead > .hcs-tok__silk::after { clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%); }
+.hcs-figure__lead > .hcs-tok__silk::after { left: 2.5px; }
+.hcs-figure__lead > .hcs-tok__gem { position: static; width: auto; height: auto; margin: 0 0.3rem 0 0; background: none; box-shadow: none; }
+
+/* ─── Stars to catch: the bead is the face of the hero just ahead ───────── */
+
+.hcs-row__gap { --t: #8250ec; margin-top: 0.45rem; }
+.hcs-row__gap--podium { --t: #e8772e; }
+.hcs-row__gap--tie { --t: #7584a6; }
+.hcs-row__gap { max-width: 100%; }
+.hcs-row__gap > .hcs-tok__words > span { min-width: 0; padding-block: 0.2em; overflow: hidden; text-overflow: ellipsis; }
+.hcs-tok__face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.hcs-tok__gem > i.hcs-tok__flag { position: absolute; right: -0.45rem; bottom: -0.3rem; width: 1.1rem; height: 1.1rem; }
+.hcs-mini { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.hcs-mini--letter { display: grid; place-items: center; font-family: var(--gcq-font-title); font-size: 1rem; font-weight: 400; color: #5b34b0; background: linear-gradient(180deg, #fff, #e6dbff); }
+
+/* ─── What changed since the last look ──────────────────────────────────── */
+
+.hcs-move { --gem: 1.5rem; height: 1.35rem; font-size: 0.8rem; padding-right: 0.55rem; }
+.hcs-move > .hcs-tok__gem > i { width: 1.05rem; height: 1.05rem; }
+.hcs-move--up { --t: #1fae67; }
+.hcs-move--down { --t: #8d82b8; }
+.hcs-move--up > .hcs-tok__gem > i { animation: hcs-rise-nudge 3.6s ease-in-out infinite; }
+
+/* New stars: a struck gold seal on the shoulder of the count */
+.hcs-gain {
+    position: absolute;
+    z-index: 2;
+    top: -1.35rem;
+    right: -1.3rem;
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    font-family: var(--gcq-font-display);
+    font-size: 0.95rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #5e3206;
+}
+.hcs-gain > b { position: relative; font-weight: 700; }
+.hcs-gain__burst {
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='a' cx='.36' cy='.28' r='.8'%3E%3Cstop stop-color='%23fff6cf'/%3E%3Cstop offset='.5' stop-color='%23f9c93f'/%3E%3Cstop offset='1' stop-color='%23c97f16'/%3E%3C/radialGradient%3E%3CradialGradient id='b' cx='.4' cy='.3' r='.8'%3E%3Cstop stop-color='%23fffdf0'/%3E%3Cstop offset='.6' stop-color='%23ffe08a'/%3E%3Cstop offset='1' stop-color='%23f3b638'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath d='M32 2l5 6.2 7.300-3.200 2.200 7.700 8-.1-1.100 7.900 7.400 3-4.100 6.800 5.300 5.900-6.700 4.300 2.300 7.600-7.900 1.200-1 7.900-7.700-2.200-4.200 6.800-6-5.200-6 5.200-4.200-6.800-7.700 2.200-1-7.900-7.900-1.200 2.300-7.600L0 36.200l5.300-5.900L1.200 23.500l7.400-3-1.100-7.900 8 .1L17.700 5 25 8.200Z' transform='translate(1.500 1) scale(.95)' fill='url(%23a)'/%3E%3Ccircle cx='32' cy='32' r='20.5' fill='%23c98a1d' opacity='.55'/%3E%3Ccircle cx='32' cy='32' r='19.500' fill='url(%23b)'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px rgba(90, 45, 5, 0.45));
+    animation: hcs-burst-sway 5s ease-in-out infinite;
+}
+/* Beads stand a little proud of their plates: rows of tokens need the air */
+.hcs-list .hcs-row__meta,
+.hcs-list .hcs-figure__pills { gap: 0.4rem 0.55rem; }
+/* The seal needs its own room beside the count */
+.hcs-figure__stars:has(> .hcs-gain) { margin-right: 1.4rem; }
+.hcs-figure__stars .hcs-gain { top: -1.05rem; right: -2rem; }
+
+/* ─── Life ──────────────────────────────────────────────────────────────── */
+
+/* An egg that can hatch cannot keep still */
+.hcs-trait--ready > .hcs-tok__gem > i { transform-origin: 50% 90%; animation: hcs-egg-rock 2.8s ease-in-out infinite; }
+/* The rest wakes when the hero is pointed at, or stands on the podium */
+.hcs-figure .hcs-trait--fire > .hcs-tok__gem > i { transform-origin: 50% 92%; animation: hcs-flame 1.9s ease-in-out infinite; }
+@media (hover: hover) {
+    .hcs-row:hover .hcs-trait--fire > .hcs-tok__gem > i { transform-origin: 50% 92%; animation: hcs-flame 0.95s ease-in-out 2; }
+    .hcs-row:hover .hcs-trait--bolt > .hcs-tok__gem > i { animation: hcs-strike 0.6s ease-out; }
+    .hcs-tok--silk:hover > .hcs-tok__silk::after,
+    .hcs-row:hover .hcs-tok__silk::after { animation: hcs-sheen 0.95s ease-out; }
+    .hcs-tok:hover > .hcs-tok__gem { scale: 1.1; }
+}
+.hcs-tok__gem { transition: scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.hcs-section--enter .hcs-figure .hcs-tok__silk::after { animation: hcs-sheen 1.1s ease-out 1.5s; }
+
+@keyframes hcs-sheen { from { background-position: 220% 0, 0 0, 0 0; } to { background-position: -120% 0, 0 0, 0 0; } }
+@keyframes hcs-flame { 0%, 100% { transform: none; } 30% { transform: scale(0.94, 1.1) rotate(-3deg); } 65% { transform: scale(1.05, 0.95) rotate(3deg); } }
+@keyframes hcs-strike { 0% { transform: translateY(-0.35rem) scale(1.25); opacity: 0.4; } 45% { transform: scale(0.94); opacity: 1; } 100% { transform: none; } }
+@keyframes hcs-egg-rock { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-11deg); } 70% { transform: rotate(10deg); } 78% { transform: rotate(-7deg); } 86% { transform: rotate(4deg); } }
+@keyframes hcs-rise-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-0.16rem); } 90% { transform: translateY(0.04rem); } }
+@keyframes hcs-burst-sway { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg) scale(1.05); } }
+
+/* ─── The sentence behind a token ───────────────────────────────────────── */
+
+@media (hover: hover) {
+    .hcs-list [data-tip]::after {
+        content: attr(data-tip);
+        position: absolute;
+        z-index: 40;
+        left: 50%;
+        bottom: calc(100% + 0.6rem);
+        width: max-content;
+        max-width: 15rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 0.8rem;
+        font-family: var(--gcq-font-display);
+        font-size: 0.86rem;
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: 0;
+        text-align: center;
+        text-shadow: none;
+        white-space: normal;
+        color: #3b2468;
+        background: linear-gradient(180deg, #fffefa, #fff3d8);
+        box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(206, 152, 62, 0.8), 0 14px 24px -10px rgba(36, 14, 90, 0.6);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 0.3rem);
+        transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s 0.16s;
+    }
+    .hcs-list [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0.15s, 0.15s, 0.15s; }
+    .hcs-row__gap[data-tip]::after { left: auto; right: 0; transform: translateY(0.3rem); }
+    .hcs-row__gap[data-tip]:is(:hover, :focus-visible)::after { transform: none; }
+    .hcs-tok:hover, .hcs-gain:hover,
+    .hcs-row:has([data-tip]:hover) { z-index: 30; }
+}
+
+/* ─── The news scroll ───────────────────────────────────────────────────────
+   A trumpet calls, two gold rods part and the parchment opens between them. */
+
+.hcs-herald {
+    position: relative;
+    z-index: 3;
+    width: fit-content;
+    max-width: calc(100% - 1rem);
+    margin: 0.4rem auto 1.7rem;
+}
+.hcs-herald__paper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1.1rem;
+    min-height: 4.4rem;
+    padding: 0.55rem 2.1rem 0.55rem 1.7rem;
+    color: #4a2a08;
+    background:
+        linear-gradient(90deg, rgba(133, 82, 18, 0.34), transparent 2.6rem calc(100% - 2.6rem), rgba(133, 82, 18, 0.34)),
+        linear-gradient(180deg, transparent 0.28rem, #dcae55 0.28rem 0.34rem, transparent 0.34rem calc(100% - 0.34rem), #dcae55 calc(100% - 0.34rem) calc(100% - 0.28rem), transparent calc(100% - 0.28rem)),
+        radial-gradient(60% 120% at 50% 0, #fffdf5, transparent),
+        linear-gradient(180deg, #fff6df, #fbe6b8);
+    box-shadow: 0 14px 22px -14px rgba(96, 58, 12, 0.7), 0 2px 3px rgba(96, 58, 12, 0.18);
+    font-family: var(--gcq-font-display);
+    animation: hcs-scroll-open 0.95s cubic-bezier(0.3, 0.9, 0.25, 1) 0.15s backwards;
+}
+.hcs-herald__rod { position: absolute; inset: -0.5rem 0; pointer-events: none; animation: hcs-rod-l 0.95s cubic-bezier(0.3, 0.9, 0.25, 1) 0.15s backwards; }
+.hcs-herald__rod--r { transform: scaleX(-1); animation-name: hcs-rod-r; }
+.hcs-herald__rod::before {
+    content: '';
+    position: absolute;
+    left: -0.55rem;
+    top: 0;
+    bottom: 0;
+    width: 1.35rem;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 18'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23a9660f'/%3E%3Cstop offset='.35' stop-color='%23fff3bd'/%3E%3Cstop offset='.6' stop-color='%23f3b638'/%3E%3Cstop offset='1' stop-color='%238f5208'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='13.500' cy='5.500' r='5.500' fill='url(%23a)'/%3E%3Crect x='1' y='10' width='25' height='6' rx='2.500' fill='url(%23a)'/%3E%3C/svg%3E") top / 100% 0.9rem no-repeat,
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 18'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23a9660f'/%3E%3Cstop offset='.35' stop-color='%23fff3bd'/%3E%3Cstop offset='.6' stop-color='%23f3b638'/%3E%3Cstop offset='1' stop-color='%238f5208'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='13.500' cy='12.500' r='5.500' fill='url(%23a)'/%3E%3Crect x='1' y='2' width='25' height='6' rx='2.500' fill='url(%23a)'/%3E%3C/svg%3E") bottom / 100% 0.9rem no-repeat,
+        linear-gradient(90deg, #b98a45, #fff4d6 34%, #f0d298 62%, #a87430) center / 1.05rem calc(100% - 1.3rem) no-repeat;
+    filter: drop-shadow(0 3px 3px rgba(70, 40, 8, 0.4));
+}
+
+.hcs-herald__horn { position: relative; flex: none; width: 3.7rem; height: 3.7rem; margin: -0.6rem 0; animation: hcs-toot 7s ease-in-out 0.9s infinite; transform-origin: 12% 78%; }
+.hcs-herald__horn > .hci { width: 100%; height: 100%; }
+.hcs-herald__horn > i:not(.hci) {
+    position: absolute;
+    left: 78%;
+    top: 4%;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 2.5px solid transparent;
+    border-top-color: #e8a52c;
+    border-right-color: #e8a52c;
+    border-radius: 50%;
+    opacity: 0;
+    transform-origin: 0 100%;
+    animation: hcs-sound 7s ease-out 0.9s infinite;
+}
+.hcs-herald__horn > i:nth-of-type(3) { animation-delay: 1.05s; }
+.hcs-herald__horn > i:nth-of-type(4) { animation-delay: 1.2s; }
+
+.hcs-herald__lead { display: grid; gap: 0.1rem; margin: 0; color: #8a4b08; white-space: nowrap; }
+.hcs-herald__lead b { font-family: var(--gcq-font-title); font-size: 1.12rem; font-weight: 400; }
+.hcs-herald__lead span { font-size: 0.86rem; font-weight: 500; color: #8f6630; }
+
+.hcs-herald__news { display: flex; align-items: center; min-width: 0; }
+.hcs-news {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.3rem 0.95rem;
+    border: 0;
+    border-radius: 0.9rem;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: none;
+    animation: hcs-news-in 0.55s cubic-bezier(0.3, 1.35, 0.5, 1) 0.65s backwards;
+}
+.hcs-news + .hcs-news { animation-delay: 0.8s; }
+.hcs-news + .hcs-news + .hcs-news { animation-delay: 0.95s; }
+/* A small gold lozenge between one piece of news and the next */
+.hcs-news::before {
+    content: '';
+    position: absolute;
+    left: -0.2rem;
+    top: 50%;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-top: -0.2rem;
+    border-radius: 1px;
+    rotate: 45deg;
+    background: linear-gradient(135deg, #ffe08a, #c98414);
+}
+button.hcs-news { cursor: pointer; transition: background-color 0.18s ease; }
+button.hcs-news:is(:hover, :focus-visible) { background-color: rgba(255, 255, 255, 0.75); }
+:is(.hcs-news, .hcs-news__face):focus-visible { outline: 3px solid #7c3aed; outline-offset: 1px; }
+.hcs-news__words { display: grid; gap: 0.05rem; min-width: 0; }
+.hcs-news__words b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.1rem; font-weight: 700; line-height: 1.2; color: #5b2bb5; }
+.hcs-news__words b .hci { width: 1.15em; height: 1.15em; margin-left: 0.15em; }
+.hcs-news__words span { font-size: 0.86rem; font-weight: 500; line-height: 1.2; color: #6f4a1c; }
+
+.hcs-news__faces { display: flex; padding-left: 0.6rem; }
+.hcs-news__face,
+.hcs-news__more { position: relative; flex: none; width: 2.5rem; height: 2.5rem; margin: 0 0 0 -0.6rem; padding: 0; border: 0; border-radius: 50%; }
+.hcs-news__face { cursor: pointer; background: #fff; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px #d9a23c, 0 4px 7px -2px rgba(90, 50, 8, 0.55); transition: translate 0.22s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.hcs-news__face:is(:hover, :focus-visible) { z-index: 3; translate: 0 -0.25rem; }
+.hcs-news__more { display: grid; place-items: center; font-size: 0.92rem; font-weight: 700; color: #5b2bb5; background: linear-gradient(180deg, #fff, #e8dcff); box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px #d9a23c; }
+.hcs-news__hero { position: relative; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #e0a32c, 0 4px 7px -2px rgba(90, 50, 8, 0.55); }
+.hcs-news__crown {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    bottom: calc(100% - 0.6rem);
+    width: 1.9rem;
+    aspect-ratio: 4 / 3;
+    margin-left: -0.95rem;
+    background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat;
+    animation: hcs-crown-land 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 1.25s backwards;
+}
+.hcs-news--climb > .hcs-news__hero { box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3.5px #2bb673, 0 4px 7px -2px rgba(20, 90, 55, 0.55); }
+.hcs-news__up { position: absolute; right: -0.45rem; bottom: -0.35rem; width: 1.4rem; height: 1.4rem; animation: hcs-rise-nudge 3.6s ease-in-out 1.6s infinite; }
+
+@keyframes hcs-scroll-open { from { clip-path: inset(-1rem 50%); } to { clip-path: inset(-1rem 0); } }
+@keyframes hcs-rod-l { from { transform: translateX(50%); } to { transform: none; } }
+@keyframes hcs-rod-r { from { transform: translateX(-50%) scaleX(-1); } to { transform: scaleX(-1); } }
+@keyframes hcs-news-in { from { opacity: 0; transform: translateY(0.6rem) scale(0.94); } }
+@keyframes hcs-crown-land { from { opacity: 0; transform: translateY(-1.6rem) rotate(-18deg); } }
+@keyframes hcs-toot { 0%, 14%, 100% { transform: none; } 3% { transform: rotate(-7deg) scale(1.06); } 6% { transform: rotate(-2deg); } 9% { transform: rotate(-8deg) scale(1.08); } }
+@keyframes hcs-sound { 0% { opacity: 0; transform: scale(0.5); } 3% { opacity: 1; } 12% { opacity: 0; transform: translate(0.5rem, -0.3rem) scale(1.7); } 100% { opacity: 0; transform: translate(0.5rem, -0.3rem) scale(1.7); } }
+
+/* The hero whose face was pressed on the scroll */
+.hcs-row.hcs-found { z-index: 4; }
+.hcs-row.hcs-found::after,
+.hcs-figure.hcs-found > .hcs-figure__portrait::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -0.35rem;
+    border-radius: 50%;
+    pointer-events: none;
+    box-shadow: 0 0 0 4px #ffe08a, 0 0 34px 16px rgba(255, 206, 84, 0.9);
+    animation: hcs-found 2.4s ease-in-out both;
+}
+.hcs-row.hcs-found::after { z-index: 1; inset: 0; border-radius: inherit; box-shadow: 0 0 0 3px #ffcf4d, 0 0 26px 6px rgba(255, 196, 60, 0.75); }
+@keyframes hcs-found { 0%, 100% { opacity: 0; } 25%, 45% { opacity: 1; } 60% { opacity: 0.45; } 75% { opacity: 1; } }
+
+/* ─── Narrow windows and phones ─────────────────────────────────────────── */
+
+@media (max-width: 1023px) {
+    .hcs-herald__paper { flex-wrap: wrap; justify-content: center; }
+    .hcs-herald__news { flex-wrap: wrap; justify-content: center; gap: 0.35rem 0; }
+}
+@media (max-width: 639px) {
+    .hcs-herald { width: calc(100% - 1rem); }
+    .hcs-herald__paper { justify-content: flex-start; padding: 0.7rem 1.3rem 0.75rem; }
+    .hcs-herald__horn { width: 3rem; height: 3rem; margin: -0.3rem 0; }
+    .hcs-herald__lead { flex: 1; }
+    .hcs-herald__news { display: grid; justify-content: stretch; width: 100%; gap: 0.25rem; }
+    .hcs-news { padding: 0.35rem 0.3rem; }
+    .hcs-news::before { display: none; }
+    .hcs-news + .hcs-news { border-top: 1px solid rgba(201, 132, 20, 0.35); border-radius: 0; }
+
+    .hcs-tok { --gem: 1.6rem; height: 1.4rem; font-size: 0.78rem; padding-right: 0.55rem; }
+    .hcs-tok--silk { height: 1.45rem; padding-right: 0.9rem; }
+    .hcs-tok__gem > i, .hcs-tok__gem > i.gcq-pi { width: 1.15rem; height: 1.15rem; }
+    .hcs-figure__stars:has(> .hcs-gain) { margin-right: 0; }
+    .hcs-gain, .hcs-figure__stars .hcs-gain { top: -0.75rem; right: -1.15rem; width: 2rem; height: 2rem; font-size: 0.74rem; }
+    .hcs-figure__pills, .hcs-figure__lead { display: none; }
+    .hcs-row__gap { max-width: 8.8rem; }
+    .hcs-row__gap--podium { max-width: 9.4rem; }
+}
+@media (max-width: 379px) {
+    .hcs-row__gap { display: none; }
+}
+
+/* ─── Weak machines and calm motion ─────────────────────────────────────── */
+
+.hcs-list--away :is(.hcs-herald, .hcs-herald *) { animation: none; }
+.hcs-list--lite :is(.hcs-gain__burst, .hcs-tok__gem > i, .hcs-news__up, .hcs-herald__horn, .hcs-herald__horn > i) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+    .hcs-herald, .hcs-herald *, .hcs-tok, .hcs-tok *, .hcs-tok__silk::after, .hcs-gain__burst { animation: none !important; transition: none !important; }
+}

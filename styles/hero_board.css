@@ -3,6 +3,7 @@
    Loaded lazily the first time the tab draws (ui/tabs/leaderboard.js), so it
    costs nothing at startup.
    ========================================================================== */
+@import './hero_tokens.css'; /* the small marks beside a hero, and the news scroll */
 
 /* ─── Board ───────────────────────────────────────────────────────────────── */
 
@@ -16,55 +17,6 @@
 
 .hcs-list {
     position: relative;
-}
-
-/* ─── Herald: what moved since the last look ─────────────────────────────── */
-
-.hcs-herald {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: fit-content;
-    max-width: 100%;
-    margin: 0 auto 1.75rem;
-    padding: 0.5rem 1.15rem 0.5rem 0.5rem;
-    border-radius: 999px;
-    color: #fff;
-    background: linear-gradient(90deg, #4c1d95, #7c3aed 55%, #a21caf);
-    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65), 0 12px 26px -12px rgba(76, 29, 149, 0.65);
-    animation: hcs-herald-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hcs-herald__text {
-    margin: 0;
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.35;
-}
-
-.hcs-herald__text b {
-    color: #fde68a;
-    font-weight: 800;
-}
-
-.hcs-herald__lead {
-    margin-right: 0.3rem;
-    font-family: var(--gcq-font-title);
-    font-size: 0.80rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    opacity: 0.85;
-}
-
-@keyframes hcs-herald-in {
-    from { opacity: 0; transform: translateY(-10px); }
-}
-
-@keyframes hcs-horn {
-    0%, 70%, 100% { transform: rotate(0); }
-    76% { transform: rotate(-14deg) scale(1.08); }
-    84% { transform: rotate(10deg) scale(1.08); }
-    92% { transform: rotate(-4deg); }
 }
 
 /* ─── Section (one class, or the whole league) ───────────────────────────── */
@@ -572,18 +524,6 @@
     gap: 0.3rem;
 }
 
-.hcs-figure__lead {
-    font-size: 0.77rem;
-    font-weight: 900;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #fde68a;
-}
-
-.hcs-figure__lead--tie {
-    color: #fef3c7;
-}
-
 .hcs-figure__pills {
     display: flex;
     flex-wrap: wrap;
@@ -831,67 +771,6 @@
     margin-top: 0.35rem;
 }
 
-/* Guild role badges */
-.hcs-badge {
-    --badge: #7c3aed;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    height: 1.4rem;
-    padding: 0 0.55rem 0 0.45rem;
-    border-radius: 999px;
-    font-size: 0.81rem;
-    font-family: var(--gcq-font-display);
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-}
-
-.hcs-badge--champion {
-    color: #fff;
-    background: linear-gradient(135deg, var(--badge), color-mix(in srgb, var(--badge) 65%, #1e1b4b));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.hcs-badge--top {
-    color: #92400e;
-    background: linear-gradient(180deg, #fffbeb, #fde68a);
-    box-shadow: inset 0 0 0 1px #fbbf24;
-}
-
-/* Trait chips: one shape, a colour per meaning */
-.hcs-trait {
-    --t: #7c3aed;
-    --t-bg: #f5f3ff;
-    --t-line: #ddd6fe;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.28rem;
-    height: 1.4rem;
-    padding: 0 0.55rem 0 0.45rem;
-    border-radius: 999px;
-    font-size: 0.81rem;
-    font-family: var(--gcq-font-display);
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    color: color-mix(in srgb, var(--t) 80%, #1e1b4b);
-    background: var(--t-bg);
-    box-shadow: inset 0 0 0 1px var(--t-line);
-}
-
-.hcs-trait--crown  { --t: #d97706; --t-bg: #fffbeb; --t-line: #fcd34d; }
-.hcs-trait--fire   { --t: #ea580c; --t-bg: #fff7ed; --t-line: #fed7aa; }
-.hcs-trait--bolt   { --t: #4f46e5; --t-bg: #eef2ff; --t-line: #c7d2fe; }
-.hcs-trait--violet { --t: #7c3aed; --t-bg: #f5f3ff; --t-line: #ddd6fe; }
-.hcs-trait--pink   { --t: #db2777; --t-bg: #fdf2f8; --t-line: #fbcfe8; }
-.hcs-trait--green  { --t: #16a34a; --t-bg: #f0fdf4; --t-line: #bbf7d0; }
-.hcs-trait--amber  { --t: #ca8a04; --t-bg: #fefce8; --t-line: #fde68a; }
-.hcs-trait--sky    { --t: #0284c7; --t-bg: #f0f9ff; --t-line: #bae6fd; }
-.hcs-trait--indigo { --t: #4338ca; --t-bg: #eef2ff; --t-line: #c7d2fe; }
-.hcs-trait--egg    { --t: #059669; --t-bg: #ecfdf5; --t-line: #a7f3d0; }
-.hcs-trait--rising { --t: #7c3aed; --t-bg: #f3e8ff; --t-line: #c4b5fd; }
-
 /* The road to 1st: this hero's stars as a share of the leader's */
 .hcs-road {
     display: flex;
@@ -960,76 +839,6 @@
     color: #4c1d95;
 }
 
-.hcs-row__gap {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.28rem;
-    padding: 0.18rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-family: var(--gcq-font-display);
-    font-weight: 600;
-    color: #6d28d9;
-    background: #f5f3ff;
-    white-space: nowrap;
-}
-
-.hcs-row__gap--podium {
-    color: #9a3412;
-    background: #ffedd5;
-}
-
-.hcs-row__gap--tie {
-    color: #64748b;
-    background: #f1f5f9;
-}
-
-/* ─── Change chips ────────────────────────────────────────────────────────── */
-
-.hcs-move {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.12rem;
-    padding: 0.14rem 0.45rem 0.14rem 0.35rem;
-    border-radius: 999px;
-    font-size: 0.80rem;
-    font-weight: 900;
-    line-height: 1.2;
-}
-
-.hcs-move--up {
-    color: #15803d;
-    background: #dcfce7;
-    box-shadow: inset 0 0 0 1px #86efac, 0 0 10px rgba(74, 222, 128, 0.45);
-}
-
-.hcs-move--down {
-    color: #be123c;
-    background: #ffe4e6;
-    box-shadow: inset 0 0 0 1px #fecdd3;
-}
-
-.hcs-gain {
-    position: absolute;
-    top: -0.95rem;
-    right: -0.55rem;
-    padding: 0.08rem 0.4rem;
-    border-radius: 999px;
-    font-family: var(--gcq-font-display);
-    font-size: 0.79rem;
-    font-weight: 800;
-    line-height: 1.3;
-    color: #78350f;
-    background: linear-gradient(180deg, #fef08a, #f59e0b);
-    box-shadow: 0 0 0 1.5px #fff, 0 3px 8px rgba(180, 83, 9, 0.4);
-    animation: hcs-gain-float 2.6s ease-in-out infinite;
-}
-
-.hcs-figure__stars .hcs-gain {
-    top: -0.45rem;
-    right: -1.35rem;
-}
-
 /* ─── Stars ticking up, climbers landing ─────────────────────────────────── */
 
 .hcs-ticking .hcs-count {
@@ -1074,11 +883,6 @@
 @keyframes hcs-twinkle {
     0%, 100% { opacity: 1; transform: scale(1) rotate(0); }
     50% { opacity: 0.8; transform: scale(0.88) rotate(18deg); }
-}
-
-@keyframes hcs-gain-float {
-    0%, 100% { translate: 0 0; }
-    50% { translate: 0 -3px; }
 }
 
 @keyframes hcs-fade-in {
@@ -1334,15 +1138,6 @@
         padding: 0 0.5rem 2rem;
     }
 
-    .hcs-herald {
-        border-radius: 1.2rem;
-        padding: 0.5rem 0.8rem 0.5rem 0.5rem;
-    }
-
-    .hcs-herald__text {
-        font-size: 0.8rem;
-    }
-
     .hcs-section {
         margin-bottom: 2.5rem;
     }
@@ -1409,14 +1204,8 @@
     }
 
     .hcs-figure__pills,
-    .hcs-figure__lead,
     .hcs-figure .hcs-line__class-name {
         display: none;
-    }
-
-    /* A shared place still needs saying on a phone. */
-    .hcs-figure__lead.hcs-figure__lead--tie {
-        display: inline;
     }
 
     .hcs-podium__banner {
@@ -1565,13 +1354,6 @@
         margin-top: 0.3rem;
     }
 
-    .hcs-badge,
-    .hcs-trait {
-        height: 1.2rem;
-        padding: 0 0.42rem;
-        font-size: 0.77rem;
-    }
-
     .hcs-road {
         margin-top: 0.45rem;
     }
@@ -1600,21 +1382,6 @@
     .hcs-row__score {
         min-width: 0;
     }
-
-    .hcs-row__gap {
-        max-width: 5.2rem;
-        padding: 0.14rem 0.4rem;
-        font-size: 0.75rem;
-        line-height: 1.2;
-        text-align: right;
-        white-space: normal;
-    }
-}
-
-@media (max-width: 379px) {
-    .hcs-row__gap {
-        display: none;
-    }
 }
 
 /* ─── Projector: a little larger for the back row ─────────────────────────── */
@@ -1629,8 +1396,7 @@ body.projector-mode .hcs-row {
 .hcs-list--lite .hcs-podium__rays,
 .hcs-list--lite .hcs-figure__ring,
 .hcs-list--lite .hcs-figure__crown,
-.hcs-list--lite .hcs-figure__star,
-.hcs-list--lite .hcs-gain {
+.hcs-list--lite .hcs-figure__star {
     animation: none;
 }
 
@@ -1660,8 +1426,6 @@ body.projector-mode .hcs-row {
     .hcs-figure__crown,
     .hcs-figure__ring,
     .hcs-figure__star,
-    .hcs-gain,
-    .hcs-herald,
     .hcs-section--enter * {
         animation: none !important;
     }
@@ -2355,13 +2119,6 @@ body.projector-mode .hcs-row {
     text-shadow: 0 0 8px var(--metal-glow);
 }
 
-.hcs-figure__lead {
-    padding: 0.12rem 0.55rem;
-    border-radius: 999px;
-    background: rgba(253, 230, 138, 0.14);
-    box-shadow: inset 0 0 0 1px rgba(253, 230, 138, 0.35);
-}
-
 /* The top face in perspective, so the block reads as solid */
 
 /* ─── Rows: clean cards ─────────────────────────────────────────────────── */
@@ -2444,60 +2201,6 @@ body.projector-mode .hcs-row {
     background: linear-gradient(180deg, #fb923c, #c2410c);
 }
 
-/* ─── Chips: one shape everywhere, the icon in a coloured bead ──────────── */
-
-.hcs-trait,
-.hcs-badge--top,
-.hcs-row__gap {
-    gap: 0.3rem;
-    height: 1.45rem;
-    padding: 0 0.6rem 0 0.16rem;
-    border-radius: 999px;
-    background: #fff;
-}
-
-.hcs-trait {
-    color: color-mix(in srgb, var(--t) 72%, #1e1b4b);
-    background: linear-gradient(180deg, #fff, var(--t-bg));
-    box-shadow: inset 0 0 0 1px var(--t-line), 0 2px 5px -3px color-mix(in srgb, var(--t) 60%, transparent);
-}
-
-.hcs-badge {
-    height: 1.45rem;
-    padding: 0 0.6rem 0 0.16rem;
-}
-
-.hcs-badge--top {
-    background: linear-gradient(180deg, #fffdf3, #fef3c7);
-    box-shadow: inset 0 0 0 1px #fcd34d, 0 2px 5px -3px rgba(217, 119, 6, 0.6);
-}
-
-.hcs-row__gap {
-    height: 1.35rem;
-    font-size: 0.79rem;
-    color: #5b21b6;
-    background: linear-gradient(180deg, #fff, #f5f3ff);
-    box-shadow: inset 0 0 0 1px #e4dcfd;
-}
-
-.hcs-row__gap--podium {
-    color: #9a3412;
-    background: linear-gradient(180deg, #fff, #fff1e6);
-    box-shadow: inset 0 0 0 1px #fed7aa;
-}
-
-.hcs-row__gap--tie {
-    color: #475569;
-    background: linear-gradient(180deg, #fff, #f8fafc);
-    box-shadow: inset 0 0 0 1px #e2e8f0;
-}
-
-/* Podium chips sit on the night stage */
-.hcs-figure .hcs-trait,
-.hcs-figure .hcs-badge--top {
-    background: rgba(255, 255, 255, 0.94);
-}
-
 /* ─── The familiar's nest is a button with its own card ─────────────────── */
 
 @keyframes hcs-rise-in {
@@ -2560,21 +2263,6 @@ body.projector-mode .hcs-row {
     .hcs-row__stars {
         font-size: 1.25rem;
         padding: 0.15rem 0.55rem 0.15rem 0.45rem;
-    }
-
-    .hcs-row__gap {
-        height: auto;
-        min-height: 1.2rem;
-        max-width: 6.2rem;
-        padding: 0.16rem 0.5rem;
-        border-radius: 0.7rem;
-        font-size: 0.76rem;
-    }
-
-    .hcs-trait,
-    .hcs-badge {
-        height: 1.3rem;
-        padding-right: 0.5rem;
     }
 }
 
@@ -3135,12 +2823,6 @@ body.projector-mode .hcs-row {
     }
 }
 
-/* ─── Rising Star chip: a gold star-bead on twilight violet, a thin gold underline ─── */
-.hcs-trait.hcs-trait--rising {
-    background: linear-gradient(180deg, #fdfaff, #ede4ff);
-    box-shadow: inset 0 0 0 1px var(--t-line), inset 0 -1.5px 0 rgba(251, 191, 36, 0.6), 0 2px 6px -3px rgba(124, 58, 237, 0.6);
-}
-
 /* ==========================================================================
    Round 4 (2026-12-23): one theatre. The class plate hangs on the stage's
    valance instead of floating above it, words are large enough for the back
@@ -3161,8 +2843,8 @@ body.projector-mode .hcs-row {
 .hcs-section__leader-kicker { font-size: 0.82rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .hcs-section__leader-name { font-size: 1.2rem; }
 .hcs-section__leader-sub { font-size: 0.8rem; font-weight: 600; }
-.hcs-trait, .hcs-role { font-size: 0.8rem; }
-.hcs-figure__lead { font-size: 0.8rem; letter-spacing: 0; text-transform: none; }
+.hcs-section__leader-kicker, .hcs-section__leader-sub, .hcs-podium__banner-sub { font-family: var(--gcq-font-display); }
+.hcs-role { font-size: 0.8rem; }
 .hcs-line__title { font-size: 0.84rem; }
 
 @media (min-width: 1024px) and (max-height: 850px) {
@@ -3196,7 +2878,6 @@ body.projector-mode .hcs-row {
     opacity: 0;
     transition: none;
 }
-.hcs-list--away .hcs-herald { animation: none; }
 
 .hcs-section--enter { --hcs-pace: 1; }
 .hcs-list--quick .hcs-section--enter,
@@ -3316,8 +2997,7 @@ body.projector-mode .hcs-row {
 .hcs-figure--packed { padding-bottom: 1.35rem; }
 
 /* Plates dark enough to read a rank title in any aura colour over the arcade */
-.hcs-figure .hcs-line,
-.hcs-figure__lead {
+.hcs-figure .hcs-line {
     background: rgba(35, 17, 84, 0.78);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
@@ -3375,17 +3055,6 @@ body.projector-mode .hcs-row {
     box-shadow: 0 0 0 2px #fff, 0 2px 4px rgba(42, 18, 89, 0.4);
 }
 
-/* ─── The herald: a crier's ribbon ──────────────────────────────────────── */
-
-.hcs-herald {
-    border-radius: 0.9rem;
-    color: #4a2a08;
-    background: linear-gradient(180deg, #fffaf0, #fff0cf);
-    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #e9b949, 0 12px 20px -12px rgba(150, 96, 20, 0.6);
-}
-.hcs-herald__text b { color: #6d28d9; }
-.hcs-herald__lead { font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: #8a4b08; opacity: 1; }
-
 /* The shared crown's ribbon and the sealed curtain wear the same ink and gold */
 .hcs-podium__banner { border-radius: 0.9rem; background: linear-gradient(180deg, #fffaf0, #ffe7a8); box-shadow: var(--gilt), 0 10px 20px -10px rgba(20, 8, 60, 0.7); }
 .hcs-podium__banner-sub { font-size: 0.86rem; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 1; }
@@ -3416,7 +3085,7 @@ body.projector-mode .hcs-row {
     .hcs-section__copy > .hcs-section__facts { grid-column: 2; grid-row: 1 / span 2; flex-wrap: nowrap; margin-top: 0; }
 
     /* Name and title on the left, honours over the road on the right */
-    .hcs-row__body { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); column-gap: 1.2rem; align-items: center; }
+    .hcs-row__body { display: grid; grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr); column-gap: 1rem; align-items: center; }
     .hcs-row__body > :is(.hcs-row__head, .hcs-line) { grid-column: 1; }
     .hcs-row__body > .hcs-row__meta { grid-column: 2; grid-row: 1; margin-top: 0; }
     .hcs-row__body > .hcs-road { grid-column: 2; grid-row: 2; max-width: none; margin-top: 0.4rem; }
@@ -3425,7 +3094,6 @@ body.projector-mode .hcs-row {
     .hcs-row__rank { margin-top: calc(-0.65rem - 3px); }
     /* One width for every row, so the roads are the same length and compare at a glance */
     .hcs-row__score { width: 13rem; }
-    .hcs-row__gap { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .hcs-figure__pills { max-width: 15.5rem; }
 }
 
@@ -3460,10 +3128,6 @@ body.projector-mode .hcs-row {
 /* ─── Icons ─────────────────────────────────────────────────────────────── */
 
 .hci { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -0.2em; background: center / contain no-repeat; }
-.hcs-list :is(.hcs-trait, .hcs-badge, .hcs-row__gap) > i { width: 1.2rem; height: 1.2rem; margin: 0; font-size: 1rem; }
-.hcs-trait, .hcs-badge { gap: 0.3rem; padding-left: 0.35rem; }
-.hcs-row__gap { gap: 0; padding-left: 0.35rem; }
-.hcs-list .hcs-row__gap > i { margin-right: 0.3rem; vertical-align: -0.25rem; }
 .hcs-line .gq-gold { width: 1.05rem; height: 1.05rem; margin-right: 0.22rem; }
 .hcs-line__title--legend .hci { width: 1.1rem; height: 1.1rem; margin-right: 0.25rem; }
 .hcs-stat__value .hci { width: 1.25rem; height: 1.25rem; }
@@ -3472,12 +3136,9 @@ body.projector-mode .hcs-row {
 .hcs-legend-title .hci { margin-right: 0.2rem; }
 .hcs-road__goal { width: 1.35rem; height: 1.35rem; filter: none; }
 .hcs-figure__star, .hcs-row__stars .hci { width: 1.1em; height: 1.1em; font-size: 1em; }
-.hcs-move .hci { width: 0.95rem; height: 0.95rem; }
 .hcs-seal__hint .hci { width: 1.4rem; height: 1.4rem; }
 .hcs-seal__peek .hci { width: 1.25rem; height: 1.25rem; opacity: 0.75; }
 .hcs-seal__peek:is(:hover, :focus-visible) .hci { opacity: 1; }
-.hcs-herald__horn { display: grid; place-items: center; flex: none; animation: hcs-horn 2.6s ease-in-out infinite; }
-.hcs-herald__horn .hci { width: 2.2rem; height: 2.2rem; }
 
 /* The crown is the Ceremony's own */
 .hcs-figure__crown { position: relative; z-index: 3; width: 2.9rem; aspect-ratio: 4 / 3; margin-bottom: -0.55rem; background: url('../assets/ceremony/art/crown.webp') center / contain no-repeat; }
@@ -3683,12 +3344,10 @@ html[data-wx-lite='1'] .hcs-podium__motes { display: none; }
     .hcs-spot--bronze .hcs-emblem__tip { left: auto; right: -5rem; }
     .hcs-pet { --pet: 1.9rem; right: -0.85rem; }
     .hcs-row__portrait { margin: 0 1rem 0 0.3rem; }
-    .hcs-row__gap > i { display: none; }
-    .hcs-row__gap { padding-left: 0.5rem; max-width: 7.6rem; overflow-wrap: anywhere; font-size: 0.7rem; }
     .hcs-figure__portrait > .hcs-pet, .hcs-spot--gold .hcs-figure__portrait > .hcs-pet, .hcs-figure--packed .hcs-figure__portrait > .hcs-pet { --pet: 2.1rem; right: -0.9rem; bottom: -0.3rem; }
     .hcs-open-race p { font-size: 1.3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .hcs-open-race__crown, .hcs-herald__horn { animation: none; }
+    .hcs-open-race__crown { animation: none; }
     .hcs-emblem > .hrb, .hcs-emblem__tip, .hcs-pet .familiar-container { transition: none; }
 }

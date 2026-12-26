@@ -130,7 +130,6 @@
 .pulse-stat .pulse-stat__icon:has(> .gcq-pi) { box-shadow: inset 0 0 0 2px var(--stat-ink); }
 .pulse-stat__icon > .gcq-pi { width: 74%; height: 74%; }
 .hv-virtue__top .hv-gem > .gcq-pi { width: 3.2rem; height: 3.2rem; }
-.hcs-trait i.gcq-pi { width: 1.13rem; height: 1.13rem; background: none; border-radius: 0; box-shadow: none; }
 .gh-shiner { align-items: center; }
 .gh-shiner > i.gcq-pi { width: 1.5rem; height: 1.5rem; }
 .cp-rune__part i.gcq-pi { width: 1.45em; height: 1.45em; }

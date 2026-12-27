@@ -67,13 +67,19 @@ async function relight() {
 
 /** Where the children and their words have room: between what stands on the left of the page and on the right of it. */
 let room = { back: [0.34, 0.78], near: [0.3, 0.78], words: [0.34, 0.78], front: 7.7 };
+/** The phone's room is narrow, but its wall is free: how much of it, between what hangs there and the children's heads (a share of the picture's width; 0 on the computer). */
+function openWall(scene, s, heads, wide) {
+    if (!page.classList.contains('hv-page--phone')) return 0;
+    const low = Math.max(0, ...[...scene.querySelectorAll('.hv-words > *, .hv-side > *, .hv-weather, .weather-card, .hh__flag')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height && r.bottom - s.top < heads).map((r) => r.bottom - s.top));
+    return Math.min(0.24, Math.max(0.07, (heads - low - 16) / wide));
+}
 function measure() {
     const scene = world?.closest('.hv'); const box = world?.querySelector('.hh__folk'); if (!scene || !box?.offsetWidth) return; const s = scene.getBoundingClientRect(); const wide = box.offsetWidth; const tall = wide / ROOM_SHAPE; const aside = (s.width - wide) / 2;
     // The names of the first row stay above the cloud bar.
     const foot = parseFloat(getComputedStyle(world.querySelector('.hh__foot')).height) || 0; const front = Math.min(8, Math.max(5.6, nearest(1 - (foot + 30) / tall))); const head = (d) => { const p = onFloor(0.5, d); return s.height - tall + p.y * tall - 1.62 * p.unit * wide; };
     const rects = page.classList.contains('hv-page--phone') ? [] : [...scene.querySelectorAll('.hv-words > *, .hv-side > *, .hv-notes > *, .hv-edge, .hv-tray')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => ({ l: r.left - s.left, r: r.right - s.left, t: r.top - s.top, b: r.bottom - s.top }));
     const free = (from, to, pad) => { let left = s.width * 0.04; let right = s.width * 0.96; rects.forEach((r) => { if (r.b < from || r.t > to || r.r - r.l > s.width * 0.6) return; if ((r.l + r.r) / 2 < s.width / 2) left = Math.max(left, r.r + pad); else right = Math.min(right, r.l - pad); }); if (right - left < s.width * 0.25) { left = s.width * 0.34; right = s.width * 0.8; } return [(left - aside) / wide, (right - aside) / wide]; };
-    room = { back: free(head(front - 1.35) + 14, s.height, 14), near: free(head(front) + 22, s.height, 14), words: free(head(front - 1.35) - 84, head(front), 10), front }; folk?.room(room);
+    room = { back: free(head(front - 1.35) + 14, s.height, 14), near: free(head(front) + 22, s.height, 14), words: free(head(front - 1.35) - 84, head(front), 10), front, open: openWall(scene, s, head(front - 1.35), wide) }; folk?.room(room);
 }
 
 async function settleFolk(home, again = false) {

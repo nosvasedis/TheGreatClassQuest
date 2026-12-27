@@ -1,10 +1,10 @@
-// features/homeHouse/folk.js: the children of one class in their room, alive: their Living Heroes (or, for a child who
-// has none yet, a friendly creature with the child's own small portrait beside its name), what they say, and a place for
-// the hand on each of them: a press opens the Hero Stage, a hand held over one is greeted. What they do: housePlay.mjs.
+// features/homeHouse/folk.js: the children of one class in their room, alive: the Living Heroes of those who
+// have one, what they say, and a place for the hand on each of them: a press opens the Hero Stage, a hand held over one is
+// greeted. What they do: housePlay.mjs. A child without a Living Hero stands there as its own framed portrait, still and
+// silent (portraits.mjs); a class with portraits only needs neither the canvas nor a clock.
 import { poseCamp } from '../questWorld/travel/campPose.mjs';
 import { CLASS_WAYS, GUILD_COLOURS } from '../questWorld/travel/campPlay.mjs';
 import { heroNow } from '../heroForge/heroClothes.js';
-import { heroFromPreset } from '../heroArt/recipe.mjs';
 import { escapeHtml as esc } from '../../utils/html.mjs';
 import { charmHtml } from '../homeCharms.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -12,47 +12,68 @@ import { cutOf, keepCut } from './cuts.js';
 import { createFolkView, HEROES } from './folkView.js';
 import { createHousePlay, TALL } from './housePlay.mjs';
 import { createTalker, shouts, teacherTalks } from './classTalk.mjs';
+import { standPortraits } from './portraits.mjs';
 import { hashOf, onFloor, ROOM_SHAPE } from './rooms.mjs';
 
-const CREATURES = ['fox', 'cat', 'dog', 'panda', 'bunny', 'lion', 'owl', 'penguin', 'otter', 'squirrel', 'robot', 'dinosaur', 'unicorn', 'yeti', 'alien', 'butterfly', 'hedgehog', 'dolphin'];
 const LIGHT = { day: [1, 1, 1], golden: [1, 0.95, 0.88], night: [0.94, 0.88, 0.9] };
 const hue = (hex) => { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 /** How much bigger than a child the teacher's figure is drawn. */
 const GROWN = 1.24;
 const seedOf = (id) => (hashOf(id) % 997) / 997; const count = (n) => String(Math.round(n * 10) / 10);
 
-/** One canvas for every class: setting it up costs a moment, so it is done once, while Home rests. */
+/** One canvas for every class: setting it up costs a moment, so it is done once, while Home rests. `false` = this computer cannot: everyone is a portrait. */
 let stage = null;
 function theStage() {
-    if (stage) return stage; const canvas = document.createElement('canvas'); canvas.className = 'hh-folk__canvas'; canvas.setAttribute('aria-hidden', 'true');
+    if (stage !== null) return stage; try { return makeStage(); } catch (error) { quietly('home house stage')(error); stage = false; return stage; }
+}
+function makeStage() {
+    const canvas = document.createElement('canvas'); canvas.className = 'hh-folk__canvas'; canvas.setAttribute('aria-hidden', 'true');
     stage = createFolkView(canvas); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (stage?.canvas !== canvas) return; stage = null; canvas.dispatchEvent(new CustomEvent('hh-lost', { bubbles: true })); }); return stage;
 }
 const cellFor = (many, lite) => (lite ? [512, 256] : many <= 6 ? [1024, 512] : [768, 384]);
-/** Everyone who has no Living Hero yet gets a creature; two in a class are the same only when all have been taken. */
-function standIns(kids) {
-    const taken = new Set(); const out = new Map();
-    [...kids].sort((a, b) => (a.id < b.id ? -1 : 1)).forEach((k) => { let n = hashOf(k.id) % CREATURES.length; if (taken.size >= CREATURES.length) taken.clear(); while (taken.has(n)) n = (n + 1) % CREATURES.length; taken.add(n); out.set(k.id, CREATURES[n]); });
-    return out;
-}
-/** Who is in the room, and what each of them looks like. */
+/** At most so many come alive at once; in a larger class the others stand there as their portraits. */
+const MOST = 24;
+const callingOf = (k) => String(k.calling || '').toLowerCase();
+/**
+ * Who is in the room: `alive` = the children with a Living Hero (and the teacher's own figure, when there is somebody to
+ * visit), `still` = the others: their own portrait in a frame, never a hero they did not make.
+ */
 function castOf(facts) {
-    const creatures = standIns(facts.kids);
-    const kids = facts.kids.filter((k) => !k.away).slice(0, 24).map((k) => { let own = null; try { own = heroNow(k.id); } catch { /* not in the records any more */ } const hero = own || heroFromPreset(creatures.get(k.id)); return { ...k, own: Boolean(own), raw: { ...hero, prop: own ? hero.prop : '', magic: 'none', aura: 'none' }, seed: seedOf(k.id), calling: String(k.calling || '').toLowerCase(), mood: hero.mood || 'happy', colour: hue(CLASS_WAYS[String(k.calling).toLowerCase()]?.colour || GUILD_COLOURS[k.guild] || '#ffd76a'), spots: null, top: 0.1 }; });
-    if (facts.figure && kids.length) kids.push({ id: 'the-teacher', name: facts.teacher || 'Your teacher', first: facts.teacher || 'Your teacher', grown: true, own: true, holds: Boolean(facts.figure.look.thing), raw: facts.figure, seed: 0.37, calling: '', mood: 'kind', colour: hue('#ffd76a'), stars: 0, spots: null, top: 0.1 });
-    return kids;
+    const alive = []; const still = [];
+    facts.kids.filter((k) => !k.away).forEach((k) => {
+        let hero = null; if (stage !== false && alive.length < MOST) try { hero = heroNow(k.id); } catch { /* not in the records any more */ }
+        if (!hero) { still.push(k); return; }
+        alive.push({ ...k, raw: { ...hero, magic: 'none', aura: 'none' }, seed: seedOf(k.id), calling: callingOf(k), mood: hero.mood || 'happy', colour: hue(CLASS_WAYS[callingOf(k)]?.colour || GUILD_COLOURS[k.guild] || '#ffd76a'), spots: null, top: 0.1 });
+    });
+    if (facts.figure && alive.length) alive.push({ id: 'the-teacher', name: facts.teacher || 'Your teacher', first: facts.teacher || 'Your teacher', grown: true, holds: Boolean(facts.figure.look.thing), raw: facts.figure, seed: 0.37, calling: '', mood: 'kind', colour: hue('#ffd76a'), stars: 0, spots: null, top: 0.1 });
+    return { alive, still };
 }
+/** What is talked about: only what the ones who can talk have lived. */
+const toldBy = (facts, alive) => { const ids = new Set(alive.map((k) => k.id)); return { ...facts, kids: facts.kids.filter((k) => ids.has(k.id)) }; };
+const portraitReady = (k) => { if (!k.avatar) return Promise.resolve(); const img = new Image(); img.src = k.avatar; return img.decode().catch(() => {}); };
 /** Before the door opens: the stage stands and the children of a class are cut out. */
 export async function warmFolk(facts, { lite = false, many = 99 } = {}) {
-    theStage(); if (!facts) return; const cast = castOf(facts); const cell = cellFor(cast.length, lite); for (const k of cast.slice(0, many)) await cutOf(k.raw, cell).catch(() => {});
+    theStage(); if (!facts) return; const { alive: cast, still } = castOf(facts); await Promise.race([Promise.all(still.map(portraitReady)), new Promise((next) => { setTimeout(next, 700); })]); const cell = cellFor(cast.length, lite); for (const k of cast.slice(0, many)) await cutOf(k.raw, cell).catch(() => {});
 }
 /** For later: the children of a class are cut out and kept, unhurried; `busy()` = not now. */
 export async function keepFolk(facts, { lite = false, busy = () => false } = {}) {
-    const cast = castOf(facts); const cell = cellFor(cast.length, lite); const pause = (ms) => new Promise((next) => { setTimeout(next, ms); });
+    const { alive: cast } = castOf(facts); const cell = cellFor(cast.length, lite); const pause = (ms) => new Promise((next) => { setTimeout(next, ms); });
     for (const k of cast) { while (busy()) await pause(1500); if (await keepCut(k.raw, cell).catch(() => false)) await pause(lite ? 900 : 260); }
 }
 const teacherHtml = (k) => `<button type="button" class="hh-kid hh-kid--teacher" data-house-teacher tabindex="-1" aria-label="${esc(`${k.name}, the teacher`)}"><span class="hh-kid__tag"><span>${esc(k.first)}</span></span></button>`;
-const tagHtml = (k) => k.grown ? teacherHtml(k) : `<button type="button" class="hh-kid${k.lead ? ' is-lead' : ''}" data-hero-face="${esc(k.id)}" data-student-id="${esc(k.id)}" aria-label="${esc(`${k.name}${k.gentle ? '' : `, ${count(k.stars)} stars this month`}. Open the hero`)}"><span class="hh-kid__tag">${k.own ? '' : k.avatar ? `<img src="${esc(k.avatar)}" alt="" draggable="false" decoding="async">` : ''}<span>${esc(k.first)}</span>${k.gentle ? '' : `<b>${count(k.stars)}★</b>`}${k.levelUp ? `<i class="hh-kid__up" title="A new skill to choose">${charmHtml('up')}</i>` : ''}</span></button>`;
+const tagHtml = (k) => k.grown ? teacherHtml(k) : `<button type="button" class="hh-kid${k.lead ? ' is-lead' : ''}" data-hero-face="${esc(k.id)}" data-student-id="${esc(k.id)}" aria-label="${esc(`${k.name}${k.gentle ? '' : `, ${count(k.stars)} stars this month`}. Open the hero`)}"><span class="hh-kid__tag"><span>${esc(k.first)}</span>${k.gentle ? '' : `<b>${count(k.stars)}★</b>`}${k.levelUp ? `<i class="hh-kid__up" title="A new skill to choose">${charmHtml('up')}</i>` : ''}</span></button>`;
 
+/** A framed portrait: the letter shows where there is no picture (or it cannot be loaded). */
+const standHtml = (k) => `<button type="button" class="hh-stand${k.lead ? ' is-lead' : ''}" data-hero-face="${esc(k.id)}" data-student-id="${esc(k.id)}" aria-label="${esc(`${k.name}${k.gentle ? '' : `, ${count(k.stars)} stars this month`}. Open the hero`)}"><span class="hh-stand__frame"><span class="hh-stand__face"><i>${esc([...String(k.first || '?')][0].toUpperCase())}</i>${k.avatar ? `<img src="${esc(k.avatar)}" alt="" draggable="false">` : ''}</span></span>${k.gentle ? '' : `<b class="hh-stand__stars">${count(k.stars)}★</b>`}${k.levelUp ? `<span class="hh-stand__up" title="A new skill to choose">${charmHtml('up')}</span>` : ''}<span class="hh-stand__name">${esc(k.first)}</span></button>`;
+
+/** A framed portrait that changed: only the part that is different is touched, the frame stays the very same one. */
+function reframe(el, made) {
+    for (const part of ['.hh-stand__face', '.hh-stand__stars', '.hh-stand__up', '.hh-stand__name']) {
+        const was = el.querySelector(part); const now = made.querySelector(part);
+        if (was && now) { if (was.innerHTML !== now.innerHTML) was.innerHTML = now.innerHTML; } else if (was) was.remove(); else if (now) el.querySelector('.hh-stand__name').before(now);
+    }
+    el.classList.toggle('is-lead', made.classList.contains('is-lead')); el.setAttribute('aria-label', made.getAttribute('aria-label'));
+}
 /** The words under a child written anew; what says the same stays the very same element, so nothing flickers. */
 function retell(el, k) {
     const holder = document.createElement('div'); holder.innerHTML = tagHtml(k); const made = holder.firstChild; if (el.innerHTML === made.innerHTML && el.classList.contains('is-lead') === Boolean(k.lead)) return;
@@ -67,19 +88,31 @@ function retell(el, k) {
  */
 export function createFolk(host, facts, { lite = false, calm = false, light = 'day', room = { back: [0.32, 0.78], near: [0.25, 0.8], words: [0.3, 0.8], front: 7.7 } } = {}) {
     const layer = document.createElement('div'); layer.className = 'hh-folk__kids'; layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', 'The class'); const air = document.createElement('div'); air.className = 'hh-folk__words'; air.setAttribute('aria-hidden', 'true');
-    let known = facts; let round = 0; let kids = []; let play = null; const view = theStage(); let dead = false; let running = false; let frame = 0; let clock = 0; let before = 0; let width = 0; let height = 0; let tint = LIGHT[light]; let hover = '';
-    const talker = createTalker(known); const said = new Map();
-    const signature = (list) => list.map((k) => k.id).sort().join('|'); const looksOf = (list) => JSON.stringify(list.map((k) => [k.id, k.raw]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    const wall = document.createElement('div'); wall.className = 'hh-folk__stands'; wall.setAttribute('role', 'group'); wall.setAttribute('aria-label', 'Portraits of the class');
+    let known = facts; let round = 0; let kids = []; let still = []; const frames = new Map(); let floor = room; let play = null; const view = theStage() || null; let dead = false; let running = false; let frame = 0; let clock = 0; let before = 0; let width = 0; let height = 0; let tint = LIGHT[light]; let hover = '';
+    const talker = createTalker({ ...known, kids: [] }); const said = new Map();
+    const looksOf = (list) => JSON.stringify(list.map((k) => [k.id, k.raw]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
 
+    /** The portraits, each on its stand; whoever stays keeps the very same element and glides to its new place. */
+    function hangPortraits() {
+        const got = standPortraits(still.length, kids.filter((k) => !k.grown).length, room); floor = got.floor; const gone = new Set(frames.keys());
+        still.forEach((k, i) => {
+            const s = got.stands[i]; const html = standHtml(k); let f = frames.get(k.id); gone.delete(k.id);
+            if (!f) { const holder = document.createElement('div'); holder.innerHTML = html; f = { el: holder.firstChild, html }; frames.set(k.id, f); wall.append(f.el); }
+            else if (f.html !== html) { const holder = document.createElement('div'); holder.innerHTML = html; reframe(f.el, holder.firstChild); f.html = html; }
+            const at = [s.x, s.y, got.size, s.foot - s.y].map((v) => `${(v * 100).toFixed(3)}cqw`); ['--x', '--y', '--size', '--drop'].forEach((name, n) => f.el.style.setProperty(name, at[n])); f.el.style.zIndex = 5 - s.row;
+        });
+        gone.forEach((id) => { const { el } = frames.get(id); frames.delete(id); el.classList.add('is-hh-gone'); setTimeout(() => el.remove(), 320); });
+    }
     function gather() {
         // Who is in the room already stays where they are; only who is new comes in, and only who left goes.
-        const old = new Map(kids.map((k) => [k.id, k])); const stood = play?.where() || new Map(); round += 1; kids = castOf(known);
+        const old = new Map(kids.map((k) => [k.id, k])); const stood = play?.where() || new Map(); round += 1; ({ alive: kids, still } = castOf(known)); hangPortraits(); talker.tell(toldBy(known, kids));
         kids.forEach((k) => {
             const was = old.get(k.id); const holder = document.createElement('div'); holder.innerHTML = tagHtml(k); const made = holder.firstChild; k.stays = Boolean(was?.spots) && stood.has(k.id) && JSON.stringify(was.raw) === JSON.stringify(k.raw);
             if (k.stays) { old.delete(k.id); Object.assign(k, { el: was.el, shown: was.shown, aside: was.aside, asideAt: was.asideAt, z: was.z, size: was.size, back: was.back, at: was.at }); retell(k.el, k); } else { k.el = made; made.style.opacity = '0'; layer.append(made); }
         });
         old.forEach((k) => { k.el.style.opacity = '0'; k.el.style.pointerEvents = 'none'; setTimeout(() => k.el.remove(), 320); });
-        air.replaceChildren(); said.clear(); const many = Math.max(1, kids.length); const cell = cellFor(many, lite); view.sheet(many, cell); play = createHousePlay({ kids: calm ? kids.filter((k) => !k.grown) : kids, teacherSays: () => teacherTalks(known), span: room.back, near: room.near, front: room.front, talker, shouts: shouts(known), night: known.night, hello: !kids.some((k) => k.stays) }); clock = 0; kids.forEach((k) => { if (k.stays) play.stay(k.id, stood.get(k.id)); }); void cut(kids, cell, round);
+        air.replaceChildren(); said.clear(); if (!kids.length) { play = null; view?.canvas.remove(); return; } if (view.canvas.parentNode !== host) host.insertBefore(view.canvas, layer); const many = Math.max(1, kids.length); const cell = cellFor(many, lite); view.sheet(many, cell); play = createHousePlay({ kids: calm ? kids.filter((k) => !k.grown) : kids, teacherSays: () => teacherTalks(toldBy(known, kids)), span: floor.back, near: floor.near, front: floor.front, talker, shouts: shouts(known), night: known.night, hello: !kids.some((k) => k.stays) }); clock = 0; kids.forEach((k) => { if (k.stays) play.stay(k.id, stood.get(k.id)); }); void cut(kids, cell, round);
     }
     async function cut(list, cell, mine) {
         const here = (k) => k.stays; const turns = [...list.entries()].sort((a, b) => here(b[1]) - here(a[1]));
@@ -121,7 +154,7 @@ export function createFolk(host, facts, { lite = false, calm = false, light = 'd
     function spread() {
         const seen = kids.filter((k) => k.at); seen.forEach((k) => { k.wide ||= k.el.firstElementChild.offsetWidth; k.goal = k.at[0]; });
         for (let n = 0; n < 4; n += 1) seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => { if (Math.abs(a.at[1] - b.at[1]) > 27) return; const gap = (a.wide + b.wide) / 2 + 4; const off = b.goal - a.goal || 0.01; if (Math.abs(off) >= gap) return; const push = (gap - Math.abs(off)) / 2 * Math.sign(off); a.goal -= push; b.goal += push; }));
-        const [from, till] = [room.near[0] * width - 10, room.near[1] * width + 10]; seen.forEach((k) => { if (k.at[0] > from && k.at[0] < till) k.goal = Math.max(from + k.wide / 2, Math.min(till - k.wide / 2, k.goal)); const to = Math.max(-46, Math.min(46, k.goal - k.at[0])); k.aside = k.aside === undefined ? to : k.aside + (to - k.aside) * 0.09; const at = Math.round(k.aside * 2) / 2; if (k.asideAt !== at) { k.asideAt = at; k.el.style.setProperty('--aside', `${at}px`); } });
+        const [from, till] = [floor.near[0] * width - 10, floor.near[1] * width + 10]; seen.forEach((k) => { if (k.at[0] > from && k.at[0] < till) k.goal = Math.max(from + k.wide / 2, Math.min(till - k.wide / 2, k.goal)); const to = Math.max(-46, Math.min(46, k.goal - k.at[0])); k.aside = k.aside === undefined ? to : k.aside + (to - k.aside) * 0.09; const at = Math.round(k.aside * 2) / 2; if (k.asideAt !== at) { k.asideAt = at; k.el.style.setProperty('--aside', `${at}px`); } });
     }
     /** The name of somebody who stands behind another one waits until there is room for it. */
     const behind = (a) => kids.some((b) => b !== a && b.at && b.at[1] > a.at[1] + 6 && Math.abs(b.at[0] - a.at[0] - (a.aside || 0)) < b.at[2] * 0.3 + a.wide * 0.38 && b.at[3] < a.at[1] + 8) || kids.some((b, i) => b !== a && b.at && !b.back && Math.abs(b.at[1] - a.at[1]) < 24 && (b.at[1] > a.at[1] + 1 || (Math.abs(b.at[1] - a.at[1]) <= 1 && i < kids.indexOf(a))) && Math.abs(b.at[0] + (b.aside || 0) - a.at[0] - (a.aside || 0)) < (a.wide + b.wide) / 2 - (a.back ? 0 : 6));
@@ -143,31 +176,31 @@ export function createFolk(host, facts, { lite = false, calm = false, light = 'd
     const sharp = () => Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.75);
     let skip = false;
     function tick(at) {
-        frame = 0; if (dead || !running) return; if (lite && (skip = !skip)) { wake(); return; }
+        frame = 0; if (dead || !running || !play) return; if (lite && (skip = !skip)) { wake(); return; }
         const dt = Math.min(0.1, (at - (before || at)) / 1000); before = at; clock += dt; const now = play.tick(clock); if (!width) measure();
         view.draw(width, height, sharp(), clock, (v) => lay(v, now)); label(now); wake();
     }
-    const wake = () => { if (!frame && running && !dead) frame = requestAnimationFrame(tick); };
+    const wake = () => { if (!frame && running && !dead && play) frame = requestAnimationFrame(tick); };
     const whoIs = (e) => { const el = e.target.closest?.('.hh-kid'); return el ? el.dataset.heroFace || 'the-teacher' : ''; };
     layer.addEventListener('click', (e) => { if (e.target.closest?.('[data-house-teacher]')) play?.press('the-teacher', clock); });
     layer.addEventListener('pointerover', (e) => { const id = whoIs(e); if (!id || id === hover || e.pointerType === 'touch') return; hover = id; play?.press(id, clock); });
     layer.addEventListener('pointerout', (e) => { if (!e.relatedTarget?.closest?.('.hh-kid')) hover = ''; });
     layer.addEventListener('focusin', (e) => { const id = whoIs(e); if (id && e.target.matches(':focus-visible')) play?.press(id, clock); });
-    host.append(view.canvas, layer, air); try { gather(); } catch (error) { dead = true; view.canvas.remove(); layer.remove(); air.remove(); throw error; }
+    host.append(wall, layer, air); try { gather(); } catch (error) { dead = true; view?.canvas.remove(); wall.remove(); layer.remove(); air.remove(); throw error; }
     const size = new ResizeObserver(() => { measure(); }); size.observe(host);
 
     return {
         /** The records changed: new stars are cheered, a child that came or went changes the room, the rest is only written anew. */
         facts(next) {
-            const old = new Map(known.kids.map((k) => [k.id, k])); const people = signature(known.kids.filter((k) => !k.away)); const looks = looksOf(kids); const text = JSON.stringify(next); if (text === JSON.stringify(known)) return; known = next; talker.tell(next);
-            const fresh = next.kids.filter((k) => !k.away); const raws = looksOf(castOf(next));
-            if (signature(fresh) !== people || raws !== looks) { gather(); return; }
+            const old = new Map(known.kids.map((k) => [k.id, k])); const looks = looksOf(kids); const text = JSON.stringify(next); if (text === JSON.stringify(known)) return; known = next;
+            const cast = castOf(next); if (looksOf(cast.alive) !== looks) { gather(); wake(); return; }
+            talker.tell(toldBy(next, kids)); still = cast.still; hangPortraits(); play?.room(floor.back, floor.front, floor.near);
             const now = new Map(next.kids.map((k) => [k.id, k])); kids.forEach((k) => { const n = now.get(k.id); const o = old.get(k.id); if (!n) return; if (n.stars !== o?.stars || n.levelUp !== o?.levelUp || n.lead !== o?.lead) { retell(k.el, { ...k, ...n }); k.wide = 0; } if (n.starsToday > (o?.starsToday || 0)) play.press(k.id, clock, 'I got a star!'); Object.assign(k, { stars: n.stars, levelUp: n.levelUp, lead: n.lead }); });
         },
-        room(next) { room = next; play?.room(next.back, next.front, next.near); },
+        room(next) { room = next; hangPortraits(); play?.room(floor.back, floor.front, floor.near); },
         light(name) { tint = LIGHT[name] || LIGHT.day; },
         run(on) { if (running === on) return; running = on; before = 0; if (on) wake(); else { cancelAnimationFrame(frame); frame = 0; } },
-        get play() { return play; }, get kids() { return kids; },
-        destroy() { dead = true; running = false; cancelAnimationFrame(frame); size.disconnect(); view.clear(); view.canvas.remove(); layer.remove(); air.remove(); }
+        get play() { return play; }, get kids() { return kids; }, get portraits() { return still; },
+        destroy() { dead = true; running = false; cancelAnimationFrame(frame); size.disconnect(); view?.clear(); view?.canvas.remove(); wall.remove(); layer.remove(); air.remove(); }
     };
 }

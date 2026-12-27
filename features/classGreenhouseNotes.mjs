@@ -1,11 +1,13 @@
 // features/classGreenhouseNotes.mjs
 // The shared note reader: what the teacher actually WROTE in the Hero's Chronicle, read clause
 // by clause in Greek, English or Greeklish, and turned into understanding for one child (the
-// Oracle, through features/chronicleReadingCore.mjs) and for the whole class (the Greenhouse).
+// Oracle, through features/chronicleReadingCore.mjs) and for the whole class (the Class Chronicle).
 //
 //   per note      themes (what it is about), tone (worry / getting better / strength / background),
 //                 how strongly it was said (intensity 1-3), whether it is a pattern or a one-off,
-//                 how sure the reading is, the sentence that said it, interests and classmates
+//                 how sure the reading is, the sentence that said it, interests and classmates,
+//                 the exact language slip it names (features/chronicleFacets.mjs), and whether it
+//                 is bigger than a lesson move (features/chronicleSafeguard.mjs)
 //   per child     open worries, strengths, what is getting better, follow-ups that went quiet
 //   per class     the same worry across several children, shared strengths, shared interests,
 //                 who is written about together, how balanced the notes are, which languages
@@ -22,15 +24,19 @@
 
 import { foldText, INTERESTS } from './oathForge.mjs';
 import { LEXICON_THEMES, NOTE_DOMAINS, TONE_WORDS } from './noteLexicon.mjs';
+import { FACETS } from './chronicleFacets.mjs';
+import { soundsUnsafe } from './chronicleSafeguard.mjs';
+import { labelOf } from './adviceLanguage.mjs';
 import {
     compilePatterns, firstHit, hits, lookBack, clauseFlags, splitClauses, sentencesOf, readyClause,
     nameMatchers, namesChild, phoneticGreek, hashText, tidyText
 } from './noteTextCore.mjs';
 
+const FACET_THEME = new Map(FACETS.map((f) => [f.id, f.theme]));
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Bumped whenever the reading changes, so cached AI pages and saved AI readings refresh once. */
-export const READER_VERSION = 3;
+export const READER_VERSION = 4;
 /** The AI reading format saved on notes: { v, h, t: ["id|code|intensity|sentence"], at }. */
 export const AI_READING_VERSION = 1;
 /** A theme read with less confidence than this may be corrected by the AI reading. */
@@ -48,8 +54,12 @@ export const NOTE_THEMES = LEXICON_THEMES.map((t) => ({
 const THEME_BY_ID = new Map(NOTE_THEMES.map((t) => [t.id, t]));
 export const noteTheme = (id) => THEME_BY_ID.get(id) || null;
 export function themeLabel(id) {
-    return noteTheme(id)?.label || id;
+    return labelOf(noteTheme(id)) || id;
 }
+const READ_FACETS = FACETS.map((f) => ({
+    id: f.id, theme: f.theme, whole: !!f.whole, re: compilePatterns({ en: f.en, el: f.gr }),
+    except: f.except ? compilePatterns({ en: f.except.en, el: f.except.gr }) : null
+}));
 export { NOTE_DOMAINS, sentencesOf };
 
 const PRAISE = compilePatterns({ en: TONE_WORDS.praise.en, el: TONE_WORDS.praise.gr });
@@ -111,9 +121,30 @@ function without(views, hit) {
     return hit.view === 'en' ? { en: blank(views.en), el: views.el } : { en: views.en, el: blank(views.el) };
 }
 
+/**
+ * Narrow words win over wide ones: "writes words the way they sound" is about spelling, not about
+ * writing as a skill, and "speaks Greek" is not about speaking. Wide themes that were only found
+ * through one of these everyday verbs step back when the narrow theme is in the same clause.
+ */
+const NARROWER = [
+    { wide: 'writing', by: /^(writes|sentences?|γραφι?\p{L}*.*|γραφει.*)$/u, narrow: ['spelling', 'grammar'] },
+    { wide: 'speaking', by: /^speaks?$/u, narrow: ['greek', 'pronunciation', 'shy', 'grammar'] },
+    { wide: 'speaking', by: /^fluen$/u, narrow: ['reading'] },
+    { wide: 'reading', by: /^reading$/u, narrow: ['pronunciation'] },
+    { wide: 'vocabulary', by: /^(λεξισ?|new words|λεξ\p{L}*)$/u, narrow: ['spelling'] }
+];
+const stepsBack = (themeId, hitText, ids) => NARROWER.some((n) => n.wide === themeId && n.by.test(hitText.trim()) && n.narrow.some((id) => ids.has(id)));
+
 /** Every theme a clause names, with tone, intensity, pattern and confidence. */
-function readClause(clause, { masks, category }) {
+function readClause(clause, { masks, category, cleared = false }) {
     const { views, lang, emphasis } = readyClause(clause, masks);
+    // Bigger than a lesson move: nothing in this clause is read as behaviour or as a skill.
+    if (!cleared && soundsUnsafe(views)) return { lang, themes: [], facets: [], unsafe: true };
+    const facets = READ_FACETS.filter((f) => {
+        if (f.whole) return false;
+        const hit = firstHit(f.re, views);
+        return hit && !(f.except && hits(f.except, views)) && !lookBack(views, hit, 2).negated;
+    });
     const flags = clauseFlags(views);
     const found = [];
     NOTE_THEMES.forEach((theme) => {
@@ -136,7 +167,9 @@ function readClause(clause, { masks, category }) {
         behaviourHere: found.some((f) => f.theme.kind === 'worry' && live(f) && !f.viaGood),
         strengthHere: found.some((f) => f.theme.kind === 'strength' && live(f))
     };
+    const ids = new Set([...found.map((f) => f.theme.id), ...facets.map((f) => f.theme)]);
     const themes = found.map((f) => {
+        if (stepsBack(f.theme.id, f.hit.text, ids)) return null;
         const tone = judge(f.theme, f, { ...ctx, concernOutside: ctx.concern && hits(CONCERN, without(views, f.hit)) });
         if (!tone) return null;
         const intensity = Math.max(1, Math.min(3, 1 + f.boost + (emphasis.shout ? 1 : 0) + (emphasis.bang ? 1 : 0)));
@@ -145,7 +178,15 @@ function readClause(clause, { masks, category }) {
         if (lang === 'greeklish') confidence -= 0.1;
         return { id: f.theme.id, tone, intensity, pattern: flags.pattern, confidence: Math.round(confidence * 100) / 100, lang };
     }).filter(Boolean);
-    return { lang, themes };
+    // An exact slip names its skill even when the skill itself is not written ("forgets the -s").
+    // Said with praise or progress it is not a slip any more.
+    const happy = (ctx.praise || ctx.better || flags.now) && !ctx.skillConcern;
+    facets.forEach((f) => {
+        const own = themes.find((t) => t.id === f.theme);
+        if (own) { if (own.tone === 'bare') { own.tone = happy ? 'strength' : 'worry'; own.confidence = 0.8; } return; }
+        themes.push({ id: f.theme, tone: happy ? 'better' : 'worry', intensity: Math.max(1, Math.min(3, 1 + (emphasis.shout ? 1 : 0) + (emphasis.bang ? 1 : 0))), pattern: flags.pattern, confidence: flags.hedged ? 0.55 : 0.8, lang });
+    });
+    return { lang, themes, facets: facets.filter((f) => themes.find((t) => t.id === f.theme)?.tone === 'worry').map((f) => ({ id: f.id, theme: f.theme })) };
 }
 
 // ---------------------------------------------------------------- one note
@@ -162,12 +203,15 @@ export function validAiReading(note, text) {
 /**
  * Reads one note. Returns
  *   { themes: [{ id, tone, quote, intensity, pattern, confidence, source }],
- *     interests: [id], mentions: [studentId], tone, lang, clear, aiRead, corrected }
+ *     facets: [{ id, theme, quote }], interests: [id], mentions: [studentId], tone, lang, clear,
+ *     aiRead, corrected, unsafe }
+ * `unsafe` notes may describe a child who is hurt or in danger: they carry the private "home"
+ * theme and nothing else is read from them, so every rule that keeps "home" private covers them.
  * `classmates` are the other children of the class, for "mentioned together"; `self` is the
  * child the note is about (their name is never read as a word).
  */
 export function readNote(note, classmates = [], { self = null } = {}) {
-    const out = { themes: [], interests: [], mentions: [], tone: 'neutral', lang: 'en', clear: false, aiRead: false, corrected: false };
+    const out = { themes: [], facets: [], interests: [], mentions: [], tone: 'neutral', lang: 'en', clear: false, aiRead: false, corrected: false, unsafe: false };
     if (!note || note.source === 'ember_oath') return out;
     const text = tidyText(note.text || note.noteText || '').trim();
     if (!text) return out;
@@ -175,13 +219,17 @@ export function readNote(note, classmates = [], { self = null } = {}) {
     const mates = classmates.map((c) => ({ id: c.id, m: nameMatchers(c.name) }));
     const masks = [...mates.map((x) => x.m), self ? nameMatchers(self.name) : null].filter(Boolean);
     const sentences = sentencesOf(text);
+    // The teacher said "not this" about these very words: a false alarm stays quiet.
+    const cleared = !!note.readingFix?.remove?.includes?.('home') && (!note.readingFix.h || note.readingFix.h === hashText(text));
     const langs = new Set();
     const seen = new Map();
 
     sentences.forEach((sentence, sIndex) => {
         splitClauses(sentence).forEach((clause) => {
-            const { lang, themes } = readClause(clause, { masks, category: note.category });
+            const { lang, themes, facets, unsafe } = readClause(clause, { masks, category: note.category, cleared });
             langs.add(lang);
+            if (unsafe) out.unsafe = true;
+            facets.forEach((f) => { if (!out.facets.some((x) => x.id === f.id)) out.facets.push({ ...f, quote: clip(sentence) }); });
             themes.forEach((t) => {
                 if (seen.has(t.id)) {
                     // The same theme twice in a note: keep the first reading, but the strongest wording.
@@ -197,6 +245,15 @@ export function readNote(note, classmates = [], { self = null } = {}) {
             });
         });
     });
+
+    if (out.unsafe) {
+        const quote = clip(sentences.find((x) => soundsUnsafe(readyClause(x, masks).views)) || sentences[0] || text);
+        out.facets = [];
+        out.themes = [{ id: 'home', tone: 'context', quote, sentence: 0, intensity: 1, pattern: '', confidence: 1, source: 'words' }];
+        out.lang = [...langs][0] || 'en';
+        out.clear = true;
+        return out;
+    }
 
     // A bare skill in an Academic note: praise when the note is happy ("Answered in full sentences
     // during the role play! More confident with Maria."), a worry otherwise.
@@ -251,6 +308,17 @@ export function readNote(note, classmates = [], { self = null } = {}) {
         });
     }
 
+    // Slips that need the whole sentence ("reads well, but does not understand").
+    sentences.forEach((sentence) => {
+        const { views } = readyClause(sentence, masks);
+        READ_FACETS.filter((f) => f.whole && hits(f.re, views)).forEach((f) => {
+            if (!out.themes.some((t) => t.id === f.theme)) out.themes.push({ id: f.theme, tone: 'worry', quote: clip(sentence), sentence: sentences.indexOf(sentence), intensity: 1, pattern: '', confidence: 0.8, source: 'words' });
+            out.facets.push({ id: f.id, theme: f.theme, quote: clip(sentence) });
+        });
+    });
+    // A slip only counts while its skill still reads as a worry (after praise, the AI and the teacher).
+    out.facets = out.facets.filter((f) => out.themes.some((t) => t.id === f.theme && t.tone === 'worry'));
+
     const foldedAll = foldText(text);
     const soundAll = phoneticGreek(foldedAll);
     out.interests = INTERESTS.filter((x) => new RegExp(x.re.source.replace(/ς/g, 'σ'), x.re.flags).test(foldedAll)).map((x) => x.id);
@@ -293,6 +361,8 @@ export function readClassNotes(notes = [], students = [], today) {
     const pairs = new Map(); // "a|b" → { a, b, friction, warm, days }
     const read = [];
     const languageMix = { el: 0, en: 0, greeklish: 0, mixed: 0 };
+    const unsafeOf = new Map(); // studentId → day of the newest note that is bigger than a lesson move
+    const facetKids = new Map(); // facet id → Map(studentId → last day)
     let aiRead = 0;
     let corrected = 0;
     let unclear = 0;
@@ -306,6 +376,11 @@ export function readClassNotes(notes = [], students = [], today) {
         const r = readNote(n, students.filter((s) => s.id !== n.studentId), { self: byId.get(n.studentId) });
         read.push({ ...r, studentId: n.studentId, day: n.day, id: n.id });
         languageMix[r.lang] = (languageMix[r.lang] || 0) + 1;
+        if (r.unsafe) unsafeOf.set(n.studentId, n.day);
+        r.facets.forEach((f) => {
+            if (!facetKids.has(f.id)) facetKids.set(f.id, new Map());
+            facetKids.get(f.id).set(n.studentId, n.day);
+        });
         if (r.aiRead) aiRead += 1;
         if (r.corrected) corrected += 1;
         if (!r.clear) unclear += 1;
@@ -351,6 +426,9 @@ export function readClassNotes(notes = [], students = [], today) {
             notes: c.notes, written: c.written, lastDay: c.lastDay,
             daysSince: c.lastDay == null || today == null ? null : today - c.lastDay,
             themes, worries, context, strengths, better, followUp,
+            unsafe: unsafeOf.has(id), unsafeDay: unsafeOf.get(id) ?? null,
+            // Exact slips, while the skill they belong to is still an open worry.
+            facets: [...facetKids.entries()].filter(([fid, kids]) => kids.has(id) && worries.some((t) => t.id === FACET_THEME.get(fid))).map(([fid]) => fid),
             interests: [...c.interests],
             onlyWorries: c.written >= 2 && c.tones.good === 0 && c.tones.mixed === 0 && c.tones.worry >= 2
         });

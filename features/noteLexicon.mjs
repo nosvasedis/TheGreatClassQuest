@@ -191,6 +191,7 @@ export const LEXICON_THEMES = [
     { id: 'conflict', kind: 'worry', sev: 2, group: 'behaviour', domain: 'feelings', label: 'Friction with classmates', labelEl: 'Τσακώνεται με συμμαθητές', icon: 'fa-people-arrows',
         en: ['fight', 'fought', 'argu(es|ed|ing)\\b', 'arguments? with', 'quarrel', 'tease', 'teasing', 'teased', 'bull(y|ies|ied|ying)', 'push(es|ed)? ', 'pushing', 'hit(s|ting)? ', 'kick(s|ed|ing)?\\b', 'punch', 'mean to', 'picks? on', 'calls? (him|her|them) names', 'name[- ]calling', 'falls? out with', 'fell out with', 'excludes? (others|' + S + ')'],
         gr: ['μαλων', 'μαλωσ', 'καβγ', 'καυγ', 'τσακων', 'τσακωθ', 'πειραζ', 'κοροιδ', 'χτυπ', 'κτυπ', 'σπρωχν', 'σπρωξ', 'κλωτσ', 'βρισ', 'εκφοβι', 'μπουλινγκ', 'δεν σεβεται τον (προσωπικο )?χωρο', 'καταστρεφει (τα πραγματα|τα)', 'εχει συγκρουσεις', 'μαρτυρ', 'καρφων'],
+        except: { en: ['(hit|kicked) (his|her|their) (own )?(head|knee|arm|leg|foot|hand)'], gr: ['χτυπησε (το|τον|την|στο|στην) (ποδι|χερι|κεφαλι|γονατο|αγκωνα|πορτα|θρανιο)'] },
         good: { en: ['(gets on|getting on|plays nicely|made up|friends again) with'], gr: ['τα βρηκαν', 'ειναι φιλοι (πια|ξανα)', 'παιζουν (μαζι|ωραια)', 'τα πανε καλα'] },
         techniques: ['restorative-chat', 'seat-plan'],
         action: (n) => `Seat ${n} away from the classmates in your notes, and greet them warmly at the door.`,
@@ -414,10 +415,10 @@ export const LEXICON_THEMES = [
 export const TONE_WORDS = {
     praise: {
         en: ['great', 'excellent', 'well done', 'proud', 'brilliant', 'wonderful', 'fantastic', 'amazing', 'lovely', 'impressive', 'very good', 'good at', 'strong', 'confident', 'superb', 'perfect', 'beautiful', 'fluent'],
-        gr: ['μπραβο', 'εξαιρετ', 'τελει', 'πολυ καλ', 'υπεροχ', 'θαυμασ', 'περηφαν', 'δυνατ(ος|η) στ', 'σιγουρ', 'ωραια', 'ωραιο', 'αψογ', 'ευχερει', 'καταπληκτ', 'φοβερ(ος|η|ο) ', 'πολυ ωραι']
+        gr: ['μπραβο', 'εξαιρετ', 'τελει(α|ο)', 'πολυ καλ', 'υπεροχ', 'θαυμασ', 'περηφαν', 'δυνατ(ος|η) στ', 'σιγουρ', 'ωραια', 'ωραιο', 'αψογ', 'ευχερει', 'καταπληκτ', 'φοβερ(ος|η|ο) ', 'πολυ ωραι']
     },
     concern: {
-        en: ['\\<not\\b', 'n\'t', 'never', 'struggl', 'difficult', 'hard for', 'problem', 'issue', 'weak', 'poor', 'again', 'keeps (forgetting|losing|talking|interrupting|making)', 'refus', 'worse', 'careless', 'mistakes', 'slow', 'behind', 'below', 'needs (help|support|practice|work)'],
+        en: ['\\<not\\b', 'n\'t', 'never', 'struggl', 'difficult', 'hard for', 'problem', 'issue', 'weak', 'poor', 'again', 'keeps (forgetting|losing|talking|interrupting|making)', 'refus', 'worse', 'careless', 'mistakes', 'slow', 'behind', 'below', 'needs (help|support|practice|work)', 'forgets?\\b', 'mix(es|ing)? up', 'confus'],
         gr: ['αργ(ος|η|α|ει)', 'πισω', 'χρειαζεται (βοηθ|εξασκ|δουλει)', '\\<δεν(?!\\p{L})', 'δυσκολ', 'προβλημα', 'αδυναμ', 'αδυνατ', 'ξανα', 'συνεχεια', 'αρνειται', 'ποτε', 'χειροτερ', 'λαθη', 'απροσεξ', 'μπερδευ', 'παλι']
     },
     skillConcern: {

@@ -92,7 +92,7 @@ export function greeklishToGreek(folded) {
 }
 
 // Function words that only Greeklish writes in Latin letters, and English words that only English does.
-const GREEKLISH_HINTS = new Set(('den de einai einia ine kai ke poly poli polu para sto sth sti stin stn stis stous tou toy tis ths tin thn tous ' +
+const GREEKLISH_HINTS = new Set(('den de sta vazei bazei ellhnika ellinika agglika grammata lexeis lekseis einai einia ine kai ke poly poli polu para sto sth sti stin stn stis stous tou toy tis ths tin thn tous ' +
     'na alla omws omos kanei kanh kani kanoun exei exi ehei exoun pia akoma akomh sinexeia synexeia sinexia synexia giati gt epeidh epeidi ' +
     'oti pou pws pos mporei mpori kala kalh kali kalos kalo ton tn ta oi apo gia mathima mathimata ma8hma paidi paidia ergasia ergasies ' +
     'askhsh askisi askhseis askiseis askiseis ligo ligaki paei pigainei milaei milaei milaei leei kaneis eixe eixan htan itan sxoleio ' +

@@ -80,11 +80,6 @@ export function forgeFixes(patterns, band = 'm') {
         .map(([, wrong, right]) => ({ wrong, right, pattern: p.id, label: p.label })));
 }
 
-/** The oral tasks for a band: { text, pattern }. */
-export function forgeSays(patterns, band = 'm') {
-    return [].concat(patterns || []).flatMap((p) => rowsFor(p.say, band).map(([, text]) => ({ text, pattern: p.id })));
-}
-
 /**
  * Questions for a Trial on the Fortune's Wheel, from the class's grammar: { q, a, pattern }.
  * Choice items show their options in the question; fix items ask the guild to say it right.

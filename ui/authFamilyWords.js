@@ -214,7 +214,3 @@ export function watchAuthFamilyLanguage() {
     syncAuthFamilyLanguage();
 }
 
-/** Greek or English for strings this module's callers build themselves. */
-export function familyAuthWord(english) {
-    return shouldSpeakGreek() ? (translate(english) || english) : english;
-}

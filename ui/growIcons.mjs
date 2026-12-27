@@ -96,8 +96,6 @@ const ALIAS = {
     'life-ring': 'buoy', 'universal-access': 'buoy', 'volume-high': 'horn', 'layer-group': 'layers', 'graduation-cap': 'cap'
 };
 
-export const GROW_ICON_NAMES = Object.keys(ART);
-
 /** True when a stored icon name has its own drawing (tested for every theme, technique and signal). */
 export const hasGrowIcon = (name) => { const key = String(name || '').replace(/^fa-/, ''); return !!(ART[key] || ART[ALIAS[key]]); };
 

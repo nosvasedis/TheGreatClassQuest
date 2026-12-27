@@ -45,10 +45,6 @@ export function overallAverage(testPcts, dictPcts, usage = { tests: true, dictat
     return t ?? d;
 }
 
-export function sessionKey(entry) {
-    return `${entry.type}|${entry.date}|${String(entry.title || '').trim().toLowerCase()}`;
-}
-
 export function shortDate(time, withYear = false) {
     if (!Number.isFinite(time)) return '';
     const opts = { day: 'numeric', month: 'short' };

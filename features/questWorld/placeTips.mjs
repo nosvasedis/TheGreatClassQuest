@@ -162,7 +162,7 @@ export function placeTipHtml(info, { badge = '' } = {}) {
     const gate = atGate.length
         ? `<span class="tq-tip__status tq-tip__status--gate"><small><i class="fas fa-lock" aria-hidden="true"></i>${atGate.length === 1 ? 'Waiting at the sealed gate' : `${atGate.length} parties at the sealed gate`}</small><span class="tq-tip__chips">${atGate.map(chip).join('')}</span></span>`
         : '';
-    let status = '';
+    let status;
     if (info.status === 'here') {
         const label = info.id === 'portal'
             ? (info.here.length === 1 ? 'Through the Portal' : `${info.here.length} parties through the Portal`)

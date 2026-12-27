@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     collectLearnedToday,
-    hasLearnedToday,
     applyLearnedTodayEdits
 } from '../features/learnedTodayCore.mjs';
 
@@ -23,7 +22,6 @@ test('collects language from the quiz, story, quests, trials and homework', () =
     assert.ok(labels.includes('Next quest: Workbook page 42'));
     assert.deepEqual(learned.words, ['ever', 'never', 'luminous', 'delicious', 'spicy']);
     assert.match(learned.summary, /Target words: ever, never, luminous/);
-    assert.equal(hasLearnedToday(learned), true);
 });
 
 test('ignores activity that did not happen today', () => {
@@ -32,7 +30,6 @@ test('ignores activity that did not happen today', () => {
         story: { updatedToday: false, word: 'mystery' },
         assignment: { createdToday: false, text: 'Old homework' }
     });
-    assert.equal(hasLearnedToday(learned), false);
     assert.equal(learned.summary, '');
 });
 

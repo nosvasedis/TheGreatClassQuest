@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import {
-    sanitizePhotocopies, droppedPhotocopyPaths, photocopyPaths, hasPhotocopies, MAX_PAGES, PHOTOCOPY_ONLY_TEXT
+    sanitizePhotocopies, droppedPhotocopyPaths, photocopyPaths, MAX_PAGES, PHOTOCOPY_ONLY_TEXT
 } from '../features/photocopies/photocopyCore.mjs';
 
 const require = createRequire(import.meta.url);
@@ -55,8 +55,6 @@ test('tidy-up deletes only what the new homework no longer uses', () => {
     assert.deepEqual(droppedPhotocopyPaths(before, after).sort(), ['homework_sheets/t1/a.jpg', 'homework_sheets/t1/a_t.jpg', 'homework_sheets/t1/w.pdf']);
     assert.deepEqual(droppedPhotocopyPaths(before, before), []);
     assert.equal(photocopyPaths(null).length, 0);
-    assert.equal(hasPhotocopies({ photocopies: after }), true);
-    assert.equal(hasPhotocopies({}), false);
 });
 
 test('the photocopy-only stand-in text is hidden from families', () => {

@@ -117,7 +117,7 @@ async function migrateStudent({ docSnap, data, args, storage }) {
   if (!info) return { id: docSnap.id, name: data.name, action: 'skip-unknown-avatar' };
 
   const file = storage.bucket(info.bucket).file(info.objectPath);
-  let current = null;
+  let current;
   try {
     const [metadata] = await file.getMetadata();
     current = metadata.cacheControl || '';

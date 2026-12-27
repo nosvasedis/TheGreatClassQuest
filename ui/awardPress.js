@@ -108,7 +108,7 @@ export async function leadToHeroBoon(event, button, open) {
     if (plan.still || !heart || !button.classList.contains('aw-boon--ready')) { await open(); return; }
     const lifted = liftCharm(heart, 'heart', plan);
     throwRing(getLayer(), lifted.home, 'rgba(251, 113, 133, 0.85)', { size: 0.62, duration: 520 });
-    let opened = false;
+    let opened;
     try { opened = await openAfter(plan, open, 'bestow-boon-modal', scopeOf(button)); } catch (error) { lifted.sink(); throw error; }
     const balloon = document.querySelector('#bestow-boon-modal .pb-balloon');
     if (!opened || !balloon) { lifted.sink(); return; }
@@ -142,7 +142,7 @@ export async function leadToTeacherBoon(event, open) {
     const stars = [...(button?.querySelectorAll('.aw-tboon__star') || [])];
     if (plan.still || stars.length < 2) { await open(); return; }
     const lifted = stars.map((star, i) => liftCharm(star, 'star', plan, { up: 15 + i * 9, grow: 1.3 }));
-    let opened = false;
+    let opened;
     try { opened = await openAfter(plan, open, 'teacher-boon-modal', scopeOf(button)); } catch (error) { lifted.forEach((s) => s.sink()); throw error; }
     const shell = document.getElementById('teacher-boon-shell');
     const places = [...document.querySelectorAll('#teacher-boon-stars .tb-star')];

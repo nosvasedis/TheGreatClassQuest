@@ -236,6 +236,3 @@ export async function openQuestDatePicker({ trigger, input, classId, mode = 'pla
     open = { close };
 }
 
-export function closeQuestDatePicker() {
-    open?.close();
-}

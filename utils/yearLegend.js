@@ -56,11 +56,3 @@ export function nextHeroOfDayWinWrite(existingScore = {}, { activeYearKey, lastC
     };
 }
 
-export function isCarriedPriorYearLegendWins(score = {}, { lastClosedYearKey, activeYearKey } = {}) {
-    if (!lastClosedYearKey) return false;
-    if (!toWinCount(score?.heroOfDayWins)) return false;
-    const stampedYear = String(score?.heroOfDayWinsYearKey || '').trim();
-    const active = String(activeYearKey || '').trim();
-    if (stampedYear && active && stampedYear === active) return false;
-    return true;
-}

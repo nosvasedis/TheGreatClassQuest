@@ -7,7 +7,7 @@
  * `<img data-qw-prop="…">` (worldPainter.js#dressProps). This module is pure
  * data: where the small living pieces sit, in world units (1600 × 900,
  * worldGeometry.mjs). The spots on buildings are the model's own anchors
- * (land/landPlan.mjs#landAnchors; tests/quest-world-art.test.mjs keeps them in step).
+ * (call landAnchors() of land/landPlan.mjs to read them after changing a building).
  */
 
 import { PORTAL, lanternPositions, REALM_LANDMARKS } from './worldGeometry.mjs';

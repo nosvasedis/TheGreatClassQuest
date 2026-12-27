@@ -55,6 +55,16 @@ export default defineConfig({
   },
   plugins: [
     {
+      // The preview pages live in previews/ and keep their short address: /quest-world-preview.html.
+      name: 'gcq-previews',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          req.url = req.url.replace(/^\/(?=[\w-]+-preview\.html(?:\?|$))/, '/previews/');
+          next();
+        });
+      },
+    },
+    {
       name: 'gcq-build-id',
       transformIndexHtml(html) {
         return html.replaceAll('%GCQ_BUILD_ID%', buildId);

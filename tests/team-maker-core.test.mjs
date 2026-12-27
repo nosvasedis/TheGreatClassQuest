@@ -82,7 +82,7 @@ test('describe and move heroes by hand', () => {
 });
 
 test('a class can rename its teams and change their icons; the colours stay', async () => {
-    const { teamBanner, setTeamLook, normalizeTeamLooks, cleanTeamName, teamLooksAreDefault, TEAM_ICONS, bannersFor } = await import('../features/teamMakerCore.mjs');
+    const { teamBanner, setTeamLook, normalizeTeamLooks, cleanTeamName, TEAM_ICONS } = await import('../features/teamMakerCore.mjs');
     assert.equal(teamBanner(0).name, 'Coral Foxes');
     const looks = setTeamLook(null, 1, { name: '  The   Comets <b> ', emoji: '☄️' });
     assert.deepEqual(looks[1], { name: 'The Comets b', emoji: '☄️' });
@@ -96,7 +96,5 @@ test('a class can rename its teams and change their icons; the colours stay', as
     assert.equal(setTeamLook(looks, 1, { emoji: '🐉' })[1].emoji, '', 'unlisted icons are refused');
     assert.equal(cleanTeamName('x'.repeat(40)).length, 18);
     assert.equal(normalizeTeamLooks('junk').length, 6);
-    assert.equal(teamLooksAreDefault(setTeamLook(looks, 1, {})), true);
     assert.ok(TEAM_ICONS.every((ic) => !['🔥', '🐻', '🦉', '🦅', '🐉'].includes(ic)), 'never a guild emblem or the Dragon');
-    assert.equal(bannersFor({ teamLooks: looks })(1).emoji, '☄️');
 });

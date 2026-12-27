@@ -74,20 +74,6 @@ export async function shouldShowQuizButton(classId) {
     return 'show';
 }
 
-export function getQuizButtonState(classId) {
-    // Synchronous version for rendering — returns cached/predicted state
-    if (!classId || !canUseFeature('quizOfTheWeek')) return null;
-
-    const classes = state.get('allSchoolClasses') || [];
-    const classData = classes.find(c => c.id === classId);
-    if (!classData) return null;
-
-    const students = state.get('allStudents')?.filter(s => s.classId === classId) || [];
-    if (students.length === 0) return null;
-
-    return { classId, classData };
-}
-
 // =============================================================================
 // 3. QUIZ STATE MACHINE (for the game-show modal)
 // =============================================================================

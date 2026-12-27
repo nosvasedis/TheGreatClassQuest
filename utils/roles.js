@@ -42,14 +42,3 @@ export function getRoleFromSyntheticEmail(email) {
     return null;
 }
 
-export function getRoleLabel(role) {
-    if (role === ROLE_PARENT) return 'Parent';
-    if (role === ROLE_SECRETARY) return 'Secretary';
-    return 'Teacher';
-}
-
-export function getRoleLoginDescription(role) {
-    if (role === ROLE_PARENT) return 'Parents sign in with the username and password created by the school.';
-    if (role === ROLE_SECRETARY) return 'The school Secretary/admin signs in with the username chosen during secure school activation.';
-    return 'Teachers sign in with email after the school Secretary/admin has activated the school.';
-}

@@ -32,5 +32,4 @@ const SIGNS = {
     day: soft('M4 5.500h16v5H4z') + line('M4 5.500h16v14.500H4zM4 10.500h16M8.500 3v4M15.500 3v4', 1.9) + full('M10.500 13h3v3.500h-3z'),
     lock: soft('M5 11h14v9.500H5z') + line('M5 11h14v9.500H5zM8 11V8a4 4 0 0 1 8 0v3M12 14.500v2.500', 2)
 };
-export const DIARY_SIGNS = Object.keys(SIGNS);
 export const diarySign = (name) => (SIGNS[name] ? sign(SIGNS[name]) : '');

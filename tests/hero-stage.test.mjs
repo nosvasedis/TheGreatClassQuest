@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTrophySatchel, previewTrophySatchel } from '../features/trophyRoomCore.mjs';
+import { buildTrophySatchel } from '../features/trophyRoomCore.mjs';
 import { renderHeroStageHtml, renderHeroStageBodyHtml, formatStageNumber, escStage, stageSatchelTiles } from '../ui/core/heroStageView.mjs';
 
 const isUsable = (name) => name === 'Elixir of Luck';
@@ -12,20 +12,6 @@ const inventory = [
     { name: 'Star-Ember', icon: '⭐', source: 'ember_oath', acquiredAt: '2026-09-20' },
     { name: 'Cloak', icon: '🧥' },
 ];
-
-test('previewTrophySatchel keeps every relic and trims treasures to the limit', () => {
-    const satchel = buildTrophySatchel(inventory, { isUsable });
-    const preview = previewTrophySatchel(satchel, { treasureLimit: 2 });
-    assert.equal(preview.relics.length, 1);
-    assert.equal(preview.relics[0].count, 2);
-    assert.deepEqual(preview.treasures.map((t) => t.name), ['Star-Ember', 'Crown']);
-    assert.equal(preview.moreTreasures, 1);
-});
-
-test('previewTrophySatchel tolerates an empty or missing satchel', () => {
-    assert.deepEqual(previewTrophySatchel(null), { relics: [], treasures: [], moreTreasures: 0 });
-    assert.equal(previewTrophySatchel({ treasures: [{}, {}] }, { treasureLimit: -3 }).moreTreasures, 2);
-});
 
 test('formatStageNumber rounds to one decimal and survives junk', () => {
     assert.equal(formatStageNumber(12), '12');

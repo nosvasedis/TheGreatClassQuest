@@ -1,7 +1,7 @@
 import * as state from '../../state.js';
-import { escapeHtml, formatFlexibleDate, initials } from '../roles/shared.js';
+import { escapeHtml, formatFlexibleDate } from '../roles/shared.js';
 import { getAssessmentValueLabel, getNormalizedPercentForScore } from '../assessmentConfig.js';
-import { avatarVariant, getClassMap, getStudentMap, renderOfficeAvatar } from './helpers.js';
+import { getClassMap, getStudentMap, renderOfficeAvatar } from './helpers.js';
 import { classEmblem, emptyNote, glyph, officeObject, searchBox, tabRow } from './parts.js';
 
 export const GRADES_PAGE_SIZE = 20;
@@ -12,14 +12,6 @@ function timestampMs(value) {
     if (value?.seconds) return value.seconds * 1000;
     const parsed = Date.parse(value);
     return Number.isNaN(parsed) ? 0 : parsed;
-}
-
-export function renderStudentAvatar(student) {
-    const variant = avatarVariant(student?.name);
-    const avatarHtml = student?.avatar
-        ? `<img src="${escapeHtml(student.avatar)}" alt="" loading="lazy" decoding="async">`
-        : escapeHtml(initials(student?.name));
-    return `<div class="role-list-row__avatar role-list-row__avatar--${variant}">${avatarHtml}</div>`;
 }
 
 function assignmentDate(item) {

@@ -45,7 +45,7 @@ import {
 import { getQuestMapZoneForProgressPercent } from './worldMap.js';
 import { isGrowthStarfallNote } from './growthStarfallCore.mjs';
 import { resolveCeremonyMode, buildGrowthSpotlights, chooseCanonicalWinners, chooseRisingStar, seededShuffle, seededHash, resolvePendingCeremonyMonth } from './ceremonyDomain.js';
-import { getCeremonyStarVerdict, ensureCeremonyStarVerdict } from './ceremonyStarCheck.js';
+import { ensureCeremonyStarVerdict } from './ceremonyStarCheck.js';
 import { rankForLevel } from './questRanksCore.mjs';
 import { buildQuestAscent, crossedPortalInMonth, hasNextQuestMonth, nextMonthKeyOf } from './ceremonyAscentCore.mjs';
 import { noteRisingStarCrowned } from './risingStars.js';
@@ -2621,7 +2621,7 @@ async function triggerAICommentary(phase, data) {
 
         // 1. Determine Tone based on League (Age Group)
         const league = ceremonyData.league || 'A'; // Default to A if missing
-        let toneInstruction = "";
+        let toneInstruction;
         
         if (utils.isYoungLearnerLeague(league)) {
             // Young learners (5-9): simple, high energy, magical

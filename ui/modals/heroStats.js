@@ -557,7 +557,7 @@ function renderBoons(ctx) {
     const { boon, month, today } = ctx;
     const st = boon.status;
     const opens = st.opensOn.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    let teacher = '';
+    let teacher;
     if (st.state === 'received') teacher = `<b>Teacher Boon received</b> · +2 stars${boon.reason ? ` · ${esc(boon.reason)}` : ''}`;
     else if (st.state === 'given_to_other') teacher = `This month’s Teacher Boon went to ${esc(boon.winner || 'a classmate')}.`;
     else if (st.state === 'open') teacher = '<b>Teacher Boon is open</b> this week: +2 stars for one hero.';
@@ -578,7 +578,7 @@ function renderBoons(ctx) {
 function renderCompanion(ctx) {
     const f = ctx.familiar;
     if (!f) return '';
-    let art = '';
+    let art;
     try { art = familiarArtSvg(f.familiar, ctx.student.id, { mode: 'chip' }); } catch { art = ''; }
     const pct = Math.round(Math.max(0, Math.min(100, Number(f.percent) || 0)));
     const growth = f.level === 0
@@ -673,12 +673,6 @@ function ensureShell() {
 }
 
 let session = null;
-
-/** True while Hero stats is open (the class roster leaves Escape to it). */
-export function isHeroStatsOpen() {
-    const modal = document.getElementById(MODAL_ID);
-    return !!modal && !modal.classList.contains('hidden');
-}
 
 /**
  * Open one hero's stats.

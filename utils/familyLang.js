@@ -43,11 +43,6 @@ export function getFamilyLang() {
     return current;
 }
 
-/** True when the language came from a family's own choice (not the phone's setting). */
-export function familyLangChosen() {
-    return savedFamilyLang() !== null;
-}
-
 /** True when the main words should be Greek ('el' and 'bi'). */
 export function familySpeaksGreek() {
     return getFamilyLang() !== 'en';
@@ -66,15 +61,6 @@ export function setFamilyLang(lang) {
         /* no listeners */
     }
     return current;
-}
-
-export function onFamilyLangChange(handler) {
-    window.addEventListener(CHANGE_EVENT, (event) => handler(event.detail));
-}
-
-/** Plain words in the family's language (safe for text, titles and aria labels). */
-export function familyWord(en, el) {
-    return familySpeaksGreek() ? el : en;
 }
 
 /**

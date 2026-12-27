@@ -265,18 +265,6 @@ export function cloudLayout(surface, count, tone = 'fair', seed = 7, wind = { fa
     return out.sort((a, b) => a.depth - b.depth);
 }
 
-/** Short label for the sky, used by the Home card and screen readers. */
-export function skySummary(scene) {
-    const names = {
-        clear: 'Clear sky', partly: 'Fair clouds', overcast: 'Overcast', fog: 'Fog',
-        drizzle: 'Drizzle', rain: 'Rain', showers: 'Showers', freezing: 'Freezing rain',
-        snow: 'Snow', storm: 'Thunderstorm', hail: 'Hail storm'
-    };
-    const bits = [names[scene?.condition] || 'Sky'];
-    if (scene?.wind?.level === 'windy' || scene?.wind?.level === 'gale') bits.push(scene.wind.level === 'gale' ? 'strong wind' : 'windy');
-    return bits.join(', ');
-}
-
 /** A key that changes only when a surface needs new DOM (not for colour-only changes). */
 export function sceneLayoutKey(scene, surface) {
     if (!scene) return '';

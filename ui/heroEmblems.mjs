@@ -2,7 +2,7 @@
 // One picture per class, worn wherever a hero's path is shown: the Hero Path windows, Hero's Challenge,
 // Award Stars, the Scroll, the projector, reports. Pure: no app state, no DOM.
 // The skills' own drawings are in ui/skillIcons.mjs (loaded only with the windows that show skills).
-import { draw, shade, glint, star } from '../features/homeCharms.mjs';
+import { draw, shade, star } from '../features/homeCharms.mjs';
 import { normalizeHeroClass } from '../features/heroClassNames.mjs';
 
 /** Pieces shared by the emblems and the skill icons. Each stands on a 64 x 64 board. */

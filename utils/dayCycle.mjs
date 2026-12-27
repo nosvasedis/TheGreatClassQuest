@@ -124,14 +124,3 @@ export function pointOnDial(angle, radius, cx, cy) {
     return { x: cx + radius * Math.sin(rad), y: cy - radius * Math.cos(rad) };
 }
 
-/** SVG arc path along the dial, clockwise from angle a to angle b (b may exceed 360). */
-export function dialArcPath(a, b, radius, cx, cy) {
-    let sweep = b - a;
-    while (sweep < 0) sweep += 360;
-    if (sweep < 0.05) return '';
-    if (sweep >= 359.95) sweep = 359.9;
-    const p0 = pointOnDial(a, radius, cx, cy);
-    const p1 = pointOnDial(a + sweep, radius, cx, cy);
-    const f = (n) => Math.round(n * 100) / 100;
-    return `M ${f(p0.x)} ${f(p0.y)} A ${radius} ${radius} 0 ${sweep > 180 ? 1 : 0} 1 ${f(p1.x)} ${f(p1.y)}`;
-}

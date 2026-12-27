@@ -26,7 +26,7 @@ import { FLIGHT_MS, arrivalGap } from '../../features/portalStage/portalTimeline
 import { realmClock, realmNotes, walkFrames, whenAtProgress, worldCues } from '../../features/realmStoryCore.mjs';
 import { sealHtml, windowHtml } from './realmWindowView.mjs';
 import { emblemHtml, heroesHtml, measure as measureStage } from './portalStory.js';
-import { chromeHtml, closeQuestScene, endHtml, openQuestScene, storyCard as card, storyTeller, wayButton as button } from './questScene.js';
+import { chromeHtml, endHtml, openQuestScene, storyCard as card, storyTeller, wayButton as button } from './questScene.js';
 
 /** The map hangs at once when its picture is kept; a slow laptop starts under its sky and the land comes a moment later. */
 const PATIENCE_MS = 2600;
@@ -236,4 +236,3 @@ export function openRealmStory(story, { ways = {}, card: from = null, fine = fal
     return openQuestScene({ play: (host) => play(host, story, { fine }), ways, card: from });
 }
 
-export const closeRealmStory = closeQuestScene;

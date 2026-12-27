@@ -62,7 +62,7 @@ export function onTeacherAppReady() {
     document.body.dataset.gcqTeacherReady = 'true';
     applyVisibility();
     if (wandLinkId()) { openWandFromLink(); return; }
-    let hosting = false;
+    let hosting;
     try { hosting = Boolean(sessionStorage.getItem(HOST_KEY)); } catch { hosting = false; }
     if (hosting && canUseFeature('questRemote')) {
         loadHost()

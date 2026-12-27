@@ -2,10 +2,10 @@
 /**
  * Single source of truth: root package.json "version".
  *
- *   npm run sync-version              — propagate that version everywhere
+ *   npm run sync-version              — copy that version to manifest.json, functions/ and both lockfiles
  *   node scripts/sync-app-version.js 0.2.0 — set root version, then propagate
  *
- * Then: refresh lockfiles under ., billing/, functions/
+ * What the running app calls its version is the build id, which vite.config.mjs writes in at build time.
  */
 'use strict';
 
@@ -91,42 +91,13 @@ function main() {
 
   console.log(`sync-app-version: applying ${version}`);
 
-  patchFile('constants.js', s =>
-    s.replace(/export const APP_VERSION = '[^']*'/, `export const APP_VERSION = '${version}'`)
-  );
-
-  patchFile(path.join('ui', 'tabs', 'navigation.js'), s =>
-    s.replace(
-      /(constants && constants\.APP_VERSION\) \|\| ')[^']+(')/,
-      `$1${version}$2`
-    )
-  );
-
   patchFile('manifest.json', s =>
     s.replace(/"version"\s*:\s*"[^"]*"/, `"version": "${version}"`)
   );
 
-  patchFile(path.join('assets', 'favicon', 'site.webmanifest'), s =>
-    s.replace(/"version"\s*:\s*"[^"]*"/, `"version": "${version}"`)
-  );
-
-  patchFile('index.html', s =>
-    s.replace(
-      /(<meta name="application-version" content=")[^"]*(")/,
-      `$1${version}$2`
-    )
-  );
-
-  patchFile('service-worker.js', s =>
-    s
-      .replace(/const CACHE_NAME = 'gcq-static-v[^']+'/, `const CACHE_NAME = 'gcq-static-v${version}'`)
-      .replace(/const CDN_CACHE = 'gcq-cdn-v[^']+'/, `const CDN_CACHE = 'gcq-cdn-v${version}'`)
-  );
-
-  setNestedPackageVersion('billing/package.json', version);
   setNestedPackageVersion('functions/package.json', version);
 
-  for (const dir of ['.', 'billing', 'functions']) npmLockOnly(dir);
+  for (const dir of ['.', 'functions']) npmLockOnly(dir);
 
   console.log('sync-app-version: done');
 }

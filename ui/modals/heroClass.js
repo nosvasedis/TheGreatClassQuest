@@ -216,10 +216,6 @@ export function openHeroClassSelectModal(studentId, options = {}) {
     showAnimatedModal(MODAL_ID);
 }
 
-export function closeHeroClassSelectModal() {
-    finishClose();
-}
-
 export function wireHeroClassSelectModal() {
     wireListeners();
 }

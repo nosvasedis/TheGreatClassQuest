@@ -198,8 +198,3 @@ export async function closeGate(home, { lite = false, covered = () => {}, delay 
     setTimeout(() => { if (layer === root) { root.remove(); layer = null; } }, 580);
 }
 
-/** Drops any gate still on screen (used when a new opening starts mid-close). */
-export function dropGate() {
-    layer?.remove();
-    layer = null;
-}

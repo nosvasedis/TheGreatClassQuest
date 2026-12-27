@@ -47,14 +47,13 @@ test('a numeric score that is not a number is refused instead of being saved as 
 });
 
 test('"?" reads back as "?" and never as a percent, so averages and high scores skip it', async () => {
-  const { getNormalizedPercentForScore, getAssessmentValueLabel, getAssessmentAverage, qualifiesForHighScore, getQualitativeDistribution } = await config();
+  const { getNormalizedPercentForScore, getAssessmentValueLabel, getAssessmentAverage, qualifiesForHighScore } = await config();
   const unmarked = { type: 'dictation', unmarkable: true, scoreNumeric: null, scoreQualitative: null, normalizedPercent: null, gradingSnapshot: { mode: 'qualitative', scale: SCHOOL.A.dictations.scale } };
   const graded = { type: 'dictation', unmarkable: false, scoreQualitative: 'Great!', normalizedPercent: 100, gradingSnapshot: unmarked.gradingSnapshot };
   assert.equal(getNormalizedPercentForScore(unmarked), null);
   assert.equal(getAssessmentValueLabel(unmarked), '?');
   assert.equal(getAssessmentAverage([unmarked, graded]), 100);
   assert.equal(qualifiesForHighScore(unmarked, 'dictation'), false);
-  assert.deepEqual(getQualitativeDistribution([unmarked, graded]), { 'Great!': 1 });
 });
 
 test('the hero tie-break academic average ignores "?" instead of counting it as zero', async () => {
@@ -88,16 +87,9 @@ test('the marking sheet draws "?" for both grading kinds and counts it as marked
   assert.equal(m.trialTallyText(tally), '2 of 2 marked · 1 unmarkable · 1 absent');
 });
 
-test('reports, certificates and the roster chart never turn "?" into 0%', async () => {
-  const report = await import('../features/weeklyReportCore.mjs');
+test('the best paper of the roster is never a "?"', async () => {
   const roster = await import('../features/classRosterCore.mjs');
-  const series = roster.buildTrialSeries(
-    [{ type: 'test', date: '2026-10-01', unmarkable: true }, { type: 'test', date: '2026-10-02' }],
-    { percentFor: (s) => (s.unmarkable ? null : 90), dateOf: (s) => new Date(s.date) }
-  );
-  assert.deepEqual(series.tests, [null, 90]);
   assert.equal(roster.pickBestTest([{ type: 'test', unmarkable: true }], () => null), null);
-  assert.equal(typeof report.buildWeeklyReportModel, 'function');
 });
 
 test('score boxes keep only marks; "?" and "-" both mean unmarkable', async () => {

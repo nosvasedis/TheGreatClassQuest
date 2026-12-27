@@ -4,7 +4,6 @@ import {
     sanitizeQuizQuestion,
     computeQuestionStats,
     selectMissedQuestions,
-    firstTryAccuracy,
     statToCarriedQuestion,
     shuffleQuestionOptions,
     mergeCarriedQuestions,
@@ -45,7 +44,6 @@ test('computeQuestionStats reports first-try results, wrong answers, and skips',
 
     const missed = selectMissedQuestions(stats).map((stat) => stat.questionId);
     assert.deepEqual(missed, ['q1', 'q3']);
-    assert.equal(firstTryAccuracy(stats), 50);
 });
 
 test('carried questions keep their origin and a valid answer after shuffling', () => {

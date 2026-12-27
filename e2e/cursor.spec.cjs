@@ -321,15 +321,15 @@ test('sweeping over many buttons stays calm: no in-betweens, no lasting timers',
     field.innerHTML = Array.from({ length: 40 }, () => '<button style="width:14px;flex:none">.</button>').join('');
     document.body.append(field);
     window.cursorFrames = [];
-    new MutationObserver(records => records.forEach(({ target }) => target.dataset.gcqFrame && cursorFrames.push(target.dataset.gcqFrame)))
+    new MutationObserver(records => records.forEach(({ target }) => target.dataset.gcqFrame && window.cursorFrames.push(target.dataset.gcqFrame)))
       .observe(field, { subtree: true, attributes: true, attributeFilter: ['data-gcq-frame'] });
   });
   await page.mouse.move(4, 300);
   await page.waitForTimeout(300);
-  await page.evaluate(() => { cursorFrames.length = 0; });
+  await page.evaluate(() => { window.cursorFrames.length = 0; });
   await page.mouse.move(900, 300, { steps: 60 });
   // At most one change of form is played; the rest of the sweep keeps what it has.
-  expect(await page.evaluate(() => cursorFrames.length)).toBeLessThanOrEqual(12);
+  expect(await page.evaluate(() => window.cursorFrames.length)).toBeLessThanOrEqual(12);
 });
 
 test('native images match regular and high-DPI displays', async ({ page, browser }, testInfo) => {

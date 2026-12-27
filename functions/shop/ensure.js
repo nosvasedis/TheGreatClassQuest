@@ -234,7 +234,7 @@ function createShopEngine({ db, storage, FieldValue, publicDataPath }) {
         avoidNames: [...existingNames, ...accepted.map((item) => item.name)],
         date
       });
-      let raw = [];
+      let raw;
       try {
         raw = await askMerchant(systemPrompt);
       } catch (error) {

@@ -141,7 +141,7 @@ export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, 
         okBtn.disabled = true;
         laterBtn.disabled = true;
         status.textContent = copy.busy;
-        let result = null;
+        let result;
         try {
             result = await award();
         } catch (error) {
@@ -176,25 +176,6 @@ export function showTrainingMilestone({ gameKey, className = '', heroCount = 0, 
     });
     playSound('magic_chime');
     return { close, root };
-}
-
-/**
- * Offers the class its milestone star for one game. `round` is the round (or story page) count
- * that reached the milestone: with the day it names the milestone, so a retry pays nobody twice.
- */
-export async function offerTrainingMilestoneStar({ gameKey, classId, round = 0 }) {
-    const [state, actions] = await Promise.all([import('../../state.js'), import('../../db/actions/trainingBonus.js')]);
-    const cls = (state.get('allSchoolClasses') || []).find((c) => c.id === classId)
-        || (state.get('allTeachersClasses') || []).find((c) => c.id === classId);
-    // Heroes absent today are simply left out (never named here).
-    const heroCount = actions.trainingBonusRoll(classId).here.length;
-    const milestoneKey = actions.trainingMilestoneKey(classId, gameKey, round || Date.now());
-    return showTrainingMilestone({
-        gameKey,
-        className: cls?.name || '',
-        heroCount,
-        award: () => actions.awardTrainingBonusToClass(classId, gameKey, { milestoneKey, quiet: true })
-    });
 }
 
 

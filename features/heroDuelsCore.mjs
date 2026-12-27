@@ -194,16 +194,6 @@ export function cancelDuel(game) {
     return next;
 }
 
-/** Move a hero to another big team (before or during the game; their banked points move too). */
-export function moveToTeam(game, heroId, toIndex) {
-    if (!game?.teams || !game.teams[toIndex]) return game;
-    const id = String(heroId);
-    const next = clone(game);
-    next.teams = next.teams.map((t) => t.filter((x) => x !== id));
-    next.teams[toIndex].push(id);
-    return next;
-}
-
 /** Big-team totals (banked points), in team order, with each team's place (1 = in front). */
 export function teamTotals(game) {
     if (!game?.teams) return [];

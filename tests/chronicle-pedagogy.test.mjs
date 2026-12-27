@@ -5,7 +5,7 @@ import { FACETS, facetText } from '../features/chronicleFacets.mjs';
 import { guidanceFor, GUIDANCE_PARTS } from '../features/chroniclePedagogy.mjs';
 import { stageOf, stageLine } from '../features/learnerStages.mjs';
 import { PATTERNS } from '../features/chroniclePatterns.mjs';
-import { soundsUnsafe, safeguardText } from '../features/chronicleSafeguard.mjs';
+import { safeguardText } from '../features/chronicleSafeguard.mjs';
 import { GREEK_ACTIONS } from '../features/noteActionsGreek.mjs';
 import { TECHNIQUES, PLAYBOOK_AREAS } from '../features/classGreenhousePlaybook.mjs';
 import { TECHNIQUES_EL, AREAS_EL } from '../features/classGreenhousePlaybookGreek.mjs';

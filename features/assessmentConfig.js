@@ -224,10 +224,6 @@ export function classUsesDictations(classData, schoolDefaults = getSchoolAssessm
     return isAssessmentSchemeEnabled(getAssessmentSchemeForClass(classData, 'dictation', schoolDefaults, options));
 }
 
-export function classUsesAnyAssessments(classData, schoolDefaults = getSchoolAssessmentDefaults(), options = {}) {
-    return classUsesTests(classData, schoolDefaults, options) || classUsesDictations(classData, schoolDefaults, options);
-}
-
 export function getClassAssessmentUsage(classData, schoolDefaults = getSchoolAssessmentDefaults(), options = {}) {
     const tests = classUsesTests(classData, schoolDefaults, options);
     const dictations = classUsesDictations(classData, schoolDefaults, options);
@@ -402,32 +398,6 @@ export function getAssessmentAverage(scores = [], classData = null, schoolDefaul
         .filter((value) => Number.isFinite(value));
     if (normalized.length === 0) return null;
     return normalized.reduce((sum, value) => sum + value, 0) / normalized.length;
-}
-
-export function getQualitativeDistribution(scores = [], classData = null, schoolDefaults = getSchoolAssessmentDefaults()) {
-    const distribution = {};
-    scores.forEach((score) => {
-        const scheme = getSchemeForScore(score, classData, schoolDefaults);
-        if (scheme.mode !== 'qualitative' || !score.scoreQualitative) return;
-        distribution[score.scoreQualitative] = (distribution[score.scoreQualitative] || 0) + 1;
-    });
-    return distribution;
-}
-
-export function getWeightedAcademicAverage(testScores = [], dictationScores = [], classData = null, schoolDefaults = getSchoolAssessmentDefaults(), options = {}) {
-    const usesTests = classUsesTests(classData, schoolDefaults, options);
-    const usesDictations = classUsesDictations(classData, schoolDefaults, options);
-    if (!usesTests && !usesDictations) return null;
-
-    const testAvg = usesTests ? getAssessmentAverage(testScores, classData, schoolDefaults) : null;
-    const dictationAvg = usesDictations ? getAssessmentAverage(dictationScores, classData, schoolDefaults) : null;
-
-    if (testAvg !== null && dictationAvg !== null) {
-        return (testAvg * 0.6) + (dictationAvg * 0.4);
-    }
-    if (testAvg !== null) return testAvg;
-    if (dictationAvg !== null) return dictationAvg;
-    return 0;
 }
 
 export function qualifiesForHighScore(scoreRecord, type = scoreRecord?.type || 'test', classData = null, schoolDefaults = getSchoolAssessmentDefaults()) {
@@ -746,11 +716,11 @@ export function getScheduledAssessmentStatus(assignment, options = {}) {
     const dateLabel = scheduledDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     const timeRangeLabel = startAt && endAt ? `${formatClockTime(startAt)}-${formatClockTime(endAt)}` : '';
 
-    let statusLabel = 'Upcoming';
-    let detailLabel = dateLabel;
-    let chipLabel = dayDiff > 1 ? `In ${dayDiff} days` : 'Scheduled';
-    let tone = 'amber';
-    let icon = 'clock';
+    let statusLabel;
+    let detailLabel;
+    let chipLabel;
+    let tone;
+    let icon;
 
     if (phase === 'later_today') {
         statusLabel = 'Later Today';

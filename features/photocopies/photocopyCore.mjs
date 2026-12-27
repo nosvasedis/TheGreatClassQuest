@@ -93,15 +93,6 @@ export function sanitizePhotocopies(raw, { uid = '' } = {}) {
     return { pages, files };
 }
 
-export function photocopyPageCount(photocopies) {
-    return Array.isArray(photocopies?.pages) ? photocopies.pages.length : 0;
-}
-
-export function hasPhotocopies(item) {
-    const p = item?.photocopies;
-    return Boolean(p && ((p.pages && p.pages.length) || (p.files && p.files.length)));
-}
-
 /** Every Storage path a set of photocopies uses (pages, their thumbnails, PDFs). */
 export function photocopyPaths(photocopies) {
     if (!photocopies) return [];

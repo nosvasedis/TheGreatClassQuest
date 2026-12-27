@@ -27,7 +27,7 @@ import { LEXICON_THEMES, NOTE_DOMAINS, TONE_WORDS } from './noteLexicon.mjs';
 import { FACETS } from './chronicleFacets.mjs';
 import { GREEK_ACTIONS } from './noteActionsGreek.mjs';
 import { soundsUnsafe } from './chronicleSafeguard.mjs';
-import { labelOf, tr } from './adviceLanguage.mjs';
+import { tr } from './adviceLanguage.mjs';
 import {
     compilePatterns, firstHit, hits, lookBack, clauseFlags, splitClauses, sentencesOf, readyClause,
     nameMatchers, namesChild, phoneticGreek, hashText, tidyText
@@ -60,9 +60,6 @@ export function themeAction(id, first) {
 }
 
 export const noteTheme = (id) => THEME_BY_ID.get(id) || null;
-export function themeLabel(id) {
-    return labelOf(noteTheme(id)) || id;
-}
 const READ_FACETS = FACETS.map((f) => ({
     id: f.id, theme: f.theme, whole: !!f.whole, re: compilePatterns({ en: f.en, el: f.gr }),
     except: f.except ? compilePatterns({ en: f.except.en, el: f.except.gr }) : null
@@ -75,7 +72,6 @@ const SKILL_CONCERN = compilePatterns({ en: TONE_WORDS.skillConcern.en, el: TONE
 const BETTER = compilePatterns({ en: TONE_WORDS.better.en, el: TONE_WORDS.better.gr });
 
 const TONE_CODES = { w: 'worry', b: 'better', s: 'strength', c: 'context' };
-export const toneCode = (tone) => ({ worry: 'w', better: 'b', strength: 's', context: 'c' }[tone] || 'w');
 
 function clip(s, max = 120) {
     const t = String(s || '').replace(/\s+/g, ' ').trim();

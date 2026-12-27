@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
     getLeagueBand,
     getSentenceStarters,
-    getStructureHints,
     getDialogicPrompts,
     getMinimalPair,
     getGrammarNugget,
@@ -20,7 +19,7 @@ test('every Quest League maps to a band and has structure hints', () => {
         assert.ok(['early', 'junior', 'mid', 'upper'].includes(getLeagueBand(league)), league);
         assert.ok(STRUCTURE_HINTS[league]?.length >= 2, `${league} has hints`);
         assert.ok(getSentenceStarters(league).length >= 6, `${league} has starters`);
-        for (const hint of getStructureHints(league)) {
+        for (const hint of STRUCTURE_HINTS[league]) {
             assert.ok(hint.label && hint.pattern && hint.example, `${league} hint is complete`);
         }
     }

@@ -2,7 +2,7 @@ import '../styles/family_portal.css';
 import * as state from '../state.js';
 import { postCommunicationMessage, sendFamilyMessage } from '../utils/adminRuntime.js';
 import { showToast } from '../ui/effects.js';
-import { activateParentTab as activateRoleParentTab, getStoredRoleTab } from '../ui/roles/navigation.js';
+import { activateParentTab as activateRoleParentTab } from '../ui/roles/navigation.js';
 import { renderParentHome, updateParentHeader } from './parent/home.js';
 import { renderParentHomework, downloadTestCalendarEvent, openHomeworkPhotocopy } from './parent/homework.js';
 import { renderParentProgress } from './parent/progress.js';
@@ -602,7 +602,3 @@ async function sendNewMessage(form, onSelectThread) {
     }
 }
 
-export function openParentPortalTab(tabKey = null) {
-    const resolved = resolveTabKey(tabKey || getStoredRoleTab('parent'));
-    activateParentTab(resolved, { animate: false });
-}

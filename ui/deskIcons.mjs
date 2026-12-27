@@ -66,8 +66,6 @@ const ART = {
     waiting: `${ground()}<path d="M12 5h24v4H12zM12 39h24v4H12z" ${f('wood')}/><path d="M14.500 9h19c0 8-3 11-7 15 4 4 7 7 7 15h-19c0-8 3-11 7-15-4-4-7-7-7-15z" ${f('sky')}/><path d="M18 14.500h12c-1 3.500-3 5.500-6 8.500-3-3-5-5-6-8.500zM16.500 38c1-5 4-6.500 7.500-8 3.500 1.500 6.500 3 7.500 8z" ${f('sun')}/>`,
 };
 
-export const DESK_ICON_NAMES = Object.keys(ART);
-
 export function deskIcon(name, extra = '') {
     const art = ART[name];
     if (!art) return '';

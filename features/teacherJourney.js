@@ -1,5 +1,4 @@
 import { db, doc, getDoc, setDoc } from '../firebase.js';
-import { dataPath } from '../utils/tenant.mjs';
 
 
 function toIsoString(value) {
@@ -14,9 +13,6 @@ export function getTeacherMetadataRef(userId) {
     return doc(db, 'teacher_metadata', userId);
 }
 
-export function getSchoolSettingsRef() {
-    return doc(db, dataPath('school_settings/holidays'));
-}
 
 export async function loadTeacherJourneyState(user) {
     if (!user?.uid) {

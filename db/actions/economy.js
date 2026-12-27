@@ -11,7 +11,6 @@ import {
 } from '../../firebase.js';
 import * as state from '../../state.js';
 import { showToast, showPraiseToast } from '../../ui/effects.js';
-import { callGeminiApi, extractJsonFromAiText } from '../../api.js';
 import { shopRestockToast, shopItemStock } from '../../utils/shopRestock.js';
 import { requireEliteAI } from '../../utils/upgradePrompt.js';
 import { canUseFeature } from '../../utils/subscription.js';
@@ -982,51 +981,3 @@ export async function handleBuyFamiliarEgg(studentId, typeId) {
 
 // --- GENDER RESOLVER (Quota Saver - Rule Safe) ---
 
-export async function resolveMissingGenders() {
-    const currentUserId = state.get('currentUserId'); // Get your ID
-    const allStudents = state.get('allStudents');
-
-    // 1. Find students WITHOUT gender AND created by YOU
-    // This prevents the batch from failing due to Firebase "isOwner" rules
-    const unclassified = allStudents.filter(s =>
-        !s.gender &&
-        s.createdBy &&
-        s.createdBy.uid === currentUserId
-    );
-
-    if (unclassified.length === 0) return;
-
-    if (!canUseFeature('eliteAI')) return;
-
-
-    // 2. Prepare the list for the AI (ID + Name)
-    const listToAnalyze = unclassified.map(s => ({ id: s.id, name: s.name.split(' ')[0] }));
-
-    // 3. Ask AI (ONE single call for everyone)
-    const systemPrompt = "You are a name classifier. You will receive a list of student names. Classify them as 'boy' or 'girl' based on Greek and International naming conventions. If ambiguous, guess based on common probability. Return strictly valid JSON: { 'student_id': 'boy'|'girl', ... }.";
-    const userPrompt = `Classify these students: ${JSON.stringify(listToAnalyze)}`;
-
-    try {
-        const jsonStr = await callGeminiApi(systemPrompt, userPrompt);
-        const resultMap = extractJsonFromAiText(jsonStr);
-
-        // 4. Batch Save to Firebase
-        const batch = writeBatch(db);
-        let count = 0;
-
-        Object.entries(resultMap).forEach(([id, gender]) => {
-            if (listToAnalyze.find(s => s.id === id)) {
-                const docRef = doc(db, `${PUBLIC_DATA_PATH}/students`, id);
-                batch.update(docRef, { gender: gender.toLowerCase() });
-                count++;
-            }
-        });
-
-        if (count > 0) {
-            await batch.commit();
-        }
-
-    } catch (e) {
-        console.error("Gender resolution failed (Quota saved, will try next time):", e);
-    }
-}

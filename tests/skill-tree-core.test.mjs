@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HERO_SKILL_TREE, getHeroPathUnit, formatHeroPathAmount } from '../features/heroSkillTree.js';
+import { HERO_SKILL_TREE, getHeroPathUnit } from '../features/heroSkillTree.js';
 import { buildSkillTreeModel, formatPathStars } from '../features/skillTreeCore.mjs';
 import { renderSkillTreeStage, renderAwakenBurstHtml, escTree } from '../ui/modals/skillTreeView.mjs';
 
@@ -136,8 +136,6 @@ test('Patron path speaks in boons given, other paths in stars', () => {
 
     assert.equal(getHeroPathUnit('Guardian').many, 'Respect stars');
     assert.equal(getHeroPathUnit('Guardian').countsStars, true);
-    assert.equal(formatHeroPathAmount('Patron', 1), '1 boon given');
-    assert.equal(formatHeroPathAmount('Scholar', 2.5), '2.5 Trial stars');
     const guardianHtml = renderSkillTreeStage(build({ starsInReason: 2 }));
     assert.match(guardianHtml, /more Respect stars to reach level 1/);
 });

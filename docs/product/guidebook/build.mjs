@@ -741,7 +741,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'guild-hall') {
     return [
-      { match: ['The four guilds', 'Τα τέσσερα σπίτια'], html: `${housesHtml()}${uiShot('guild-banner.png', 'Tap a guild’s emblem and its banner unfurls: crest, motto, traits, Crowns, this Chapter’s Glory and the Unity Seal.')}${uiShot('guild-anthem.png', 'The music-note button sings the guild’s anthem in a torch-lit alcove, verse by verse.')}` },
+      { match: ['The four guilds', 'Τα τέσσερα σπίτια'], html: `${housesHtml()}${uiShot('guild-banner.png', 'Tap a guild’s emblem and its banner unfurls: crest, motto, traits, Crowns, this Chapter’s Glory and the Unity Seal.')}` },
       { match: ['Guild Placement', 'Guild Sorting', 'Τοποθέτηση'], html: uiShot('guild-sorting-quiz.png', 'Guild Sorting Ceremony: seven story-style questions, one tap each, while the orb takes on the colours the answers lean toward and a candle lights for every answer. The questions match the league — Pre-Junior language is not D language. The answers decide a house for life.') },
       { match: ['Glory and the Crown Race', 'Glory και Crown Race'], html: uiShot('guild-power.png', 'How the Crown Race works: every month is a Chapter won on Glory per member, Chapters pay Crowns, the Unity Seal adds one more, the Tailwind helps the guilds behind, and most Crowns in June wins the year.') },
       { match: ['What you see', 'Τι βλέπεις στην καρτέλα'], html: uiShot('guild-hall.png', 'Guild Hall: this month’s Chapter in the top bar, four guild banners whose vials fill with this Chapter’s Glory per member, and the Crown Race board below. Tap a crest to unfurl the guild’s banner; the music-note button plays the anthem.') },

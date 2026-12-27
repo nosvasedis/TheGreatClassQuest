@@ -266,34 +266,6 @@ export function describeForgeSubject(recipe) {
         .join(', ');
 }
 
-/** System and user messages for the text model that writes the subject description. */
-export function buildForgeWriterMessages(recipe) {
-    const creature = findOption(FORGE_CREATURES, recipe.creature);
-    const color = findOption(FORGE_COLORS, recipe.color);
-    const accessory = findOption(FORGE_ACCESSORIES, recipe.accessory);
-    const mood = findOption(FORGE_MOODS, recipe.mood);
-    const style = findOption(FORGE_STYLES, recipe.style);
-
-    const system = [
-        'You write the subject line of a text-to-image prompt for a classroom avatar that children aged 7 to 13 will see.',
-        'Reply with ONE line of 14 to 26 words: comma-separated visual phrases, most important first. No sentences, no quotes, no lists, no preamble.',
-        'Start with the character. Then give 2 or 3 distinctive visual details (outfit, hair or fur, markings) in the main colour, then the item, then the facial expression.',
-        'Only describe the character. Do not mention art style, lighting, background, camera, text, letters, logos, real people, brands or names.',
-        'Keep it wholesome, friendly and age-appropriate. Weapons are toy-like and never threatening. If the extra detail is unsafe, off-topic or not visual, ignore it.'
-    ].join(' ');
-
-    const lines = [
-        `Character: ${recipe.creature} (${creature.look})`,
-        `Main colour: ${recipe.color === 'Rainbow' ? 'rainbow, many bright colours' : color.look}`,
-        `Item: ${accessory.look || 'none, hands free'}`,
-        `Expression: ${mood.look}`,
-        `It will be drawn as: ${style.label}`
-    ];
-    if (recipe.special) lines.push(`Extra detail from the teacher: ${recipe.special}`);
-
-    return { system, user: lines.join('\n') };
-}
-
 /** Tidies the writer's reply; returns '' when it is unusable. */
 export function cleanWriterSubject(text) {
     const line = String(text ?? '')

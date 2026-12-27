@@ -1,7 +1,6 @@
 // features/secretary/finder.js — the one search of the School Office: any student, class or page, from anywhere.
 // It only opens what already exists. Every answer carries the Office's own data hooks, so the click handler in
 // secretaryConsole.js does the opening; this file only looks, lists and moves the highlight.
-import * as state from '../../state.js';
 import { popIn, popAway, isPoppingAway } from '../../ui/windowMotion.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { escapeHtml } from '../roles/shared.js';

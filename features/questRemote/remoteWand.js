@@ -260,7 +260,7 @@ async function connect(sessionId) {
     w.root.dataset.phase = 'choose';
     w.main.innerHTML = chooserHtml([], { loading: true });
     setLink('connecting', 'Binding…');
-    let data = null;
+    let data;
     let refused = false;
     try { data = await channel.readSession(sessionId); } catch (e) { refused = isRefused(e); data = null; }
     if (stale()) return;
@@ -486,7 +486,7 @@ function remember(key, value) {
 const FORGE_KEY = 'gcq.questRemote.forge';
 
 function savedForge() {
-    let saved = {};
+    let saved;
     try { saved = JSON.parse(localStorage.getItem(FORGE_KEY) || '{}') || {}; } catch { saved = {}; }
     return {
         split: SHOWDOWN_SPLITS.includes(saved.split) ? saved.split : 'fair',
@@ -785,7 +785,7 @@ function render({ fresh = false } = {}) {
     if (!wand || wand.root.dataset.phase !== 'bound') return;
     if (wand.gesture || isTyping()) { wand.renderQueued = true; return; }
     const stage = wand.stage || {};
-    let html = '';
+    let html;
     if (wand.mode === 'stars') {
         html = starsHtml(heroesNow(), {
             className: classLabel(),

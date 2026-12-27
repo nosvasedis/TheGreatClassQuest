@@ -187,30 +187,6 @@ export function getTierSummary(rawTier) {
 }
 
 /**
- * Plan Tiers at a Glance: array of { tier, label, bullets }
- * Anywhere we list what each plan includes (the Adventurer's Guide keeps its own list in config/guide).
- */
-export function getTiersAtAGlance() {
-    return [
-        {
-            tier: 'Starter',
-            label: 'Starter',
-            bullets: 'Award Stars, Team Quest, Hero\'s Challenge, Ceremony of the Month, Quest Assignment & Attendance, Bounties, Mystic Market artifacts, Hero\'s Boon, Teacher Boon, Projector Mode, Hero\'s Chronicle notes.'
-        },
-        {
-            tier: 'Pro',
-            label: 'Pro',
-            bullets: "Adds Guild Hall (the Crown Race, Fortune's Wheel), Hero Path & Skill Tree, Quest Calendar & My Planning, Scholar's Scroll, Family Access, Attendance Chronicle, full Adventure Log (manual diary, Hero of the Day, Hall of Heroes)."
-        },
-        {
-            tier: 'Elite',
-            label: 'Elite',
-            bullets: 'Everything in Pro plus Quiz of the Week, the Training Grounds (four class games, one for each hero skill), Familiars, School Office, and Living Heroes, and AI: Oracle, painted portraits, reports & certificates, story images, Adventure Log writer, Market Restock, Festival Stall, Nameday Lookup.'
-        }
-    ];
-}
-
-/**
  * Log tab header/tagline and upsell for Starter (no adventureLog).
  * @param {boolean} hasAdventureLog - from canUseFeature('adventureLog')
  * @returns {{ tagline: string, upsellTitle: string, upsellBody: string }}

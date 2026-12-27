@@ -12,11 +12,6 @@ export function isGreek() {
     return familySpeaksGreek();
 }
 
-/** "Both languages" mode: Greek with English underneath. */
-export function isBilingual() {
-    return getFamilyLang() === 'bi';
-}
-
 export function setLang(lang) {
     return setFamilyLang(lang);
 }

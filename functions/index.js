@@ -1,6 +1,6 @@
 const { getApp, initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
-const { FieldPath, FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
+const { FieldValue, Timestamp, getFirestore } = require('firebase-admin/firestore');
 const crypto = require('node:crypto');
 const { publicEmberNote, mergePublishedEmber } = require('./campfireCore.cjs');
 const { sanitizePhotocopies } = require('./photocopies.cjs');
@@ -36,6 +36,7 @@ const AUTO_PURGE_LEFT_STUDENTS = false;
 const FORMER_STUDENT_REASONS = ['moved', 'graduated', 'other'];
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+const { familyLessonChangesFrom } = require('./familyLessons.cjs');
 const { FOUNDING_SCHOOL_ID, normalizeSchoolId, resolveProfileSchoolId, runInSchool, currentSchoolId, dataRoot, isFoundingSchool } = require('./tenant');
 const PROFILE_COLLECTION = 'user_profiles';
 // The founding school keeps its plan where it always was; every other school's plan lives on
@@ -636,7 +637,7 @@ function toIsoDateKey(value) {
 // The school year a family summary covers: last year's grades, absences, homework and stars
 // must never show (a child moved up from last year's class still has those records).
 async function familyYearScope() {
-  let key = '';
+  let key;
   try { key = await getActiveSchoolYearKey(); } catch { key = ''; }
   const { year, month, day } = schoolDateParts();
   const fromKey = /^(\d{4})-\d{4}$/.exec(key);
@@ -932,36 +933,6 @@ function familyFamiliar(familiar) {
   return pick;
 }
 
-// Lesson changes the family should see on its two-week calendar: a lesson that didn't happen
-// and its make-up (features/lessonChangesCore.mjs, familyLessonChanges, has the same shape).
-// Only dates and times: never a reason note or anything naming other children.
-function familyLessonChangesFrom(overrides = [], now = new Date()) {
-  const dmyToIso = (value) => {
-    const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(value || ''));
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
-  };
-  const dayIso = (offset) => {
-    const d = new Date(now.getTime() + offset * 86400000);
-    return d.toISOString().slice(0, 10);
-  };
-  const from = dayIso(-7);
-  const to = dayIso(28);
-  const cancelled = new Set(overrides.filter((o) => o.type === 'cancelled').map((o) => o.date));
-  const out = [];
-  overrides.forEach((o) => {
-    const iso = dmyToIso(o.date);
-    if (!iso || iso < from || iso > to) return;
-    if (o.type === 'cancelled') {
-      const makeup = overrides.find((m) => m.type === 'one-time' && m.makeupFor === o.date);
-      out.push({ date: iso, kind: 'cancelled', reason: ['teacher', 'class', 'school'].includes(o.reason) ? o.reason : '', makeupDate: dmyToIso(makeup?.date) });
-    } else if (o.type === 'one-time' && !cancelled.has(o.date)) {
-      const makeup = o.makeupFor && cancelled.has(o.makeupFor);
-      out.push({ date: iso, kind: makeup ? 'makeup' : 'extra', makeupFor: makeup ? dmyToIso(o.makeupFor) : '', timeStart: String(o.timeStart || '').slice(0, 5) });
-    }
-  });
-  return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 20);
-}
-
 async function getFamilyLessonChanges(classId) {
   if (!classId) return [];
   try {
@@ -1109,7 +1080,7 @@ async function resolveRoleUser({ desiredUid = null, email, password, displayName
         if (existingByEmail && existingByEmail.uid !== desiredUid) {
           throw new HttpsError('already-exists', `That ${roleLabel} username is already linked to another account.`);
         }
-        desiredUid = null;
+        // That account is gone: a new one is made below.
       } else if (code === 'auth/email-already-exists') {
         if (existingByEmail && existingByEmail.uid !== desiredUid) {
           throw new HttpsError('already-exists', `That ${roleLabel} username is already linked to another account.`);
@@ -2935,7 +2906,7 @@ exports.allocateReturningStudents = callable(async (request) => {
 });
 
 exports.assignClassTeacher = callable(async (request) => {
-  const caller = await requireYearOperator(request);
+  await requireYearOperator(request);
   await requireFeatureEnabled('secretaryAccess');
   const classId = String(request.data?.classId || '').trim();
   const teacherUid = String(request.data?.teacherUid || '').trim();

@@ -10,7 +10,6 @@ export const MARKS = {
     spots: 1, stripes: 2, scales: 3, stars: 4, swirl: 5, freckles: 6, runes: 7, socks: 8, saddle: 9, twoTone: 10, rosettes: 11, tigerBack: 12, constellation: 13, zigzag: 14, hearts: 15, bands: 16, bellyStar: 17,
     eyePatch: 20, faceStar: 21, faceHeart: 22, faceCrescent: 23, faceDiamond: 24, faceDots: 25, faceBlaze: 26, cheekFreckles: 27, cheekSwirls: 28, cheekWhiskerStripes: 29, cheekHearts: 30
 };
-const FACE_FROM = 20;
 export const EGG_PATTERNS = { dots: 1, zigzag: 2, stripes: 3, stars: 4, hearts: 5 };
 const cap = (word) => word[0].toUpperCase() + word.slice(1);
 const clampForm = (level) => Math.max(1, Math.min(5, Math.round(Number(level)) || 1));
@@ -81,8 +80,6 @@ export function eggRecipe(genome, progress, tints) {
     const g = genome.growth; const crack = progress >= 100 ? 3 : progress >= 80 ? 2 : progress >= 50 ? 1 : 0;
     return { species: genome.typeId, egg: true, crack, design: g.egg.design, pattern: EGG_PATTERNS[g.shell], patternPaint: g.egg.paint, tints, shape: g.egg, shiny: Boolean(genome.shiny) };
 }
-
-export const isFaceMark = (id) => id >= FACE_FROM;
 
 /** Everything that can be seen of a recipe, as text: two children never share it (tests/familiar-art.test.mjs). */
 export const recipeKey = (recipe) => JSON.stringify(recipe);

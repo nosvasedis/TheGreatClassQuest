@@ -43,9 +43,6 @@ let host = null;
 
 // ─── Public API ─────────────────────────────────────────────────────────────
 
-export function isHosting() { return Boolean(host); }
-export function isWandBound() { return Boolean(host?.bound); }
-
 /** Header / projector button: start hosting, or re-open the binding circle when already hosting. */
 export async function toggleQuestRemote() {
     if (!canUseFeature('questRemote')) {
@@ -61,7 +58,7 @@ let starting = null;
 /** After a page reload: quietly re-open the session this tab was hosting. */
 export async function resumeQuestRemoteIfHosting() {
     if (host || !canUseFeature('questRemote')) return;
-    let saved = null;
+    let saved;
     try { saved = JSON.parse(sessionStorage.getItem(STORE_KEY) || 'null'); } catch { saved = null; }
     if (!saved?.id || !saved?.code) return;
     await startHosting({ resume: saved });
@@ -1492,4 +1489,3 @@ async function publishStage() {
     }
 }
 
-export { scheduleStage as requestQuestRemoteStage };

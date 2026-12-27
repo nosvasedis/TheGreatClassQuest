@@ -13,17 +13,11 @@ import {
   runTransaction,
   writeBatch,
   serverTimestamp,
-  increment,
-  deleteField
+  increment
 } from "../../firebase.js";
-import {
-    shouldSkipPostCloseHeroReconcile,
-    yearScopeClauses,
-} from "../../utils/schoolYear.js";
 import { getLiveYearGold, getLiveYearGoldContextFromState } from "../../utils/yearGold.js";
 import * as state from "../../state.js";
 import { showToast } from "../../ui/effects.js";
-import { hideModal } from "../../ui/modals/index.js";
 import {
   getTodayDateString,
   getStartOfMonthString,
@@ -33,12 +27,11 @@ import {
   getMonthKey
 } from "../../utils.js";
 import { checkBountyProgress } from "./bounties.js";
-import { calculateHeroGold, summarizePatronPathFromLogDates } from "../../features/heroClasses.js";
+import { calculateHeroGold } from "../../features/heroClasses.js";
 import { recordGuildGloryEvent, updateGuildScores } from "../../features/guildScoring.js";
 import {
     computeHeroLevel,
     getHeroReason,
-    getHeroReasons,
     getOutwardEffects,
     heroPathCountsAward,
 } from "../../features/heroSkillTree.js";
@@ -48,7 +41,6 @@ import { canUseFeature } from "../../utils/subscription.js";
 import { getAwardLogMonthlyStarCredit, isBonusOnlyAwardLog, isStarManagerAwardLog } from "../../features/awardLogReasonMeta.js";
 import { withActiveScoreYear, withSchoolYear } from "../../utils/schoolYear.js";
 import { resolveDailyModifier, applyDailyModifier } from "../../features/specialQuestEngine.js";
-import { TRAINING_HERO, normalizeHeroClass } from "../../features/heroClassNames.mjs";
 import { runAwardWriteInOrder, withWriteRetries } from "../../features/awardPending.mjs";
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { monthlyStarsChange, rollMonthlyStars } from "./monthlyStars.js";
@@ -671,108 +663,6 @@ export function applyAwardOutwardSkillEffects(
     return _applyOutwardSkillEffects(studentId, classId, reason, awardedStars, options);
 }
 
-export async function reconcileScholarAndNomadProgressFromLogs() {
-    if (!canUseFeature("heroProgression")) return;
-    if (shouldSkipPostCloseHeroReconcile(state.get("schoolYearState"))) return;
-
-    const targetStudents = state
-        .get("allStudents")
-        // The Scholar's path counts trial marks, not award logs (features/scholarPath.js).
-        .filter((student) => ["Nomad", "Patron", TRAINING_HERO].includes(normalizeHeroClass(student.heroClass)));
-    if (targetStudents.length === 0) return;
-
-    const publicDataPath = PUBLIC_DATA_PATH;
-    const schoolYearState = state.get("schoolYearState") || {};
-    const enforceActiveYearQueries =
-        schoolYearState.enforceActiveYearQueries === true;
-    const activeYearKey = state.getActiveSchoolYearKey();
-    const scoresById = new Map(
-        state.get("allStudentScores").map((score) => [score.id, score]),
-    );
-    const batch = writeBatch(db);
-    let hasUpdates = false;
-
-    for (const student of targetStudents) {
-        const scoreData = scoresById.get(student.id);
-        if (!scoreData) continue;
-
-        const reason = getHeroReason(student.heroClass);
-        if (!reason) continue;
-
-        const isPatronGiverPath = student.heroClass === "Patron";
-        const logsSnapshot = await getDocs(
-            query(
-                collection(db, `${publicDataPath}/award_log`),
-                where(isPatronGiverPath ? "giverId" : "studentId", "==", student.id),
-                // The Vanguard's path sums every Training Grounds reason.
-                normalizeHeroClass(student.heroClass) === TRAINING_HERO
-                    ? where("reason", "in", getHeroReasons(student.heroClass))
-                    : where("reason", "==", reason),
-                ...yearScopeClauses(
-                    enforceActiveYearQueries,
-                    activeYearKey,
-                ),
-            ),
-        );
-
-        let reasonStars;
-        let patronWeekPatch = null;
-        if (isPatronGiverPath) {
-            const summary = summarizePatronPathFromLogDates(
-                logsSnapshot.docs.map((logDoc) => logDoc.data().date),
-            );
-            reasonStars = summary.reasonStars;
-            const currentStamp = String(scoreData.lastPatronPathCreditWeekKey || "");
-            if (summary.giftedThisWeek) {
-                patronWeekPatch = {
-                    lastPatronPathCreditWeekKey: summary.thisWeekKey,
-                    patronPathWeekCredits: summary.thisWeekCredits,
-                    lastPatronPathCreditDay: summary.lastDay,
-                };
-            } else if (currentStamp === summary.thisWeekKey) {
-                patronWeekPatch = { lastPatronPathCreditWeekKey: deleteField() };
-            }
-        } else {
-            reasonStars = logsSnapshot.docs.reduce(
-                (total, logDoc) => total + (Number(logDoc.data().stars) || 0),
-                0,
-            );
-        }
-        const expectedLevel = computeHeroLevel(student.heroClass, reasonStars);
-        const currentReasonStars = scoreData.starsByReason?.[reason] || 0;
-        const currentLevel = scoreData.heroLevel || 0;
-
-        if (
-            Math.abs(currentReasonStars - reasonStars) < 0.0001 &&
-            currentLevel === expectedLevel &&
-            !patronWeekPatch
-        )
-            continue;
-
-        const scoreRef = doc(
-            db,
-            `${publicDataPath}/student_scores`,
-            student.id,
-        );
-        const scorePatch = {
-            [`starsByReason.${reason}`]: reasonStars,
-            heroLevel: expectedLevel,
-            ...patronWeekPatch,
-        };
-
-        if (expectedLevel > currentLevel) {
-            scorePatch.pendingSkillChoice = true;
-        }
-
-        batch.update(scoreRef, scorePatch);
-        hasUpdates = true;
-    }
-
-    if (hasUpdates) {
-        await batch.commit();
-    }
-}
-
 /**
  * Opens the Portal for a class once its stars fill this month's goal AND every Portal rune of
  * its rank is lit (features/questRanksCore.mjs). The goal itself is calculated exactly as
@@ -1022,25 +912,6 @@ export async function handleDeleteAwardLog(logId) {
     } catch (error) {
         console.error("Error deleting award log:", error);
         showToast(`Failed to delete log entry: ${error.message}`, "error");
-    }
-}
-
-export async function handleSaveAwardNote() {
-    const logId = document.getElementById("award-note-log-id-input").value;
-    const newNote = document.getElementById("award-note-textarea").value;
-    try {
-        await updateDoc(
-            doc(db, `${PUBLIC_DATA_PATH}/award_log`, logId),
-            { note: newNote },
-        );
-        showToast("Note saved!", "success");
-        hideModal("award-note-modal");
-        import("../../ui/modals/log.js").then((m) =>
-            m.updateLogbookEntryNote(logId, newNote),
-        );
-    } catch (error) {
-        console.error("Error saving award note:", error);
-        showToast("Failed to save note.", "error");
     }
 }
 

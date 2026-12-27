@@ -305,7 +305,3 @@ function freeSfxSoon() {
     }, 45000);
 }
 
-/** For previews and tests: how many effect recordings are ready / still waiting. */
-export function ceremonySfxStatus() {
-    return { ready: [...sfxBuffers.keys()], queued: sfxQueue.length, failed: [...sfxFailed], loading: loadingSfx, playing: [...players].filter(([, p]) => p.state === 'started' && !p.__leaving).map(([k]) => k) };
-}

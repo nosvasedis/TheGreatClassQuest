@@ -156,10 +156,6 @@ export function buildLearnedTodaySummary({ items = [], words = [] } = {}) {
     return [rest, assignment].filter(Boolean).join('; ').slice(0, 600);
 }
 
-export function hasLearnedToday(learned) {
-    return Boolean(learned && ((learned.items || []).length || (learned.words || []).length));
-}
-
 /**
  * Apply the teacher's optional edits: remove items/words they unticked and add their own line.
  * Everything stays optional — an empty edit keeps the automatic result.

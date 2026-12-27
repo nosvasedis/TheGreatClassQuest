@@ -206,6 +206,4 @@ export function warmHouses() {
 // In the class picker the hand is over a class a moment before it is picked.
 document.addEventListener('pointerover', (e) => { const id = e.target.closest?.('.csky-tile[data-cs-id]')?.dataset.csId; if (id) ready(id); }, { passive: true });
 document.addEventListener('focusin', (e) => { const id = e.target.closest?.('.csky-tile[data-cs-id]')?.dataset.csId; if (id) ready(id); });
-/** For the previews and the tests. */
-export const houseNow = () => ({ at, flying: Boolean(flying), folk, world });
 export { DOORWAY, ROOM_SHAPE };

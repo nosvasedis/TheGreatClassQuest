@@ -29,12 +29,6 @@ export function leagueWordTopics(league) {
 /** One shelf per league, for a picker: [{ id, label }]. */
 export const LEAGUE_SHELVES = Object.freeze(LEAGUE_KEYS.map((id) => ({ id, label: LEAGUE_LABELS[id] })));
 
-/** The words of the chosen topics (ids or topic numbers), one topic after another. */
-export function wordsForTopics(league, chosen = []) {
-    const want = new Set(chosen);
-    return leagueWordTopics(league).filter((t) => want.has(t.id) || want.has(t.n)).flatMap((t) => t.words.map((w) => ({ ...w, topic: t.label })));
-}
-
 let lookup = null;
 /** Meaning and example for a word the bank knows, from the class's own league first (null when unknown). */
 export function findBankWord(word, league = '') {

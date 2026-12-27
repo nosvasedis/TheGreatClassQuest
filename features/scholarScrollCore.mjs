@@ -53,32 +53,6 @@ export function trendFor(values, threshold = 3) {
     return { dir, delta, latest, prior };
 }
 
-/** A tiny line of the last few results (0–100 scale), newest on the right. */
-export function sparklineSvg(values, { width = 72, height = 24, max = 8 } = {}) {
-    const nums = (values || []).map(num).filter(Number.isFinite).slice(-max);
-    if (nums.length === 0) return '';
-    const pad = 3;
-    const w = width - pad * 2;
-    const h = height - pad * 2;
-    const step = nums.length > 1 ? w / (nums.length - 1) : 0;
-    // A window of at least 40 points round the marks, so a real climb is seen and a wobble stays small.
-    const span = Math.max(40, Math.max(...nums) - Math.min(...nums));
-    const floor = Math.max(0, Math.min(100 - span, (Math.max(...nums) + Math.min(...nums) - span) / 2));
-    const pts = nums.map((v, i) => {
-        const x = nums.length > 1 ? pad + i * step : width / 2;
-        const y = pad + h - Math.max(0, Math.min(1, (v - floor) / span)) * h;
-        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
-    });
-    const last = pts[pts.length - 1];
-    const line = pts.length > 1
-        ? `<polyline class="ss-spark__line" points="${pts.map((p) => p.join(',')).join(' ')}" fill="none" />`
-        : '';
-    const dots = pts.slice(0, -1).map(([x, y]) => `<circle class="ss-spark__dot" cx="${x}" cy="${y}" r="1.6" />`).join('');
-    return `<svg class="ss-spark" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true" focusable="false">`
-        + `<line class="ss-spark__base" x1="${pad}" x2="${width - pad}" y1="${pad + h / 2}" y2="${pad + h / 2}" />`
-        + `${line}${dots}<circle class="ss-spark__now" data-tier="${tierForPercent(nums[nums.length - 1])}" cx="${last[0]}" cy="${last[1]}" r="2.8" /></svg>`;
-}
-
 /** Circular gauge (0–100). */
 export function ringGaugeSvg(pct, { size = 88, stroke = 9 } = {}) {
     const p = Number.isFinite(num(pct)) ? Math.max(0, Math.min(100, num(pct))) : 0;

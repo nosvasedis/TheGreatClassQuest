@@ -131,32 +131,6 @@ export async function hasSpunThisWeek(classId) {
     return !snap.empty;
 }
 
-/**
- * Get recent wheel results for a class.
- * @param {string} classId
- * @param {number} maxResults
- * @returns {Promise<Array>}
- */
-export async function getRecentWheelResults(classId, maxResults = 4) {
-    if (!classId) return [];
-    const schoolYearKey = state.getActiveSchoolYearKey();
-    if (!schoolYearKey) return [];
-    const q = query(
-        collection(db, `${publicDataPath}/fortune_wheel_log`),
-        where('schoolYearKey', '==', schoolYearKey),
-        where('classId', '==', classId),
-        limit(40)
-    );
-    const snap = await getDocs(q);
-    return snap.docs
-        .map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => {
-            const aTime = typeof a.spunAt?.toMillis === 'function' ? a.spunAt.toMillis() : new Date(a.spunAt || 0).getTime();
-            const bTime = typeof b.spunAt?.toMillis === 'function' ? b.spunAt.toMillis() : new Date(b.spunAt || 0).getTime();
-            return bTime - aTime;
-        })
-        .slice(0, maxResults);
-}
 
 /**
  * Every Fortune's Wheel spin of the active school year for some classes, newest first.
@@ -181,18 +155,3 @@ export async function getYearWheelLog(classIds = []) {
     return perClass.flat().sort((a, b) => time(b) - time(a));
 }
 
-/**
- * Adjust guild Glory instantly (positive or negative delta).
- * @param {string} guildId
- * @param {number} delta - Can be negative
- * @param {string} reason - Audit label
- */
-export async function adjustGuildGlory(guildId, delta, reason = 'wheel') {
-    if (!guildId || delta === 0) return;
-    await recordGuildGloryEvent({
-        guildId,
-        source: reason,
-        directGlory: delta,
-        note: reason,
-    });
-}

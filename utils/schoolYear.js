@@ -3,7 +3,6 @@ import { getLatestCompletedMonthStart, normalizeToDateString, parseFlexibleDate,
 
 // Live binding: follows the signed-in user's school (see utils/tenant.mjs).
 export { PUBLIC_DATA_PATH } from './tenant.mjs';
-export const SCHOOL_YEAR_STATE_DOC_ID = 'current';
 
 export function getDefaultSchoolYearState() {
     return {
@@ -32,27 +31,6 @@ export function normalizeSchoolYearState(data = {}) {
         enforceActiveYearQueries: true,
         isAuthoritative: Boolean(data?.activeYearKey)
     };
-}
-
-export function getActiveYearKeyFromState(stateLike) {
-    return normalizeSchoolYearState(stateLike).activeYearKey;
-}
-
-export function getNextYearKeyFromState(stateLike) {
-    return normalizeSchoolYearState(stateLike).nextYearKey;
-}
-
-export function getCloseDateFromState(stateLike) {
-    return normalizeSchoolYearState(stateLike).closeDate;
-}
-
-export function getSchoolYearForDate(dateLike = new Date()) {
-    const date = dateLike instanceof Date ? dateLike : new Date(dateLike);
-    if (Number.isNaN(date.getTime())) return null;
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const startYear = month >= 9 ? year : year - 1;
-    return `${startYear}-${startYear + 1}`;
 }
 
 /** First day of the active school year (September unless startsAt says otherwise). */
@@ -236,12 +214,6 @@ export function yearScopeClauses(enforceActiveYearQueries, activeYearKey, field 
     return [where(field, '==', activeYearKey)];
 }
 
-export function shouldSkipPostCloseHeroReconcile(schoolYearState = {}) {
-    const normalized = normalizeSchoolYearState(schoolYearState);
-    return normalized.enforceActiveYearQueries === true
-        && normalized.rolloverStatus === 'september_setup';
-}
-
 /** True after year-close until the secretary officially opens the next year. */
 export function isSchoolYearAwaitingOpen(schoolYearStateLike = null) {
     const normalized = normalizeSchoolYearState(schoolYearStateLike || {});
@@ -252,12 +224,6 @@ export function isSchoolYearAwaitingOpen(schoolYearStateLike = null) {
         return ['preparing', 'closing', 'closed'].includes(status);
     }
     return false;
-}
-
-/** True once the secretary has opened the active school year. */
-export function isSchoolYearOpen(schoolYearStateLike = null) {
-    const normalized = normalizeSchoolYearState(schoolYearStateLike || {});
-    return String(normalized.rolloverStatus || '').toLowerCase() === 'active';
 }
 
 export function formatSchoolYearLabel(yearKey) {

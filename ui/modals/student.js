@@ -10,7 +10,7 @@ import { db, query, collection, where, orderBy, limit, getDocs } from '../../fir
 import { showAnimatedModal, hideModal, populateDateDropdowns } from './base.js';
 import { closeOnEscape } from '../deskKeys.mjs';
 import { showToast } from '../effects.js';
-import { handleAwardBonusStar, handleBatchAwardBonus } from '../../db/actions/index.js';
+import { handleBatchAwardBonus } from '../../db/actions/index.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { showUpgradePrompt } from '../../utils/upgradePrompt.js';
 import { getUpgradeMessage } from '../../config/tiers/features.js';
@@ -850,15 +850,6 @@ export { openMoveStudentModal };
 function starfallHero(entry) {
     const student = state.get('allStudents').find((s) => s.id === entry.studentId);
     return { ...entry, avatar: entry.avatar || student?.avatar || '', guildId: student?.guildId || '' };
-}
-export function showStarfallModal(studentId, studentName, bonusAmount, trialType) {
-    prepareStarfall({
-        mode: 'single',
-        students: [starfallHero({ studentId, name: studentName, bonusAmount, trialType })],
-        onBestow: () => handleAwardBonusStar(studentId, bonusAmount, trialType),
-        close: () => hideModal('starfall-modal')
-    });
-    showAnimatedModal('starfall-modal');
 }
 
 /**

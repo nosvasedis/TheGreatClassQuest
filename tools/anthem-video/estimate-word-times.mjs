@@ -90,7 +90,7 @@ function estimateTempo(env, lineStarts) {
     const spacing = (lineStarts[lineStarts.length - 1] - lineStarts[0]) / (lineStarts.length - 1);
     const bestLag = (spacing / 8) * 100;
     const score = (period) => {
-        let s = 0; let bestOff = 0; let bestScore = -Infinity;
+        let s; let bestOff = 0; let bestScore = -Infinity;
         for (let off = 0; off < period; off += 1) {
             s = 0;
             for (let t = off; t < env.length; t += period) s += env[Math.round(t)] || 0;

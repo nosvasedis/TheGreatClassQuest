@@ -4,7 +4,6 @@
  *
  *   applySkyScene(scene)     set <html> state + rebuild any surface whose layout changed
  *   refreshSkyLight(sun)     minute tick: dawn/golden/twilight/night without a new fetch
- *   skyWeatherIsLite()       weak-device mode (fewer clouds and layers)
  *
  * No imports from utils.js, so utils can call refreshSkyLight without a cycle.
  */
@@ -44,10 +43,6 @@ function detectLite() {
 }
 
 const LITE = typeof navigator !== 'undefined' ? detectLite() : false;
-
-export function skyWeatherIsLite() {
-    return LITE;
-}
 
 export function getSkyScene() {
     return currentScene;

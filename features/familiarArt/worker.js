@@ -7,7 +7,7 @@ let queue = Promise.resolve();
 
 /** Small flat pictures are kept by the browser, so tomorrow's lists are there at once. */
 async function kept(key, make) {
-    let store = null; const at = `https://familiar.invalid/${encodeURIComponent(key)}`;
+    let store; const at = `https://familiar.invalid/${encodeURIComponent(key)}`;
     try { store = await caches.open(STORE); const hit = await store.match(at); if (hit) return { blob: await hit.blob() }; } catch { store = null; }
     const made = await make(); try { await store?.put(at, new Response(made.blob)); } catch { /* full or private: fine */ }
     return made;

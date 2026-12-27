@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { createStubLookup, pathKey } from '../tools/previewStubs.mjs';
-import ceremonyConfig from '../ceremony-preview.vite.mjs';
-import lessonConfig from '../lesson-change-preview.vite.mjs';
+import ceremonyConfig from '../previews/ceremony-preview.vite.mjs';
+import lessonConfig from '../previews/lesson-change-preview.vite.mjs';
 
 test('a stand-in is found however the path is spelled', () => {
     const lookup = createStubLookup([{ file: 'C:\\gcq\\db\\queries.js', id: 'stub' }]);

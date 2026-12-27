@@ -139,17 +139,6 @@ export function lessonsAwaitingMakeup(classId, overrides = [], today = new Date(
         .sort((a, b) => (dmyToDate(b.date) - dmyToDate(a.date)));
 }
 
-/**
- * The homework test that falls on a lesson that didn't happen, and where it should go:
- * the make-up if there is one, otherwise nowhere yet (the teacher picks a date).
- * `testDate` can be any date form; `matches(a, b)` compares two dates as days.
- */
-export function testMoveFor(assignment, cancelledDate, makeupDate, matches) {
-    const test = assignment?.testData;
-    if (!test?.date || typeof matches !== 'function' || !matches(test.date, cancelledDate)) return null;
-    return { title: test.title || 'Test', from: cancelledDate, to: makeupDate || null };
-}
-
 const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_EL = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -161,28 +150,6 @@ export function lessonDayLabel(dmy, lang = 'en') {
     if (!d) return String(dmy || '');
     if (lang === 'el') return `${WEEKDAYS_EL[d.getDay()]} ${d.getDate()} ${MONTHS_EL[d.getMonth()]}`;
     return `${WEEKDAYS_EN[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS_EN[d.getMonth()]}`;
-}
-
-/**
- * For the Family Portal (functions/index.js builds the same shape): the class's lesson changes
- * near today, never naming anyone. Each: { date: ISO, kind: 'cancelled'|'makeup', reason, makeupFor, makeupDate, timeStart }.
- */
-export function familyLessonChanges(classId, overrides = [], today = new Date(), { back = 7, ahead = 21 } = {}) {
-    const start = new Date(today); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - back);
-    const end = new Date(today); end.setHours(0, 0, 0, 0); end.setDate(end.getDate() + ahead);
-    const out = [];
-    overridesFor(classId, overrides).forEach((o) => {
-        const d = dmyToDate(o.date);
-        if (!d || d < start || d > end) return;
-        const change = describeLessonChange(classId, o.date, overrides);
-        if (!change) return;
-        if (o.type === 'cancelled' && change.kind === 'cancelled') {
-            out.push({ date: dmyToIso(o.date), kind: 'cancelled', reason: change.reason || '', makeupDate: dmyToIso(change.makeupDate) });
-        } else if (o.type === 'one-time' && change.kind !== 'cancelled') {
-            out.push({ date: dmyToIso(o.date), kind: change.kind, makeupFor: change.kind === 'makeup' ? dmyToIso(change.makeupFor) : '', timeStart: String(o.timeStart || '') });
-        }
-    });
-    return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 // ───────────────────── Lessons that move into another month ─────────────────────

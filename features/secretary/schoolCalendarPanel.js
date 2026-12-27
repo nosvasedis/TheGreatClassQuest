@@ -26,13 +26,6 @@ const MODES = [
     { mode: 'off', label: 'Hide' },
 ];
 
-const KIND_LABELS = {
-    closure: 'Holiday',
-    school: 'School celebration',
-    observance: 'Fun day',
-    local: 'Local feast',
-};
-
 function schoolYearStart(now = new Date()) {
     return now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
 }

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     REMOTE_COMMAND_TYPES, validateCommand, createCommandLedger, isStaleCommand, isHostLive,
-    makeSessionCode, makeSessionId, parseWandLink, buildWandLink, runeForCodeChar,
+    makeSessionCode, makeSessionId, buildWandLink, runeForCodeChar,
     classifyFlick, slingshotPower, SLINGSHOT_MIN_POWER, createShakeDetector,
     cleanPadLabel, buildPadActions, buildStageSummary, stageFingerprint,
     createShowdown, scoreShowdown, showdownStandings, showdownWinners, showdownBarLevels, showdownPanel,
     undoOffer, awardWithout, UNDO_MS,
-    isGrowthLeague, formatTimerClock, timerFraction, CAST_TAB_IDS
+    isGrowthLeague, formatTimerClock, CAST_TAB_IDS
 } from '../features/questRemote/remoteCore.mjs';
 import { showdownHtml, showdownFinaleHtml, growthFlower, bindingHtml, timerHtml } from '../features/questRemote/remoteStageView.mjs';
 import { stageHtml, showHtml, starsHtml, awardSheetHtml } from '../features/questRemote/remoteWandView.mjs';
@@ -85,9 +85,6 @@ test('codes, ids and links', () => {
     assert.match(id, /^[a-z0-9]{6,40}$/);
     const link = buildWandLink('https://x.dev/', '/', id, 'school-b');
     assert.equal(link, `https://x.dev/#school=school-b&wand=${id}`);
-    assert.equal(parseWandLink(new URL(link).hash), id);
-    assert.equal(parseWandLink('', `?wand=${id}`), id);
-    assert.equal(parseWandLink('#wand=../../evil'), '');
     assert.equal(buildWandLink('https://x.dev', '/', id), `https://x.dev/#wand=${id}`);
 });
 
@@ -206,8 +203,6 @@ test('timers', () => {
     assert.equal(formatTimerClock(65_000), '1:05');
     assert.equal(formatTimerClock(9_100), '0:10');
     assert.equal(formatTimerClock(-5), '0:00');
-    assert.equal(timerFraction(5, 10), 0.5);
-    assert.equal(timerFraction(1, 0), 0);
     assert.match(timerHtml({ label: 'Think', seconds: 30 }), /0:30/);
 });
 
@@ -842,8 +837,8 @@ test('Showdown: several teams score in one tap (one Undo), and the new games pla
     let sv = core.createShowdown(teams(3), { rules: { mode: 'survivor', lives: 2 } });
     assert.deepEqual(sv.teams.map((t) => t.lives), [2, 2, 2]);
     assert.deepEqual(core.showdownWinners(sv), [], 'nothing has happened yet');
-    sv = core.missShowdown(sv, 1);
-    sv = core.missShowdown(sv, 1);
+    sv = core.missShowdownTeams(sv, [1]);
+    sv = core.missShowdownTeams(sv, [1]);
     assert.equal(sv.teams[1].out, true);
     assert.equal(sv.lastGain.out, true);
     assert.equal(core.scoreShowdown(sv, 1, 1).teams[1].score, 0, 'an out team cannot score');
@@ -853,13 +848,13 @@ test('Showdown: several teams score in one tap (one Undo), and the new games pla
     sv = core.missShowdownTeams(sv, [0, 2]);
     assert.equal(sv.lastGain.saved, true);
     assert.deepEqual(sv.teams.map((t) => [t.lives, t.out]), [[1, false], [0, true], [1, false]]);
-    sv = core.missShowdown(sv, 2);
+    sv = core.missShowdownTeams(sv, [2]);
     assert.equal(sv.reached, true);
     assert.deepEqual(core.showdownWinners(sv), [0]);
     sv = core.undoShowdown(sv);
     assert.deepEqual(sv.teams.map((t) => t.out), [false, true, false], 'Undo gives the heart back');
     assert.match(view.showdownHtml(sv, {}), /qr-lane__hearts[\s\S]*is-out[\s\S]*qr-lane__stamp/);
-    assert.equal(core.missShowdown(core.createShowdown(teams(2)), 0).teams[0].lives, 0, 'no misses outside Survivor');
+    assert.equal(core.missShowdownTeams(core.createShowdown(teams(2)), [0]).teams[0].lives, 0, 'no misses outside Survivor');
 
     // Treasure: every point opens a chest; a seeded roll is repeatable
     const seq = (values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -961,10 +956,10 @@ test('Showdown hot seat: every hero once a lap, a fresh order each lap, so the p
     assert.equal(core.showdownAnswerer(core.undoShowdown(moved), 0), before);
     // a knocked-out team has nobody at the microphone
     let sv = core.createShowdown(teams, { rules: { hotseat: true, mode: 'survivor', lives: 1 } });
-    sv = core.missShowdown(sv, 1);
+    sv = core.missShowdownTeams(sv, [1]);
     assert.equal(core.showdownAnswerer(sv, 1), '');
     // Survivor bars are the hearts left; every game has its own title card
-    const sv2 = core.missShowdown(core.createShowdown(teams, { rules: { mode: 'survivor', lives: 4 } }), 0);
+    const sv2 = core.missShowdownTeams(core.createShowdown(teams, { rules: { mode: 'survivor', lives: 4 } }), [0]);
     assert.deepEqual(core.showdownBarLevels(sv2), [0.75, 1]);
     for (const mode of ['race', 'tug', 'survivor', 'treasure']) {
         const html = view.modeSplashHtml(core.createShowdown(teams, { rules: { mode } }));
@@ -1037,9 +1032,9 @@ test('Showdown finishing order: who got there first, a race for 2nd and 3rd, Sur
     // Survivor: the fallen finish in the order they fell (the last one knocked out comes 2nd)
     let sv = core.createShowdown(teams(4), { rules: { mode: 'survivor', lives: 1 } });
     sv = core.scoreShowdown(sv, 1, 3);
-    sv = core.missShowdown(sv, 1);
-    sv = core.missShowdown(sv, 3);
-    sv = core.missShowdown(sv, 0);
+    sv = core.missShowdownTeams(sv, [1]);
+    sv = core.missShowdownTeams(sv, [3]);
+    sv = core.missShowdownTeams(sv, [0]);
     assert.equal(sv.reached, true);
     assert.deepEqual(places(sv), [[2, 1], [0, 2], [3, 3], [1, 4]], 'points never save a team that fell first');
     assert.match(view.showdownFinaleHtml(core.finishShowdown(sv), {}), /last to fall/);

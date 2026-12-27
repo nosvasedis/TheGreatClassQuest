@@ -278,11 +278,6 @@ export function setCeremonyMuted(muted) {
     }
 }
 
-export function toggleCeremonyMute() {
-    setCeremonyMuted(!ceremonyMuted);
-    return ceremonyMuted;
-}
-
 export function stopAllCeremonyAudio() {
     if (soundsReady) {
         try {

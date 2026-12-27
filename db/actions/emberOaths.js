@@ -1,6 +1,6 @@
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
-import { db, doc, collection, query, where, getDocs, getDoc, onSnapshot, runTransaction, serverTimestamp, addDoc, updateDoc, increment } from '../../firebase.js';
+import { db, doc, collection, query, where, getDocs, getDoc, onSnapshot, runTransaction, serverTimestamp, addDoc, increment } from '../../firebase.js';
 import { canUseFeature } from '../../utils/subscription.js';
 import { getLocalIsoDateString as getTodayDateString, getMonthKey } from '../../utils.js';
 import { createOathDraft, evaluateOathEvidence, addOathCheckIn, checkInDay, dedupeEvidence, buildOathKeepsake } from '../../features/emberOathCore.mjs';
@@ -191,10 +191,4 @@ export async function releaseEmberOath(id) {
         if (oath.status !== 'active') throw new Error('Only a growing promise can be let go.');
         tx.update(ref, { status: 'released', updatedAt: serverTimestamp() });
     });
-}
-export async function setClassCampfireEnabled(classId, enabled) {
-    oathContext();
-    if (!state.get('allTeachersClasses').some(c => c.id === classId)) throw new Error('Choose your class.');
-    await updateDoc(doc(db, dataPath('classes'), classId), { campfireEnabled: !!enabled });
-    state.setAllTeachersClasses(state.get('allTeachersClasses').map(c => c.id === classId ? { ...c, campfireEnabled: !!enabled } : c));
 }

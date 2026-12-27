@@ -17,7 +17,6 @@ export const GUESTS = Object.freeze([
     G('ladybird', 'ladybird', 'red', 'wings', 'spots', 'crown'), G('donkey', 'donkey', 'grey', 'ears', 'flower', 'spots'),
     G('bull', 'bull', 'brown', 'horns', 'balloon', 'crown'), G('mouse', 'mouse', 'grey', 'scarf', 'lollipop', 'crown')
 ]);
-export const COLOURS = Object.freeze(['white', 'brown', 'green', 'orange', 'grey', 'red']);
 export const guestById = (id) => GUESTS.find((g) => g.id === id) || null;
 /** Does this guest fit the clue ("hat", or a colour)? */
 export const fits = (guest, clue) => guest.colour === clue || guest.has.includes(clue);

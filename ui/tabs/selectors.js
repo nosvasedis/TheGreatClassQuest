@@ -5,7 +5,6 @@ import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { normalizeQuestType } from '../../features/specialQuestEngine.js';
-import { getAwardLogMonthlyStarCredit } from '../../features/awardLogReasonMeta.js';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
 import { getDayAgenda } from '../../utils/calendarDay.js';
 import { escapeHtml } from '../../features/roles/shared.js';
@@ -34,26 +33,6 @@ export function findAndSetCurrentClass(targetSelectId = null) {
     }
 }
 
-export function populateCalendarStars(logSource) {
-    if (!logSource || logSource.length === 0) return;
-
-    const logsByDate = logSource.reduce((acc, log) => {
-        const date = log.date;
-        if (!acc[date]) {
-            acc[date] = 0;
-        }
-        acc[date] += getAwardLogMonthlyStarCredit(log);
-        return acc;
-    }, {});
-
-    for (const [dateString, totalStars] of Object.entries(logsByDate)) {
-        const dayCell = document.querySelector(`.calendar-day-cell[data-date="${dateString}"]`);
-        const head = dayCell?.querySelector('.qc-day__head');
-        if (!head || totalStars <= 0) continue;
-        head.querySelector('.calendar-star-count')?.remove();
-        head.insertAdjacentHTML('beforeend', `<span class="calendar-star-count qc-day__stars"><i class="fas fa-star" aria-hidden="true"></i>${formatStarCount(totalStars)}</span>`);
-    }
-}
 
 function isMobileCalendarMode() {
     return typeof document !== 'undefined' && document.body?.classList.contains('gcq-mobile');

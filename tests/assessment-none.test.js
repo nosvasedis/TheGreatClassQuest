@@ -55,7 +55,7 @@ test('forceEarlyLeagueNone overlays saved Pre-Junior tests until migration is co
 });
 
 test('class overrides for early leagues are forced off until the none-migration flag is set', async () => {
-  const { resolveAssessmentConfig, classUsesTests, classUsesDictations, classUsesAnyAssessments } = await import('../features/assessmentConfig.js');
+  const { resolveAssessmentConfig, classUsesTests, classUsesDictations } = await import('../features/assessmentConfig.js');
   const schoolDefaults = {
     'Pre-Junior': {
       tests: { mode: 'numeric', maxScore: 40 },
@@ -76,7 +76,6 @@ test('class overrides for early leagues are forced off until the none-migration 
   assert.equal(overlay.dictations.mode, 'none');
   assert.equal(classUsesTests(classData, schoolDefaults, { earlyLeagueNoneMigrationComplete: false }), false);
   assert.equal(classUsesDictations(classData, schoolDefaults, { earlyLeagueNoneMigrationComplete: false }), false);
-  assert.equal(classUsesAnyAssessments(classData, schoolDefaults, { earlyLeagueNoneMigrationComplete: false }), false);
 
   const after = resolveAssessmentConfig(classData, schoolDefaults, { earlyLeagueNoneMigrationComplete: true });
   assert.equal(after.tests.mode, 'numeric');
@@ -87,49 +86,6 @@ test('class overrides for early leagues are forced off until the none-migration 
 test('describeAssessmentScheme labels none as Not used', async () => {
   const { describeAssessmentScheme } = await import('../features/assessmentConfig.js');
   assert.equal(describeAssessmentScheme({ mode: 'none' }), 'Not used');
-});
-
-test('weighted average ignores a disabled type and is null when both are unused', async () => {
-  const { getWeightedAcademicAverage } = await import('../features/assessmentConfig.js');
-  const classData = {
-    questLevel: 'A',
-    assessmentConfig: {
-      inheritSchoolDefaults: false,
-      tests: { mode: 'none' },
-      dictations: { mode: 'numeric', maxScore: 100 }
-    }
-  };
-  const schoolDefaults = {
-    A: {
-      tests: { mode: 'numeric', maxScore: 100 },
-      dictations: { mode: 'numeric', maxScore: 100 }
-    }
-  };
-  const avg = getWeightedAcademicAverage(
-    [{ type: 'test', scoreNumeric: 100, maxScore: 100, gradingSnapshot: { mode: 'numeric', maxScore: 100 } }],
-    [{ type: 'dictation', scoreNumeric: 50, maxScore: 100, gradingSnapshot: { mode: 'numeric', maxScore: 100 } }],
-    classData,
-    schoolDefaults,
-    { earlyLeagueNoneMigrationComplete: true }
-  );
-  assert.equal(avg, 50);
-
-  const noneClass = {
-    questLevel: 'Pre-Junior',
-    assessmentConfig: {
-      inheritSchoolDefaults: false,
-      tests: { mode: 'none' },
-      dictations: { mode: 'none' }
-    }
-  };
-  const noneAvg = getWeightedAcademicAverage(
-    [{ type: 'test', scoreNumeric: 100, maxScore: 40, gradingSnapshot: { mode: 'numeric', maxScore: 40 } }],
-    [{ type: 'dictation', scoreNumeric: 100, maxScore: 100, gradingSnapshot: { mode: 'numeric', maxScore: 100 } }],
-    noneClass,
-    { 'Pre-Junior': { tests: { mode: 'none' }, dictations: { mode: 'none' } } },
-    { earlyLeagueNoneMigrationComplete: true }
-  );
-  assert.equal(noneAvg, null);
 });
 
 test('createAssessmentScorePayload refuses a disabled assessment type', async () => {

@@ -650,7 +650,3 @@ export function refreshStudentWizardIfOpen() {
     paintWizard();
 }
 
-export function isStudentWizardOpen() {
-    const modal = document.getElementById(WIZARD_ID);
-    return Boolean(modal && !modal.classList.contains('hidden'));
-}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAGUE_SHELVES, leagueWordTopics, leagueGrammar, leagueGrammarIds, findBankWord, wordsForTopics } from '../features/leagueTopics/index.mjs';
+import { LEAGUE_SHELVES, leagueWordTopics, leagueGrammar, leagueGrammarIds, findBankWord } from '../features/leagueTopics/index.mjs';
 import { FORGE_PATTERNS } from '../features/grammarForge/index.mjs';
 
 test('every league has word topics to tap, with a meaning for every word and an example from Junior A up', () => {
@@ -29,7 +29,6 @@ test('grammar to tap is grammar the Forge knows; a league can go back, never ahe
 
 test('words are found by topic, and a known word brings its meaning', () => {
     const [first] = leagueWordTopics('B');
-    assert.equal(wordsForTopics('B', [first.id]).length, first.words.length);
     assert.equal(findBankWord(first.words[0].w.toUpperCase(), 'B').gr, first.words[0].gr);
     assert.equal(findBankWord('zzzz', 'B'), null);
 });

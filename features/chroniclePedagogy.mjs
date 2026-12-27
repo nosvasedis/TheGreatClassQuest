@@ -168,8 +168,6 @@ export function guidanceFor(themeId, language = adviceLanguage()) {
     return g ? g[language] || g.en : null;
 }
 
-export const GUIDED_THEMES = Object.keys(G);
-
 /** The names of the parts, as the pages show them. */
 export const GUIDANCE_PARTS = [
     { id: 'under', icon: 'glass', label: 'What may be under it', labelEl: 'Τι μπορεί να κρύβεται' },

@@ -237,7 +237,3 @@ function enableNarration() {
     };
 }
 
-export function closeStoryReader() {
-    stopNarration();
-    modals.hideModal('storybook-viewer-modal');
-}

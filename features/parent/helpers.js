@@ -174,14 +174,6 @@ export function relativeDay(value) {
     return shortDate(value);
 }
 
-/** "today", "tomorrow" or "on Friday", for sentences about what is coming. */
-export function whenPhrase(value) {
-    const diff = daysFromToday(value);
-    if (diff === 0) return tr('today', 'σήμερα');
-    if (diff === 1) return tr('tomorrow', 'αύριο');
-    return onWeekday(value);
-}
-
 export function countdownLabel(value) {
     const diff = daysFromToday(value);
     if (diff === null) return '';
@@ -461,6 +453,3 @@ export function sinceLastVisit(snapshot = getSnapshot()) {
     };
 }
 
-export function resetVisitBaseline() {
-    visitBaseline = null;
-}

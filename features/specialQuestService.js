@@ -1,6 +1,6 @@
 import { db, doc, collection, getDoc, getDocs, query, where, updateDoc, runTransaction, serverTimestamp, increment } from '../firebase.js';
 import * as state from '../state.js';
-import { createQuestEventDocument, getDefaultProgress, normalizeLegacyQuestEvent, reduceQuestProgress, canCompleteRun, isSpecialQuestType } from './specialQuestEngine.js';
+import { getDefaultProgress, normalizeLegacyQuestEvent, reduceQuestProgress, canCompleteRun, isSpecialQuestType } from './specialQuestEngine.js';
 import { withActiveScoreYear, withSchoolYear } from '../utils/schoolYear.js';
 import { getLiveYearGold, getLiveYearGoldContextFromState } from '../utils/yearGold.js';
 import { updateGuildScores } from './guildScoring.js';
@@ -279,9 +279,6 @@ export async function reverseQuestCompletion(eventId, { reversedBy = state.get('
     return { reversalActionId: reverseId };
 }
 
-export function questEventForType(type, overrides = {}) {
-    return createQuestEventDocument({ type, ...overrides });
-}
 
 const IDEMPOTENT_EFFECTS_VERSION = 2;
 

@@ -47,19 +47,3 @@ export function setBusyState(button, isBusy, busyLabel) {
         : button.dataset.idleHtml;
 }
 
-export function renderTabHero({ icon, iconColor = 'text-indigo-500', title, subtitle }) {
-    return `
-        <div class="role-tab-hero text-center mb-6 card-appear">
-            <i class="fas ${icon} ${iconColor} text-5xl floating-icon"></i>
-            <h2 class="font-title text-4xl md:text-5xl text-gray-700 mt-2 bottom-nav-tab-title">${title}</h2>
-            ${subtitle ? `<p class="text-lg text-gray-600 mt-2 max-w-xl mx-auto">${subtitle}</p>` : ''}
-        </div>
-    `;
-}
-
-export function greetingTime() {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Morning';
-    if (hour < 17) return 'Afternoon';
-    return 'Evening';
-}

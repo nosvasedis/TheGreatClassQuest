@@ -256,10 +256,6 @@ export function buildFamiliarInitData(typeId, currentTotalStars, studentId = '',
     };
 }
 
-export function checkHatchOrLevelUp(studentId) {
-    return reconcileFamiliarLifecycle(studentId, { announce: true, source: 'stars' });
-}
-
 export function reconcileFamiliarLifecycle(studentId, options = {}) {
     const existing = familiarOps.get(studentId);
     if (existing) return existing;

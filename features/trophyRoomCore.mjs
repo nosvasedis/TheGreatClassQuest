@@ -88,21 +88,6 @@ export function buildTrophySatchel(inventory, { isUsable = () => false, present 
     };
 }
 
-/**
- * A short look inside the satchel (the Hero Stage under an enlarged portrait): every relic,
- * the newest treasures up to `treasureLimit`, and how many more wait in the Satchel modal.
- */
-export function previewTrophySatchel(satchel, { treasureLimit = 8 } = {}) {
-    const relics = Array.isArray(satchel?.relics) ? satchel.relics : [];
-    const treasures = Array.isArray(satchel?.treasures) ? satchel.treasures : [];
-    const limit = Math.max(0, Math.floor(Number(treasureLimit) || 0));
-    return {
-        relics,
-        treasures: treasures.slice(0, limit),
-        moreTreasures: Math.max(0, treasures.length - limit),
-    };
-}
-
 /** Counts for the hero list: how many items, and how many can be used right now. */
 export function summarizeSatchel(inventory, { isUsable = () => false } = {}) {
     const list = Array.isArray(inventory) ? inventory.filter((item) => item && item.name) : [];

@@ -65,7 +65,7 @@ export function rescueDayBannerHtml(date, { compact = false } = {}) {
     const options = rescueCalendarOptions();
     const rescueDay = rescueDayOf(date, options);
     let rescue = rescueDay?.rescue || null;
-    let line = '';
+    let line;
     if (rescueDay) line = rescueDay.first ? `It starts today. ${rescue.season.task}.` : rescueDay.last ? 'The last day. After the last lesson we see how it ends.' : `Day ${rescueDay.dayNumber} of ${WEEK_DAYS}. One mission in this lesson.`;
     else {
         rescue = [0, 1].flatMap((n) => rescuesInMonth(date.getFullYear(), date.getMonth() + n, options))

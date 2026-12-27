@@ -40,9 +40,3 @@ export async function saveCeremonyPlayback(classId, monthKey, playback) {
   await updateDoc(ref, { playback: { ...playback, updatedAt: serverTimestamp() } });
 }
 
-export async function createCeremonyCorrection(input, correctionReason) {
-  if (!String(correctionReason || '').trim()) throw new Error('A correction reason is required.');
-  const previousId = ceremonySnapshotId(input.classId, input.monthKey); const previous = await getDoc(doc(db, dataPath('ceremony_snapshots'), previousId));
-  const version = Number(previous.data()?.snapshotVersion || 1) + 1;
-  return prepareCeremonySnapshot({ ...input, snapshotVersion: version, correctionReason, snapshotId: `${previousId}__v${version}` });
-}

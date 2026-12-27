@@ -4,7 +4,7 @@ import { quietly } from '../utils/runtimeMetrics.js';
 import { db, collection, query, where, getDocs, getDocsFromCache, countDocs, orderBy } from '../firebase.js';
 import { createMonthRowsReader, isSettledMonth } from '../features/finishedMonthsCore.mjs';
 import { trustedStore } from '../utils/deviceCache.js';
-import { parseDDMMYYYY, getLocalIsoDateString } from '../utils.js';
+import { parseDDMMYYYY } from '../utils.js';
 import * as state from '../state.js';
 import { PUBLIC_DATA_PATH } from '../utils/tenant.mjs';
 
@@ -211,33 +211,6 @@ export async function fetchAttendanceForMonth(classId, year, month, options = {}
 }
 
 // --- TRIAL HISTORY FUNCTIONS ---
-
-export async function fetchTrialsForMonth(classId, monthKey, options = {}) {
-    const [monthYear, monthNumber] = String(monthKey).split('-').map(Number);
-    const startDate = new Date(monthYear, monthNumber - 1, 1);
-    const endDate = new Date(startDate.getFullYear(), startDate.getMonth() + 1, 0);
-
-    const startDateString = getLocalIsoDateString(startDate); 
-    const endDateString = getLocalIsoDateString(endDate);     
-
-    const publicDataPath = PUBLIC_DATA_PATH;
-    const trialsQuery = query(
-        collection(db, `${publicDataPath}/written_scores`),
-        ...yearWhere(options),
-        where("classId", "==", classId),
-        where("date", ">=", startDateString),
-        where("date", "<=", endDateString),
-        orderBy("date", "desc")
-    );
-    
-    try {
-        const snapshot = await getDocs(trialsQuery);
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    } catch (error) {
-        console.error(`Error fetching trials for month ${monthKey}:`, error);
-        return [];
-    }
-}
 
 export async function fetchAdventureLogsForMonth(classId, year, month, options = {}) {
     const startDate = new Date(year, month - 1, 1);

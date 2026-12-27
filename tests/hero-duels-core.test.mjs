@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     createDuels, normalizeDuels, startDuel, scoreDuel, crownDuel, cancelDuel, duelLeaders, duelGains,
-    teamTotals, heroStandings, suggestDuel, duelsFinale, rewardIds, moveToTeam, waitingHeroes, teamIndexOf
+    teamTotals, heroStandings, suggestDuel, duelsFinale, rewardIds, waitingHeroes, teamIndexOf
 } from '../features/heroDuelsCore.mjs';
 
 const heroes = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -74,9 +74,6 @@ test('big teams: duel points bank to the duellists’ teams, places shared on a 
     assert.equal(t[0].points, 4);
     assert.equal(t[1].points, 1);
     assert.deepEqual(t.map((x) => x.place), [1, 2]);
-    g = moveToTeam(g, 'a', 1);
-    assert.equal(teamIndexOf(g, 'a'), 1);
-    assert.deepEqual(teamTotals(g).map((x) => x.points), [0, 5]);
 });
 
 test('suggestDuel picks who has duelled least, one from each team, not the last duellists', () => {

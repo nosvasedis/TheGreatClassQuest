@@ -462,9 +462,4 @@ export function openLessonChange(options = {}) {
     root.querySelector('.lc-slip')?.focus?.();
 }
 
-/** Re-draw an open slip when the schedule changes underneath it. */
-export function refreshLessonChange() {
-    if (slip && !slip.saving) render();
-}
-
 export { findMakeupFor };

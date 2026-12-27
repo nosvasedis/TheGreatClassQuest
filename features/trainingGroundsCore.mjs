@@ -376,7 +376,7 @@ export function buildHoard(content, league, level, { mode = 'vanish', themeId = 
     const treasures = pool.slice(0, settings.count).map((t, i) => ({ id: `t${i}`, emoji: t.emoji, word: t.word }));
     const extras = pool.slice(settings.count, settings.count + extraCount).map((t, i) => ({ id: `x${i}`, emoji: t.emoji, word: t.word }));
     let answerIds = [];
-    let after = [];
+    let after;
     if (mode === 'intruder') {
         answerIds = extras.map((t) => t.id);
         after = settings.shuffle ? shuffled(treasures, rng) : [...treasures];

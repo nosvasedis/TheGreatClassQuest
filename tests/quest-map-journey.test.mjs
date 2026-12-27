@@ -10,8 +10,7 @@ import {
     measureTrail,
     nearestOnRoad,
     trailPath,
-    trailPoints,
-    worldToFrame
+    trailPoints
 } from '../features/questWorld/mapJourney.mjs';
 import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
 
@@ -92,8 +91,7 @@ test('the camera can centre a place, as far as the edges allow', () => {
     const w = 1600;
     const h = 900;
     const camera = cameraOn(800, 450, 2, w, h);
-    const centre = worldToFrame(800, 450, camera, w, h);
-    assert.ok(Math.abs(centre.x - 800) < 1e-6 && Math.abs(centre.y - 450) < 1e-6);
+    assert.deepEqual([800 * camera.zoom + camera.x, 450 * camera.zoom + camera.y], [800, 450]);
     const corner = cameraOn(0, 0, 2, w, h);
     assert.deepEqual({ x: corner.x, y: corner.y }, { x: 0, y: 0 }, 'a corner stays a corner');
 });

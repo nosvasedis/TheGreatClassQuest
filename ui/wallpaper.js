@@ -1605,7 +1605,7 @@ async function hydrateCard(type, classId, capabilities = getWallpaperCapabilitie
 
     const [baseType, dataId] = type.split(':');
     const baseObj = { id: type };
-    let content = null;
+    let content;
 
     // Get current class info for level-aware cards
     const cls = classId ? state.get('allSchoolClasses').find(c => c.id === classId) : null;

@@ -23,8 +23,8 @@ export async function handleCreateBounty() {
     const type = document.getElementById('bounty-type').value; // 'standard' or 'timer'
 
     let target = 0;
-    let reward = "";
-    let deadline = null;
+    let reward;
+    let deadline;
 
     if (type === 'standard') {
         target = parseInt(document.getElementById('bounty-target').value);

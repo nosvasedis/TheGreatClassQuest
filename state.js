@@ -276,15 +276,8 @@ export function setAllSchoolYears(years) {
     _notify("allSchoolYears");
     _syncSchoolYearOpeningDay();
 }
-export function setCurrentRolloverJob(job) {
-    state.currentRolloverJob = job || null;
-    _notify("currentRolloverJob");
-}
 export function getActiveSchoolYearKey() {
     return normalizeSchoolYearState(state.schoolYearState).activeYearKey;
-}
-export function getNextSchoolYearKey() {
-    return normalizeSchoolYearState(state.schoolYearState).nextYearKey;
 }
 export function getActiveSchoolYearDefinition() {
     const activeYearKey = getActiveSchoolYearKey();
@@ -457,12 +450,6 @@ export function setUnsubscribeSchoolSettings(func) {
 export function setUnsubscribeSchoolYearState(func) {
     state.unsubscribeSchoolYearState = func;
 }
-export function setUnsubscribeSchoolYears(func) {
-    state.unsubscribeSchoolYears = func;
-}
-export function setUnsubscribeRolloverJob(func) {
-    state.unsubscribeRolloverJob = func;
-}
 export function setHasLoadedCalendarHistory(val) {
     state.hasLoadedCalendarHistory = val;
 }
@@ -632,32 +619,11 @@ export function setGlobalSelectedLeague(league, isManual = false) {
     });
 }
 
-export function setIsProgrammaticSelection(value) {
-    state.isProgrammaticSelection = value;
-}
-export function setCeremonyState(newState) {
-    state.ceremonyState = newState;
-}
 export function setTodaysAwardLogs(logs) {
     state.todaysAwardLogs = logs;
 }
 export function setTodaysStars(stars) {
     state.todaysStars = stars;
-}
-export function setTodaysStarsDate(date) {
-    state.todaysStarsDate = date;
-}
-export function setCurrentManagingClassId(id) {
-    state.currentManagingClassId = id;
-}
-export function setStudentLeaderboardView(view) {
-    state.studentLeaderboardView = view;
-}
-export function setStudentStarMetric(metric) {
-    state.studentStarMetric = metric;
-}
-export function setStudentLeaderboardDisplay(display) {
-    state.studentLeaderboardDisplay = display;
 }
 export function setAllGuildScores(scores) {
     state.allGuildScores = scores;
@@ -667,26 +633,11 @@ export function setAllGuildScores(scores) {
 export function setCurrentlySelectedDayCell(cell) {
     state.currentlySelectedDayCell = cell;
 }
-export function setCurrentLogFilter(filter) {
-    state.currentLogFilter = filter;
-}
 export function setCurrentStoryData(data) {
     state.currentStoryData = data;
 }
-export function setUnsubscribeStoryData(data) {
-    state.unsubscribeStoryData = data;
-}
-export function setStoryWeaverLockedWord(word) {
-    state.storyWeaverLockedWord = word;
-}
 export function setAllCompletedStories(stories) {
     state.allCompletedStories = stories;
-}
-export function setCurrentStorybookAudio(audio) {
-    state.currentStorybookAudio = audio;
-}
-export function setAvatarMakerData(data) {
-    state.avatarMakerData = data;
 }
 export function setAttendanceViewDate(date) {
     state.attendanceViewDate = date;
@@ -740,10 +691,6 @@ export function setUnsubscribeQuestBounties(func) {
 }
 export function setUnsubscribeGuildScores(func) {
     state.unsubscribeGuildScores = func;
-}
-export function setGuildChampions(champions) {
-    state.guildChampions = champions;
-    _notify("guildChampions");
 }
 export function setUnsubscribeGuildChampions(func) {
     state.unsubscribeGuildChampions = func;

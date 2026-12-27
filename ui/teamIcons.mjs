@@ -549,11 +549,6 @@ export const TEAM_ICON_BODIES = Object.freeze({
         <circle cx="28.4" cy="4" r="1" fill="#fffbeb"/>`
 });
 
-/** Return the inner SVG paths for a team icon key, or null when unknown. */
-export function teamIconBody(icon) {
-    return TEAM_ICON_BODIES[icon] || null;
-}
-
 /**
  * Render a standalone `<svg>` for a team icon. Falls back to the raw escaped text if an unknown key
  * is passed. `className` defaults to `gcq-tico` so callers can size it cleanly via CSS (`1em`, etc.).
@@ -575,10 +570,3 @@ export function teamIconHtml(icon, opts) {
     return String(icon ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/** Embed a team icon inside an existing `<svg>` (e.g. Hero Duels hanging arena banners). */
-export function teamIconGroup(icon, { x = 0, y = 0, size = 32 } = {}) {
-    const body = TEAM_ICON_BODIES[icon];
-    if (!body) return '';
-    const s = size / 32;
-    return `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
-}

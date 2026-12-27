@@ -21,7 +21,7 @@
 // `late` marks a seal found in the year's history when Hero Seals first arrived (or
 // recognised later), so the diary never claims it happened today.
 
-import { TRAINING_REASONS, isTrainingAwardLog } from './trainingGroundsCore.mjs';
+import { isTrainingAwardLog } from './trainingGroundsCore.mjs';
 
 export const HERO_SEALS_VERSION = 2;
 /** Seals that rest on attendance: only lessons the Quest actually kept count for them. */
@@ -111,8 +111,6 @@ const GUILD_SEAL = {
 const GUILD_NAME = { dragon_flame: 'Dragon Flame', grizzly_might: 'Grizzly Might', owl_wisdom: 'Owl Wisdom', phoenix_rising: 'Phoenix Rising' };
 /** Drawn by the stars when nothing personal claims a wild slot. */
 const STAR_DRAWN = ['wild_early_light', 'wild_bright_day', 'wild_story_hero', 'wild_generous', 'wild_kindred', 'wild_chain', 'wild_training', 'wild_collector'];
-
-export const TRAINING_STAR_REASONS = TRAINING_REASONS;
 
 // ─── Small helpers ───────────────────────────────────────────────────────────
 

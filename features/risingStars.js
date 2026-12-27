@@ -64,12 +64,6 @@ export function peekRisingStar(classId, now = new Date()) {
     return found.has(key) ? found.get(key) : undefined;
 }
 
-/** True when this hero is their class's reigning Rising Star (from what is already known). */
-export function isReigningRisingStar(classId, studentId, now = new Date()) {
-    const star = peekRisingStar(classId, now);
-    return Boolean(star && star.id === studentId);
-}
-
 /** The reigning Rising Star of one class: { id, name, gain, starfalls, monthName } or null. */
 export async function getRisingStar(classId, now = new Date()) {
     if (!classId) return null;

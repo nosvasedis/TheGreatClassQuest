@@ -59,11 +59,6 @@ export function setTeamLook(raw, index, { name = '', emoji = '' } = {}) {
     return looks;
 }
 
-/** True when no slot is customised (nothing worth saving). */
-export function teamLooksAreDefault(raw) {
-    return normalizeTeamLooks(raw).every((l) => !l.name && !l.emoji);
-}
-
 function slotOf(index) {
     return ((Math.floor(Number(index)) || 0) % TEAM_BANNERS.length + TEAM_BANNERS.length) % TEAM_BANNERS.length;
 }
@@ -74,12 +69,6 @@ export function teamBanner(index, looks = null) {
     const own = looks ? normalizeTeamLooks(looks)[slotOf(index)] : null;
     if (!own || (!own.name && !own.emoji)) return base;
     return { ...base, name: own.name || base.name, short: own.name || base.short, emoji: own.emoji || base.emoji, custom: true };
-}
-
-/** A banner lookup for one class: (index) => banner, using the class's own team looks. */
-export function bannersFor(cls) {
-    const looks = cls?.teamLooks || null;
-    return (index) => teamBanner(index, looks);
 }
 
 /** The team count actually used: 2–6, and never more teams than children. */

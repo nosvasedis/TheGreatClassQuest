@@ -182,7 +182,7 @@ function allowedReturnUrl(value, allowedOrigins, fallback) {
   try {
     url = new URL(String(value));
   } catch (_) {
-    throw new Error('Billing return link is not valid.');
+    throw new Error('Billing return link is not valid.', { cause: _ });
   }
   if (!allowedOrigins.has(url.origin)) throw new Error('Billing return link is not allowed.');
   return url.toString();

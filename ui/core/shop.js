@@ -913,7 +913,7 @@ export async function updateShopStudentDisplay(studentId, { quiet = false, only 
         const isWardrobe = btn.dataset.type === 'wardrobe';
 
         // --- PRICE CALCULATION ---
-        let basePrice = 10;
+        let basePrice;
         if (isFamiliar) {
             basePrice = parseInt(btn.dataset.price || '40');
         } else if (isWardrobe) {

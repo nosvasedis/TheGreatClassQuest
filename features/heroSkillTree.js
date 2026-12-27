@@ -583,13 +583,6 @@ export function getHeroPathUnit(heroClass) {
     };
 }
 
-/** "3 boons given", "1 Respect star", "2.5 Trial stars". */
-export function formatHeroPathAmount(heroClass, amount) {
-    const unit = getHeroPathUnit(heroClass);
-    const n = Number(amount) || 0;
-    return `${Number.isInteger(n) ? n : n.toFixed(1)} ${n === 1 ? unit.one : unit.many}`;
-}
-
 /** Returns all chosen skill branch objects for a student (from heroSkills array). */
 export function getActiveSkills(heroClass, heroSkills = []) {
     const tree = HERO_SKILL_TREE[heroClass];
@@ -616,17 +609,6 @@ export function computeHeroLevel(heroClass, starsInReason) {
         else break;
     }
     return level;
-}
-
-/**
- * Returns stars needed for next level, or null if max level.
- */
-export function starsToNextLevel(heroClass, heroLevel, starsInReason) {
-    const tree = HERO_SKILL_TREE[heroClass];
-    if (!tree || heroLevel >= tree.levels.length) return null;
-    const nextThreshold = tree.levels[heroLevel]?.threshold;
-    if (!nextThreshold) return null;
-    return Math.max(0, nextThreshold - starsInReason);
 }
 
 /**
@@ -687,13 +669,3 @@ export function getOutwardEffects(heroClass, heroSkills, reason, difference) {
     return results;
 }
 
-/** Get branch object by its id, regardless of class/level. */
-export function getBranchById(branchId) {
-    for (const className of Object.keys(HERO_SKILL_TREE)) {
-        for (const lvl of HERO_SKILL_TREE[className].levels) {
-            const found = lvl.branches.find(b => b.id === branchId);
-            if (found) return found;
-        }
-    }
-    return null;
-}

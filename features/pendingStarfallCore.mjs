@@ -145,16 +145,3 @@ export function takePendingStarfalls(existing = [], ids = []) {
     return { taken, kept };
 }
 
-/**
- * Waiting Starfalls of one scholar in a calendar month, so monthly caps count them before
- * they are bestowed. `parseDate` turns a trial date string into a Date.
- */
-export function countPendingInMonth(entries = [], { studentId, trialType = null, kind = null, year, month, parseDate }) {
-    return (Array.isArray(entries) ? entries : []).filter((e) => {
-        if (!e || e.studentId !== studentId) return false;
-        if (trialType && e.trialType !== trialType) return false;
-        if (kind && (e.kind === 'growth' ? 'growth' : 'shine') !== kind) return false;
-        const d = typeof parseDate === 'function' ? parseDate(e.trialDate) : null;
-        return d && d.getFullYear() === year && d.getMonth() === month;
-    }).length;
-}

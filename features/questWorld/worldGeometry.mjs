@@ -8,8 +8,6 @@
  */
 
 import { QUEST_MAP_ZONES } from '../questMapZones.mjs';
-import { resolveDayPart, defaultSolarTimes } from '../../utils/dayPart.mjs';
-import { getSeasonInfo } from '../../ui/wallpaperDeck.mjs';
 
 export const WORLD_W = 1600;
 export const WORLD_H = 900;
@@ -268,15 +266,6 @@ export function scenePlan(tier, sprites = []) {
 }
 
 /**
- * The season the land is painted in: the app's own season (the Home and
- * projector season cards, ui/wallpaperDeck.mjs), so spring starts on 20 March,
- * summer on 21 June, autumn on 22 September and winter on 21 December.
- */
-export function seasonFor(time = Date.now()) {
-    return getSeasonInfo(new Date(time instanceof Date ? time.getTime() : Number(time))).key;
-}
-
-/**
  * How the land is painted for a sky (the app's shared sky scene: light = dawn |
  * day | golden | twilight | night, tone = fair | grey | rain | storm | snow |
  * fog | ice). The model is lit for `light`; under any sky but a fair one it is
@@ -309,11 +298,3 @@ export function landGrade(light = 'day', tone = 'fair') {
     };
 }
 
-/** Morning / afternoon / evening / night for the sky (same rule as the Home greeting). */
-export function dayPhase(now = Date.now(), solar = null) {
-    const time = now instanceof Date ? now.getTime() : Number(now);
-    const times = solar && Number.isFinite(solar.sunrise) && Number.isFinite(solar.sunset)
-        ? solar
-        : defaultSolarTimes(new Date(time));
-    return resolveDayPart(time, times.sunrise, times.sunset);
-}

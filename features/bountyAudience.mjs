@@ -18,10 +18,6 @@ export function normalizeAudience(source) {
     return { kind: 'class', guildId: null, studentIds: [], label: '' };
 }
 
-export function isGroupBounty(bounty) {
-    return normalizeAudience(bounty).kind !== 'class';
-}
-
 /** True when this student's stars count toward the bounty. */
 export function audienceIncludes(bounty, student) {
     if (!student) return false;
@@ -29,11 +25,6 @@ export function audienceIncludes(bounty, student) {
     if (audience.kind === 'guild') return student.guildId === audience.guildId;
     if (audience.kind === 'heroes') return audience.studentIds.includes(String(student.id));
     return true;
-}
-
-/** The students of a class that a bounty is for. */
-export function audienceMembers(bounty, classStudents = []) {
-    return (classStudents || []).filter((student) => audienceIncludes(bounty, student));
 }
 
 /**

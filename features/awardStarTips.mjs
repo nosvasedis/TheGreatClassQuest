@@ -73,7 +73,7 @@ export function buildAwardTodayTipHtml(data = {}) {
     const today = Number(data.today?.stars) || 0;
     const away = data.status === 'away';
     const sockets = [1, 2, 3].map((n) => `<i class="asky-socket${today >= n ? ' is-lit' : ''}" style="--i:${n}"></i>`).join('');
-    let page = '';
+    let page;
     if (away) page = lineHtml('raincloud', 'The sun waits for the next lesson');
     else if (today > 0) page = `<span class="asky-chips">${reasonChips(data.today.reasons)}</span>`;
     else if (data.status === 'returning') page = lineHtml('suncloud', 'Back from an absence: welcome them!');

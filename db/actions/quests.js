@@ -78,7 +78,7 @@ export async function handleSaveQuestAssignment() {
         ? `<i class="fas fa-spinner fa-spin mr-2"></i> Pinning the photocopies...`
         : `<i class="fas fa-spinner fa-spin mr-2"></i> Saving...`;
 
-    let photocopies = null;
+    let photocopies;
     try {
         photocopies = tray ? await tray.collectPhotocopiesForSave() : null;
     } catch (error) {
@@ -559,21 +559,13 @@ export async function retryAdventureLogGeneration(logId, options = {}) {
     const { canUseFeature } = await import('../../utils/subscription.js');
     if (!canUseFeature('eliteAI')) throw new Error('The AI Chronicler requires Elite.');
 
-    const existing = (state.get('allAdventureLogs') || []).find((l) => l.id === logId) || null;
     const logRef = doc(db, `${PUBLIC_DATA_PATH}/adventure_logs`, logId);
-    let resolvedLog = existing;
-    {
-        const snap = await getDoc(logRef);
-        if (!snap.exists()) {
-            showToast('Could not find that Adventure Log entry.', 'error');
-            return;
-        }
-        resolvedLog = { id: snap.id, ...snap.data() };
-    }
-    if (!resolvedLog) {
+    const snap = await getDoc(logRef);
+    if (!snap.exists()) {
         showToast('Could not find that Adventure Log entry.', 'error');
         return;
     }
+    const resolvedLog = { id: snap.id, ...snap.data() };
 
     const entryMode = String(resolvedLog?.entryMode || '').toLowerCase();
     if (entryMode !== 'ai') {

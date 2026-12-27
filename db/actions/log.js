@@ -274,66 +274,6 @@ export function handleDeleteTrial(trialId, onDeleted = null) {
 
 // === MODIFIED SECTION: Starfall Logic & Bulk Saving ===
 
-export async function handleAwardBonusStar(studentId, bonusAmount, trialType) {
-    playSound('star3');
-    const student = state.get('allStudents').find(s => s.id === studentId);
-    if (!student) return;
-    let levelUpInfo = null;
-    let finalBonus = bonusAmount;
-    let appliedGuildStars = Number(bonusAmount) || 0;
-
-    try {
-        await runTransaction(db, async (transaction) => {
-            const publicDataPath = PUBLIC_DATA_PATH;
-            const scoreRef = doc(db, `${publicDataPath}/student_scores`, studentId);
-            const scoreDoc = await transaction.get(scoreRef);
-
-            if (scoreDoc.exists()) {
-                const currentScoreData = scoreDoc.data();
-                // --- STARFALL CATALYST CHECK ---
-                if (currentScoreData.starfallCatalystActive) {
-                    finalBonus *= 2;
-                    transaction.update(scoreRef, { starfallCatalystActive: false });
-                }
-            }
-
-            const txResult = applyReasonAwardScoreTransaction(transaction, {
-                scoreRef,
-                studentId,
-                studentData: student,
-                scoreData: scoreDoc.exists() ? scoreDoc.data() : null,
-                reason: 'scholar_s_bonus',
-                awardedStars: finalBonus
-            });
-            levelUpInfo = txResult.levelUpInfo;
-            appliedGuildStars = txResult.totalStarsDelta || appliedGuildStars;
-
-            const newLogRef = doc(collection(db, `${publicDataPath}/award_log`));
-            const logData = withSchoolYear({
-                studentId,
-                classId: student.classId,
-                teacherId: state.get('currentUserId'),
-                stars: finalBonus,
-                appliedStarCredit: txResult.totalStarsDelta,
-                reason: "scholar_s_bonus",
-                note: buildShineStarfallNote({ trialType }),
-                date: getTodayDateString(),
-                createdAt: serverTimestamp(),
-                createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
-            }, state.getActiveSchoolYearKey());
-            transaction.set(newLogRef, logData);
-        });
-        updateGuildScores(studentId, appliedGuildStars, 'scholar_s_bonus').catch((e) => console.warn('Scholar Guild Glory update failed:', e));
-        applyAwardOutwardSkillEffects(studentId, student.classId, 'scholar_s_bonus', finalBonus).catch((e) => console.warn('Scholar outward skill effect failed:', e));
-        reconcileFamiliarLifecycle(studentId, { announce: true, source: 'trial-bonus' }).catch((e) => console.warn('Trial familiar reconciliation failed:', e));
-        showHeroLevelUpCelebration(levelUpInfo);
-        showToast(`✨ A Bonus has been bestowed upon ${student.name}! ✨`, 'success');
-    } catch (error) {
-        console.error("Scholar's Bonus transaction failed:", error);
-        showToast('Could not award the bonus star. Please try again.', 'error');
-    }
-}
-
 /** Resolves true once every bonus is saved, false if it failed (a waiting Starfall is then put back). */
 export async function handleBatchAwardBonus(students) {
     playSound('star3');
@@ -1051,24 +991,6 @@ export async function handleDeleteQuestEvent(eventId) {
         console.error("Error deleting event:", error);
         showToast('Could not delete event.', 'error');
     }
-}
-
-export async function handleCancelLesson(dateString, classId) {
-    const override = state.get('allScheduleOverrides').find(o => o.date === dateString && o.classId === classId);
-    try {
-        if (override && override.type === 'one-time') {
-            await deleteDoc(doc(db, `${PUBLIC_DATA_PATH}/schedule_overrides`, override.id));
-        } else {
-            await addDoc(collection(db, `${PUBLIC_DATA_PATH}/schedule_overrides`), withSchoolYear({
-                date: dateString, 
-                classId, 
-                type: 'cancelled', 
-                createdBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }, 
-                createdAt: serverTimestamp() 
-            }, state.getActiveSchoolYearKey()));
-        }
-        showToast("Lesson cancelled for this day.", "success");
-    } catch (e) { showToast("Error updating schedule.", "error"); }
 }
 
 export async function handleAddHolidayRange() {

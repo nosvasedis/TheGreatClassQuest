@@ -296,8 +296,3 @@ export function resolveScheduleEmptyState({
     return withNextLesson(EMPTY_STATES.heroes_camp);
 }
 
-/** Convenience for callers that already know today's DD-MM-YYYY. */
-export function resolveScheduleEmptyStateForDateString(dateString, options = {}) {
-    const parsed = parseFlexibleDate(dateString) || new Date();
-    return resolveScheduleEmptyState({ ...options, date: parsed });
-}

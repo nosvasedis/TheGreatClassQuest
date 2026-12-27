@@ -31,7 +31,7 @@ export async function requestCheckoutSession({ tier, interval = 'year', successU
         if (!data?.url) throw new Error('Stripe did not return a checkout link.');
         return data;
     } catch (error) {
-        throw new Error(billingErrorMessage(error));
+        throw new Error(billingErrorMessage(error), { cause: error });
     }
 }
 
@@ -42,6 +42,6 @@ export async function requestBillingPortal({ returnUrl } = {}) {
         if (!data?.url) throw new Error('Stripe did not return a portal link.');
         return data;
     } catch (error) {
-        throw new Error(billingErrorMessage(error));
+        throw new Error(billingErrorMessage(error), { cause: error });
     }
 }

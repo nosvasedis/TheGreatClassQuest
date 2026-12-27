@@ -442,11 +442,6 @@ export function getSchoolCalendar() {
     return current;
 }
 
-/** The raw stored `ranges` (School Office breaks plus calendar choices), for writers. */
-export function getSchoolCalendarRaw() {
-    return currentRaw;
-}
-
 /** The closures every class-day calculation should honour. */
 export function getEffectiveHolidayRanges() {
     return current.ranges;
@@ -464,11 +459,6 @@ export function getFeastsOn(iso, calendar = current) {
     const list = calendar.feastsByDay.get(day) || [];
     const milestone = milestoneOn(day);
     return milestone ? [...list, milestone] : list;
-}
-
-/** True when the School Office marked this date as a school day. */
-export function isOpenSchoolDay(iso, calendar = current) {
-    return calendar.openDays.has(toIsoDay(iso));
 }
 
 /** The looks a School Office break can take: the same themes as the built-in days. */

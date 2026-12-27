@@ -204,21 +204,6 @@ export function resolveTeacherBoonStatus({ boon = null, studentId = '', today = 
 /** A real percent, or NaN for null / undefined / '' (a "?" unmarkable trial has none; Number(null) would be 0). */
 const percentValue = (raw) => (raw === null || raw === undefined || raw === '' ? NaN : Number(raw));
 
-export function buildTrialSeries(scores = [], { percentFor, dateOf }) {
-    const time = (s) => dateOf(s)?.getTime?.() || 0;
-    const sorted = (Array.isArray(scores) ? scores : []).filter(Boolean).slice().sort((a, b) => time(a) - time(b));
-    const pct = (s) => {
-        const v = percentValue(percentFor(s));
-        return Number.isFinite(v) ? Math.round(v * 10) / 10 : null;
-    };
-    return {
-        points: sorted,
-        dates: sorted.map((s) => dateOf(s)),
-        tests: sorted.map((s) => (s.type === 'test' ? pct(s) : null)),
-        dictations: sorted.map((s) => (s.type === 'dictation' ? pct(s) : null)),
-    };
-}
-
 /** Best test by normalised percent (first one wins a tie); null when there are none. */
 export function pickBestTest(scores = [], percentFor) {
     let best = null;

@@ -37,17 +37,6 @@ export function addDays(isoDate, days) {
     return formatLocal(date);
 }
 
-/** ISO week key matching features/guildScoring.js#getISOWeekKey. */
-export function isoWeekKey(isoDate) {
-    const date = parseIsoDate(isoDate);
-    if (!date) return '';
-    const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-    utc.setUTCDate(utc.getUTCDate() + 4 - (utc.getUTCDay() || 7));
-    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
-    const weekNo = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
-    return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-}
-
 export function mondayFromIsoWeekKey(weekKey) {
     const match = String(weekKey || '').match(ISO_WEEK);
     if (!match) return '';

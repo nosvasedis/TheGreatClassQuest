@@ -4,11 +4,9 @@ import {
     describeLessonChange,
     findMakeupFor,
     lessonsAwaitingMakeup,
-    familyLessonChanges,
     lessonDayLabel,
     dmyToIso,
     isoToDmy,
-    testMoveFor,
 } from '../features/lessonChangesCore.mjs';
 import {
     getClassesOnDay,
@@ -17,7 +15,6 @@ import {
     getNextLessonDate,
     getPreviousLessonDate,
     getClassDayChronicleInsight,
-    datesMatch,
 } from '../utils.js';
 
 // The real case: a Mon/Thu class misses Monday 23 Nov 2026 and makes it up on Wednesday 25 Nov.
@@ -98,18 +95,12 @@ test('the attendance register knows why and when it was made up', () => {
 });
 
 test('families get dates only, nearest first', () => {
-    const out = familyLessonChanges('c1', [...overrides, { classId: 'c1', date: '01-01-2027', type: 'cancelled', reason: 'teacher', note: 'private' }], new Date(2026, 10, 24));
+    const out = familyLessonChangesFrom([...overrides, { classId: 'c1', date: '01-01-2027', type: 'cancelled', reason: 'teacher', note: 'private' }], new Date(2026, 10, 24));
     assert.deepEqual(out, [
         { date: '2026-11-23', kind: 'cancelled', reason: 'teacher', makeupDate: '2026-11-25' },
         { date: '2026-11-25', kind: 'makeup', makeupFor: '2026-11-23', timeStart: '18:30' },
     ]);
     assert.ok(!JSON.stringify(out).includes('private'));
-});
-
-test('a test set for the missed lesson moves to the make-up', () => {
-    const assignment = { testData: { date: '2026-11-23', title: 'Unit 3' } };
-    assert.deepEqual(testMoveFor(assignment, '23-11-2026', '25-11-2026', datesMatch), { title: 'Unit 3', from: '23-11-2026', to: '25-11-2026' });
-    assert.equal(testMoveFor(assignment, '26-11-2026', null, datesMatch), null);
 });
 
 test('labels and date forms', () => {
@@ -165,3 +156,6 @@ test('the slip can show the goal change before saving', () => {
     assert.equal(after.find((o) => o.makeupFor === '23-11-2026').date, '02-12-2026');
     assert.deepEqual(monthsTouchedByLessonChange(overrides, { classId: 'c1', missedDate: '23-11-2026', makeupDate: '02-12-2026' }), ['2026-11', '2026-12']);
 });
+import familyLessons from '../functions/familyLessons.cjs';
+
+const { familyLessonChangesFrom } = familyLessons;

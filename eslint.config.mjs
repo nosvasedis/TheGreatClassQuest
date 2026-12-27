@@ -1,15 +1,11 @@
-// ESLint (flat config). Warnings only for now: `npm run lint` never fails a build or a push.
-// The aim is to see real mistakes (an undefined name, an unreachable branch, a duplicate key)
-// and let the warning count fall over time. Tighten a rule to 'error' once its count is zero.
+// ESLint (flat config). It is here to see real mistakes: an undefined name, an unreachable branch, a duplicate key,
+// something left over that nothing uses. The count is zero, so every rule is an error and `npm run lint` fails on
+// the first new one (.github/workflows/checks.yml). A rare exception is written beside the line, with its reason.
 import js from '@eslint/js';
 import globals from 'globals';
 
-// ESLint 10 added these to `recommended`. Off for now so the count matches ESLint 9;
-// turn one on when there is time to clear its warnings.
-const NOT_YET = new Set(['no-useless-assignment', 'preserve-caught-error']);
-
-const recommendedAsWarnings = Object.fromEntries(
-    Object.keys(js.configs.recommended.rules).map((rule) => [rule, NOT_YET.has(rule) ? 'off' : 'warn'])
+const recommended = Object.fromEntries(
+    Object.keys(js.configs.recommended.rules).map((rule) => [rule, 'error'])
 );
 
 export default [
@@ -31,9 +27,9 @@ export default [
             },
         },
         rules: {
-            ...recommendedAsWarnings,
-            'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' }],
-            'no-empty': ['warn', { allowEmptyCatch: true }],
+            ...recommended,
+            'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^_' }],
+            'no-empty': ['error', { allowEmptyCatch: true }],
         },
     },
     {
@@ -44,7 +40,7 @@ export default [
     {
         files: ['**/*.cjs', 'functions/**/*.js'],
         languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
-        rules: { ...recommendedAsWarnings, 'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] },
+        rules: { ...recommended, 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] },
     },
     {
         // Playwright specs: code inside page.evaluate() runs in the browser.

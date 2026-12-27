@@ -10,8 +10,6 @@ export const DEFAULT_SCHOOL_NAME = 'Your School';
 // functions/avatarForge.js (the server-side save path).
 export const AVATAR_IMAGE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
-/** Canonical Storage path for a student portrait. The server derives the same path. */
-export const studentAvatarStoragePath = (studentId) => `avatars/${studentId}/avatar.webp`;
 // Browser uploads go one folder deeper, into the uploading teacher's own folder (see storage.rules).
 export const studentAvatarUploadPath = (studentId, uid) => `avatars/${studentId}/${uid}/avatar.webp`;
 
@@ -96,16 +94,12 @@ export const AI_TEXT_PROVIDERS = (() => {
     return providers;
 })();
 
-/** Billing: base URL of your billing backend (Stripe checkout). When set, upgrade prompts show an "Upgrade" button that redirects to Stripe. Leave empty to keep "Contact me to upgrade". */
-export const BILLING_BASE_URL = (typeof window !== 'undefined' && window.__GCQ_BILLING_BASE_URL__) || '';
-/** Billing: school id passed to create-checkout-session. If empty, uses firebaseConfig.projectId. */
-export const BILLING_SCHOOL_ID = (typeof window !== 'undefined' && window.__GCQ_BILLING_SCHOOL_ID__) || '';
 /** Firebase Functions region for the privileged admin runtime. */
 export const FIREBASE_FUNCTIONS_REGION = (typeof window !== 'undefined' && window.__GCQ_FIREBASE_FUNCTIONS_REGION__) || 'europe-west1';
 export const APP_CHECK_SITE_KEY = (typeof window !== 'undefined' && window.__GCQ_APP_CHECK_SITE_KEY__) || '';
 /**
  * Which database this browser's offline copy belongs to. Change it only when the database itself
- * is replaced (the move to Europe: tools/DATA_MOVE_TO_EUROPE.md, then 'europe-west1'); every
+ * is replaced (as in the move to Europe, tools/DATA_MOVE_TO_EUROPE.md); every
  * device then drops its offline copy once and downloads it fresh (utils/firestoreCacheEpoch.mjs).
  */
 export const FIRESTORE_DATA_EPOCH = 'europe-west1';
@@ -184,7 +178,6 @@ export const EARLY_LEAGUES = QUEST_LEAGUE_DEFINITIONS
 
 // ─── Glory Currency (Guild scoring) ──────────────────────────────────────────
 export const GLORY_PER_STAR = 2;
-export const GLORY_EMOJI = '⚜️';
 
 /** Fortune's Wheel segment rarity weights (probability out of 100) */
 export const WHEEL_RARITY_WEIGHTS = {
@@ -279,14 +272,6 @@ export {
     filterClassLogoCatalog,
     isKnownClassLogo
 } from './classLogos.js';
-
-export const titleGradients = [
-    'from-purple-600 to-pink-500',
-    'from-cyan-500 to-blue-600',
-    'from-green-500 to-teal-600',
-    'from-yellow-500 to-orange-600',
-    'from-red-500 to-rose-600'
-];
 
 export const storybookThemes = [
     { name: 'Classic Fairytale', bg: '#FFFBEB', border: '#FBBF24', titleFont: "'Cinzel Decorative', cursive", bodyFont: "'Lora', serif", titleColor: '#B45309', textColor: '#78350F' },

@@ -6,7 +6,7 @@ import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
 let pending = null;
 
 function markLite() {
-    let lite = false;
+    let lite;
     try { lite = detectLowPowerTier(); } catch { lite = false; }
     if (!lite) return;
     ['class-leaderboard-tab', 'student-leaderboard-tab', 'league-picker-modal'].forEach((id) => {

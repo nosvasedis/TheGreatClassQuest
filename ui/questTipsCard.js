@@ -261,10 +261,6 @@ export function hideQuestTip() {
     hiddenAt = performance.now();
 }
 
-export function isQuestTipOpen() {
-    return !!tipFor;
-}
-
 /** The element the open tip belongs to, or null. */
 export function questTipTarget() {
     return tipFor;

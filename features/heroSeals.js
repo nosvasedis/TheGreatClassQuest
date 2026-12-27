@@ -567,7 +567,7 @@ async function refreshNotice() {
         return;
     }
     claiming = true;
-    let won = false;
+    let won;
     try { won = await raiseMark({ told: newest }); } finally { claiming = false; }
     if (!won) return;
     const current = pendingGroups();

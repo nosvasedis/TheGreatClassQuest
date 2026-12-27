@@ -33,10 +33,10 @@ describe('Lumi opens Home without a flicker', { skip: missing || false, concurre
         watch = require('../e2e/arrivalWatch.cjs');
         const { createServer } = await import('vite');
         const root = fileURLToPath(new URL('..', import.meta.url));
-        server = await createServer({ root, configFile: fileURLToPath(new URL('../home-arrival-preview.vite.mjs', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: 5320, strictPort: false } });
+        server = await createServer({ root, configFile: fileURLToPath(new URL('../previews/home-arrival-preview.vite.mjs', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: 5320, strictPort: false } });
         await server.listen();
         origin = `http://127.0.0.1:${server.httpServer.address().port}`;
-        await server.warmupRequest('/home-arrival-preview.js');
+        await server.warmupRequest('/previews/home-arrival-preview.js');
     });
     after(() => server?.close());
 

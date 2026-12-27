@@ -6,8 +6,6 @@ import { hasAllPictures, pictureToListenQuestion, questionKind, reorderQuestionO
 
 export const QUIZ_MIN_QUESTIONS = 3;
 export const QUIZ_OPTION_COUNT = 4;
-/** A question counts as "missed" when fewer than this share of first tries were correct. */
-export const QUIZ_MISSED_FIRST_TRY_RATE = 0.6;
 
 function cleanText(value, max = 400) {
     return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -136,13 +134,6 @@ export function computeQuestionStats(questions = [], attempts = []) {
 /** Questions the class struggled with: wrong on the first try, never solved, or skipped. */
 export function selectMissedQuestions(stats = []) {
     return stats.filter((stat) => !stat.firstTryCorrect);
-}
-
-/** First-try accuracy for a set of stats (0–100), ignoring questions that were never asked. */
-export function firstTryAccuracy(stats = []) {
-    const asked = stats.filter((stat) => stat.asked);
-    if (!asked.length) return 0;
-    return Math.round((asked.filter((stat) => stat.firstTryCorrect).length / asked.length) * 100);
 }
 
 /** Turn a stat row back into a playable question for next week. */

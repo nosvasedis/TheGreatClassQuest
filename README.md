@@ -422,7 +422,39 @@ Opened from the header **cog**. Pick a section from the **dropdown** at the top.
 | **Backend / DB** | **Firebase** (Firestore: classes, students, scores, award_log, bounties, schedule overrides, holidays, story data, etc.) |
 | **AI** | **DeepSeek V4.1 Flash** (diary, reports, certificates, nameday, Story Weaver text), with automatic **Gemini 3.1 Flash Lite via OpenRouter** backup and a final Cloudflare text fallback; Cloudflare Workers AI (image generation). API keys stay in Worker secrets. |
 
-**Run locally:** From the project root, run `npx serve -l 3000` (or any static server). Configure Firebase in your project for full functionality.
+### Working on the code
+
+Needs Node.js 24 (22 also works).
+
+```bash
+npm ci
+npm run dev
+```
+
+The app opens at `http://127.0.0.1:3000`. It needs a `config.json` with the Firebase project's public settings (not in Git); the preview pages below run without one.
+
+| Command | What it does |
+|---------|--------------|
+| `npm run lint` | Real mistakes and unused code. Must be clean: every rule is an error. |
+| `npm test` | All the tests, about two minutes. The browser ones need `npx playwright install chromium` once, and are skipped without it. |
+| `npm run build` | The production build in `dist/`, with a limit on how much the first page may load. |
+| `npm run test:rules`, `npm run test:platform` | The database rules, against the Firebase emulator (needs Java). |
+| `npm run deploy:functions` | Deploys the Cloud Functions. A push to `main` deploys the site only. |
+
+The first three also run on GitHub for every push to `main` and every pull request (`.github/workflows/checks.yml`).
+
+| Where | What lives there |
+|-------|------------------|
+| `app.js`, `bootstrap.js`, `state.js`, `constants.js` and the other files at the top | Starting up, shared state, Firebase and sound |
+| `templates/` | The HTML of tabs and windows |
+| `ui/` | Tabs, windows and what they draw |
+| `features/` | What the app does. Files ending in `Core.mjs` are plain rules with no page and no database, so they are the ones to test |
+| `db/` | Reading and writing Firestore |
+| `utils/`, `config/`, `styles/`, `assets/` | Helpers, plans and options, stylesheets, pictures and sound |
+| `functions/`, `firestore.rules`, `storage.rules` | The server side. `functions/shop/` keeps its own copy of the shop calendar and restock rules in `utils/`; change both together |
+| `previews/` | One page per screen with invented pupils: `npm run dev`, then `/quest-world-preview.html`. Some have their own config, named at the top of the script |
+| `tests/`, `e2e/` | Tests, and browser journeys (`npm run test:e2e`) |
+| `scripts/`, `tools/` | Deploys and one-off jobs; how the artwork and videos are made ([tools/README.md](tools/README.md)) |
 
 ---
 

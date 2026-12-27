@@ -8,7 +8,6 @@ import {
     formatMarkedDay,
     mergePendingStarfalls,
     takePendingStarfalls,
-    countPendingInMonth,
     starfallEntryKey
 } from '../features/pendingStarfallCore.mjs';
 
@@ -74,16 +73,4 @@ test('taking stars splits the list by id', () => {
     const { taken, kept } = takePendingStarfalls(list, [list[0].id, 'missing']);
     assert.deepEqual(taken.map((e) => e.studentId), ['a']);
     assert.deepEqual(kept.map((e) => e.studentId), ['b']);
-});
-
-test('waiting stars count toward monthly caps by trial month', () => {
-    const parseDate = (s) => new Date(`${s}T12:00:00`);
-    const list = mergePendingStarfalls([], [
-        { studentId: 'a', trialType: 'dictation', trialDate: '2026-10-02' },
-        { studentId: 'a', trialType: 'dictation', trialDate: '2026-11-02' },
-        { studentId: 'a', trialType: 'test', kind: 'growth', trialDate: '2026-10-05' }
-    ], { now: 1 });
-    assert.equal(countPendingInMonth(list, { studentId: 'a', trialType: 'dictation', kind: 'shine', year: 2026, month: 9, parseDate }), 1);
-    assert.equal(countPendingInMonth(list, { studentId: 'a', kind: 'growth', year: 2026, month: 9, parseDate }), 1);
-    assert.equal(countPendingInMonth(list, { studentId: 'b', year: 2026, month: 9, parseDate }), 0);
 });

@@ -1,6 +1,6 @@
 /**
  * Recently redesigned screens for guidebook capture: Post a Bounty poster, Adventurer's Passport,
- * Avatar Forge, class charter and emblem case, guild banner and anthem alcove, Teacher Boon, Hero's Boon,
+ * Avatar Forge, class charter and emblem case, guild banner, Teacher Boon, Hero's Boon,
  * the Secretary Office (front desk and Students & Classes), and the Adventurer's Guide.
  *
  * Every screen is drawn by the app's own templates and renderers, fed with fake state.
@@ -127,7 +127,6 @@ const CAPTURE_TARGETS = [
   ['create-class-modal', 'capture-cc'],
   ['logo-picker-modal', 'capture-lp'],
   ['guild-lore-overlay', 'capture-lore'],
-  ['guild-anthem-overlay', 'capture-anthem'],
   ['teacher-boon-modal', 'capture-tb'],
   ['bestow-boon-modal', 'capture-hb'],
   ['secretary-screen', 'capture-office'],
@@ -249,7 +248,7 @@ export async function showEmblemCase() {
   return modal;
 }
 
-// ── Guild banner and anthem alcove ───────────────────────────────────────────
+// ── Guild banner ─────────────────────────────────────────────────────────
 
 function toBody(id) {
   const el = document.getElementById(id);
@@ -272,24 +271,6 @@ export async function showGuildBanner(guildId = 'dragon_flame') {
   }, { seasonLive: true });
   const overlay = frame('guild-lore-overlay', 'capture-lore');
   fixAssetUrls(overlay);
-}
-
-export async function showGuildAnthem(guildId = 'owl_wisdom') {
-  startShow();
-  const { fillGuildAnthemCard } = await import('../../../../ui/tabs/guilds.js');
-  toBody('guild-anthem-overlay');
-  fillGuildAnthemCard(guildId);
-  const card = document.getElementById('guild-anthem-card');
-  const emblem = card?.style.getPropertyValue('--anthem-emblem');
-  if (card && emblem) card.style.setProperty('--anthem-emblem', emblem.replace('"./assets/', '"/assets/'));
-  // Mid-song, as the karaoke sync would leave it: one line lit, the ones before it sung.
-  const lines = [...document.querySelectorAll('#guild-anthem-lyrics .guild-anthem-line')];
-  lines.forEach((line, i) => {
-    line.classList.toggle('karaoke-past', i < 2);
-    line.classList.toggle('karaoke-active', i === 2);
-    line.classList.toggle('karaoke-upcoming', i > 2);
-  });
-  frame('guild-anthem-overlay', 'capture-anthem');
 }
 
 // ── Teacher Boon ─────────────────────────────────────────────────────────────

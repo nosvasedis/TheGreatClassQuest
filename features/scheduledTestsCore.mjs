@@ -46,13 +46,6 @@ export function toIsoDayKey(dateInput) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** True when two date inputs fall on the same local calendar day. */
-export function sameCalendarDay(a, b) {
-    const ka = toIsoDayKey(a);
-    const kb = toIsoDayKey(b);
-    return Boolean(ka && kb && ka === kb);
-}
-
 /** Normalize a single `{ date, title, curriculum }` testData entry, or return null if invalid. */
 export function normalizeTestEntry(raw) {
     if (!raw || typeof raw !== 'object') return null;

@@ -13,7 +13,6 @@ import { smooth } from '../../features/questWorld/land/landform.mjs';
 export const HOUSE = { x: -9, z: 44, ry: -0.02 };
 const FAR = [[13, 8, -0.2, { roof: '#7a5a8c', shutters: '#3f6d8f' }], [-22, 6, 0.1, { roof: '#3f7f86', shutters: '#b0563f', w: 5.6 }], [47, 14, -0.4, { roof: '#b05a35', shutters: '#4f7c6a' }]];
 const lane = curve([[2, 84], [0, 70], [-5.5, 60], [2, 52], [12, 44], [16, 32], [8, 22], [18, 14], [30, 9], [44, 2], [42, -9], [31, -8], [25, -15], [31, -21]]);
-const path = [[-5.5, 60], [-7.4, 55], [-8.2, 49]];
 
 let shared = null;
 const ground = () => (shared ??= groundOf({ height: rawHeight, lane, wetAt: () => 60, houses: [[HOUSE.x, HOUSE.z], ...FAR.map(([x, z]) => [x, z])], squares: [{ x: HOUSE.x + 1.1, z: HOUSE.z + 6.6, rx: 2, rz: 3.6 }, { x: HILL.x - 1, z: HILL.z + 6, rx: 8, rz: 4 }] }));

@@ -111,16 +111,6 @@ export function eligibleClassesFor(event) {
         .sort((a, b) => (a.timeStart || '99:99').localeCompare(b.timeStart || '99:99'));
 }
 
-export function bestClassFor(classes, event) {
-    const selected = state.get('globalSelectedClassId');
-    const waiting = classes.filter((c) => !c.dayTreasures?.[event.id]);
-    return waiting.find((c) => c.id === selected)
-        || waiting.find((c) => utils.isNowInClassWindow(c.timeStart, c.timeEnd))
-        || classes.find((c) => c.id === selected)
-        || waiting[0]
-        || classes[0];
-}
-
 
 /**
  * Your classes' treasures on a date (DD-MM-YYYY), ready for a chip or a schedule note:

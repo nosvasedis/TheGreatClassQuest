@@ -2,7 +2,7 @@
 // The Torn Map riddles are checked for logic (each clue rules out exactly one wrong answer).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAGUE_KEYS, getLeagueKey, leagueIndex, isPictureFirst } from '../features/trainingGrounds/leagueKey.mjs';
+import { LEAGUE_KEYS, getLeagueKey, leagueIndex } from '../features/trainingGrounds/leagueKey.mjs';
 import { HOARD_THEMES, HOARD_RULES, HOARD_FRAMES, HOARD_MODES } from '../features/trainingGrounds/content/hoardContent.mjs';
 import { MAP_ADVENTURES, MAP_RESERVE, MAP_FRAMES } from '../features/trainingGrounds/content/mapContent.mjs';
 import { COUNCIL_QUESTIONS, COUNCIL_FRAMES, COUNCIL_RULES, COUNCIL_KINDS } from '../features/trainingGrounds/content/councilContent.mjs';
@@ -21,8 +21,6 @@ test('every Quest League has its own content key', () => {
     assert.equal(getLeagueKey('juniorB'), 'juniorB');
     assert.equal(leagueIndex('Pre-Junior'), 0);
     assert.equal(leagueIndex('D'), 6);
-    assert.ok(isPictureFirst('Pre-Junior'));
-    assert.ok(!isPictureFirst('Junior A'));
 });
 
 test('hoard themes are well formed and every league has rules and frames', () => {

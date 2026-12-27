@@ -87,7 +87,7 @@ const MOODS = { happy: 'wave', excited: 'hop', laughing: 'giggle', brave: 'proud
  * three rows. `near` = the wider stretch the first row may use, below the cards at the sides. */
 export function placesFor(many, tight = [0.3, 0.8], front = 7.7, near = tight) {
     const depths = [front, front - 1.35, front - 2.7]; const span = (d) => (d > front - 0.6 ? near : tight); const width = (d) => Math.max(1.5, acrossAt(span(d)[1], d) - acrossAt(span(d)[0], d) - 0.9); const rows = [];
-    let step = 1.45; let rest = many;
+    let step = 1.45; let rest;
     for (; ;) { rest = many; rows.length = 0; for (const d of depths) { const fit = Math.min(rest, Math.floor(width(d) / step) + 1); if (fit > 0) rows.push([d, fit]); rest -= fit; if (rest <= 0) break; } if (rest <= 0 || step < 0.45) break; step *= 0.93; }
     if (rows.length > 1) { const sum = rows.reduce((s, [, n]) => s + n, 0); const room = rows.reduce((s, [d]) => s + width(d), 0); let given = 0; rows.forEach((r, i) => { r[1] = i === rows.length - 1 ? sum - given : Math.min(sum - given, Math.round((sum * width(r[0])) / room)); given += r[1]; }); }
     const spots = rows.flatMap(([d, n], r) => { const from = acrossAt(span(d)[0], d) + 0.45; const w = width(d); return Array.from({ length: n }, (_, i) => ({ x: from + (n === 1 ? w * (r % 2 ? 0.62 : 0.5) : (w * (i + (r % 2 ? 0.5 : 0))) / Math.max(1, n - 1 + (r % 2 ? 0.5 : 0))), d: d - ((i * 7 + r) % 3) * 0.14, r })); });

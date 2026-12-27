@@ -48,7 +48,6 @@ export const ACTS = Object.freeze({
     munch: (b, { s, side }) => { b.turn += side * 2; b.headY += Math.abs(beat(s, 0.5)) * 0.008; b.armL = 0.5; b.merry = 0.3; },
     roast: (b, { side, t }) => { b.turn += side * 4.5; b[side > 0 ? 'swingR' : 'swingL'] -= side * 34; b.headTurn += side * 3; b.dy += beat(t, 3.1) * 0.002; }
 });
-export const RESTING = 'rest';
 
 /**
  * The hero's pictures from back to front: [[name, place]]. `acts` = [{ act, s, long, side }] (one, or two that overlap);

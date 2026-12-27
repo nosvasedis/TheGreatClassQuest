@@ -399,7 +399,7 @@ function heroSealsWeek(classId, now = new Date()) {
 
 /** Today's Hero Duels on this computer: the leading heroes and, with big teams, the team race. */
 function heroDuelsToday(classId) {
-    let game = null;
+    let game;
     try { game = normalizeDuels(JSON.parse(localStorage.getItem('gcq.heroDuels.v1') || '{}')?.[classId]); } catch { game = null; }
     if (!game || game.dateKey !== utils.getTodayDateString() || !game.duels.length) return null;
     const nameOf = (id) => studentById(id)?.name || '';

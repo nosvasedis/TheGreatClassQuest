@@ -1325,7 +1325,7 @@ async function _wireFortunesWheel() {
     const classId = state.get('globalSelectedClassId');
     const allClasses = state.get('allTeachersClasses') || [];
     const selectedClass = allClasses.find(c => c.id === classId) || null;
-    let statusMsg = '';
+    let statusMsg;
     let statusTone = 'waiting';
     let windowMsg = 'Pick a class first';
 

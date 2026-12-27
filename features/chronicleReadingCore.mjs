@@ -34,10 +34,6 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 const L = '(?<!\\p{L})';
 const rx = (src) => new RegExp(src.replace(/\\</g, L), 'u');
 
-// The Oracle's two extra themes (falls back on Greek, low effort) now live in the shared
-// lexicon (features/noteLexicon.mjs). Kept as an empty list for older imports.
-export const ORACLE_EXTRA_THEMES = [];
-
 /** Theme metadata, from the shared lexicon. */
 export function themeMeta(id) {
     return noteTheme(id) || { id, label: id, icon: 'fa-circle', kind: 'learning', group: 'learning' };

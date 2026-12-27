@@ -4,7 +4,7 @@
  * the map (1600 × 900) and dropped onto the ground of landform.mjs. Pure.
  */
 
-import { PORTAL, ROUTE_POINTS, lanternPositions } from '../worldGeometry.mjs';
+import { PORTAL, lanternPositions } from '../worldGeometry.mjs';
 import { MAT, Mesh, seeded, shade } from './meshKit.mjs';
 import {
     FALLS, ISLE_Z, SUMMIT, UPPER_RIVER_Y, buildHeightfield, fallsHeight, fbm, groundAt, project, roadLine, smooth, stairLine,
@@ -388,4 +388,3 @@ export function buildLandPlan(month = 'october') {
         lamps: [...props.lamps, ...base.lamps]
     };
 }
-export const ROAD_END = ROUTE_POINTS.length - 1;

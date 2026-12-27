@@ -43,11 +43,6 @@ export async function classBriefFor(studentId) {
     return role ? classRoleBrief(role) : '';
 }
 
-export function forgetClassRole(studentId) {
-    if (studentId) roles.delete(studentId);
-    else roles.clear();
-}
-
 // ------------------------------------------------------------------ cover ribbon
 
 /** Fills the cover's ribbon: "Needs warmth" with the profile's own colour. */

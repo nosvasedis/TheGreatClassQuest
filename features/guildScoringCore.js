@@ -20,10 +20,6 @@ export function roundTo(value, places = 1) {
     return Math.round((Number(value) || 0) * factor) / factor;
 }
 
-export function clamp(value, min = 0, max = 100) {
-    return Math.max(min, Math.min(max, Number(value) || 0));
-}
-
 // ─── Chapter keys ────────────────────────────────────────────────────────────
 
 /** Chapter key for the local month holding `d`, e.g. "m2026_10" (safe as a Firestore field name). */
@@ -347,14 +343,6 @@ export function compareCrownRaceRows(a = {}, b = {}) {
     return (Number(b.crowns) || 0) - (Number(a.crowns) || 0) ||
         (Number(b.yearGloryPerMember) || 0) - (Number(a.yearGloryPerMember) || 0) ||
         String(a.guildName || a.name || '').localeCompare(String(b.guildName || b.name || ''));
-}
-
-/** Final order at the Grand Guild Ceremony: the June Chapter is sealed as it stands. */
-export function compareFinalCrownRows(a = {}, b = {}) {
-    return compareCrownRaceRows(
-        { ...a, crowns: (Number(a.crowns) || 0) + (Number(a.liveCrowns) || 0) },
-        { ...b, crowns: (Number(b.crowns) || 0) + (Number(b.liveCrowns) || 0) },
-    );
 }
 
 /** Shared places for a sorted list ("1st, 1st, 3rd") by a numeric score. */

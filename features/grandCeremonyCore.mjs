@@ -7,7 +7,6 @@
 //   rescueYearSummary    Great Rescues (and the Realm Raids before them) the school won, from the classes' receipts
 
 import {
-    CHAPTER_CROWNS,
     chapterKeyFor,
     chapterShortName,
     chapterTally,
@@ -92,9 +91,6 @@ export function finalCrownStandings({ allGuildScores = {}, membersByGuild = {}, 
         tieBreak: [rows[i - 1], rows[i + 1]].some((other) => other && other.crowns === row.crowns),
     }));
 }
-
-/** The largest Crowns a single Chapter can pay (place + Unity Seal), for scaling bars. */
-export const MAX_CHAPTER_CROWNS = CHAPTER_CROWNS[0] + 1;
 
 const RARITY_RANK = { storm: 0, cursed: 0, envoy: 0, twist: 1, common: 1, trial: 2, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6, omen: 6 };
 

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
     deriveStoryPages, highlightWord, sentenceUsesWord, storyThreadHtml, milestoneHtml
 } from '../features/storyWeaverView.js';
-import { pickStoryWords, STORY_WORD_BANK } from '../features/languageScaffolds.mjs';
 
 test('the Word of the Day is found in its simple forms', () => {
     assert.ok(sentenceUsesWord('The lanterns glowed.', 'lantern'));
@@ -37,19 +36,6 @@ test('the page thread ends with a bead for the next page', () => {
     assert.match(milestoneHtml(1), /One more day with a new page/);
     assert.doesNotMatch(milestoneHtml(1), /knot is tied/);
     assert.match(milestoneHtml(1, { countedToday: true }), /Today’s knot is tied/);
-});
-
-test('Lucky dip draws distinct bank words for the league', () => {
-    const words = pickStoryWords('Junior A', { count: 3, random: () => 0 });
-    assert.equal(words.length, 3);
-    assert.equal(new Set(words.map((w) => w.word)).size, 3);
-    const bank = STORY_WORD_BANK.junior.map(([w]) => w);
-    words.forEach(({ word, kind }) => {
-        assert.ok(bank.includes(word));
-        assert.match(kind, /^(noun|verb|adjective)$/);
-    });
-    const skip = pickStoryWords('D', { exclude: [words[0].word, 'labyrinth'], random: () => 0 });
-    assert.ok(!skip.some((w) => w.word === 'labyrinth'));
 });
 
 test('reveal prompts quote the Word of the Day once', async () => {

@@ -99,10 +99,6 @@ export function getCardFamilyKey(cardType) {
     return TYPE_TO_FAMILY.get(getCardBaseType(cardType)) || 'realm';
 }
 
-export function getCardFamily(cardType) {
-    return FAMILY_BY_KEY.get(getCardFamilyKey(cardType));
-}
-
 export function getFamilyByKey(key) {
     return FAMILY_BY_KEY.get(key) || FAMILY_BY_KEY.get('realm');
 }

@@ -43,13 +43,6 @@ export function recordModuleLoaded(name) {
     expose();
 }
 
-export function getRuntimeMetrics() {
-    return {
-        ...metrics,
-        modulesLoaded: [...metrics.modulesLoaded]
-    };
-}
-
 expose();
 
 /**

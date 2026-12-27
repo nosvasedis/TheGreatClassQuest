@@ -631,7 +631,7 @@ function _renderAll(payload, { animate = false } = {}) {
     put(document.getElementById('gsp-hero'), _heroHtml(payload, guild));
     _setHtml(document.getElementById('gsp-tabs'), _tabsHtml());
 
-    let body = '';
+    let body;
     if (_activeView === 'heroes') body = _heroesView(guild);
     else if (_activeView === 'road') body = _roadView(payload, guild);
     else if (_activeView === 'wheel') body = _wheelView(guild);

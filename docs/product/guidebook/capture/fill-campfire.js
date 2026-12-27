@@ -104,7 +104,7 @@ function previewApi(oaths, cls) {
       return { ...o };
     },
     releaseEmberOath: async (id) => { oaths.find((x) => x.id === id).status = 'released'; },
-    setClassCampfireEnabled: async (_id, on) => { cls.campfireEnabled = on; }
+    
   };
 }
 

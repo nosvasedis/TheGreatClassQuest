@@ -249,15 +249,6 @@ export function rescuesInMonth(year, month, options = {}) {
         .filter((rescue) => rescue && rescue.start <= last && rescue.end >= first);
 }
 
-/** The next Rescue after `now` (for "until then" lines). */
-export function nextRescue(now = new Date(), options = {}) {
-    const today = startOfDay(now);
-    return [schoolStartYear(today), schoolStartYear(today) + 1]
-        .flatMap((year) => SEASONS.map((season) => rescueWindow(season.id, year, options)))
-        .filter((rescue) => rescue && rescue.newsFrom > today)
-        .sort((a, b) => a.start - b.start)[0] || null;
-}
-
 export function rescueDays(rescue) {
     return Array.from({ length: WEEK_DAYS }, (_, i) => addDays(rescue.start, i));
 }

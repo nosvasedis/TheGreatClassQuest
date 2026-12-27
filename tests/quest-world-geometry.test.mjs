@@ -15,10 +15,8 @@ import {
     PORTAL,
     REALM_PLACES,
     SAFE_MARGIN,
-    dayPhase,
     furthestRealm,
     landGrade,
-    seasonFor,
     lanternPositions,
     litLanternCount,
     pointAtProgress,
@@ -135,19 +133,6 @@ test('the tier follows reduced motion first, then the effects setting', () => {
     assert.equal(resolveSceneTier(), 'full');
 });
 
-test('the sky follows the time of day', () => {
-    const at = (hours, minutes = 0) => new Date(2026, 9, 12, hours, minutes).getTime();
-    const solar = { sunrise: at(7, 30), sunset: at(18, 45) };
-    assert.equal(dayPhase(at(9), solar), 'morning');
-    assert.equal(dayPhase(at(14), solar), 'afternoon');
-    assert.equal(dayPhase(at(18), solar), 'evening');
-    assert.equal(dayPhase(at(19, 30), solar), 'night');
-    assert.equal(dayPhase(at(6), solar), 'night');
-    // Without solar times it falls back to 06:30 / 20:30.
-    assert.equal(dayPhase(at(20)), 'evening');
-    assert.equal(dayPhase(at(21)), 'night');
-});
-
 test('the road and the realm places stay on the map (nothing clipped by the frame)', () => {
     for (let p = 0; p <= 100; p += 1) {
         const point = pointAtProgress(p);
@@ -182,19 +167,6 @@ test('the Crystal Realm stands clear of the citadel', () => {
     const gold = REALM_PLACES.find((place) => place.id === 'gold');
     assert.ok(crystal.x - crystal.rx > gold.x, 'the portal isle lies beyond the citadel');
     assert.ok(PORTAL.x > gold.x + gold.rx, 'the Portal is right of the citadel');
-});
-
-test('the land follows the season', () => {
-    // The same season as the rest of the app (ui/wallpaperDeck.mjs#getSeasonInfo).
-    const at = (month, day = 15) => new Date(2026, month, day).getTime();
-    assert.equal(seasonFor(at(9)), 'autumn');
-    assert.equal(seasonFor(at(0)), 'winter');
-    assert.equal(seasonFor(at(3)), 'spring');
-    assert.equal(seasonFor(at(6)), 'summer');
-    assert.equal(seasonFor(at(11, 15)), 'autumn');
-    assert.equal(seasonFor(at(11, 22)), 'winter');
-    assert.equal(seasonFor(at(2, 19)), 'winter');
-    assert.equal(seasonFor(at(2, 21)), 'spring');
 });
 
 test('the land is painted for the light and washed with the weather of the shared sky', () => {

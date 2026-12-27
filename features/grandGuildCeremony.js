@@ -178,7 +178,7 @@ async function gatherQuestYear(classIds, monthsWithLogs) {
             const fromArchive = Object.keys(m.archived).filter((id) => ids.has(id)).reduce((sum, id) => sum + (Number(m.archived[id]) || 0), 0);
             const bonus = Number(c.teamQuestBonuses?.[m.monthKey]) || 0;
             const stars = Math.max(0, Math.round(Math.max(fromLogs, fromArchive) + bonus));
-            let goal = 0;
+            let goal;
             try {
                 goal = studentCount ? utils.calculateMonthlyClassGoalForDate(c, studentCount, holidays, overrides, new Date(m.year, m.monthIndex, 15)) : 0;
             } catch (_) { goal = 0; }

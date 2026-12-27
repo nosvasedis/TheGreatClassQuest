@@ -84,13 +84,6 @@ export function loadFamilyLinks({ force = false } = {}) {
     return loadPromise;
 }
 
-/** Fills the cabinet from links already in hand (the guidebook capture uses this to draw the real panel). */
-export function primeFamilyLinks(links = []) {
-    linksByStudent = new Map(links.map((link) => [link.studentId, link]));
-    loadState = 'ready';
-    loadPromise = Promise.resolve();
-}
-
 async function refreshLink(studentId) {
     try {
         const snap = await getDoc(doc(db, `${PUBLIC_DATA_PATH}/parent_links`, studentId));

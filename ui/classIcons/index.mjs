@@ -61,10 +61,3 @@ export function classIconHtml(icon, opts) {
     return classIconSvg(icon, opts) || escapeAttr(icon);
 }
 
-/** Embed a class logo inside an existing `<svg>`. */
-export function classIconGroup(icon, { x = 0, y = 0, size = 32 } = {}) {
-    const body = CLASS_ICON_BODIES[icon];
-    if (!body) return '';
-    const s = size / 32;
-    return `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
-}

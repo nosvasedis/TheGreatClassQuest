@@ -286,10 +286,6 @@ export function getTechnique(id) {
     return TECHNIQUE_BY_ID.get(id) || null;
 }
 
-export function techniquesForArea(area) {
-    return TECHNIQUES.filter((t) => t.area === area);
-}
-
 /** Virtue id → techniques that make that virtue easy to see and to reward. */
 export const VIRTUE_TECHNIQUES = {
     teamwork: ['think-pair-share', 'numbered-heads'],

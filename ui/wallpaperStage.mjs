@@ -224,6 +224,7 @@ for (const row of GLYPHS.split(';')) { const [glyphs, thing] = row.split('='); f
 /** The sculpted thing an emoji stands for, or ''. */
 export const thingOfGlyph = (glyph) => BY_GLYPH.get(String(glyph || '').trim().replaceAll('\uFE0F', '')) || '';
 
+// eslint-disable-next-line no-misleading-character-class -- an emoji's joined parts are matched one by one
 const GLYPH = /\p{RI}\p{RI}|\p{Extended_Pictographic}[\uFE0F\u20E3\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*)*/gu;
 /**
  * Emoji between the tags of `html`, each handed to `draw(glyph, thing)`; what it returns takes its place

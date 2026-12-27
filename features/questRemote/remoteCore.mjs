@@ -290,16 +290,6 @@ export function makeSessionId(random = Math.random, nowMs = Date.now()) {
     return `w${nowMs.toString(36)}${rand}`;
 }
 
-/** Reads `#wand=<id>` (or `?wand=`) from a location hash/search. */
-export function parseWandLink(hash = '', search = '') {
-    const pick = (text) => {
-        const params = new URLSearchParams(String(text || '').replace(/^[#?]/, ''));
-        const id = String(params.get('wand') || '').trim();
-        return /^[a-z0-9]{6,40}$/i.test(id) ? id : '';
-    };
-    return pick(hash) || pick(search);
-}
-
 /** The link the binding QR carries. */
 export function buildWandLink(origin, pathname, sessionId, schoolId = '') {
     const base = `${String(origin || '').replace(/\/$/, '')}${pathname || '/'}`;
@@ -926,11 +916,6 @@ export function missShowdownTeams(sd, indices) {
     return { ...out, reached: goalReached(out) };
 }
 
-/** Survivor: one team missed (see missShowdownTeams). */
-export function missShowdown(sd, teamIndex) {
-    return missShowdownTeams(sd, [teamIndex]);
-}
-
 /** Next question (in Buzz-in style: nobody got it). */
 export function nextShowdownQuestion(sd, { rng = Math.random } = {}) {
     if (!sd || sd.finished) return sd;
@@ -1257,8 +1242,3 @@ export function formatTimerClock(ms) {
     return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Remaining fraction 1 → 0 of a timer. */
-export function timerFraction(remainingMs, totalMs) {
-    if (!(totalMs > 0)) return 0;
-    return Math.max(0, Math.min(1, remainingMs / totalMs));
-}

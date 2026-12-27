@@ -64,11 +64,3 @@ export async function ensureTeacherUserProfile(user) {
     return profile;
 }
 
-export async function touchCurrentUserProfile(user, extra = {}) {
-    if (!user?.uid) return;
-    await setDoc(getUserProfileRef(user.uid), {
-        displayName: user.displayName || user.email || '',
-        lastSeenAt: serverTimestamp(),
-        ...extra
-    }, { merge: true });
-}

@@ -369,8 +369,6 @@ async function flyCrest(gem, id) {
 // Open, close, choose
 // ---------------------------------------------------------------------------
 
-export const isClassSkyOpen = () => isOpen;
-
 /** Lets the class change through (at the end of the motion, or at once if a hand comes first). */
 function settle() {
     const change = waiting;

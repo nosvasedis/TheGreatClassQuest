@@ -1,5 +1,4 @@
 let tonePromise;
-let chartPromise;
 let pdfPromise;
 
 // Sound effects run next to heavy animations, so the audio context trades a few hundredths of a
@@ -29,21 +28,6 @@ export function loadTone() {
         });
     }
     return tonePromise;
-}
-
-export function loadChart() {
-    if (!chartPromise) {
-        chartPromise = import('chart.js').then((module) => {
-            const Chart = module.Chart;
-            Chart.register(...module.registerables);
-            window.Chart = Chart;
-            return Chart;
-        }).catch((error) => {
-            chartPromise = null;
-            throw error;
-        });
-    }
-    return chartPromise;
 }
 
 export function loadPdfTools() {

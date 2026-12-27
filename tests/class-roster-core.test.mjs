@@ -105,19 +105,6 @@ test('resolves Teacher Boon status by the real rules', async () => {
     assert.equal(resolveTeacherBoonStatus({ today: late, boon: { studentId: 'b' }, studentId: 'a' }).state, 'given_to_other');
 });
 
-test('buildTrialSeries sorts trials by date and splits tests from dictations', async () => {
-    const { buildTrialSeries } = await import('../features/classRosterCore.mjs');
-    const scores = [
-        { type: 'dictation', date: '2026-09-10', p: 70 },
-        { type: 'test', date: '2026-09-01', p: 88.46 },
-        { type: 'test', date: '2026-09-20', p: 'x' },
-    ];
-    const series = buildTrialSeries(scores, { percentFor: (s) => s.p, dateOf: (s) => new Date(s.date) });
-    assert.deepEqual(series.tests, [88.5, null, null]);
-    assert.deepEqual(series.dictations, [null, 70, null]);
-    assert.equal(series.points[0].date, '2026-09-01');
-});
-
 test('pickBestTest ignores dictations and unreadable scores', async () => {
     const { pickBestTest } = await import('../features/classRosterCore.mjs');
     const pf = (s) => s.p;

@@ -101,7 +101,7 @@ function leaveHeader() {
     const moment = main ? lumiMoment(Number(main.currentTime) - (Number(main.effect.getTiming().delay) || 0)) : { flying: false, from: 0, resume: 0 };
     const left = { ...found, lane: main ? found.lane : null, anims, ...moment };
     const seen = canBeSeen(found.star);
-    let pose = null;
+    let pose;
     if (left.flying) {
         pose = { ...poseInHeader(left, left.from), tilt: (Math.atan2(sway.b, sway.a) * 180) / Math.PI };
     } else {

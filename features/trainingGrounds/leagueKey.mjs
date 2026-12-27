@@ -32,7 +32,3 @@ export function leagueIndex(key) {
     return i < 0 ? 3 : i;
 }
 
-/** Pre-Junior children mostly do not read yet: their games are picture-first. */
-export function isPictureFirst(key) {
-    return getLeagueKey(key) === 'prejunior';
-}

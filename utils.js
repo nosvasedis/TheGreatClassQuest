@@ -152,10 +152,6 @@ export function normalizeWeatherLocation(raw) {
     };
 }
 
-export function getDefaultWeatherLocation() {
-    return { ...DEFAULT_WEATHER_LOCATION };
-}
-
 export function getActiveWeatherLocation() {
     return { ...activeWeatherLocation };
 }
@@ -1041,10 +1037,6 @@ export function setSchoolLessonRhythm(classes = []) {
     if (!counts.length) { schoolLessonsPerWeek = STANDARD_LESSONS_PER_WEEK; return schoolLessonsPerWeek; }
     const mid = Math.floor(counts.length / 2);
     schoolLessonsPerWeek = counts.length % 2 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2;
-    return schoolLessonsPerWeek;
-}
-
-export function getSchoolLessonsPerWeek() {
     return schoolLessonsPerWeek;
 }
 

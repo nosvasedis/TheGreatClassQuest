@@ -17,7 +17,7 @@ const SCHOOL = { firebaseConfig: { apiKey: 'x', projectId: 'demo-gcq', appId: 'x
 function buildSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gcq-update-'));
   const env = { ...process.env, GITHUB_SHA: '', GCQ_BUILD_ID: 'version-0001', GCQ_DIST_DIR: dir };
-  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--config', 'app-update-preview.vite.mjs', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], { cwd: root, env, stdio: 'pipe' });
+  execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--config', 'previews/app-update-preview.vite.mjs', '--outDir', dir, '--emptyOutDir', '--logLevel', 'error'], { cwd: root, env, stdio: 'pipe' });
   execFileSync(process.execPath, ['scripts/finalize-vite-build.cjs'], { cwd: root, env, stdio: 'pipe' });
   return dir;
 }

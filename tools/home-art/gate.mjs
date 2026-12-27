@@ -8,7 +8,7 @@ import { modelMesh } from '../../features/questWorld/land/landPlan.mjs';
 import * as model from '../../features/questWorld/land/landModels.mjs';
 import { lookOf } from '../../features/questWorld/monthLook.mjs';
 import { frosted } from './valley.mjs';
-const STONE = '#ecd9b4', PALE = '#f8ecd2', GILT = '#f2bd4a', OAK = '#a9713f';
+const STONE = '#ecd9b4', PALE = '#f8ecd2', GILT = '#f2bd4a';
 const SHAPE = { hw: 15.6, hs: 30, sy: 0.42, top: 41.5, half: 36, y0: -1, y1: 54, tx: 26.6, th: 36 };
 const viewOf = (half, y0, y1, width, far = 260) => { const h = y1 - y0; const mid = (y0 + y1) / 2; return { eye: [0, mid, far], forward: [0, 0, -1], fov: (Math.atan(h / 2 / far) * 360) / Math.PI, width, height: Math.round((width * h) / (half * 2)), sprite: true, shadow: 4096, sun: { centre: [0, mid, 0], w: half * 2.6, h: h * 1.5 } }; };
 export const GATE_VIEW = viewOf(SHAPE.half, SHAPE.y0, SHAPE.y1, 1200);

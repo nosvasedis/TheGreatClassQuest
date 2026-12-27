@@ -226,8 +226,7 @@ export const lakeShore = () => sampleLine(LAKE_SHORE, 5, 0);
 
 // ── The heightfield ───────────────────────────────────────────────────────
 export const LAND = Object.freeze({ x0: -118, x1: 118, z0: -78, z1: 74 });
-/** The citadel's level ground and the mountain's summit, in world units. */
-export const CITADEL = Object.freeze({ ...unproject(1172, 520, 7) });
+/** The mountain's summit, in world units. */
 export const SUMMIT = Object.freeze({ x: -16.2, y: 28.9, z: -3.2 });
 const MOUNTAIN = { x: -15.5, z: -2.5 };
 
@@ -445,16 +444,3 @@ export function groundAt(field, sx, sy) {
     return null;
 }
 
-/** Whether the ground hides a world point from the camera. */
-export function isHidden(field, point, slack = 0.35) {
-    const [ex, ey, ez] = CAMERA.eye;
-    for (let i = 1; i < 160; i += 1) {
-        const t = (i / 160) * 0.5;
-        const x = mix(point.x, ex, t);
-        const y = mix(point.y, ey, t);
-        const z = mix(point.z, ez, t);
-        if (y > 42 || z > LAND.z1) return false;
-        if (field.heightAt(x, z) > y + slack) return true;
-    }
-    return false;
-}

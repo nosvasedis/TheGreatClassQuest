@@ -246,18 +246,3 @@ export function getGuildHeroAnalytics() {
     };
 }
 
-/**
- * Returns analytics with requested guild moved to first position.
- * @param {string} guildId
- * @returns {GuildHeroAnalyticsPayload}
- */
-export function getGuildHeroAnalyticsFor(guildId) {
-    const payload = getGuildHeroAnalytics();
-    if (!guildId) return payload;
-    const found = payload.guilds.find(g => g.guildId === guildId);
-    if (!found) return payload;
-    return {
-        ...payload,
-        guilds: [found, ...payload.guilds.filter(g => g.guildId !== guildId)]
-    };
-}

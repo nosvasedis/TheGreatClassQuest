@@ -239,7 +239,4 @@ export async function applyClassQuestBonusDelta(classId, delta, note = '', { flo
     return { classQuestDelta: appliedDelta };
 }
 
-export function pickWheelStudents(students, count) {
-    return pickRandom(students, count);
-}
 

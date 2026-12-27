@@ -25,7 +25,7 @@ import { dressStage, lightNow, seaHtml, stageHtml, starFieldHtml, stillStage } f
 import { stageLayout } from '../../features/portalStage/portalStageCore.mjs';
 import { FLIGHT_MS, arrivalGap, crossingGap, portalBeats, portalNotes } from '../../features/portalStage/portalTimeline.mjs';
 import { heroFaceAttr } from '../core/heroFace.mjs';
-import { chromeHtml, closeQuestScene, endHtml, openQuestScene, signBadge, storyCard as card, storyTeller, wayButton as button } from './questScene.js';
+import { chromeHtml, endHtml, openQuestScene, signBadge, storyCard as card, storyTeller, wayButton as button } from './questScene.js';
 
 function sfx(name, opts) {
     import('../../audio.js').then(({ playPortalSfx }) => playPortalSfx?.(name, opts)).catch(quietly('ui/modals/portalStory.js'));
@@ -231,4 +231,3 @@ export function openPortalStory(story, { ways = {}, card: from = null } = {}) {
     return openQuestScene({ play: (host) => play(host, story), ways, card: from });
 }
 
-export const closePortalStory = closeQuestScene;

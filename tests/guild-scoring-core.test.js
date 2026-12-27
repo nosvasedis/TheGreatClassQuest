@@ -145,7 +145,7 @@ test('finished Chapters are sealed once, from the first Crown Chapter on', async
 });
 
 test('the year is ranked on Crowns, then the year\'s Glory per member', async () => {
-  const { compareCrownRaceRows, compareFinalCrownRows, sharedPlaces } = await loadCore();
+  const { compareCrownRaceRows, sharedPlaces } = await loadCore();
   const rows = [
     { guildName: 'A', crowns: 9, yearGloryPerMember: 50 },
     { guildName: 'B', crowns: 12, yearGloryPerMember: 20 },
@@ -153,11 +153,6 @@ test('the year is ranked on Crowns, then the year\'s Glory per member', async ()
   ].sort(compareCrownRaceRows);
   assert.deepEqual(rows.map((r) => r.guildName), ['B', 'C', 'A']);
   assert.deepEqual(sharedPlaces(rows), [0, 1, 1]);
-  const june = [
-    { guildName: 'B', crowns: 12, liveCrowns: 1, yearGloryPerMember: 20 },
-    { guildName: 'C', crowns: 9, liveCrowns: 6, yearGloryPerMember: 60 },
-  ].sort(compareFinalCrownRows);
-  assert.equal(june[0].guildName, 'C', 'June\'s Chapter counts at the ceremony');
 });
 
 test('Glory earned by students who left leaves the guild with them', async () => {

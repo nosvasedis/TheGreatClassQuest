@@ -697,7 +697,7 @@ export function renderQuestEventDetails() {
             : '';
     }
 
-    let html = '';
+    let html;
     switch(type) {
         case 'Vocabulary Vault':
         case 'Grammar Guardians': {

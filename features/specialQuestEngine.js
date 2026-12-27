@@ -218,4 +218,3 @@ export function applyDailyModifier(stars, reason, modifier) {
     return Number(stars) || 0;
 }
 
-export const LEGACY_QUEST_EVENT_TYPES = LEGACY_TO_TYPE;

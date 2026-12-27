@@ -155,4 +155,3 @@ function again(own, play) {
     passThrough({ arrive: start }).finally(() => { own.leaving = false; if (!own.gone) own.telling.begin(); });
 }
 
-export const closeQuestScene = () => close();

@@ -115,7 +115,7 @@ export async function showTodaysPageNotice(logId, { onSettled } = {}) {
             });
         } catch (error) {
             if (message && original != null) message.innerHTML = original;
-            throw new Error(error?.message || 'The Chronicler could not start. Try again or write it yourself.');
+            throw new Error(error?.message || 'The Chronicler could not start. Try again or write it yourself.', { cause: error });
         }
         showToast('The Chronicler is writing your page. It appears in the diary in a moment. ✨', 'success');
         focusPage(logId);
@@ -127,7 +127,7 @@ export async function showTodaysPageNotice(logId, { onSettled } = {}) {
             await writer.openAdventurePageWriter(logId);
         } catch (error) {
             console.error('Could not open the page writer:', error);
-            throw new Error('The page could not be opened. Please try again.');
+            throw new Error('The page could not be opened. Please try again.', { cause: error });
         }
     };
 

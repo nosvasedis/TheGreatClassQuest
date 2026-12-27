@@ -7,7 +7,7 @@ import * as state from '../../state.js';
 import { showToast } from '../../ui/effects.js';
 import { withSchoolYear } from '../../utils/schoolYear.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
-import { datesMatch, doesClassMeetOnDate, getDDMMYYYY, calculateMonthlyClassGoalForDate, getMonthlyLessonBalanceForDate } from '../../utils.js';
+import { datesMatch, doesClassMeetOnDate, calculateMonthlyClassGoalForDate, getMonthlyLessonBalanceForDate } from '../../utils.js';
 import { findCancellation, findOneTime, findMakeupFor, dmyToIso, lessonDayLabel, reasonInfo, overridesAfterLessonChange, monthsTouchedByLessonChange } from '../../features/lessonChangesCore.mjs';
 import { moveTestInHistory } from '../../features/scheduledTestsCore.mjs';
 
@@ -211,4 +211,3 @@ export async function removeOneTimeLesson(classId, dmy) {
     return true;
 }
 
-export const todayDmy = () => getDDMMYYYY(new Date());

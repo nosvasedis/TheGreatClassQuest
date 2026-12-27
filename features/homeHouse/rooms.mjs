@@ -4,7 +4,6 @@ export const hashOf = (text) => { let h = 2166136261; for (const c of String(tex
 
 /** The eight interiors (tools/home-art/roomset.py). */
 export const ROOMS = Object.freeze(['hearth', 'library', 'garden', 'workshop', 'observatory', 'treehouse', 'music', 'ship']);
-export const ROOM_LIGHTS = Object.freeze(['day', 'golden', 'night']);
 /** width / height of the room's picture; the height of the eye and how far it stands from the wall, in the room's own units. */
 export const ROOM_SHAPE = 2048 / 975;
 const FAR = 17; const WIDE = 20.6; const EYE = 3.2; const SKYLINE = 0.325;

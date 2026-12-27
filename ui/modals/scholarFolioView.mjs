@@ -46,7 +46,7 @@ const gapDir = (delta) => (!Number.isFinite(delta) || Math.round(delta) === 0 ? 
 /** "Great!!" next to a percent, when the class grades that kind in words. */
 export function qualFor(model, kind, pct) {
     const { schemes, usage } = model;
-    let scheme = null;
+    let scheme;
     if (kind === 'test' || kind === 'dictation') scheme = schemes[kind];
     else if (usage.tests && usage.dictations) scheme = schemes.test.mode === 'qualitative' && schemes.dictation.mode === 'qualitative' ? schemes.test : null;
     else scheme = usage.dictations ? schemes.dictation : schemes.test;

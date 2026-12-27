@@ -119,7 +119,6 @@ function emblem(kind, k) {
 
 /** The kind of promise this oath was (speak, words, write, read/listen, habit, virtue). */
 export const keptStarKind = oath => oathStarCategory(oath);
-export const keptStarName = kind => (KINDS[kind] || KINDS.virtue).name;
 
 /**
  * The kept-promise star for one kind, as an SVG. `className` goes on the wrapper so each

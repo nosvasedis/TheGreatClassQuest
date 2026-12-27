@@ -477,21 +477,6 @@ export function handleLogbookToolbarClick(target) {
     return false;
 }
 
-/** Reflect a saved award note in the open Quest Log without re-rendering it. */
-export function updateLogbookEntryNote(logId, note) {
-    const entry = document.getElementById(`log-entry-${logId}`);
-    const main = entry?.querySelector('.qc-log-entry__main');
-    if (!main) return;
-    main.querySelector('.qc-log-entry__note')?.remove();
-    const text = String(note || '').trim();
-    if (text) main.insertAdjacentHTML('beforeend', `<p class="qc-log-entry__note"><i class="fas fa-quote-left" aria-hidden="true"></i>${escapeLogText(text)}</p>`);
-    const btn = entry.querySelector('.note-log-btn');
-    if (btn) {
-        btn.title = text ? 'Edit note' : 'Add note';
-        const icon = btn.querySelector('i');
-        if (icon) icon.className = `fas fa-${text ? 'pen' : 'sticky-note'}`;
-    }
-}
 
 /** After an entry is removed: drop empty class groups, or show the quiet-day state. */
 export function tidyLogbookAfterRemoval() {

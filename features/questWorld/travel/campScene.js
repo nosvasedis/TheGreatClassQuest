@@ -125,7 +125,7 @@ export function mountCamp({ root, look, map, book, left, wake, lite = () => fals
         if (party?.key === p.key && ['opening', 'open', 'waiting'].includes(state)) { if (withBook) showBook(true); return true; }
         const mineNow = ++asked; const was = state; docked = withBook;
         if (was === 'open' || was === 'opening') { state = 'turning'; since = 0; turning = new Promise((r) => { doing = r; }); wake(); } else { state = 'waiting'; root.classList.add('is-camp-near'); }
-        let good = false; try { good = await ready(p, mineNow); } catch (error) { quietly('camp')(error); if (mineNow === asked) shut(); return false; }
+        let good; try { good = await ready(p, mineNow); } catch (error) { quietly('camp')(error); if (mineNow === asked) shut(); return false; }
         if (!good) return false;
         el.hidden = false; root.classList.add('is-camp'); state = 'opening'; since = 0; eyeK = 0; clock = 0; beatNow = ''; if (was !== 'open') dock = withBook ? 1 : 0; el.classList.add('is-in');
         crackle ||= calm() ? null : travelLoop('crackle', 0.9); travelSound('flare'); if (withBook) book(p); if (document.activeElement === document.body || root.contains(document.activeElement)) signEl.querySelector('h2').focus({ preventScroll: true }); wake(); return true;

@@ -339,7 +339,7 @@ async function executeRenderHome() {
 
     const allClasses = state.get('allSchoolClasses') || [];
     let viewId = 'general';
-    let contentHtml = '';
+    let contentHtml;
     if (currentRenderedViewId !== (activeClassId ? `class_${activeClassId}` : 'general')) moreToolsOpen = false;
 
     if (activeClassId) {

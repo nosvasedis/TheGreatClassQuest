@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 test('login and listener hydration contain no automatic maintenance writes', () => {
   const app = read('app.js');
   const listeners = read('db/listeners.js');
-  for (const forbidden of ['touchCurrentUserProfile(', 'archivePreviousDayStars(', 'repairStudentGender', 'migrateGuildGloryIfNeeded(', 'markTeacherOnboardingComplete(', 'claimFoundingSchoolAdmin(']) {
+  for (const forbidden of ['archivePreviousDayStars(', 'repairStudentGender', 'migrateGuildGloryIfNeeded(', 'markTeacherOnboardingComplete(', 'claimFoundingSchoolAdmin(']) {
     assert.equal(app.includes(forbidden), false, `${forbidden} must not run from login`);
     assert.equal(listeners.includes(forbidden), false, `${forbidden} must not run from snapshot hydration`);
   }

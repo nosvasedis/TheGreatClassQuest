@@ -81,11 +81,6 @@ function applyRoleTab(role, tabKey, { animate = true, persist = true } = {}) {
     }, config.exitMs || EXIT_MS);
 }
 
-export function getStoredRoleTab(role) {
-    const config = getConfig(role);
-    return localStorage.getItem(config.storageKey) || config.defaultTab;
-}
-
 export function activateParentTab(tabKey, options) {
     activateRoleTab('parent', tabKey, options);
 }

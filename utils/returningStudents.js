@@ -227,7 +227,7 @@ export function groupPendingStudents(students = [], mode = PLACEMENT_GROUP_MODES
     for (const student of unplaced) {
         let key;
         let title;
-        let unknown = false;
+        let unknown;
 
         if (grouping === PLACEMENT_GROUP_MODES.LEAGUE) {
             const league = String(student.previousQuestLevel || '').trim();

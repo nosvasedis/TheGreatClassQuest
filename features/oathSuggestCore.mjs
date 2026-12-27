@@ -290,10 +290,10 @@ export function buildOathSuggestions(p = {}) {
     // The rest of the bank.
     for (const f of BANK) {
         if (f.key === 'virtue_placeholder') continue;
-        let score = 0; let why = '';
+        let score; let why;
         try { score = Number(f.score(s)) || 0; why = f.why ? f.why(s) : ''; } catch { score = 0; why = ''; }
         if (!(score > 0) || !why) continue;
-        let text = '';
+        let text;
         try { const t = typeof f.text === 'function' ? f.text(s) : f.text; text = t ? say(s.band, t) : ''; } catch { text = ''; }
         const target = f.target ? { ...f.target } : { kind: 'manual' };
         if (s.early && target.kind === 'virtue') target.reason = target.reason || s.weakest;

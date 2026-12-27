@@ -15,6 +15,7 @@ import { countWords, breaksNumberRule, dropForbiddenSentences, planDiaryStory, t
 export { normalizeChroniclerText };
 
 export const ADVENTURE_CONTEXT_VERSION = 5;
+// eslint-disable-next-line no-control-regex -- taking control characters out is the point
 const clean = (value, max = 240) => String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const list = value => Array.isArray(value) ? value : [];
 const unique = values => [...new Set(values.filter(Boolean))];

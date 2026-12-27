@@ -145,11 +145,6 @@ export function renderOfficeAvatar(student, { muted = false, size = '' } = {}) {
     return `<span class="office-avatar office-avatar--${tone}${sizeClass}" aria-hidden="true">${safe(letters)}</span>`;
 }
 
-export function avatarVariant(name = '') {
-    const colors = ['sky', 'violet', 'emerald', 'rose', 'amber', 'indigo'];
-    return colors[(name.charCodeAt(0) || 0) % colors.length];
-}
-
 export function getLatestScoreSummary() {
     const writtenScores = state.get('allWrittenScores') || [];
     const latestScore = writtenScores.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0];

@@ -35,7 +35,6 @@ const BEHIND = {
     featherFan(g, S, l) { for (let i = 0; i < 11; i++) { g.save(); g.translate(0, S * 0.15); g.rotate((i - 5) * 0.24); const L = S * 0.56; const f = g.createLinearGradient(0, 0, 0, -L); f.addColorStop(0, at(l.glow, 0)); f.addColorStop(0.6, at(l.glow, 0.42)); f.addColorStop(1, at(l.accent, 0.75)); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-S * 0.085, -L * 0.8, 0, -L); g.quadraticCurveTo(S * 0.085, -L * 0.8, 0, 0); g.fill(); orb(g, 0, -L * 0.87, S * 0.03, l.accent, 0.9); g.restore(); } },
     bubbleOrbit(g, S, l) { for (let i = 0; i < 13; i++) { const a = i * 2.4; const d = S * (0.28 + 0.17 * ((i * 0.618) % 1)); const r = S * (0.02 + 0.026 * ((i * 0.37) % 1)); const x = Math.cos(a) * d; const y = Math.sin(a) * d; const f = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); f.addColorStop(0, at('#ffffff', 0.55)); f.addColorStop(0.7, at(l.glow, 0.14)); f.addColorStop(0.92, at(l.glow, 0.65)); f.addColorStop(1, at('#ffffff', 0)); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); orb(g, x - r * 0.4, y - r * 0.45, r * 0.26, '#ffffff'); } }
 };
-export const GLOWS = Object.keys(BEHIND);
 export function paintBehind(g, S, light) {
     g.save(); g.translate(S / 2, S / 2); const f = g.createRadialGradient(0, 0, 0, 0, 0, S / 2); f.addColorStop(0, at(light.glow, 0.5)); f.addColorStop(0.5, at(light.glow, 0.2)); f.addColorStop(1, at(light.glow, 0)); g.fillStyle = f; g.fillRect(-S / 2, -S / 2, S, S);
     for (const kind of light.behind) BEHIND[kind]?.(g, S, light); g.restore();

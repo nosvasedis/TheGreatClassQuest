@@ -15,4 +15,3 @@ const OWN = {
 const cache = {};
 export function rescueIconSrc(name) { return cache[name] || (cache[name] = OWN[name] ? draw(OWN[name]) : charmSrc(name)); }
 export const rescueIcon = (name, cls = '') => `<img class="grc-icon ${cls}" src="${rescueIconSrc(name)}" alt="" aria-hidden="true" draggable="false">`;
-export const RESCUE_ICONS = Object.keys(OWN);

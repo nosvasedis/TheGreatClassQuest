@@ -79,7 +79,7 @@ function createAdventurePictureHandlers({ requireAuthedCaller, requireFeatureEna
     const { buildAdventurePicturePrompt, ADVENTURE_PICTURE_SIZE } = await loadPrompt();
     const prompt = buildAdventurePicturePrompt({ title: log.title, text: log.text, style });
 
-    let bytes = null;
+    let bytes;
     let lastFailure = '';
     for (let attempt = 0; ; attempt += 1) {
       try {

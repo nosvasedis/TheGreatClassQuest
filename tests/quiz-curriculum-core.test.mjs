@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, buildQuizGenerationUserPrompt, formatQuizFocusForPrompt, isoWeekKey, mondayFromIsoWeekKey, sanitizeLessonFocus, targetWeekMonday } from '../features/quizCurriculumCore.mjs';
+import { addDays, buildQuizGenerationUserPrompt, formatQuizFocusForPrompt, mondayFromIsoWeekKey, sanitizeLessonFocus, targetWeekMonday } from '../features/quizCurriculumCore.mjs';
 
-test('weekend prep targets next Monday; ISO week keys round-trip', () => {
+test('weekend prep targets next Monday; an ISO week key gives its Monday', () => {
     assert.equal(targetWeekMonday('2026-09-23'), '2026-09-21');
     assert.equal(targetWeekMonday('2026-09-26'), '2026-09-28');
     assert.equal(targetWeekMonday('2026-09-27'), '2026-09-28');
-    const monday = mondayFromIsoWeekKey('2026-W39');
-    assert.equal(isoWeekKey(monday), '2026-W39');
+    assert.equal(mondayFromIsoWeekKey('2026-W39'), '2026-09-21');
     assert.equal(addDays('2026-09-21', -7), '2026-09-14');
 });
 

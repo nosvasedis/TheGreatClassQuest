@@ -342,10 +342,6 @@ function setOpen(open, { focus = true, host = openHost || 'till' } = {}) {
     });
 }
 
-export function closeShopperLedger() {
-    if (isOpen()) setOpen(false, { host: openHost });
-}
-
 /** The floating keeper went back to the counter: his ledger folds away with him. */
 export function closeKeeperLedger() {
     if (isOpen('keeper')) setOpen(false, { focus: false, host: 'keeper' });

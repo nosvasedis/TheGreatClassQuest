@@ -58,19 +58,6 @@ export function hasStoredBond(familiar) {
     return Boolean(bond && typeof bond === 'object' && Number.isFinite(Number(bond.banked)) && Number.isFinite(Number(bond.anchor)));
 }
 
-/** Older saves stored the star total at hatch (or, before that, at the last level-up). */
-export function deriveLegacyStarsAtHatch(familiar) {
-    if (!familiar || familiar.state === 'egg') return null;
-    if (typeof familiar.starsAtHatch === 'number') return familiar.starsAtHatch;
-
-    const legacy = typeof familiar.starsWhenHatched === 'number' ? familiar.starsWhenHatched : null;
-    if (legacy === null) return null;
-
-    if (familiar.level >= 3) return legacy - FAMILIAR_LEVEL_THRESHOLDS.level3;
-    if (familiar.level === 2) return legacy - FAMILIAR_LEVEL_THRESHOLDS.level2;
-    return legacy;
-}
-
 /**
  * A familiar saved before the bond existed: work out its bond from the star total at purchase.
  * When the star total has been reset since then (a new school year), `priorYear` can carry the

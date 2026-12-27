@@ -49,7 +49,3 @@ export function initRoleMobile() {
     wire();
 }
 
-export function disposeRoleMirrors() {
-    observers.forEach((observer) => observer.disconnect());
-    observers.length = 0;
-}

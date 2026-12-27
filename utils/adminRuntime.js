@@ -64,10 +64,6 @@ export function postCommunicationMessage(payload) {
     return callAdmin('postCommunicationMessage', payload);
 }
 
-export function publishParentHomework(payload) {
-    return callAdmin('publishParentHomework', payload);
-}
-
 export function syncQuestAssignmentToParentHomework(payload) {
     return callAdmin('syncQuestAssignmentToParentHomework', payload);
 }
@@ -78,10 +74,6 @@ export function backfillRoleAccessData(payload = {}) {
 
 export function previewYearRollover(payload = {}) {
     return callAdmin('previewYearRollover', payload);
-}
-
-export function ensureOpenSchoolYears(payload = {}) {
-    return callAdmin('ensureOpenSchoolYears', payload);
 }
 
 export function closeSchoolYear(payload = {}) {
@@ -98,10 +90,6 @@ export function archiveCarriedYearGold(payload = {}) {
 
 export function finalizeRollover(payload = {}) {
     return callAdmin('finalizeRollover', payload);
-}
-
-export function backfillSchoolYearData(payload = {}) {
-    return callAdmin('backfillSchoolYearData', payload);
 }
 
 export function allocateReturningStudents(payload = {}) {

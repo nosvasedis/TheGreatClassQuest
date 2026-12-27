@@ -198,7 +198,7 @@ export async function copyText(text) {
         area.style.cssText = 'position:fixed;opacity:0;';
         document.body.appendChild(area);
         area.select();
-        let ok = false;
+        let ok;
         try { ok = document.execCommand('copy'); } catch (__) { ok = false; }
         area.remove();
         return ok;

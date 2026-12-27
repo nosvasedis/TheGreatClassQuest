@@ -84,7 +84,6 @@ const EFFECTS = {
 
 const SONG = /^(place|mission|open|won|lost)_(carnival|summer|winter)$/;
 export const EFFECT_NAMES = Object.keys(EFFECTS);
-export const SONG_NAMES = Object.keys(STYLES).flatMap((how) => Object.keys(TUNES).map((s) => `${how}_${s}`));
 export const isRescueSound = (name) => Object.hasOwn(EFFECTS, name) || SONG.test(name);
 export function rescueScore(name) { const m = SONG.exec(name); return m ? song(m[2], m[1]) : EFFECTS[name]; }
 

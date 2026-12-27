@@ -15,7 +15,6 @@ export const PLAN_PRICES = Object.freeze({
 });
 
 export const BILLED_MONTHS_PER_YEAR = 10;
-export const VAT_RATE = 0.24;
 export const BILLING_INTERVALS = Object.freeze(['year', 'month']);
 export const DEFAULT_BILLING_INTERVAL = 'year';
 

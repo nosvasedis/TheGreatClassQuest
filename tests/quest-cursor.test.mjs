@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import postcss from 'postcss';
 import questCursorCss from '../scripts/postcss-quest-cursor.cjs';
-import { ALL_FRAMES, ANIMATED_STATES, CARRIED, EDGE, FIRST_FRAMES, FORMS, LOOPS, ROADS, SIZES, STEP_MS, cursorCss, cursorPath,
+import { ALL_FRAMES, ANIMATED_STATES, EDGE, FIRST_FRAMES, FORMS, LOOPS, ROADS, SIZES, STEP_MS, cursorCss, cursorPath,
     edgeCss, edgeCuts, edgesAt, loopFrameAt, pathLength, patience, placeOf, resolveQuestCursor, restFrame, sizeFor } from '../ui/questCursorCore.mjs';
 
 const art = Object.fromEntries(await Promise.all(SIZES.map(async size => [size, {

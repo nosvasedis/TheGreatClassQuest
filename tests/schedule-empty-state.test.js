@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  isSchoolYearAwaitingOpen,
-  isSchoolYearOpen
+  isSchoolYearAwaitingOpen
 } from '../utils/schoolYear.js';
 import {
   findNextLessonDate,
@@ -25,8 +24,6 @@ assert.equal(isSchoolYearAwaitingOpen({
   openedAt: '2026-09-01'
 }), false);
 assert.equal(isSchoolYearAwaitingOpen({ rolloverStatus: 'preparing' }), false);
-assert.equal(isSchoolYearOpen({ rolloverStatus: 'active' }), true);
-assert.equal(isSchoolYearOpen({ rolloverStatus: 'september_setup' }), false);
 
 const wednesday = new Date('2026-03-11T12:00:00'); // Wednesday
 const saturday = new Date('2026-03-14T12:00:00');

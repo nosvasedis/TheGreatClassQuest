@@ -198,7 +198,3 @@ export function setupQuestTips() {
     }).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['title'] });
 }
 
-/** For code that needs the old title text of an element (labels for the Quest Remote). */
-export function questTipText(el) {
-    return el?.getAttribute?.('title') || el?.dataset?.gtip || '';
-}

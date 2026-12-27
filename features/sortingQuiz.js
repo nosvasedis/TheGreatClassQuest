@@ -91,14 +91,6 @@ export function decideGuild() {
 }
 
 /**
- * Get current answers (for UI to show selected).
- * @returns {number[]}
- */
-export function getCurrentAnswers() {
-    return [...sortingQuizState.answers];
-}
-
-/**
  * Advance to next question. Returns next question or null if quiz is complete.
  * @returns {{ question: object|null, totalSteps: number, step: number, done: boolean }}
  */
@@ -152,11 +144,6 @@ export function getQuizState() {
         answers: [...sortingQuizState.answers],
         questions: sortingQuizState.questions,
     };
-}
-
-/** Number of questions in the current run (for UI progress). */
-export function getCurrentQuestionSetLength() {
-    return sortingQuizState.questions.length;
 }
 
 export { SORTING_QUIZ_QUESTIONS };

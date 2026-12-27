@@ -7,7 +7,6 @@ import {
     formatPct,
     groupTrialSessions,
     ringGaugeSvg,
-    sparklineSvg,
     tierBarHtml,
     tierCounts,
     tierForPercent,
@@ -85,8 +84,6 @@ test('make-up sittings join the first sitting of the same paper', () => {
 
 test('markup helpers escape and draw', () => {
     assert.equal(esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
-    assert.equal(sparklineSvg([]), '');
-    assert.match(sparklineSvg([40, 90]), /data-tier="high"/);
     assert.match(ringGaugeSvg(66), /data-tier="mid"/);
     assert.equal(tierBarHtml({ high: 0, mid: 0, low: 0 }), '');
     assert.match(tierBarHtml({ high: 2, mid: 1, low: 0 }), /flex-grow:2/);

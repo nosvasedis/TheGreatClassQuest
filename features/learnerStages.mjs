@@ -74,4 +74,3 @@ export function stageLine(league, themeId, facetIds = []) {
         `Στο Quest League ${league} συχνά ωριμάζει ακόμη. Δίδαξέ το με χαρά· από μόνο του δεν είναι σημάδι ανησυχίας.`);
 }
 
-export const STAGE_IDS = Object.keys(STAGES);

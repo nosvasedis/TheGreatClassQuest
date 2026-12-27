@@ -161,14 +161,6 @@ export function cameraOn(wx, wy, zoom, width, height, maxZoom = CAMERA_LIMITS.ma
     return clampCamera({ zoom: z, x: width / 2 - px * z, y: height / 2 - py * z }, width, height, maxZoom);
 }
 
-/** Which frame point a world point is drawn at under the camera. */
-export function worldToFrame(wx, wy, camera, width, height) {
-    return {
-        x: camera.x + (wx / WORLD_W) * width * camera.zoom,
-        y: camera.y + (wy / WORLD_H) * height * camera.zoom
-    };
-}
-
 // ── Realm colours on the road ────────────────────────────────────────────
 // Each realm tints its stretch of road: warm copper through the meadows, ice
 // blue up Silver Peaks, gold through the Citadel, violet on the Crystal

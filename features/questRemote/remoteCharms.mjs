@@ -38,4 +38,3 @@ export function charm(name, cls = '') {
     return src ? `<img class="qk-charm${cls ? ` ${cls}` : ''}" src="${src}" alt="" draggable="false">` : '';
 }
 
-export const REMOTE_CHARMS = Object.keys(BODIES);

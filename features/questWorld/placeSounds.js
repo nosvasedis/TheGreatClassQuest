@@ -42,8 +42,3 @@ export function playPlaceSound(place) {
     audio.play().catch(() => { /* the browser wants a click first; stay quiet */ });
 }
 
-/** Lets the sound go quietly (the card closed early). */
-export function hushPlaceSound() {
-    if (current && !current.paused) fadeOut(current);
-    current = null;
-}

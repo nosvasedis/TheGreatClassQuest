@@ -88,11 +88,3 @@ export function paintClassLogo(el, logo, { className = 'gcq-cico', fallback = 'ð
     el.textContent = raw;
 }
 
-/** Return the raw SVG markup for a class logo if loaded (null otherwise). */
-export function getClassLogoSvgSync(logo, { className = 'gcq-cico' } = {}) {
-    if (!iconMod) {
-        scheduleLoad();
-        return null;
-    }
-    return iconMod.classIconSvg(String(logo || ''), { className });
-}

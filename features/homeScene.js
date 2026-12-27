@@ -1,6 +1,7 @@
 // Brings the Home village to life: the right painted picture for the month, the hour and the
 // weather, melting from one to the next, and the sky that carries on from the header's.
 // The markup is features/homeVillage.mjs, the clouds and weather features/skyWeatherStage.js.
+import { placeHeavens } from '../ui/heavens.js';
 import '../styles/home_village.css';
 import '../styles/home_sundial.css';
 import { getSkyScene, skyIsCovered } from './skyWeatherStage.js';
@@ -107,6 +108,7 @@ let awake = false;
 /** On every drawing of Home; listens only once to the live sky and the header. */
 export function wakeVillage() {
     measureHeader();
+    placeHeavens();
     measureBounties();
     if (!awake) {
         awake = true;

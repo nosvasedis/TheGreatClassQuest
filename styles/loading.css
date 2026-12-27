@@ -1,6 +1,6 @@
 /* --- THE LOADING SCENE: HOME'S VALLEY, WAITING ---------------------------
    The valley is Home's own (styles/loading-land.css); this sheet adds what
-   the night has (moon, stars, fireflies) and the hand-over. The stage in
+   the night has (shooting stars, fireflies; the sun, moon and stars: styles/heavens.css) and the hand-over. The stage in
    front of it (Lumi, the words, the woosh) lives in
    styles/loading2.css, phones in styles/loading-phone.css.
    Markup and timing: templates/loading.js.
@@ -24,88 +24,12 @@
 
 .ls-sky { position: absolute; inset: 0; pointer-events: none; }
 
-.ls-stars {
-    position: absolute;
-    inset: 0;
-    animation: ls-fade-in 1.4s ease 0.5s backwards;
-}
-
-.ls-stars--near { animation-delay: 0.8s; }
-.ls-stars--bright { animation-delay: 1.1s; }
-
-.ls-stars svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
 /* From-only fades with backwards fill: once they have played they leave
    nothing behind, so a later opacity transition (dawn) can take over
    smoothly instead of the layer snapping. */
 @keyframes ls-fade-in {
     from { opacity: 0; }
 }
-
-/* Each layer twinkles as a whole, out of step with the others. */
-.ls-stars--far svg { animation: ls-twinkle 5.4s ease-in-out 2s infinite alternate; }
-.ls-stars--near svg { animation: ls-twinkle 3.9s ease-in-out 2.4s infinite alternate-reverse; }
-.ls-stars--bright svg { animation: ls-twinkle-bright 2.7s ease-in-out 2.2s infinite alternate; }
-
-@keyframes ls-twinkle {
-    from { opacity: 1; }
-    to { opacity: 0.45; }
-}
-
-@keyframes ls-twinkle-bright {
-    from { opacity: 1; }
-    to { opacity: 0.6; }
-}
-
-/* The moon, rising in the top corner Lumi flies in from */
-.ls-moon {
-    position: absolute;
-    top: 8%;
-    left: 7%;
-    width: clamp(54px, 6vw, 84px);
-    aspect-ratio: 1;
-    animation: ls-moon-rise 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
-}
-
-.ls-moon::before {
-    content: '';
-    position: absolute;
-    inset: -135%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side,
-        rgba(254, 243, 199, 0.34) 0%,
-        rgba(254, 243, 199, 0.14) 36%,
-        rgba(224, 231, 255, 0.05) 52%,
-        rgba(254, 243, 199, 0.12) 55%,
-        rgba(224, 231, 255, 0.03) 63%,
-        rgba(254, 243, 199, 0) 100%);
-}
-
-.ls-moon::after {
-    content: '';
-    position: absolute;
-    inset: -34%;
-    border-radius: 50%;
-    border: 1px solid rgba(254, 243, 199, 0.18);
-    pointer-events: none;
-}
-
-.ls-moon svg {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-20deg);
-}
-
-@keyframes ls-moon-rise {
-    from { opacity: 0; transform: translate3d(0, 26px, 0); }
-}
-
 
 /* Now and then a shooting star crosses the far sky */
 .ls-meteors {
@@ -180,44 +104,20 @@
     100% { opacity: 0; }
 }
 
+/* The sun, the moon and the stars are not among them: Home has them in the very same places. */
 #loading-screen.loading-screen-exit :is(.ls-sky, .ls-weather, .ls-motes) {
     opacity: 0;
     transition: opacity 1.1s cubic-bezier(0.4, 0, 0.6, 1) 0.6s;
 }
 
-/* ── The last stardust, falling over the next screen ─────────────
-   A fixed layer above the app that never takes a click
-   (templates/loading.js#sprinkleStardustVeil). */
-.gcq-stardust-veil {
-    position: fixed;
-    inset: 0;
-    z-index: 1200;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.gcq-stardust-veil .loading-glint {
-    animation-name: gcq-stardust-fall;
-    animation-timing-function: cubic-bezier(0.25, 0.6, 0.4, 1);
-    animation-fill-mode: both;
-}
-
-@keyframes gcq-stardust-fall {
-    0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.3) rotate(0deg); }
-    15% { opacity: 1; transform: translate3d(0, 2vh, 0) scale(1.1) rotate(40deg); }
-    70% { opacity: 0.85; }
-    100% { opacity: 0; transform: translate3d(var(--drift, 0px), var(--fall, 30vh), 0) scale(0.5) rotate(200deg); }
-}
-
 /* ── Weaker machines ─────────────────────────────────────────── */
 
-#loading-screen.gcq-perf-low :is(.ls-stars--far svg, .ls-stars--near svg, .story-cloud) { animation: none; }
+#loading-screen.gcq-perf-low .story-cloud { animation: none; }
 #loading-screen.gcq-perf-low .ls-meteor + .ls-meteor { display: none; }
 
 /* ── Reduced motion: a still valley, and a gentle fade at the end ── */
 
 @media (prefers-reduced-motion: reduce) {
-    .ls-stars svg, .ls-moon { animation: none !important; }
     .ls-meteors, .ls-motes { display: none; }
 
     /* !important: the app-wide reduced-motion net (styles/polish.css) cuts every

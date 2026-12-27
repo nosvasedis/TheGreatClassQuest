@@ -50,6 +50,35 @@ describe('Lumi opens Home without a flicker', { skip: missing || false, concurre
         });
     }
 
+    for (const [name, query, body, [width, height]] of [
+        ['the sun, on the computer', 'time=11:00', 'sun', DESKTOP],
+        ['the moon and stars, on the computer', 'time=21:45&date=2026-11-24', 'moon', DESKTOP],
+        ['the moon and stars, on the phone', 'time=21:45&date=2026-11-24', 'moon', PHONE],
+    ]) {
+        test(`${name}: they stay where they are as the loading screen melts`, async () => {
+            const { openSteppedPage } = require('../e2e/steppedPage.cjs');
+            const page = await openSteppedPage({ width, height });
+            try {
+                await page.goto(`${origin}/home-arrival-preview.html?late=0&${query}`);
+                for (let i = 0; !(await page.ask("!!document.querySelector('.loading-screen-exit')")); i += 1) {
+                    assert.ok(i < 600, 'the loading screen never left');
+                    await page.step(50, { loading: true });
+                }
+                for (let i = 0; i < 12; i += 1) await page.step(25);
+                const copies = await page.ask(`[...document.querySelectorAll('.gcq-heavens')].filter((el) => el.offsetWidth).map((el) => {
+                    const way = el.querySelector('[data-body="${body}"]'); const at = way.firstElementChild.getBoundingClientRect(); const box = el.querySelector('svg').getBoundingClientRect();
+                    return { shown: getComputedStyle(way).opacity, stars: getComputedStyle(el.querySelector('.gcq-stars')).opacity, light: [...el.querySelectorAll('.gcq-stars svg')].map((svg) => Number(getComputedStyle(svg).opacity).toFixed(2)).join(),
+                        x: at.x, y: at.y, size: at.width, left: box.x, top: box.y, wide: box.width, high: box.height };
+                })`);
+                assert.equal(copies.length, 2, 'the loading screen has one sky, Home the other');
+                const [screen, home] = copies;
+                assert.equal(home.shown, '1');
+                for (const same of ['shown', 'stars', 'light']) assert.equal(screen[same], home[same], same);
+                for (const place of ['x', 'y', 'size', 'left', 'top', 'wide', 'high']) assert.ok(Math.abs(screen[place] - home[place]) < 1, `${place}: ${screen[place]} becomes ${home[place]}`);
+            } finally { await page.close(); }
+        });
+    }
+
     test('the watch itself sees a blink, a pop, a jump and an early piece, and leaves a soft entrance alone', async () => {
         const { openSteppedPage } = require('../e2e/steppedPage.cjs');
         const page = await openSteppedPage({ width: 600, height: 400, init: watch.WATCH });

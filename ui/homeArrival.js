@@ -17,6 +17,8 @@ const ALONE = [
 // The painted land and its life, and the greeting's words, which write themselves (styles/home_greeting.css).
 const NOT_WOKEN = '.greeting-sky, .hv-life, .hh, .hh-ground, .hr, .greeting-glint, .hv-more, .hv-earth, .greeting-title, .greeting-line, .hidden, [hidden], script, style';
 const SPRING = 'cubic-bezier(.3, 1.45, .5, 1)';
+/** A piece comes to light at its own soft pace: the spring moves it, but never hurries its light (that would be a pop). */
+const lightUp = (el, delay) => el.animate([{ opacity: 0 }, {}], { duration: 280, delay, easing: 'cubic-bezier(.3, .3, .5, 1)', fill: 'backwards' });
 const WAKING = 'is-lumi-waking';
 /** On <html> while Home still waits for Lumi to settle. */
 const HOLDS = 'is-lumi-on-her-way';
@@ -164,10 +166,11 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             }
             const flag = el.matches('.hv-flag');
             const big = box.width > 220;
-            const from0 = { opacity: 0, scale: flag ? 0.2 : big ? 0.96 : 0.55 };
-            const to = { opacity: 1, scale: 1 };
+            const from0 = { scale: flag ? 0.2 : big ? 0.96 : 0.55 };
+            const to = { scale: 1 };
             if (!placed && !flag) { from0.translate = big ? '0 22px' : '0 16px'; to.translate = '0 0'; }
-            el.animate([from0, { opacity: 1, offset: 0.4 }, to],
+            lightUp(el, delay);
+            el.animate([from0, to],
                 { duration: big ? 760 : 620, delay, easing: big ? 'cubic-bezier(.2, .9, .25, 1.08)' : SPRING, fill: 'backwards' });
             if (lite || old || box.top > high) return; // her touch falls on a piece once
             const size = Math.min(210, Math.max(box.width, box.height) * 1.5);
@@ -217,9 +220,10 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             pieces.push({ el, name });
             // A letter of the clock or the date that changes later on has its own small roll (ui/headerClock.js).
             if (now > at && (old || el.matches('.gcq-glyph-cell'))) return;
-            const start = { opacity: 0, scale: pill ? '0.86 1' : 0.7 };
-            const end = { scale: 1 }; // only `opacity: 0` is ours: what it glows up to stays the part's own
+            const start = { scale: pill ? '0.86 1' : 0.7 };
+            const end = { scale: 1 };
             if (!placed) { start.translate = pill ? '-14px 0' : '0 5px'; end.translate = '0 0'; }
+            lightUp(el, Math.max(0, at - now)); // what it glows up to stays the part's own
             el.animate([start, end], { id: 'gcq-lit', duration: pill ? 720 : 560, delay: Math.max(0, at - now), easing: pill ? 'cubic-bezier(.2, .8, .25, 1)' : SPRING, fill: 'backwards' });
         });
     };

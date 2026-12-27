@@ -2,8 +2,7 @@
    templates/loadingSky.js sets, on #loading-screen:
      data-ls-light   dawn | day | golden | twilight | night   (the real time of day)
      data-ls-wx      fair | grey | rain | storm | snow | fog | ice   (the real weather)
-     data-ls-moon / -meteors / -motes   1 | 0
-     data-ls-stars   1 | dim | 0
+     data-ls-meteors / -motes   1 | 0
    The sky's colours are Home's own (styles/sky_weather.css). Here: what shows
    in it, and the layer of rain, snow, fog or lightning. */
 #loading-screen {
@@ -18,12 +17,9 @@
     --ls-fog: rgba(190, 192, 222, 0.5);
 }
 
-.ls-moon, .ls-stars, .ls-meteors, .ls-motes { transition: opacity 2s ease; }
-#loading-screen[data-ls-moon="0"] .ls-moon,
-#loading-screen[data-ls-stars="0"] .ls-stars,
+.ls-meteors, .ls-motes { transition: opacity 2s ease; }
 #loading-screen[data-ls-meteors="0"] .ls-meteors,
 #loading-screen[data-ls-motes="0"] .ls-motes { display: none; }
-#loading-screen[data-ls-stars="dim"] .ls-stars { opacity: 0.35; }
 
 /* ── Rain, snow, fog and lightning ───────────────────────────── */
 

@@ -1,13 +1,14 @@
 // features/homeGreetingScene.js
 // The live sky behind Home's village (the land itself is features/homeVillage.mjs).
 // The sundial round the class's logo is features/homeSundial.js.
+import { heavensHtml } from '../ui/heavens.js';
 import { getSkyScene } from './skyWeatherStage.js';
 import { sceneLayoutKey } from './skyWeather.mjs';
 import { buildCloudsHtml, buildWeatherFxHtml } from './skyWeatherArt.js';
 
 /**
  * Home's whole sky: the live weather's clouds and weather layer (the stage keeps
- * them in step with the header, see skyWeatherStage.js), the glow and stars, then the land.
+ * them in step with the header, see skyWeatherStage.js), the glow, the sun, moon and stars (ui/heavens.js), then the land.
  */
 export function getGreetingSkyHtml({ landHtml = '' } = {}) {
     const scene = getSkyScene();
@@ -18,7 +19,7 @@ export function getGreetingSkyHtml({ landHtml = '' } = {}) {
     return `
     <div class="greeting-sky" aria-hidden="true">
         <span class="greeting-sky__glow"></span>
-        <span class="greeting-sky__stars"></span>
+        ${heavensHtml()}
         <div class="wx-clouds wx-clouds--greeting"${keyAttr('c')}>${clouds}</div>
         ${landHtml}
         <div class="wx-stage wx-stage--greeting"${keyAttr('f')}>${fx}</div>

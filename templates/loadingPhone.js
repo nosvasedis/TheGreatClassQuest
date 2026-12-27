@@ -17,6 +17,7 @@
 // Weak Androids and data savers get the scene without its idle motion, reduced
 // motion gets it still. styles/loading-phone.css paints it.
 
+import { alignHeavens, placeHeavens } from '../ui/heavens.js';
 import { updateArrival } from '../utils/updateArrival.mjs';
 import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { wakeHome } from '../ui/homeArrival.js';
@@ -365,6 +366,7 @@ export function initPhoneLoading() {
     // After an update the valley and Lumi are on screen already (templates/loading.js#openUpdateScene).
     screen.classList.toggle('loading-screen-from-gate', Boolean(updateArrival()?.scene));
     startLoadingLand(screen);
+    placeHeavens();
     revealWordsWhenFontsReady(screen);
     startTips();
 }
@@ -490,6 +492,7 @@ export function phoneLoadingExit(screen, { schoolName = '', dayPart = '', onHidd
         _step = 3;
         paintSteps();
         stopTips();
+        alignHeavens();
         screen.classList.add('loading-screen-exit');
         // Home opens from its top once Lumi has gone up into the header (ui/homeArrival.js).
         if (!still) {
@@ -535,6 +538,7 @@ export function phoneReopen({ fromGate = false } = {}) {
     _shownAt = performance.now();
     screen.classList.toggle('loading-screen-from-gate', fromGate);
     startLoadingLand(screen);
+    placeHeavens();
     phoneMarkStage(1);
     startTips();
     void screen.offsetWidth;

@@ -12,7 +12,7 @@ header {
     transition: background 2s ease-in-out;
 }
 
-/* Few twinkling stars — deepest layer, behind `.header-sky-clouds` (night only) */
+/* The upper edge of Home's own star field (ui/heavens.js, styles/heavens.css): deepest layer, behind `.header-sky-clouds` (night only) */
 .header-night-stars {
     opacity: 0;
     visibility: hidden;
@@ -23,78 +23,8 @@ header.header-night .header-night-stars {
     visibility: visible;
 }
 
-.header-night-stars::before,
-.header-night-stars::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-}
-
-.header-night-stars::before {
-    background-image:
-        radial-gradient(2.4px 2.4px at 11% 38%, rgba(255, 255, 255, 0.5), transparent),
-        radial-gradient(2.4px 2.4px at 24% 58%, rgba(226, 232, 240, 0.45), transparent),
-        radial-gradient(2.8px 2.8px at 38% 28%, rgba(255, 255, 255, 0.55), transparent),
-        radial-gradient(2.4px 2.4px at 52% 72%, rgba(248, 250, 252, 0.4), transparent),
-        radial-gradient(2.4px 2.4px at 66% 35%, rgba(255, 255, 255, 0.48), transparent),
-        radial-gradient(2.8px 2.8px at 79% 62%, rgba(226, 232, 240, 0.42), transparent),
-        radial-gradient(2.4px 2.4px at 91% 40%, rgba(255, 255, 255, 0.45), transparent),
-        radial-gradient(2.4px 2.4px at 7% 78%, rgba(241, 245, 249, 0.35), transparent),
-        radial-gradient(2.4px 2.4px at 45% 12%, rgba(255, 255, 255, 0.38), transparent),
-        radial-gradient(2.6px 2.6px at 72% 18%, rgba(255, 255, 255, 0.42), transparent);
-    opacity: 0.62;
-    animation: headerNightStarsTwinkleA 6.2s ease-in-out infinite;
-}
-
-.header-night-stars::after {
-    background-image:
-        radial-gradient(2.4px 2.4px at 18% 22%, rgba(255, 255, 255, 0.32), transparent),
-        radial-gradient(2.4px 2.4px at 55% 48%, rgba(226, 232, 240, 0.36), transparent),
-        radial-gradient(2.8px 2.8px at 84% 28%, rgba(255, 255, 255, 0.34), transparent),
-        radial-gradient(2.4px 2.4px at 33% 88%, rgba(248, 250, 252, 0.3), transparent),
-        radial-gradient(2.4px 2.4px at 62% 12%, rgba(255, 255, 255, 0.28), transparent),
-        radial-gradient(2.6px 2.6px at 96% 70%, rgba(241, 245, 249, 0.3), transparent);
-    opacity: 0.48;
-    animation: headerNightStarsTwinkleB 7.8s ease-in-out infinite;
-}
-
-@keyframes headerNightStarsTwinkleA {
-    0%,
-    100% {
-        opacity: 0.4;
-    }
-    50% {
-        opacity: 0.78;
-    }
-}
-
-@keyframes headerNightStarsTwinkleB {
-    0%,
-    100% {
-        opacity: 0.3;
-    }
-    48% {
-        opacity: 0.66;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    header.header-night .header-night-stars::before,
-    header.header-night .header-night-stars::after {
-        animation: none !important;
-    }
-
-    header.header-night .header-night-stars::before {
-        opacity: 0.52;
-    }
-
-    header.header-night .header-night-stars::after {
-        opacity: 0.4;
-    }
-}
+.m-header--teacher .header-night-stars { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+html[data-wx-night="1"] .m-header--teacher .header-night-stars { opacity: 1; visibility: visible; }
 
 header.header-night {
     background: linear-gradient(to right, #1e3a8a 0%, #312e81 100%) !important;

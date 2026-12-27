@@ -2,6 +2,7 @@
 // (app.js#openMainAppForTeacher) and made-up school data. tests/home-arrival-smooth.test.mjs watches every frame of it.
 //   ?cls=1 a class is open   ?late=0 no data after the first drawing   ?time=21:30   ?day=6 (a free day)
 //   ?sky=1500 when the first live weather lands (ms after the lift-off)
+//   ?wx=0 that weather (a WMO code; 3, overcast, without it)
 //   ?low=1 the weak-laptop tier   Below 1024px it is the phone.
 import { injectHTML } from './templates/index.js';
 import { stageLoadingPersonalization, playLoadingExit, setLoadingFilmCut } from './templates/loading.js';
@@ -79,7 +80,7 @@ if (q.get('late') !== '0') {
         [2150, () => fresh('allAdventureLogs', [{ id: 'l1', classId: 'c1', date: dmy(-1), title: 'The day of the lost word', text: 'The heroes opened their books. Maria found the lost word first.', hero: 'Maria Moss', heroStudentId: 'c1-s1', schoolYearKey: year, createdBy: { uid } }])],
         [2600, () => fresh('allStudentScores', scores(5))],
         [3100, () => fresh('allQuestEvents', [event('e0', 'Vocabulary Vault', 'Vocabulary Vault'), event('e1', '2x Star Day', 'Double stars')])],
-        [Number(q.get('sky')) || (innerWidth < 1024 ? 1500 : 3050), () => { note('sky'); applyLiveSky({ code: 3, temp: 14, hi: 17, lo: 9, windSpeed: 9, windDirection: 270, hours: [], location: getActiveWeatherLocation(), observedAt: Date.now() }); }],
+        [Number(q.get('sky')) || (innerWidth < 1024 ? 1500 : 3050), () => { note('sky'); applyLiveSky({ code: Number(q.get('wx') ?? 3), temp: 14, hi: 17, lo: 9, windSpeed: 9, windDirection: 270, hours: [], location: getActiveWeatherLocation(), observedAt: Date.now() }); }],
         [3700, () => fresh('allAwardLogs', [0, 1, 2, 3, 4, 5, 6].map(award))]
     ];
     const start = () => parts.forEach(([ms, run]) => setTimeout(run, ms));

@@ -71,7 +71,6 @@ main.is-home-open #home-dashboard-container { max-width: none; min-height: 0; }
 .hv .greeting-sky { border-radius: 0; overflow: visible; }
 .hv .greeting-sky__glow { display: none; }
 .hv .greeting-sky .wx-clouds--greeting .wx-cloud { opacity: calc(var(--wx-a, 1) * var(--wx-cloud-alpha)); }
-.hv .greeting-sky__stars { inset: 0 0 55%; background-size: 50% 100%; }
 
 /* The wisp under the Portal isle takes the light of the hour (home_realm.css); dusk turns backwards,
    from gold through rose to blue (styles/nightfall.css). The sky's own clouds light themselves (features/skyClouds.js). */

@@ -1269,13 +1269,6 @@ body.gcq-mobile .greeting-panel.m-home-hero {
 .wp-cardsky::before,
 .greeting-panel .greeting-bg-mesh { display: none; }
 
-/* Stars come out when the sky has them (clear enough night). */
-html[data-wx-stars="1"] .greeting-sky__stars,
-html[data-wx-stars="dim"] .greeting-sky__stars {
-    opacity: 0.9;
-    animation: greeting-stars-twinkle 4.5s ease-in-out infinite;
-}
-
 /* Greeting words: deep ink on a bright sky, moonlight white on a dark one. */
 .greeting-panel .greeting-title,
 .greeting-panel .greeting-title.text-slate-800,

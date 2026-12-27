@@ -7,12 +7,14 @@
 // answers while the film is still playing.
 //
 // paintLoadingSky() sets data attributes on #loading-screen that
-// styles/loading-sky.css turns into the moon and stars, and builds the weather
+// styles/loading-sky.css reads, puts the sun, moon and stars in their places
+// (ui/heavens.js), and builds the weather
 // layer (rain, snow, fog, lightning). The valley and its sky are Home's own
 // (ui/storyScene.js). Only transform and opacity move.
 
 import { resolveSkyScene } from '../features/skyWeather.mjs';
 import { loadingSkyPlan, rememberSkyReading } from '../features/skyMemory.mjs';
+import { placeHeavens } from '../ui/heavens.js';
 import { dressStoryScene, storySky } from '../ui/storyScene.js';
 import { openMeteoUrl, readingFromOpenMeteo } from '../features/weatherProviders.mjs';
 
@@ -47,6 +49,9 @@ function previewOverride() {
     }
 }
 
+/** The hour a forced light belongs to, so a preview's sun and moon stand where they should. */
+const hourOf = (light, { sunrise, sunset }) => ({ dawn: sunrise + 10 * 60000, day: (sunrise + sunset) / 2, golden: sunset - 30 * 60000, twilight: sunset + 20 * 60000, night: sunset + 3 * 3600000 })[light];
+
 function sceneFor(weather, sun, now, lite, override) {
     const scene = resolveSkyScene(weather || {}, { now, ...sun }, { lite });
     if (!override.light) return scene;
@@ -55,6 +60,7 @@ function sceneFor(weather, sun, now, lite, override) {
     const clearish = scene.cover < 72 && !['rain', 'storm', 'hail', 'freezing', 'drizzle'].includes(scene.condition);
     return {
         ...scene,
+        now: hourOf(override.light, sun),
         light: override.light,
         isNight,
         sun: !isNight && clearish,
@@ -68,13 +74,9 @@ function sceneFor(weather, sun, now, lite, override) {
 function skyAttributes(scene) {
     const light = LIGHTS.includes(scene.light) ? scene.light : 'twilight';
     const tone = TONES.includes(scene.tone) ? scene.tone : 'fair';
-    const preDawn = light === 'dawn' && scene.isNight;
     return {
         lsLight: light,
         lsWx: tone,
-        lsSun: scene.sun ? '1' : '0',
-        lsMoon: scene.moon && (light === 'night' || light === 'twilight' || preDawn) ? '1' : '0',
-        lsStars: !scene.stars ? (preDawn && scene.cover < 80 ? 'dim' : '0') : (light === 'dawn' ? 'dim' : '1'),
         lsMeteors: scene.shootingStars && light !== 'dawn' ? '1' : '0',
         lsMotes: !scene.precip && (light === 'night' || light === 'twilight' || light === 'golden') ? '1' : '0',
     };
@@ -158,6 +160,7 @@ function applyScene(screen, scene, opts, { rollIn = false } = {}) {
         storySky({ light: attrs.lsLight, tone: attrs.lsWx, isNight: scene.isNight });
         dressStoryScene(screen);
     }
+    placeHeavens({ root: screen, scene, now: scene.now });
     const slant = Math.max(-24, Math.min(24, Number(scene.wind?.slant) || 0));
     screen.style.setProperty('--ls-slant', `${scene.precip === 'snow' ? Math.round(slant / 3) : slant}deg`);
 

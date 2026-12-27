@@ -101,6 +101,7 @@
 @import url('./styles/loading.css');
 @import url('./styles/loading-sky.css');
 @import url('./styles/loading-land.css');
+@import url('./styles/heavens.css');
 
 /* 15. Scholar's Scroll: chart bars, trial history, bulk-log (Starfall loads styles/starfall.css with its module) */
 @import url('./styles/scholar.css');

@@ -1,0 +1,66 @@
+/* --- THE SUN, THE MOON AND THE STARS --------------------------------------
+   Markup and places: ui/heavens.js. Each copy is a box the size of the whole
+   screen, laid from its top left corner, so the loading screens' copy and
+   Home's lie exactly over each other. --head is the header's lower edge and
+   --hills the line where the painted hills begin. */
+.gcq-heavens { position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; pointer-events: none; }
+.loading-land .gcq-heavens {
+    --head: var(--story-head);
+    --hills: calc(var(--story-top) + var(--story-pic) * var(--hill-share));
+    --hill-share: 0.33;
+    animation: gcq-heavens-in 1.4s ease 0.4s backwards;
+}
+.greeting-sky .gcq-heavens {
+    --head: var(--hv-head, 7.6rem);
+    --hills: calc(var(--head) + var(--hv-box-top) + var(--hv-pic-h) * var(--hill-share));
+    --hill-share: 0.33;
+    top: calc(var(--head) * -1);
+}
+#loading-screen.loading-from-update .gcq-heavens, #gcq-held-scene .gcq-heavens { animation: none; }
+@keyframes gcq-heavens-in { from { opacity: 0; } }
+
+/* ---------- The stars ---------- */
+.gcq-stars { position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; }
+.gcq-stars svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gcq-heavens .gcq-stars { opacity: 0; transition: opacity 4s ease; }
+.gcq-heavens[data-stars="1"] .gcq-stars { opacity: 1; }
+.gcq-heavens[data-stars="dim"] .gcq-stars { opacity: 0.4; }
+/* Each layer twinkles as a whole, out of step with the others. */
+.gcq-stars__far { animation: gcq-twinkle-soft 5.4s ease-in-out infinite alternate; }
+.gcq-stars__near { animation: gcq-twinkle-soft 3.9s ease-in-out infinite alternate-reverse; }
+.gcq-stars__bright { animation: gcq-twinkle-bright 2.7s ease-in-out infinite alternate; }
+.gcq-stars.is-lite :is(.gcq-stars__far, .gcq-stars__near) { animation: none; }
+:is(.gcq-heavens[data-stars="0"], .is-resting, html[data-wx-stars="0"] header) .gcq-stars svg { animation-play-state: paused; }
+@keyframes gcq-twinkle-soft { from { opacity: 1; } to { opacity: 0.45; } }
+@keyframes gcq-twinkle-bright { from { opacity: 1; } to { opacity: 0.6; } }
+
+/* ---------- The sun and the moon ---------- */
+.gcq-heavens__way {
+    --size: clamp(3.4rem, 6vw, 5.6rem);
+    --top: calc(var(--head) + var(--size) * 0.72);
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    translate: calc(var(--x, 0.5) * 100%) calc(var(--hills) + (var(--top) - var(--hills)) * var(--up, 0));
+    transition: translate 4s linear, opacity 3s ease;
+}
+.gcq-heavens__way.is-out { opacity: 1; }
+.gcq-heavens.is-first :is(.gcq-stars, .gcq-heavens__way) { transition: none; }
+.gcq-heavens__way > * { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); border-radius: 50%; }
+.gcq-heavens__way > *::before { content: ''; position: absolute; inset: -120%; border-radius: 50%; }
+
+.gcq-heavens__sun { --hi: #fffdf0; --core: #ffeaa0; --rim: #ffc94a; --halo: 255, 236, 160; background: radial-gradient(circle at 42% 38%, var(--hi) 0%, var(--core) 52%, var(--rim) 100%); box-shadow: 0 0 1.4rem 0.3rem rgba(var(--halo), 0.75); }
+.gcq-heavens__sun::before { z-index: -1; background: radial-gradient(closest-side, rgba(var(--halo), 0.62) 28%, rgba(var(--halo), 0.24) 54%, rgba(var(--halo), 0) 100%); }
+html[data-wx-light="dawn"] .gcq-heavens__sun { --hi: #fff4ea; --core: #ffd3b0; --rim: #fb9f7c; --halo: 255, 190, 160; }
+html:is([data-wx-light="golden"], [data-wx-light="twilight"], [data-wx-light="night"]) .gcq-heavens__sun { --hi: #fff1d6; --core: #fdc27c; --rim: #f98b3a; --halo: 253, 170, 100; }
+
+.gcq-heavens__moon::before { background: radial-gradient(closest-side, rgba(254, 243, 199, 0.34) 0%, rgba(254, 243, 199, 0.14) 40%, rgba(224, 231, 255, 0.05) 66%, rgba(254, 243, 199, 0) 100%); }
+.gcq-heavens__moon svg { position: relative; display: block; width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gcq-stars svg, .loading-land .gcq-heavens { animation: none !important; }
+    .gcq-heavens__way { transition: none; }
+}
+
+/* The moon may pass behind Home's words: a breath of night round the letters keeps them clear of it. */
+html[data-wx-moon="1"] .hv.greeting-panel :is(.greeting-title, .greeting-line) { filter: drop-shadow(0 0 1px #141b56) drop-shadow(0 0 3px #141b56cc) drop-shadow(0 1px 7px #141b5699); }

@@ -4,6 +4,7 @@
 //
 // The view opens a little nearer to the castle and draws back slowly. At the hand-over it comes to
 // rest on Home's frame, so the loading screen fades and the very same valley is still there.
+import { heavensHtml } from '../ui/heavens.js';
 import { homeLandFrame } from '../ui/homeArrival.js';
 import { VALLEY_NEAR, dressStoryScene, storyGladeHtml, storyLandHtml, storySkyHtml, storyView } from '../ui/storyScene.js';
 
@@ -18,7 +19,7 @@ const still = () => {
 export function loadingLandHTML(sky = '') {
     return `
         <div class="loading-land story-full" aria-hidden="true">
-            ${storySkyHtml()}${sky}
+            ${storySkyHtml(heavensHtml())}${sky}
             <div class="loading-land__view">${storyLandHtml()}${storyGladeHtml()}</div>
         </div>
         <div class="loading-paper" aria-hidden="true"></div>`;

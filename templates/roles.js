@@ -1,5 +1,6 @@
 import { DEFAULT_SKY_SCENE, headerTrimHTML, titleFlourishHTML, headerDateHTML, headerTimeHTML } from './app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
+import { starsHtml } from '../ui/heavens.js';
 import { HEADER_ICON_EXIT } from '../ui/headerIcons.mjs';
 import { glyph, officeObject } from '../features/secretary/glyphs.mjs';
 
@@ -9,7 +10,7 @@ import { glyph, officeObject } from '../features/secretary/glyphs.mjs';
 const officeHeader = `
     <div class="role-header-atmosphere so-sky-head gcq-sky-atmosphere relative z-[60] flex shrink-0 flex-col overflow-visible shadow-md">
         <header class="gcq-sky-header relative z-[1] flex w-full items-center justify-between gap-3 bg-transparent p-4 shadow-none overflow-visible">
-            <div class="header-night-stars absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
+            <div class="header-night-stars absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">${starsHtml()}</div>
             <div class="header-sky-clouds wx-clouds absolute inset-0 z-[1] overflow-hidden pointer-events-none" aria-hidden="true">${buildCloudsHtml(DEFAULT_SKY_SCENE, 'header')}</div>
 ${headerTrimHTML}
             <div class="so-brand z-10 min-w-0 overflow-visible">

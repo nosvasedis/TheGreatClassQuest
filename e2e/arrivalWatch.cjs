@@ -7,8 +7,8 @@ const { openSteppedPage } = require('./steppedPage.cjs');
 
 const WATCH = `${readFileSync(join(__dirname, '../tools/smoothWatch.js'), 'utf8').replace(/^export /gm, '')};window.startSmoothWatch = startSmoothWatch;`;
 const FRAME_MS = 25;
-/** The sky and the painted land are there from the start; Lumi's own trail and the rolling quote move by themselves. */
-const SCENERY = '.award-header-atmosphere, .greeting-panel, .m-header--teacher, .m-header__glow, .hv-page, .hv-pic';
+/** The sky with its stars and the painted land are there from the start; Lumi's own trail and the rolling quote move by themselves. */
+const SCENERY = '.gcq-stars, .gcq-stars svg, .award-header-atmosphere, .greeting-panel, .m-header--teacher, .m-header__glow, .hv-page, .hv-pic';
 const ALIVE = '.gcq-pixie-lane, .gcq-quote__track, .hr-art';
 
 async function watchArrival(origin, { query = '', width = 1366, height = 650 } = {}) {

@@ -781,26 +781,6 @@
     translate: 0 4px;
 }
 
-/* ── Sparks and stardust (placed in templates/loading.js) ─────── */
-
-.loading-dust {
-    position: absolute;
-    inset: 0;
-    z-index: 7;
-    pointer-events: none;
-}
-
-/* Stardust left along her woosh */
-.loading-stardust {
-    animation: lumi-stardust 1.15s cubic-bezier(0.25, 0.6, 0.4, 1) both;
-}
-
-@keyframes lumi-stardust {
-    0% { opacity: 0; transform: scale(0.2); }
-    14% { opacity: 1; transform: scale(1.2) rotate(30deg); }
-    100% { opacity: 0; transform: translate3d(var(--drift, 0px), var(--fall, 80px), 0) scale(0.45) rotate(170deg); }
-}
-
 /* ── Arriving words ──────────────────────────────────────────────
    templates/loading.js#revealLoadingTextWhenFontsReady holds the words
    (.loading-fonts-pending) until Fredoka One is ready, then lets them arrive
@@ -855,15 +835,14 @@
     will-change: transform;
 }
 
-.gcq-lumi-courier__body,
-.gcq-lumi-courier__dust {
+.gcq-lumi-courier__body {
     position: absolute;
     inset: 0;
 }
 
 .gcq-lumi-courier__body { will-change: transform; }
 
-/* Tiny motes of stardust she sheds along the way */
+/* Tiny motes of her light on each piece of Home it wakes (ui/homeArrival.js) */
 .gcq-lumi-courier__mote {
     position: absolute;
     display: block;
@@ -930,7 +909,6 @@
     .loading-lumi__trail,
     .loading-lumi__sprinkle,
     .loading-title__pen,
-    .loading-dust,
     .gcq-sheen {
         display: none;
     }

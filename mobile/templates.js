@@ -1,4 +1,5 @@
 import { officeObject } from '../features/secretary/glyphs.mjs';
+import { starsHtml } from '../ui/heavens.js';
 import { DEFAULT_SKY_SCENE, trimSparksHTML } from '../templates/app/header.js';
 import { buildCloudsHtml } from '../features/skyWeatherArt.js';
 import { PHONE_PINS, drapeHtml } from '../ui/headerDrape.mjs';
@@ -43,6 +44,7 @@ const HEADER_ACTION_BTN = (id, icon, label, extraClass = '') => `
 
 const teacherHeaderHTML = `
     <header id="m-teacher-header" class="m-header m-header--teacher" aria-label="App header">
+        <div class="header-night-stars" aria-hidden="true">${starsHtml()}</div>
         ${HEADER_CLOUDS}
         <div class="m-header__row m-header__row--primary">
             <div class="m-header__brand m-header__brand--pressable" id="m-teacher-brand">

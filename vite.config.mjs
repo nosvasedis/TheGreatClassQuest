@@ -39,6 +39,9 @@ const chromeModules = new Set([
   'trainingGroundsCore.mjs', 'languageScaffolds.mjs', 'leagueKey.mjs', 'wallpaperIcons.mjs',
   'wallpaperScene.mjs', 'scholarFolioArt.mjs', 'scholarScrollCore.mjs', 'scholarStudyArt.mjs',
   'starHeroArt.js', 'oathForge.mjs', 'classRosterCore.mjs', 'monthlyStarsCore.mjs', 'deskIcons.mjs',
+  // What the files above need themselves. Left in another chunk, the two would import each other, and
+  // whichever ran first could read constants that are not there yet (tests/app-update.test.mjs).
+  'homeVillagePicture.mjs', 'constants.js', 'classLogos.js', 'tenant.mjs',
 ]);
 
 export default defineConfig({

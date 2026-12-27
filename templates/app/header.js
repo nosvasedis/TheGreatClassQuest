@@ -2,6 +2,7 @@
 
 import { resolveSkyScene } from '../../features/skyWeather.mjs';
 import { buildCloudsHtml, horizonBankHtml } from '../../features/skyWeatherArt.js';
+import { starsHtml } from '../../ui/heavens.js';
 import { DESKTOP_PINS, drapeHtml } from '../../ui/headerDrape.mjs';
 import {
     HEADER_ICON_BOOK,
@@ -165,7 +166,7 @@ export const headerTimeHTML = (idAttr = '') => `
 
 export const headerHTML = `
     <header class="gcq-sky-header relative z-[1] flex w-full items-center justify-between gap-3 bg-transparent p-4 shadow-none overflow-visible">
-            <div class="header-night-stars absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
+            <div class="header-night-stars absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">${starsHtml()}</div>
             <div class="header-sky-clouds wx-clouds absolute inset-0 z-[1] overflow-hidden pointer-events-none" aria-hidden="true">${buildCloudsHtml(DEFAULT_SKY_SCENE, 'header')}</div>
             <div class="wx-stage wx-stage--header" aria-hidden="true"></div>
             <div class="sky-theater-sky absolute inset-0 z-[2] overflow-hidden pointer-events-none" aria-hidden="true"></div>

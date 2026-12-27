@@ -2,6 +2,7 @@ import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerform
 import { paintLoadingSky } from './loadingSky.js';
 import { updateArrival } from '../utils/updateArrival.mjs';
 import { holdLoadingLand, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { alignHeavens } from '../ui/heavens.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
@@ -25,9 +26,9 @@ import {
 //             The tip under her is read meanwhile. The view draws slowly back from the castle.
 //   welcome   The line for the moment on a velvet ribbon, the person and the school under it.
 //             Lumi cheers.
-//   woosh     She winds up and swoops low over the valley, sprinkling stardust; the words fade,
+//   woosh     She winds up and swoops low over the valley, a streak of light behind her; the words fade,
 //             the view comes to rest exactly on Home's frame and the screen melts, so the valley
-//             simply stays. She flies home to the header, landing where its little Lumi starts
+//             simply stays, its sun, moon and stars with it (ui/heavens.js). She flies home to the header, landing where its little Lumi starts
 //             her trip round the title and becoming her (flyLumiHome). Where that Lumi is not
 //             shown, she swoops off past the top corner.
 //
@@ -131,10 +132,6 @@ const HOME_GONE_AT_MS = 1450;
 
 const r1 = (n) => Math.round(n * 100) / 100;
 
-function randomInt(max) {
-    return Math.floor(Math.random() * max);
-}
-
 function randomRange(min, max) {
     return min + (Math.random() * (max - min));
 }
@@ -168,19 +165,6 @@ const GLINT_SVG = `
         <path d="M0 -11 C0.9 -2.4 2.4 -0.9 11 0 C2.4 0.9 0.9 2.4 0 11 C-0.9 2.4 -2.4 0.9 -11 0 C-2.4 -0.9 -0.9 -2.4 0 -11 Z" fill="url(#lg-glint-star)"/>
     </svg>`;
 
-// A deeper gold sparkle for the stardust that falls over the (light) next screen.
-// It falls after the loading screen is hidden, so it carries its own gradients
-// (Chrome will not paint a gradient defined inside a display:none subtree).
-const GLINT_WARM_SVG = `
-    <svg viewBox="-12 -12 24 24" focusable="false">
-        <defs>
-            <radialGradient id="lg-veil-glow"><stop offset="0" stop-color="#fde68a" stop-opacity="0.9"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
-            <radialGradient id="lg-veil-star" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.45" stop-color="#fcd34d"/><stop offset="1" stop-color="#e48a0c"/></radialGradient>
-        </defs>
-        <circle r="9" fill="url(#lg-veil-glow)"/>
-        <path d="M0 -11 C0.9 -2.4 2.4 -0.9 11 0 C2.4 0.9 0.9 2.4 0 11 C-0.9 2.4 -2.4 0.9 -11 0 C-2.4 -0.9 -0.9 -2.4 0 -11 Z" fill="url(#lg-veil-star)"/>
-    </svg>`;
-
 function glints(className, count) {
     return Array.from({ length: count }, (_, i) =>
         `<span class="loading-glint ${className}-${i + 1}">${GLINT_SVG}</span>`).join('');
@@ -192,24 +176,6 @@ function makeGlint(className = '') {
     glint.innerHTML = GLINT_SVG;
     return glint;
 }
-
-const MOON_SVG = `
-    <svg viewBox="0 0 100 100" focusable="false">
-        <defs>
-            <radialGradient id="ls-moon-face" cx="0.36" cy="0.34" r="0.72">
-                <stop offset="0" stop-color="#fffef6"/>
-                <stop offset="0.68" stop-color="#fdf1c2"/>
-                <stop offset="1" stop-color="#efd48c"/>
-            </radialGradient>
-            <mask id="ls-moon-cut"><rect width="100" height="100" fill="#fff"/><circle cx="67" cy="38" r="34" fill="#000"/></mask>
-        </defs>
-        <g mask="url(#ls-moon-cut)">
-            <circle cx="50" cy="50" r="36" fill="url(#ls-moon-face)"/>
-            <circle cx="34" cy="40" r="6.5" fill="#e5c87b" opacity="0.28"/>
-            <circle cx="29" cy="58" r="4.2" fill="#e5c87b" opacity="0.24"/>
-            <circle cx="42" cy="68" r="5" fill="#e5c87b" opacity="0.2"/>
-        </g>
-    </svg>`;
 
 // ── The words ────────────────────────────────────────────────────────
 
@@ -276,12 +242,8 @@ export const loadingHTML = `
 
         ${LOADING_DEFS_SVG}
 
-        <!-- Home's valley and sky; at night the moon and stars; the paper it sleeps in -->
+        <!-- Home's valley and sky, its sun, moon and stars with it; the paper it sleeps in -->
         ${loadingLandHTML(`<div class="ls-sky">
-            <div class="ls-stars ls-stars--far"></div>
-            <div class="ls-stars ls-stars--near"></div>
-            <div class="ls-stars ls-stars--bright"></div>
-            <div class="ls-moon">${MOON_SVG}</div>
             <div class="ls-meteors"><span class="ls-meteor"></span><span class="ls-meteor"></span></div>
         </div>`)}
         <div class="ls-motes" aria-hidden="true"></div>
@@ -339,8 +301,6 @@ export const loadingHTML = `
             </div>
         </div>
 
-        <!-- Stardust and sparks (placed by the woosh) -->
-        <div class="loading-dust" aria-hidden="true"></div>
     </div>
 `;
 
@@ -442,41 +402,6 @@ export function initLoadingTips() {
 
 // ── Building the sky ─────────────────────────────────────────────────
 
-const STAR_TINTS = ['#ffffff', '#ffffff', '#fff7d6', '#e0e7ff', '#fde68a'];
-
-/**
- * One layer of stars as a single SVG, painted once. The three layers twinkle
- * at their own pace by fading as a whole, which the compositor does for free.
- */
-function starLayerSvg(count, { rMin, rMax, glow = false }) {
-    const parts = [];
-    for (let i = 0; i < count; i += 1) {
-        const x = randomRange(0, 1600);
-        // Most stars high up; fewer towards the hills.
-        const y = Math.pow(Math.random(), 1.5) * 720;
-        const r = randomRange(rMin, rMax);
-        const fill = STAR_TINTS[randomInt(STAR_TINTS.length)];
-        if (glow) {
-            const s = r * 3.4;
-            parts.push(`<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r * 2.6)}" fill="${fill}" opacity="0.18"/>`);
-            parts.push(`<path d="M${r1(x)} ${r1(y - s)} Q${r1(x + r * 0.35)} ${r1(y - r * 0.35)} ${r1(x + s)} ${r1(y)} Q${r1(x + r * 0.35)} ${r1(y + r * 0.35)} ${r1(x)} ${r1(y + s)} Q${r1(x - r * 0.35)} ${r1(y + r * 0.35)} ${r1(x - s)} ${r1(y)} Q${r1(x - r * 0.35)} ${r1(y - r * 0.35)} ${r1(x)} ${r1(y - s)} Z" fill="${fill}"/>`);
-        } else {
-            parts.push(`<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" fill="${fill}"/>`);
-        }
-    }
-    return `<svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">${parts.join('')}</svg>`;
-}
-
-function buildStars({ mobile, lowPower }) {
-    const scale = mobile ? 0.5 : (lowPower ? 0.7 : 1);
-    const far = loadingPart('.ls-stars--far');
-    const near = loadingPart('.ls-stars--near');
-    const bright = loadingPart('.ls-stars--bright');
-    if (far) far.innerHTML = starLayerSvg(Math.round(110 * scale), { rMin: 0.9, rMax: 1.7 });
-    if (near) near.innerHTML = starLayerSvg(Math.round(46 * scale), { rMin: 1.6, rMax: 2.6 });
-    if (bright) bright.innerHTML = starLayerSvg(Math.round(12 * scale), { rMin: 2.2, rMax: 3.4, glow: true });
-}
-
 /** Fireflies of light rising slowly out of the hills. */
 function buildMotes({ mobile, lowPower }) {
     const layer = loadingPart('.ls-motes');
@@ -518,7 +443,6 @@ export function initLoadingAtmosphere() {
     // The real time of day and weather (templates/loadingSky.js).
     paintLoadingSky(loadingScreen, { mobile, lowPower });
     startLoadingLand(loadingScreen);
-    if (loadingScreen?.dataset.lsStars !== '0') buildStars({ mobile, lowPower });
     if (loadingScreen?.dataset.lsMotes !== '0') buildMotes({ mobile, lowPower });
     scheduleLumiTricks();
 }
@@ -697,8 +621,7 @@ export function revealStagedLoadingPersonalization({ schoolName = '', dayPart = 
 // Lumi winds up, then swoops over the screen along one long curve: back and
 // down, sweeping low across the hills towards us, then up and away past the
 // top corner. The curve is a cubic Bézier measured here, played with the Web
-// Animations API as plain transforms, and the stardust is dropped on the same
-// curve, each grain at the moment she passes it.
+// Animations API as plain transforms.
 
 function bezier(p0, p1, p2, p3, t) {
     const u = 1 - t;
@@ -773,70 +696,10 @@ function animateWoosh(loadingScreen, plan) {
     trail?.animate(trailFrames, timing);
 }
 
-/** Stardust along her curve: each grain appears as she passes, then drifts down and fades. */
-function sprinkleWooshDust(loadingScreen, plan) {
-    const dust = loadingScreen.querySelector('.loading-dust');
-    if (!dust) return;
-    const lowPower = detectLowPowerTier();
-    const mobile = loadingScreen.classList.contains('gcq-loading-mobile');
-    const count = lowPower || mobile ? 16 : 30;
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < count; i += 1) {
-        const u = (i + 0.5) / count;
-        const t = flightEase(u);
-        const p = plan.at(t);
-        const glint = makeGlint('loading-stardust');
-        glint.style.left = `${Math.round(plan.x0 + p.x + randomRange(-18, 18))}px`;
-        glint.style.top = `${Math.round(plan.y0 + p.y + randomRange(-14, 14))}px`;
-        const size = randomRange(12, 26) * (1 + Math.sin(Math.PI * t) * 0.6);
-        glint.style.width = `${size.toFixed(0)}px`;
-        glint.style.height = `${size.toFixed(0)}px`;
-        glint.style.setProperty('--fall', `${randomRange(60, 170).toFixed(0)}px`);
-        glint.style.setProperty('--drift', `${randomRange(-30, 30).toFixed(0)}px`);
-        glint.style.animationDelay = `${Math.round(WOOSH_WINDUP_MS + WOOSH_FLIGHT_MS * u)}ms`;
-        frag.appendChild(glint);
-    }
-    dust.innerHTML = '';
-    dust.appendChild(frag);
-}
-
-/**
- * The last of Lumi's stardust keeps falling for a moment over the screen
- * underneath (Home, or the sign-in gate) after the scene has melted away.
- * A plain fixed layer above the app that never takes a click, removed after.
- */
-function sprinkleStardustVeil(delayMs, { even = false } = {}) {
-    if (typeof document === 'undefined' || prefersReducedMotion()) return;
-    const lowPower = detectLowPowerTier();
-    const mobile = isMobileLoadingViewport();
-    const count = lowPower || mobile ? 16 : 30;
-    const veil = document.createElement('div');
-    veil.className = 'gcq-stardust-veil';
-    veil.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < count; i += 1) {
-        const glint = makeGlint('gcq-stardust-veil__grain');
-        glint.innerHTML = GLINT_WARM_SVG;
-        // Heavier towards the top right, where she left.
-        const x = even ? randomRange(2, 98) : 100 - Math.pow(Math.random(), 1.6) * 100;
-        glint.style.left = `${x.toFixed(1)}%`;
-        glint.style.top = `${randomRange(-4, 38).toFixed(1)}%`;
-        const size = randomRange(12, 26);
-        glint.style.width = `${size.toFixed(0)}px`;
-        glint.style.height = `${size.toFixed(0)}px`;
-        glint.style.setProperty('--fall', `${randomRange(18, 40).toFixed(0)}vh`);
-        glint.style.setProperty('--drift', `${randomRange(-50, 20).toFixed(0)}px`);
-        glint.style.animationDelay = `${Math.round(delayMs + randomRange(0, 900))}ms`;
-        glint.style.animationDuration = `${Math.round(randomRange(1300, 2000))}ms`;
-        veil.appendChild(glint);
-    }
-    document.body.appendChild(veil);
-    setTimeout(() => veil.remove(), delayMs + 3200);
-}
-
 // ── Lumi flies home ──────────────────────────────────────────────────
 // When the header's little Lumi can be seen (desktop and tablet; phones hide
 // her), the woosh does not leave the screen: Lumi swoops low over the hills,
-// sprinkling stardust, climbs, curls in under the title and lands exactly
+// climbs, curls in under the title and lands exactly
 // where the header Lumi starts her trip, at her size and moving with her
 // speed, and becomes her (styles/header_flourish.css, .gcq-pixie).
 //
@@ -965,8 +828,7 @@ function flyLumiHome(loadingScreen, home, wakes) {
                 <span class="loading-lumi__halo gcq-lumi-courier__halo"></span>
                 ${COURIER_LUMI_SVG}
             </div>
-        </div>
-        <div class="gcq-lumi-courier__dust"></div>`;
+        </div>`;
     document.body.appendChild(layer);
     const fly = layer.querySelector('.gcq-lumi-courier__fly');
     const body = layer.querySelector('.gcq-lumi-courier__body');
@@ -1030,60 +892,6 @@ function flyLumiHome(loadingScreen, home, wakes) {
     // She hands over while both move together.
     layer.animate([{ opacity: 1 }, { offset: off(HOME_WINDUP_MS + T + 50), opacity: 1 }, { opacity: 0 }], timing);
 
-    // Stardust along the way, each grain dropped as she passes: a burst as
-    // she takes off, sparkles and a haze of tiny motes all along her trip
-    // (finer and finer as she shrinks to land), and the last of it trickling
-    // down over the title as she becomes the header Lumi.
-    const dust = layer.querySelector('.gcq-lumi-courier__dust');
-    const frag = document.createDocumentFragment();
-    const drop = ({ x, y, size, at, fall, drift, dur, mote }) => {
-        const grain = mote ? document.createElement('span') : makeGlint('loading-stardust');
-        if (mote) grain.className = 'gcq-lumi-courier__mote';
-        else grain.innerHTML = GLINT_WARM_SVG;
-        grain.style.left = `${Math.round(x)}px`;
-        grain.style.top = `${Math.round(y)}px`;
-        grain.style.width = `${size.toFixed(1)}px`;
-        grain.style.height = `${size.toFixed(1)}px`;
-        grain.style.setProperty('--fall', `${Math.round(fall)}px`);
-        grain.style.setProperty('--drift', `${Math.round(drift)}px`);
-        grain.style.animationDelay = `${Math.round(at)}ms`;
-        grain.style.animationDuration = `${Math.round(dur)}ms`;
-        frag.appendChild(grain);
-    };
-    // The take-off puff
-    const puff = lowPower ? 6 : 12;
-    for (let i = 0; i < puff; i += 1) {
-        const a = (i / puff) * Math.PI * 2 + randomRange(-0.3, 0.3);
-        const r = size * randomRange(0.35, 0.7);
-        drop({ x: from.x + Math.cos(a) * r, y: from.y + Math.sin(a) * r, size: randomRange(10, 20), at: HOME_WINDUP_MS * 0.7, fall: randomRange(30, 90), drift: Math.cos(a) * 40, dur: randomRange(900, 1300) });
-    }
-    const sparks = lowPower ? 26 : 60;
-    const motes = lowPower ? 50 : 170;
-    for (let i = 0; i < sparks + motes; i += 1) {
-        const mote = i >= sparks;
-        const u = mote ? (i - sparks + Math.random()) / motes : (i + Math.random()) / sparks;
-        const t = T * u;
-        const p = hermiteAt(keys, t);
-        const k = Math.max(0.12, Math.min(1.6, p.scale));
-        const spread = size * 0.3 * k;
-        drop({
-            x: p.x + randomRange(-spread, spread),
-            y: p.y + randomRange(-spread, spread),
-            size: mote ? randomRange(3, 7) * Math.max(0.55, k) : randomRange(9, 20) * Math.max(0.45, k),
-            at: HOME_WINDUP_MS + t,
-            fall: randomRange(40, 140) * Math.max(0.35, k),
-            drift: randomRange(-28, 28) * Math.max(0.4, k),
-            dur: mote ? randomRange(900, 1700) : randomRange(1000, 1500),
-            mote,
-        });
-    }
-    // The last of it, trickling down over the title as she lands
-    const trickle = lowPower ? 8 : 16;
-    for (let i = 0; i < trickle; i += 1) {
-        drop({ x: home.x + randomRange(-10, 40), y: home.y + randomRange(-4, 8), size: randomRange(2, 4.5), at: HOME_WINDUP_MS + T - 60 + i * 35, fall: randomRange(14, 34), drift: randomRange(-10, 14), dur: randomRange(900, 1400), mote: true });
-    }
-    dust.appendChild(frag);
-
     // The hand-off: the header Lumi plays on from the very spot and moment.
     // Timed on her flight's own clock (it can start a frame or two late while
     // the layer first paints), so the hand-off lands on the exact frame. Not
@@ -1130,7 +938,7 @@ export function loadingRevealEta() {
 
 /**
  * The hand-over, from start to finish: the Welcome (when there is one), the
- * woosh, the stardust, and the screen hidden at the end. A very early
+ * woosh, and the screen hidden at the end. A very early
  * call waits for the reveal (see FILM_CUTS). Returns the milliseconds until the
  * scene starts melting, so the screen underneath can time its entrance.
  * onHidden runs once the screen is gone.
@@ -1173,6 +981,8 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
     later(wooshAt, () => {
         // Once more, now that Home has quite settled behind the screen.
         if (intoHome) settleLoadingLand(loadingScreen, HOME_MELT_AT_MS);
+        // The sun, the moon and the stars stay: the next screen's stand in the very same places.
+        alignHeavens();
         if (!reduced) {
             let home = null;
             let flewHome = false;
@@ -1192,11 +1002,9 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
                     const plan = planWoosh(loadingScreen);
                     if (plan) {
                         animateWoosh(loadingScreen, plan);
-                        sprinkleWooshDust(loadingScreen, plan);
                     }
                 } catch { /* she just fades with the scene */ }
             }
-            sprinkleStardustVeil(WOOSH_REVEAL_AT_MS - 150, { even: flewHome });
         }
         loadingScreen.classList.add('loading-screen-exit');
     });
@@ -1242,8 +1050,6 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
     });
     document.getElementById('loading-greeting')?.classList.remove('loading-greeting-visible');
     loadingPart('.loading-lumi__hop')?.classList.remove('is-hop', 'is-cheer', ...TRICKS);
-    const dust = loadingPart('.loading-dust');
-    if (dust) dust.innerHTML = '';
     scheduleLumiTricks();
     void loadingScreen.offsetWidth; // flush the display change before animating opacity
     requestAnimationFrame(() => {
@@ -1289,7 +1095,7 @@ export async function openUpdateScene(from) {
 async function leaveSceneBehind(screen) {
     try {
         const still = screen.cloneNode(true);
-        still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-dust, .loading-lumi__sprinkle, .ls-weather, .ls-motes, script').forEach((el) => el.remove());
+        still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-lumi__sprinkle, .ls-weather, .ls-motes, script').forEach((el) => el.remove());
         // The pictures go along in the note itself, so not even the first frame waits for them.
         await Promise.all([...still.querySelectorAll('img[src]')].map(async (img) => {
             img.removeAttribute('loading');

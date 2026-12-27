@@ -54,7 +54,8 @@ export function storyPictures(view = storyView()) {
 const pic = (part, cls) => `<img class="${cls}" data-story="${part}" alt="" draggable="false" decoding="async">`;
 const CLOUDS = [0, 1, 2].map((i) => villageSrc('cloud', String(i)));
 
-export const storySkyHtml = () => `<div class="story-sky"></div><div class="story-clouds">${CLOUDS.map((src, i) => `<img class="story-cloud story-cloud--${i}" data-story-src="${src}" alt="" draggable="false" decoding="async">`).join('')}</div>`;
+/** `heavens`: the sun, moon and stars, behind the clouds (ui/heavens.js). */
+export const storySkyHtml = (heavens = '') => `<div class="story-sky"></div>${heavens}<div class="story-clouds">${CLOUDS.map((src, i) => `<img class="story-cloud story-cloud--${i}" data-story-src="${src}" alt="" draggable="false" decoding="async">`).join('')}</div>`;
 export const storyGateHtml = () => `<div class="story-gate"><div class="story-gate__light"></div><div class="story-gate__leaf story-gate__leaf--left">${pic('door', 'story-gate__pic')}</div><div class="story-gate__leaf story-gate__leaf--right">${pic('door', 'story-gate__pic')}</div>${pic('gate', 'story-gate__pic')}</div>`;
 export const storyLandHtml = (cls = '') => pic('land', `story-land${cls ? ` ${cls}` : ''}`);
 export const storyGladeHtml = () => pic('glade', 'story-glade');

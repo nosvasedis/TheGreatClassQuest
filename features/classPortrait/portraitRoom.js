@@ -11,7 +11,7 @@ import { heroFile } from '../heroArt/files.js';
 import { deskIcon, ensureDeskIcons } from '../../ui/deskIcons.mjs';
 import { detectDevicePerformance } from '../../utils/devicePerformance.mjs';
 import { escapeHtml } from '../../utils/html.mjs';
-import { firstTurn, MOODS, planGroup, poseFor, SHAPES, shortNames, swapPlaces, winged } from './portraitPlan.mjs';
+import { firstTurn, frameFor, MOODS, planGroup, poseFor, SHAPES, shortNames, swapPlaces, winged } from './portraitPlan.mjs';
 import { PLACES } from './portraitPlaces.mjs';
 import { canvasOf, forgetPictures, paintBack, paintFront, paintHero, paintPet, paintShadow, portraitFonts, squareOf } from './portraitPaint.js';
 
@@ -31,17 +31,19 @@ const row = (label, key, list, now) => `<div class="cpt-set" role="group" aria-l
 let open = null;
 /**
  * @param {{ className:string, date:string, month:number, room?:string, seed:number,
- *   kids:{id:string,name:string,hero:object,guest?:boolean,bare?:boolean,pet?:()=>Promise<string>}[], teacher?:{name:string,hero:object}|null,
+ *   kids:{id:string,name:string,hero?:object,picture?:string,guest?:boolean,pet?:()=>Promise<string>}[], teacher?:{name:string,hero:object}|null,
  *   makeTeacher?:(done:()=>void)=>void, teacherNow?:()=>object|null, keep?:(id:string,hero:object)=>Promise<void>, closed?:(kept:number)=>void }} o
- *   guest: the child has no Living Hero yet and wears a borrowed one; bare: no portrait at all, so the borrowed one may be kept.
+ *   picture: the child's painted portrait, which stands framed among the heroes (instead of `hero`); guest: the child has
+ *   neither yet and wears a borrowed hero, which may be kept.
  */
 export function openPortraitRoom(o) {
     if (open) return; const asked = document.activeElement; ensureDeskIcons(); const hasPets = o.kids.some((k) => k.pet);
     const now = { place: 'golden', shape: 'wide', mood: 'classic', seed: o.seed, pets: hasPets, names: false, me: true }; let teacher = o.teacher || null; let swaps = []; let turns = {}; let kept = 0; let busy = false; let plan = null; let round = 0; let shot = null; let shotUrl = '';
     const names = shortNames(o.kids); const kid = new Map(o.kids.map((k) => [k.id, k])); const petUrls = new Map(); const seats = new Map(); const petSeats = new Map(); const low = detectDevicePerformance().tier === 'low';
+    const framed = o.kids.filter((k) => k.picture).length; const tip = `${!framed ? 'Press a hero for another pose.' : framed === o.kids.length ? 'Press a portrait for another frame.' : 'Press a hero for another pose, a portrait for another frame.'} Pull one onto another to change places.`;
     const root = document.createElement('div'); root.id = 'class-portrait-modal'; root.className = 'hfg-veil dk-veil cpt'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'cpt-title');
     root.innerHTML = `<div class="dk-win hfr cpt-win pop-in">${roomLightHtml()}${roomTopHtml({ id: 'cpt-title', title: 'Class portrait', sub: escapeHtml(o.className), close: '<button type="button" class="dk-win__close" data-cp="close" aria-label="Close">&times;</button>' })}
-        <div class="cpt-body"><div class="cpt-easel"><div class="cpt-stage" data-shape="wide"><canvas class="cpt-back" aria-hidden="true"></canvas><div class="cpt-people"></div><canvas class="cpt-front" aria-hidden="true"></canvas><span class="cpt-count" aria-hidden="true"></span><i class="cpt-flash"></i></div><p class="cpt-tip">Press a hero for another pose. Pull one onto another to change places.</p></div>
+        <div class="cpt-body"><div class="cpt-easel"><div class="cpt-stage" data-shape="wide"><canvas class="cpt-back" aria-hidden="true"></canvas><div class="cpt-people"></div><canvas class="cpt-front" aria-hidden="true"></canvas><span class="cpt-count" aria-hidden="true"></span><i class="cpt-flash"></i></div><p class="cpt-tip">${tip}</p></div>
         <div class="cpt-photo" hidden><figure class="cpt-print"><img alt=""></figure></div>
         <div class="cpt-side dk-win__body"><div class="cpt-choose"><div class="cpt-guests"></div>
             <div class="cpt-set" role="group" aria-label="Place"><h3>Place</h3><div class="cpt-places">${Object.entries(PLACES).map(([id, p]) => `<button type="button" class="cpt-place" data-cp-place="${id}" aria-pressed="${id === now.place}">${swatch(id)}<span>${p.name}</span></button>`).join('')}</div></div>
@@ -53,11 +55,11 @@ export function openPortraitRoom(o) {
     const $ = (s) => root.querySelector(s); const stage = $('.cpt-stage'); const people = $('.cpt-people'); const say = (text) => { $('.cpt-say').textContent = text; }; const heroOf = (id) => (id === 'teacher' ? teacher.hero : kid.get(id).hero); const nameOf = (id) => (id === 'teacher' ? teacher.name || 'The teacher' : kid.get(id).name);
     const withMe = () => Boolean(teacher && now.me); const ribbon = () => ({ title: o.className, sub: `The Great Class Quest · ${o.date}` }); const labels = () => (now.names ? names : null);
     const size = () => { const S = SHAPES[now.shape]; const k = (stage.clientWidth / S.w) * Math.min(devicePixelRatio || 1, low ? 1 : 1.5); return { ...S, k: Math.max(0.3, k) }; };
-    const castOf = (id, place) => poseFor(heroOf(id), now.mood, turns[id] ?? firstTurn(place, now.seed));
+    const castOf = (id, place) => { const turn = turns[id] ?? firstTurn(place, now.seed); const picture = kid.get(id)?.picture; return picture ? { picture, letter: ([...String(kid.get(id).name || '').trim()][0] || '★').toLocaleUpperCase(), look: frameFor(now.mood, turn), air: 0 } : poseFor(heroOf(id), now.mood, turn); };
 
     function makePlan() {
         const pets = now.pets ? o.kids.filter((k) => petUrls.get(k.id)).map((k) => ({ id: k.id })) : [];
-        plan = swapPlaces(planGroup({ heroes: o.kids.map((k) => ({ id: k.id, winged: winged(k.hero) })), teacher: withMe(), pets, shape: now.shape, seed: now.seed }), swaps); plan.people.forEach((p, i) => { p.no = i; });
+        plan = swapPlaces(planGroup({ heroes: o.kids.map((k) => ({ id: k.id, winged: !k.picture && winged(k.hero), framed: Boolean(k.picture) })), teacher: withMe(), pets, shape: now.shape, seed: now.seed }), swaps); plan.people.forEach((p, i) => { p.no = i; p.framed = Boolean(kid.get(p.id)?.picture); p.frame = plan.frame; });
     }
     /** Puts a seat where the plan says; one that was there already glides over. */
     function seat(el, at, z) {
@@ -69,7 +71,7 @@ export function openPortraitRoom(o) {
         makePlan(); const here = new Set(plan.people.map((p) => p.id)); for (const [id, s] of seats) if (!here.has(id)) { s.el.remove(); seats.delete(id); }
         for (const p of plan.people) {
             let s = seats.get(p.id); if (!s) { const el = document.createElement('div'); el.className = 'cpt-hero'; el.innerHTML = '<button type="button"></button>'; el.dataset.id = p.id; s = { el, turn: 0 }; seats.set(p.id, s); }
-            s.el.firstChild.setAttribute('aria-label', `${nameOf(p.id)}: another pose`); s.at = p; s.cast = castOf(p.id, p.no); p.lift = s.cast.air; seat(s.el, p, 10 + p.no);
+            s.el.firstChild.setAttribute('aria-label', `${nameOf(p.id)}: another ${p.framed ? 'frame' : 'pose'}`); s.at = p; s.cast = castOf(p.id, p.no); p.lift = s.cast.air; seat(s.el, p, 10 + p.no);
         }
         const pets = new Set(plan.pets.map((p) => p.id)); for (const [id, s] of petSeats) if (!pets.has(id)) { s.el.remove(); petSeats.delete(id); }
         plan.pets.forEach((p, i) => { let s = petSeats.get(p.id); if (!s) { const el = document.createElement('div'); el.className = 'cpt-hero cpt-pet'; s = { el }; petSeats.set(p.id, s); } s.at = p; seat(s.el, p, 90 + i); });
@@ -102,13 +104,13 @@ export function openPortraitRoom(o) {
         root.querySelectorAll('[data-cp-on]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cpOn === 'me' ? withMe() : now[b.dataset.cpOn]))); stage.dataset.shape = now.shape; $('.cpt-use').textContent = SHAPES[now.shape].use; $('.cpt-names-note').hidden = !now.names; guests();
     }
     function guests() {
-        const box = $('.cpt-guests'); const wearing = o.kids.filter((k) => k.guest); const may = o.keep ? wearing.filter((k) => k.bare) : []; const n = wearing.length; const and = (list) => list.map((k) => names.get(k.id)).join(', ').replace(/, ([^,]*)$/, ' and $1'); const who = n <= 3 ? and(wearing) : `${n} students`;
-        box.hidden = !n; box.innerHTML = n ? `<p>${escapeHtml(who)} ${n === 1 ? 'has' : 'have'} no hero yet and ${n === 1 ? 'wears a guest hero' : 'wear guest heroes'} here.</p>${may.length ? `<button type="button" class="dk-btn dk-btn--quiet dk-btn--sm" data-cp="keep">${deskIcon('hero')}${escapeHtml(`Give ${may.length === n ? 'them' : may.length <= 2 ? and(may) : `${may.length} of them`} ${may.length === 1 ? 'this hero' : 'these heroes'}`)}</button>` : ''}` : '';
+        const box = $('.cpt-guests'); const wearing = o.kids.filter((k) => k.guest); const n = wearing.length; const and = (list) => list.map((k) => names.get(k.id)).join(', ').replace(/, ([^,]*)$/, ' and $1'); const who = n <= 3 ? and(wearing) : `${n} students`;
+        box.hidden = !n; box.innerHTML = n ? `<p>${escapeHtml(who)} ${n === 1 ? 'has' : 'have'} no hero or portrait yet and ${n === 1 ? 'wears a guest hero' : 'wear guest heroes'} here.</p>${o.keep ? `<button type="button" class="dk-btn dk-btn--quiet dk-btn--sm" data-cp="keep">${deskIcon('hero')}${escapeHtml(`Give them ${n === 1 ? 'this hero' : 'these heroes'}`)}</button>` : ''}` : '';
     }
     async function keep() {
-        const list = o.kids.filter((k) => k.guest && k.bare); if (!list.length || busy) return; busy = true; root.classList.add('is-busy'); let failed = 0; let done = 0; const all = list.length; say(`Saving 1 of ${all}`);
+        const list = o.kids.filter((k) => k.guest); if (!list.length || busy) return; busy = true; root.classList.add('is-busy'); let failed = 0; let done = 0; const all = list.length; say(`Saving 1 of ${all}`);
         // Two at a time: quick enough for a full class, gentle on a school line.
-        const work = async () => { for (let k = list.shift(); k; k = list.shift()) { try { await o.keep(k.id, k.hero); k.guest = k.bare = false; kept++; } catch (error) { failed++; console.error('Hero not saved:', error); } done++; if (done < all) say(`Saving ${done + 1} of ${all}`); } };
+        const work = async () => { for (let k = list.shift(); k; k = list.shift()) { try { await o.keep(k.id, k.hero); k.guest = false; kept++; } catch (error) { failed++; console.error('Hero not saved:', error); } done++; if (done < all) say(`Saving ${done + 1} of ${all}`); } };
         await Promise.all([work(), work()]); busy = false; root.classList.remove('is-busy'); say(failed ? `${failed} could not be saved. Please try again.` : 'Saved. These heroes are theirs now.'); guests();
     }
 

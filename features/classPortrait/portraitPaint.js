@@ -3,7 +3,8 @@
 // layers on one canvas. `k` is always pixels for one unit of the plan (portraitPlan.mjs#SHAPES).
 import { heroPicture } from '../heroArt/element.js';
 import logo from '../../assets/great-class-quest-logo.svg?url&no-inline';
-import { FEET, seeded, SHAPES } from './portraitPlan.mjs';
+import { FEET, FRAME, seeded, SHAPES } from './portraitPlan.mjs';
+import { forgetPortraits, paintFrame } from './portraitFrame.js';
 import { airOf, PLACES, villageAt } from './portraitPlaces.mjs';
 
 const village = import.meta.glob(['../../assets/home-village/{wide,glade,foot}-*.avif', '../../assets/home-village/cloud-*.avif'], { eager: true, query: '?url&no-inline', import: 'default' });
@@ -15,7 +16,7 @@ function picture(url) {
     if (!read.has(url)) { const im = new Image(); im.src = url; read.set(url, im.decode().then(() => im).catch((e) => { read.delete(url); throw e; })); if (read.size > 14) read.delete(read.keys().next().value); }
     return read.get(url);
 }
-export const forgetPictures = () => read.clear();
+export const forgetPictures = () => { read.clear(); forgetPortraits(); };
 export const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
 const pen = (cv) => { const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; return g; };
 const rgb = (c, a) => `rgb(${c} / ${a})`;
@@ -60,6 +61,8 @@ export async function paintBack(cv, { place, month, room = 'hearth', shape }, k)
 // ─── The heroes ──────────────────────────────────────────────────────────────
 /** One hero in the light of the place, on a square canvas as large as its paper. Around it a little shade, so that the rows stand apart. */
 export async function paintHero(cast, person, place, px) {
+    // A portrait is never turned round and keeps its own colours: only a breath of the light falls on it.
+    if (cast.picture) return lit(await paintFrame(cast, person, px), { ...person, flip: false }, place, px, 0.45);
     const bmp = await createImageBitmap(await heroPicture(cast.hero, px, { frame: 'stand', bare: true, pose: cast.pose })); const cv = lit(bmp, person, place, px); bmp.close?.(); return cv;
 }
 export async function paintPet(url, person, place, px) { const im = new Image(); im.src = url; await im.decode(); return lit(im, person, place, px, 0.75); }
@@ -111,7 +114,7 @@ async function paintRibbon(g, { title, sub }, W, H) {
 }
 function paintNames(g, plan, names) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const p of [...plan.people].sort((a, b) => b.row - a.row)) { const name = names.get(p.id); if (!name) continue; const f = Math.max(13, Math.min(24, p.paper * 0.062)); g.font = `600 ${f}px ${TEXT}`; const w = g.measureText(name).width + f * 1.1; const y = p.y - p.paper * (p.id === 'teacher' ? 0.24 : 0.17); const l = g.createLinearGradient(0, y - f, 0, y + f); l.addColorStop(0, '#fffdf4'); l.addColorStop(1, '#f6e3b4'); g.save(); g.shadowColor = 'rgb(40 20 60 / .5)'; g.shadowBlur = 6 * g.getTransform().a; g.shadowOffsetY = 2 * g.getTransform().a; g.fillStyle = l; g.beginPath(); g.roundRect(p.x - w / 2, y - f * 0.78, w, f * 1.56, f * 0.78); g.fill(); g.restore(); g.fillStyle = '#3d2b63'; g.fillText(name, p.x, y + f * 0.06); }
+    for (const p of [...plan.people].sort((a, b) => b.row - a.row)) { const name = names.get(p.id); if (!name) continue; const f = Math.max(13, Math.min(24, p.paper * 0.062)); g.font = `600 ${f}px ${TEXT}`; const w = g.measureText(name).width + f * 1.1; const y = p.y - p.paper * (p.framed ? FRAME.up - p.frame * 0.5 : p.id === 'teacher' ? 0.24 : 0.17); const l = g.createLinearGradient(0, y - f, 0, y + f); l.addColorStop(0, '#fffdf4'); l.addColorStop(1, '#f6e3b4'); g.save(); g.shadowColor = 'rgb(40 20 60 / .5)'; g.shadowBlur = 6 * g.getTransform().a; g.shadowOffsetY = 2 * g.getTransform().a; g.fillStyle = l; g.beginPath(); g.roundRect(p.x - w / 2, y - f * 0.78, w, f * 1.56, f * 0.78); g.fill(); g.restore(); g.fillStyle = '#3d2b63'; g.fillText(name, p.x, y + f * 0.06); }
 }
 /** Everything before the heroes: the edge of the wood, what drifts in the air, the gold line, the names and the ribbon. */
 export async function paintFront(cv, { place, month, shape, mood, plan, names = null, title, sub }, k) {

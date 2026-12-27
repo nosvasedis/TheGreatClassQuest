@@ -1,14 +1,17 @@
 // /app.js
 
 import { injectHTML } from './templates/index.js';
-import { stageLoadingPersonalization, reopenLoadingScreen, markLoadingStage, playLoadingExit, loadingRevealEta } from './templates/loading.js';
+import { stageLoadingPersonalization, reopenLoadingScreen, markLoadingStage, playLoadingExit, loadingRevealEta, openUpdateScene } from './templates/loading.js';
 import { morphAuthGate } from './ui/authRoleMorph.js';
 import { authSpinner } from './ui/authIcons.mjs';
 import { charmHtml } from './features/homeCharms.mjs';
 import { playAuthGateEntrance, cancelAuthGate, playAuthGateArrival, playAuthGateExit, consumeGateExit, walkOutThroughGate, watchAuthPictures } from './ui/authGate.js';
 import { DEFAULT_SCHOOL_ID, FOUNDING_SCHOOL_NAME, FOUNDING_SCHOOL_SHORT_NAME, PUBLIC_DATA_PATH, getSchoolId, normalizeSchoolId, resolveProfileSchoolId, setSchoolId } from './utils/tenant.mjs';
 import { readDeviceSchoolId, rememberDeviceSchoolId } from './utils/deviceSchool.mjs';
+import { setUpdateHooks } from './ui/appUpdate.js';
+import { updateArrival } from './utils/updateArrival.mjs';
 injectHTML();
+setUpdateHooks({ scene: openUpdateScene, place: placeBeforeUpdate });
 
 // Browser DevTools helper (not the npm terminal). Available even before theater auto-starts.
 window.__skyTheaterDebugPlay = async (id, dir) => {
@@ -588,6 +591,35 @@ function ensureAuthenticatedUiWired() {
     });
 }
 
+/** Where the teacher is as they take an update (ui/appUpdate.js), for `returnAfterUpdate` on the other side of it. */
+function placeBeforeUpdate() {
+    if (state?.get('currentUserRole') !== ROLE_TEACHER) return {};
+    const place = { user: state.get('currentUserId'), tab: document.querySelector('#app-screen .app-tab:not(.hidden)')?.id || '' };
+    // A class chosen by hand; otherwise the timetable chooses, as always.
+    if (!state.get('classFollowSchedule')) place.classId = state.get('globalSelectedClassId');
+    return place;
+}
+
+/** Opens the app where the teacher took the update. True when that was another tab than Home. */
+async function returnAfterUpdate(tabs) {
+    const place = updateArrival();
+    if (!place || place.user !== state.get('currentUserId')) return false;
+    try {
+        const { classId } = place;
+        if (classId === null || (state.get('allSchoolClasses') || []).some((c) => c.id === classId)) state.setGlobalSelectedClass(classId, true);
+        if (!place.tab || place.tab === 'about-tab' || !document.getElementById(place.tab)) return false;
+        // Home first, behind the loading screen: it is drawn and waiting when the teacher goes there.
+        await tabs.showTab('about-tab', { quiet: true });
+        await tabs.showTab(place.tab, { quiet: true });
+        return isTabOpen(place.tab);
+    } catch (error) {
+        console.warn('Could not return to the tab from before the update:', error);
+        return false;
+    }
+}
+
+const isTabOpen = (id) => !document.getElementById(id)?.classList.contains('hidden');
+
 async function openMainAppForTeacher({ user, loadingScreen, authScreen, appScreen }) {
     // The School Office is the secretary's whole app; they never enter the Teacher App.
     if (state.get('currentUserRole') === ROLE_SECRETARY) {
@@ -597,15 +629,19 @@ async function openMainAppForTeacher({ user, loadingScreen, authScreen, appScree
     hideAllExperienceScreens();
     hideAuthScreen(authScreen);
     appScreen.classList.remove('hidden');
-    appScreen.classList.add('app-screen-in');
-    setTimeout(() => appScreen.classList.remove('app-screen-in'), 500);
+    // Behind the loading screen nobody sees it grow, and the valley is measured on it: it simply stands there.
+    if (!loadingScreen || loadingScreen.classList.contains('hidden')) {
+        appScreen.classList.add('app-screen-in');
+        setTimeout(() => appScreen.classList.remove('app-screen-in'), 500);
+    }
     updateDateTime();
     playHeaderIntroWhenRevealed(appScreen.querySelector('header.gcq-sky-header'));
     const tabs = await import('./ui/tabs/index.js');
+    const back = await returnAfterUpdate(tabs);
     // Register readiness before the first tab render so a fast cached render
     // cannot win the race and leave the loading screen waiting forever.
     dismissLoadingAfterHomeIsReady(loadingScreen);
-    await tabs.showTab('about-tab');
+    if (!back) await tabs.showTab('about-tab');
     resetAuthSubmitState();
     if (state.get('currentUserRole') === ROLE_TEACHER) {
         await maybeAutoShowGuideForTeacher(user);

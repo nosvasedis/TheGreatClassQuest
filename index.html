@@ -29,6 +29,25 @@
 <body class="flex flex-col h-screen"
     style="background: linear-gradient(to bottom, #F0F9FF 0%, #E0F2FE 50%, #D6F9E3 100%);">
 
+    <!-- After an update: the valley the old version left on screen stands here until the new one's own is ready
+         (templates/loading.js#openUpdateScene, #takeOverHeldScene). -->
+    <script>
+        try {
+            var held = JSON.parse(sessionStorage.getItem('gcq-update-scene'));
+            sessionStorage.removeItem('gcq-update-scene');
+            if (held && Date.now() - held.at < 60000) {
+                Object.assign(document.documentElement.dataset, held.sky);
+                if (held.head) document.documentElement.style.setProperty('--hv-head', held.head);
+                var hold = document.createElement('div');
+                hold.id = 'gcq-held-scene';
+                hold.setAttribute('aria-hidden', 'true');
+                hold.innerHTML = held.html;
+                document.body.prepend(hold);
+                setTimeout(function () { hold.remove(); }, 10000);
+            }
+        } catch (error) { /* an ordinary opening */ }
+    </script>
+
     <!-- Toast Notification Container -->
     <div id="toast-container" aria-live="polite" aria-relevant="additions"></div>
 

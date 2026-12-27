@@ -36,9 +36,29 @@ export function homeLand() {
     return [...document.querySelectorAll('#app-screen:not(.hidden) .hv .hv-land:is([data-hv-land="wide"], [data-hv-land="tall"])')].find((el) => el.offsetWidth) || null;
 }
 
+/**
+ * Where Home's village stands once everything round it has come to rest. The app, Home and its cards may all still be
+ * growing into place behind the loading screen (each from a little under full size): measured as they stand, the valley
+ * would come to rest too small, with a bare strip on either side. So: the layout's own place, and only the village's
+ * own move (nearer when a class is open).
+ */
+function restingPlace(village) {
+    let left = 0; let top = 0;
+    for (let at = village; at; at = at.offsetParent) {
+        left += at.offsetLeft + (at === village ? 0 : at.clientLeft);
+        top += at.offsetTop + (at === village ? 0 : at.clientTop);
+    }
+    top -= village.closest('main')?.scrollTop || 0;
+    const style = getComputedStyle(village);
+    const own = new DOMMatrix(style.transform === 'none' ? '' : style.transform);
+    const [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+    return { width: village.offsetWidth * own.a, left: left + ox * (1 - own.a) + own.e, top: top + oy * (1 - own.d) + own.f };
+}
+
 /** The transform that lays the loading view (`view`, holding the picture `land`) exactly over Home's village, or null. */
 export function homeLandFrame(view, land) {
-    const home = homeLand()?.getBoundingClientRect();
+    const village = homeLand();
+    const home = village && restingPlace(village);
     if (!home?.width || !land?.offsetWidth) return null;
     const [ox, oy] = getComputedStyle(view).transformOrigin.split(' ').map(parseFloat);
     const k = home.width / land.offsetWidth;

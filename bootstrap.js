@@ -6,7 +6,7 @@
  */
 
 import { setupQuestCursor } from './ui/questCursor.js';
-import { showUpdateBadge } from './ui/updateBadge.js';
+import { isChunkLoadError, recoverFromStaleBuild, startAppUpdates } from './ui/appUpdate.js';
 import { setupQuestTips } from './ui/questTips.js';
 
 setupQuestCursor();
@@ -29,145 +29,14 @@ window.addEventListener('error', (event) => {
 });
 
 window.addEventListener('unhandledrejection', (event) => {
-    if (isChunkLoadError(event.reason)) recoverFromStaleBuild();
+    if (isChunkLoadError(event.reason)) void recoverFromStaleBuild();
     logRuntimeFailure('GCQ unhandled promise rejection', event.reason);
 });
 
-// --- Stale tab after a deploy ---
-// A tab opened before a deploy still asks for the old hashed chunks, which no longer
-// exist; the host answers with index.html and the import fails. Reload once onto the
-// new build, unless the teacher is mid-entry, where a reload would lose typed work.
-const CHUNK_ERROR_PATTERN = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
-const STALE_RELOAD_KEY = 'gcq-stale-build-reload';
-
-function isChunkLoadError(error) {
-    return CHUNK_ERROR_PATTERN.test(String(error?.message || error || ''));
-}
-
-function isTeacherBusy() {
-    if (document.visibilityState === 'hidden') return false;
-    const active = document.activeElement;
-    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return true;
-    return Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"]'))
-        .some((el) => !el.classList.contains('hidden') && el.getClientRects().length > 0);
-}
-
-function showStaleBuildReload() {
-    showUpdateBadge({
-        title: 'A new version is out. Reload when you are done here.',
-        onPress: () => window.location.reload(),
-    });
-}
-
-// Star and attendance saves still running (features/awardPending.mjs keeps the count).
-function savesInFlight() {
-    return Number(window.__GCQ_SAVES_IN_FLIGHT__) || 0;
-}
-
-// --- Families never see an update button ---
-// Parents are not asked to update: a new version is simply there the next time the portal
-// opens or reloads. If one arrives while the portal is open, it is applied the moment the
-// family leaves the page (switches app, locks the phone), or right away while the page is
-// still opening and nothing has been typed.
-const BOOTED_AT = Date.now();
-const ARRIVED_AS_FAMILY = /[?&](login|role)=parent\b|#parent\b/i.test(`${window.location.search}${window.location.hash}`);
-const OPENING_WINDOW_MS = 45 * 1000;
-
-function isShown(id) {
-    const el = document.getElementById(id);
-    return Boolean(el && !el.classList.contains('hidden'));
-}
-
-function isFamilyAudience() {
-    if (isShown('parent-screen')) return true;
-    if (isShown('app-screen') || isShown('secretary-screen') || isShown('setup-screen')) return false;
-    const gate = document.getElementById('auth-screen');
-    if (gate && !gate.classList.contains('hidden') && gate.dataset.authRole) return gate.dataset.authRole === 'parent';
-    // Still loading: go by how this visit started, then by who used this device last.
-    if (ARRIVED_AS_FAMILY) return true;
-    try { return window.localStorage.getItem('gcq.lastAuthRole') === 'parent'; } catch { return false; }
-}
-
-function familyIsMidTask() {
-    if (savesInFlight() > 0) return true;
-    // A password typed, a message being written, or a sign-in on its way. (A username the QR
-    // card filled in does not count: it is carried over the reload below.)
-    if (document.getElementById('login-password')?.value) return true;
-    if (Array.from(document.querySelectorAll('#parent-screen textarea, #parent-screen input[type="text"]')).some((el) => el.value.trim())) return true;
-    return Boolean(document.querySelector('#auth-screen button[type="submit"][disabled], #auth-screen [aria-busy="true"]'));
-}
-
-// The sign-in gate cleans ?login=parent&u= out of the address bar; put it back before an
-// update reload so the family lands on the same door with the username still filled in.
-function keepFamilyDoorOverReload() {
-    const gate = document.getElementById('auth-screen');
-    if (!gate || gate.classList.contains('hidden') || gate.dataset.authRole !== 'parent') return;
-    try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('login', 'parent');
-        const username = String(document.getElementById('login-username')?.value || '').trim();
-        if (username) url.searchParams.set('u', username);
-        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-    } catch { /* the gate opens on the remembered door instead */ }
-}
-
-let familyUpdateQueued = false;
-function applyUpdateForFamily(update) {
-    const apply = () => { keepFamilyDoorOverReload(); update(); };
-    const opening = Date.now() - BOOTED_AT < OPENING_WINDOW_MS;
-    if (document.visibilityState === 'hidden' || (opening && !familyIsMidTask())) {
-        apply();
-        return;
-    }
-    if (familyUpdateQueued) return;
-    familyUpdateQueued = true;
-    document.addEventListener('visibilitychange', function onHidden() {
-        if (document.visibilityState !== 'hidden') return;
-        document.removeEventListener('visibilitychange', onHidden);
-        apply();
-    });
-}
-
-let staleReloadWaiting = false;
-function recoverFromStaleBuild() {
-    // A reload now would drop the saves still on their way to the database: wait for them
-    // (up to half a minute), then recover.
-    if (savesInFlight() > 0) {
-        if (staleReloadWaiting) return;
-        staleReloadWaiting = true;
-        const startedAt = Date.now();
-        const waitForSaves = () => {
-            if (savesInFlight() > 0 && Date.now() - startedAt < 30000) {
-                setTimeout(waitForSaves, 400);
-                return;
-            }
-            staleReloadWaiting = false;
-            if (savesInFlight() > 0) { showStaleBuildReload(); return; }
-            recoverFromStaleBuild();
-        };
-        setTimeout(waitForSaves, 400);
-        return;
-    }
-    let alreadyTried = false;
-    try {
-        alreadyTried = sessionStorage.getItem(STALE_RELOAD_KEY) === window.__GCQ_BUILD_ID__;
-    } catch { /* storage blocked: fall back to the button */ alreadyTried = true; }
-    if (alreadyTried || isTeacherBusy()) {
-        if (isFamilyAudience()) {
-            if (!alreadyTried) applyUpdateForFamily(() => window.location.reload());
-            return;
-        }
-        showStaleBuildReload();
-        return;
-    }
-    try { sessionStorage.setItem(STALE_RELOAD_KEY, window.__GCQ_BUILD_ID__); } catch { /* ignore */ }
-    window.location.reload();
-}
-
 // Vite fires this when a lazy chunk or its preloads fail. The error still reaches the
-// caller, so each feature keeps its own fallback; this only gets the tab onto the new build.
+// caller, so each feature keeps its own fallback; ui/appUpdate.js offers the new version.
 window.addEventListener('vite:preloadError', (event) => {
-    if (isChunkLoadError(event.payload)) recoverFromStaleBuild();
+    if (isChunkLoadError(event.payload)) void recoverFromStaleBuild();
 });
 
 function isLocalHost() {
@@ -243,44 +112,6 @@ async function bootApplication() {
     await import('./mobile/index.js');
 }
 
-function showUpdateAvailable(registration) {
-    if (!registration?.waiting) return;
-    if (isFamilyAudience()) {
-        // controllerchange reloads once the new worker takes over.
-        applyUpdateForFamily(() => registration.waiting?.postMessage({ type: 'SKIP_WAITING' }));
-        return;
-    }
-    showUpdateBadge({
-        title: 'A new version is ready',
-        onPress: () => {
-            // controllerchange reloads once the new worker takes over.
-            if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-            else window.location.reload();
-        },
-    });
-}
-
-function watchForServiceWorkerUpdates(registration) {
-    const checkForUpdate = () => {
-        // Browsers do not push SW updates; we must poll. Failures are expected offline.
-        registration.update().catch(() => {});
-    };
-
-    // Recheck when the teacher returns to the tab after a deploy.
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkForUpdate();
-    });
-    window.addEventListener('focus', checkForUpdate);
-
-    // Keep open sessions current without waiting for a full reload.
-    const UPDATE_POLL_MS = 60 * 1000;
-    const pollId = window.setInterval(checkForUpdate, UPDATE_POLL_MS);
-    window.addEventListener('beforeunload', () => window.clearInterval(pollId), { once: true });
-
-    // First live check shortly after boot (idle registration is delayed).
-    window.setTimeout(checkForUpdate, 15 * 1000);
-}
-
 async function registerServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     if (isLocalHost()) {
@@ -289,25 +120,7 @@ async function registerServiceWorker() {
         return;
     }
 
-    const registration = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
-    if (registration.waiting) showUpdateAvailable(registration);
-    registration.addEventListener('updatefound', () => {
-        const installing = registration.installing;
-        installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                showUpdateAvailable(registration);
-            }
-        });
-    });
-
-    watchForServiceWorkerUpdates(registration);
-
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
-        refreshing = true;
-        window.location.reload();
-    });
+    await startAppUpdates();
 }
 
 void bootApplication();

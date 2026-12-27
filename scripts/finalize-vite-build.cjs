@@ -5,7 +5,8 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const dist = path.join(root, 'dist');
+// tests/app-update.test.mjs finishes a build of its own elsewhere.
+const dist = path.resolve(root, process.env.GCQ_DIST_DIR || 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 function buildId() {
@@ -48,7 +49,7 @@ fs.writeFileSync(indexPath, builtHtml.replace(manifestLinkPattern, '$1"./manifes
 
 const configResult = spawnSync(process.execPath, [path.join(root, 'scripts', 'write-config.js')], {
   cwd: root,
-  env: { ...process.env, GCQ_CONFIG_OUTPUT_PATH: path.join('dist', 'config.json') },
+  env: { ...process.env, GCQ_CONFIG_OUTPUT_PATH: path.relative(root, path.join(dist, 'config.json')) },
   stdio: 'inherit',
 });
 if (configResult.status !== 0) process.exit(configResult.status || 1);
@@ -74,5 +75,14 @@ const sw = swTemplate
   .replaceAll('__GCQ_BUILD_ID__', buildId())
   .replace('__GCQ_PRECACHE_MANIFEST__', JSON.stringify([...precache].sort(), null, 2));
 fs.writeFileSync(path.join(dist, 'service-worker.js'), sw, 'utf8');
+
+// What the site serves (ui/appUpdate.js asks before it offers an update), and every file of this
+// version by name, so the worker can bring over what a device used of the last one.
+const files = new Set();
+for (const entry of Object.values(viteManifest)) {
+  for (const file of [entry.file, ...(entry.css || []), ...(entry.assets || [])]) if (file) files.add(`./${file}`);
+}
+fs.writeFileSync(path.join(dist, 'version.json'), `${JSON.stringify({ build: buildId() })}\n`, 'utf8');
+fs.writeFileSync(path.join(dist, 'build-files.json'), JSON.stringify({ build: buildId(), files: [...files].sort() }), 'utf8');
 
 console.log(`finalize-vite-build: ${buildId()} with ${precache.size} critical precache entries`);

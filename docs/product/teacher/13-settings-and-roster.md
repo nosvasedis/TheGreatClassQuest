@@ -37,7 +37,7 @@ Choose at the top what you want to mend: **Stars**, **Gold** or **Familiar**.
 Each class is a card with its logo, name, league, days and times. The card of the lesson that is on now glows and says **In lesson now**.
 
 - **Students** is the big blue button: it opens the class’s student album (below) and shows how many students there are.
-- Under it are **Greenhouse** (the whole-class view below), **Weekly report** (Elite, below) and **Ember Oaths** (the class’s promises, Pro).
+- Under it are **Class Chronicle** (the whole-class view below), **Weekly report** (Elite, below) and **Ember Oaths** (the class’s promises, Pro).
 - At the foot: **Edit class** and, in red, **Delete**. Deleting a class deletes its students too, so the app asks first and names the class.
 
 **Add a class** opens a small window:
@@ -99,7 +99,7 @@ Under them, a card says which plan the school has.
 - **Find a student** searches as you type. The ↑ and ↓ keys walk down the names.
 - **Waiting for you** counts what still needs you, for example *New skill 2* or *No guild yet 3*. Press one to see only those students. When nothing is waiting, the line goes away.
 - **New student** opens a small form. Type the name and press **Add student** (or Enter). The new student opens on the right.
-- **Greenhouse** opens the Class Greenhouse for this class, and **Classes** takes you back.
+- **Class Chronicle** opens the Class Chronicle for this class, and **Classes** takes you back.
 
 The School Office can also **Add a new student** from Admin; that student is still **yours** to teach.
 
@@ -179,7 +179,7 @@ Elite. The painted portraits of the Avatar Forge. Press **Enchanted Portraits** 
 
 **Chronicle** in the student album (or in the Passport) opens the hero’s own bound book. This is **your** notebook — not the Adventure Log the class hears, and not the Family Portal. Page tabs on the side: **Notes**, **Oaths**, **The Oracle**.
 
-The cover of the book carries a small green ribbon with this child’s place in the class (their growth stage, for example *Reaching for light*). Tap it to see the child’s glowing dot in the Class Greenhouse. The Greenhouse steps back behind the Chronicle and returns when you close it.
+The cover of the book carries a small indigo ribbon with this child’s light in the class (for example *Reaching higher*). Tap it to see the child’s lantern in the Class Chronicle. The Class Chronicle steps back behind the book and returns when you close it.
 
 **Notes:** **History of Deeds** on the left, a dated timeline. **Write an entry** on the right: choose what it is about, write what happened, **Save Note**. Categories in the app:
 
@@ -193,15 +193,19 @@ You can edit or delete an entry (**Cancel Editing** leaves an edit). Families ne
 
 **Oaths** (Pro): this child’s Ember Oaths — see the Hero Campfire chapter.
 
-**The Oracle.** The page opens on **a reading of what you wrote**, made on your computer with no AI, so it works on every plan. It reads your notes sentence by sentence, in English and in Greek, and shows:
+**The Oracle.** The page opens on **a reading of what you wrote**, made on your computer with no AI, so it works on every plan. **English / Ελληνικά** at the side changes the language of all the advice, here and in the Class Chronicle, and this computer remembers it. It reads your notes sentence by sentence, in English and in Greek, and shows:
 
-- **In the class:** this child’s growth stage in the class, how their numbers compare with the class, the class plan for the next lesson, and themes shared with classmates.
-- **Threads to pick up:** each worry, with the sentence that said it and how it has moved (a new worry, still there, slipping back, getting better).
-- **Bright spots**, and **background to handle with care** (home, health and similar notes are kept gentle and private).
+- **In the class:** this child’s light in the class, how their numbers compare with the class, the class plan for the next lesson, and themes shared with classmates.
+- **What needs you:** each worry, with the sentence that said it and how it has moved (a new worry, still there, slipping back, getting better). When your words name an exact slip (the *-s* in *he goes*, *a / an / the*, spelling by sound, reads well but misses the meaning, freezes before tests), it says why it is hard for a Greek speaker. **Try first** is one thing for the next lesson. **Look closer** opens what may be under it, a small check, words to say, what to avoid, an idea for home and when to ask for help.
+- **Read together:** when several notes and the results fit, one possibility to test, with a small way to find out. It is never a diagnosis.
+- **At this age:** what is normal in this Quest League, and what is still early to expect.
+- **What is going well**, and **handle with care** (home, health and similar notes are kept gentle and private).
 - **What you tried** and whether later notes say it helped.
 - Your notes set against the **papers and stars**, the **classmates and passions** named in them, and the **parts of an English learner your notes have not covered yet** (tap one to write about it).
 
-Under every note, a **Read as** line shows what the reading took from it (for example *Lively, hard to settle · worry !!* when you wrote *ΠΟΛΥ ΖΩΗΡΟΣ*). It understands Greek, English and Greeklish (*poly zwhros*), notes typed without accents or in capitals, spelling slips, *not* / *δεν* (“δεν είναι αγενής” is not read as rude), *but* / *αλλά* (a worry and a strength in one sentence), how strongly you wrote it (*πολύ*, *very*, capitals, *!!*) and whether it is a pattern (*always*, *συνέχεια*) or a one-off (*today*, *σήμερα*). If a reading is wrong, tap **×** on it (“not this”) or **+ Add** to choose the right theme and whether it is a worry, getting better or a strength. Your correction wins everywhere: in the Oracle, the Greenhouse and the AI pages. **Undo my changes** goes back to the automatic reading. Notes from the School Office show their reading but cannot be corrected here.
+**When a note is bigger than a lesson.** If your words may describe a child who is not safe or is hurting, the Oracle gives no lesson advice about it. It shows a calm card instead: tell the head of your school today, write what you saw or heard, do not question the child, and the free line 1056 (Το Χαμόγελο του Παιδιού), day and night. That note never goes to an AI page, the class view’s shared themes or a parent summary. If it was read wrongly, open the note and press **×** beside *Home or health situation*.
+
+Under every note, a **Read as** line shows what the reading took from it (for example *Lively, hard to settle* when you wrote *ΠΟΛΥ ΖΩΗΡΟΣ*, or *Grammar · The -s in “he goes”*). It understands Greek, English and Greeklish (*poly zwhros*), notes typed without accents or in capitals, spelling slips, *not* / *δεν* (“δεν είναι αγενής” is not read as rude), *but* / *αλλά* (a worry and a strength in one sentence), how strongly you wrote it (*πολύ*, *very*, capitals, *!!*) and whether it is a pattern (*always*, *συνέχεια*) or a one-off (*today*, *σήμερα*). If a reading is wrong, tap **×** on it (“not this”) or **+ Add** to choose the right theme and whether it is a worry, getting better or a strength. Your correction wins everywhere: in the Oracle, the Class Chronicle and the AI pages. **Undo my changes** goes back to the automatic reading. Notes from the School Office show their reading but cannot be corrected here.
 
 **On Elite**, once a week the Oracle also gives a **deep reading** to the notes the automatic reading was unsure of (nothing named, Greeklish or mixed languages, long mixed notes). It runs quietly in the background, only when such notes are new or edited, at most three short AI requests a round, and the result is saved on the note, so a note is never read twice unless you change its words. Notes about home, health or a diagnosis, and notes you already corrected, are never sent. A reading it added shows a small wand.
 
@@ -209,19 +213,19 @@ Under every note, a **Read as** line shows what the reading took from it (for ex
 
 **Hero’s Chronicle notes** and the Oracle’s reading exist on every subscribed plan. The AI counsels are Elite.
 
-## Class Greenhouse
+## Class Chronicle
 
-The Chronicle reads one child. The **Class Greenhouse** reads the **whole class**, beside it. Open it from **Greenhouse** on a class card in My Classes, from the student album, or from the green ribbon on a child’s Chronicle. It uses the last six weeks of stars and virtues, papers against the class, attendance, Chronicle notes and Ember Oaths, and it is worked out on your computer. It shows **no ranks**, and it never changes a guild.
+The Hero’s Chronicle reads one child. The **Class Chronicle** reads the **whole class**, beside it. Open it from **Class Chronicle** on a class card in My Classes, from the student album, or from the ribbon on a child’s Chronicle. It uses the last six weeks of stars and virtues, papers against the class, attendance, Chronicle notes and Ember Oaths, and it is worked out on your computer. It shows **no ranks**, and it never changes a guild. **English / Ελληνικά** at the top changes the language of everything it says.
 
 It has three pages:
 
 | Page | What it shows |
 |---|---|
-| **The class** | A one-line reading of the class this week with four numbers (stars a child per lesson, papers average, attendance, children with a recent note). **Three moves** for the class. **Who needs you first.** The **growth map** (an even 3 × 3 grid, every child a dot placed by effort against papers) with a stage: *In full bloom*, *Reaching for light*, *Steady growth*, *Hidden roots* (good papers, few stars: capable but rarely noticed), *Wild growth* (few stars, and your notes describe the child as restless, loud or rough: structure, a job and movement, not more warnings), *Needs tending* or *Just planted*. Tap a dot, or read its tooltip, for why the child sits there (stars a lesson against the class, papers, what your notes say). **Who needs you first** sits beside the map. Below them, **What your notes say** across the class, full width: how your notes read (worries, mixed, good news, plain) and in which languages, the **shared patterns** (the same worry in two or more children, with a seed packet), then columns for **Behaviour**, **Habits**, **Friends & feelings**, **Learning English** and **Strengths**. Each theme shows how many children are a worry, getting better or a strength, and the children as coloured chips (a “!” when you wrote it strongly); long lists fold away. Under them: passions, keep apart, good together, gone quiet and no notes yet. The stars and papers in detail, folded away. |
-| **Next lesson** | The rounds for next lesson: who to tend first, notes to follow up, who to catch shining, welcome-backs and catch-ups, small groups and buddies from your notes, who to keep apart, lesson hooks with words, and **ability crews** (Stretch, Core, Support) and partners for one activity. Ticks are kept on this computer. |
-| **Counsel** | The **Gardener’s Almanac** (Elite): *This week, lesson by lesson*, *Groups, pairs and seating*, *Coach me* and *Letter to the families*, plus an ask box for your own question. Each page is written once per class and shared by every computer in the school; **Write a fresh…** appears when the records change. Below it, the **seed shelf**: 66 classroom techniques for English as a foreign language and for behaviour (among them the Good Behaviour Game, *Say it before, not after*, *A job for the energy*, *A daily goal card*, *Their own tick sheet*, *A planned partner* and *Not yet*), the ones picked for this class first. |
+| **The class** | Every child is a **lantern** hanging over an evening valley. The top rope holds the children who **need you first** (six at most), then those **on their way**, then those **shining bright**. Each lantern shows a light: *Shining bright*, *Reaching higher* (trying hard, papers low), *Steady flame*, *Hidden light* (good papers, few stars: capable but rarely noticed), *Wild sparks* (few stars, and your notes describe the child as restless, loud or rough: a job and movement, not more warnings), *Needs warmth* or *Just lit*. Tap a lantern for why it shines that way and what to do next lesson. Below: **What to change**, **Your notes** across the class, **Effort and results** (each child a dot, effort against papers) and **Stars and papers**. Beside it: one thing for the next lesson. |
+| **Next lesson** | The plan in the order of a lesson. **As they come in**: welcome-backs, who to catch shining, warm-up words from what they love. **While they work**: who needs you first, small groups for the same slip, notes to ask about, papers to catch up. **Who sits with whom**: who to keep apart, buddies, one task at three levels. Ticks are kept on this computer. |
+| **Advice** | **Ask the Oracle** (Elite): *This week, lesson by lesson*, *Groups, pairs and seating*, *Coach me* and *Letter to the families*, plus your own question. Each page is written once per class and shared by every computer in the school; **Write a fresh…** appears when the records change. Beside it, on every plan: 66 classroom ideas for English as a foreign language and for behaviour, the ones picked for this class first, each with how to do it and why it works. |
 
-Tap any child’s name and their Chronicle opens on top; the Greenhouse comes back when it closes. The reading uses the same reader as the Chronicle: 46 themes in Greek, English and Greeklish (talks over others, lively and hard to settle, clowns for attention, ignores instructions, homework, careless mistakes, disorganised, working on their own, friction, bossy, alone or left out, gives up, the language skills, falls back on Greek, kind helper, hard-working, curious, keeps trying and more), the tone of each (a worry, getting better, a strength, background), how strongly it was written and whether it is a pattern or a one-off. A worry written strongly or again and again pulls harder; a one-off fades sooner. Worries that went quiet are flagged, learning worries are checked against the papers, and an anxious or home note puts the gentlest move first. Friction pairs are kept apart in partners; warm pairs and helpers become buddies; passions become lesson hooks. The Almanac gets theme labels only, never your notes’ text and nothing about home, health, support needs or anxiety.
+Tap **Open the Chronicle** on a child and their book opens on top; the Class Chronicle comes back when it closes. It uses the same reader as the Hero’s Chronicle: 46 themes in Greek, English and Greeklish, the exact language slip, the tone of each (a worry, getting better, a strength, background), how strongly it was written and whether it is a pattern or a one-off. A worry written strongly or again and again pulls harder; a one-off fades sooner. Learning worries are checked against the papers, and an anxious or home note puts the gentlest move first. Friction pairs are kept apart; warm pairs and helpers become buddies. The Oracle’s class pages get theme labels only, never your notes’ text and nothing about home, health, support needs or anxiety.
 
 ## Last lesson day (My Planning)
 

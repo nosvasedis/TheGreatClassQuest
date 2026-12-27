@@ -23,6 +23,8 @@
 @font-face { font-family: 'GCQ Round Greek'; font-weight: 500; font-display: swap; src: url('../assets/fonts/gcq-round-greek-500.woff2') format('woff2'); unicode-range: U+370-3FF; }
 @font-face { font-family: 'GCQ Round Greek'; font-weight: 600; font-display: swap; src: url('../assets/fonts/gcq-round-greek-600.woff2') format('woff2'); unicode-range: U+370-3FF; }
 @font-face { font-family: 'GCQ Round Greek'; font-weight: 700; font-display: swap; src: url('../assets/fonts/gcq-round-greek-700.woff2') format('woff2'); unicode-range: U+370-3FF; }
+/* Titles ask for weight 400 of a heavy face (Fredoka One): this is the heavy Greek beside it. */
+@font-face { font-family: 'GCQ Title Greek'; font-weight: 400; font-display: swap; src: url('../assets/fonts/gcq-round-greek-700.woff2') format('woff2'); unicode-range: U+370-3FF; }
 
 :root {
     /* Fonts (loaded in index.html from Google Fonts) */

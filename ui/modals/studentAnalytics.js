@@ -18,6 +18,7 @@
 // .sf--lite (low-power machines) and reduced motion skip it, and .sf--still (live refreshes)
 // never replays it. Shell: templates/modals/studentAnalytics.js · styles/student_analytics.css
 
+import { readNote } from '../../features/classGreenhouseNotes.mjs';
 import '../../styles/student_analytics.css';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
@@ -291,7 +292,7 @@ function oracleContext(model) {
     const { folio, student, classData } = model;
     const name = firstName(student.name);
     const notes = (state.get('allHeroChronicleNotes') || [])
-        .filter((n) => n.studentId === student.id && n.noteText)
+        .filter((n) => n.studentId === student.id && n.noteText && !readNote({ ...n, text: n.noteText }).unsafe) // features/chronicleSafeguard.mjs: never to an AI
         .slice(-3)
         .map((n) => `- ${String(n.noteText).slice(0, 240)}`);
     const trials = folio.trials.slice(-20).map((t) => `- ${shortDate(t.time, true)} · ${t.type} · ${t.name}: ${t.display || pct0(t.pct)} (${pct0(t.pct)})${Number.isFinite(t.classAvg) ? `, class ${pct0(t.classAvg)}, place ${t.rank} of ${t.of}` : ''}${t.isBest ? ', personal best' : ''}`);

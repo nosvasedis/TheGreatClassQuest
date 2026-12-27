@@ -714,11 +714,11 @@ export const TERMS = [
     id: 'class-greenhouse',
     chapter: 'settings',
     widget: 'none',
-    names: { en: 'Class Greenhouse', el: 'Class Greenhouse' },
-    aliases: ['class greenhouse', 'greenhouse', 'growth map', 'gardener’s almanac', 'gardeners almanac', 'almanac', 'seed shelf'],
+    names: { en: 'Class Chronicle', el: 'Class Chronicle' },
+    aliases: ['class chronicle', 'class greenhouse', 'greenhouse', 'growth map', 'gardener’s almanac', 'gardeners almanac', 'almanac', 'seed shelf'],
     def: {
-      en: 'Your private view of the whole class, beside each child’s Chronicle: a growth map, who needs you first, the rounds for the next lesson, and (Elite) the Gardener’s Almanac. Worked out on your computer from stars, papers, attendance, Chronicle notes and Ember Oaths. No ranks, and it never changes a guild.',
-      el: 'Η ιδιωτική σου εικόνα ολόκληρου του τμήματος, δίπλα στο Chronicle κάθε παιδιού: growth map, ποιος σε χρειάζεται πρώτος, οι γύροι για το επόμενο μάθημα και (Elite) το Gardener’s Almanac. Υπολογίζεται στον υπολογιστή σου από αστέρια, γραπτά, παρουσίες, σημειώσεις Chronicle και Ember Oaths. Χωρίς κατατάξεις και χωρίς αλλαγή guild.'
+      en: 'Your private view of the whole class, beside each child’s Chronicle: a lantern for every child, who needs you first, the plan for the next lesson, 66 classroom ideas, and (Elite) the Oracle’s pages for the class. In English or Greek. Worked out on your computer from stars, papers, attendance, Chronicle notes and Ember Oaths. No ranks, and it never changes a guild.',
+      el: 'Η ιδιωτική σου εικόνα ολόκληρου του τμήματος, δίπλα στο Chronicle κάθε παιδιού: ένα φανάρι για κάθε παιδί, ποιο σε χρειάζεται πρώτο, το σχέδιο για το επόμενο μάθημα, 66 ιδέες για την τάξη και (Elite) οι σελίδες του Oracle για το τμήμα. Στα αγγλικά ή στα ελληνικά. Υπολογίζεται στον υπολογιστή σου από αστέρια, γραπτά, παρουσίες, σημειώσεις Chronicle και Ember Oaths. Χωρίς κατατάξεις και χωρίς αλλαγή guild.'
     },
     confuse: { en: 'Hero’s Chronicle (one child); Team Quest (class vs class); the Weekly report', el: 'Hero’s Chronicle (ένα παιδί)· Team Quest (τμήμα απέναντι σε τμήμα)· Weekly report' }
   },
@@ -789,8 +789,8 @@ export const TERMS = [
     names: { en: "Hero's Chronicle", el: "Hero's Chronicle" },
     aliases: ["hero's chronicle", 'heros chronicle', 'chronicle notes', 'oracle'],
     def: {
-      en: 'The hero’s bound book, opened from Chronicle on Manage Students or the Adventurer’s Passport: private Notes (General, Academic, Behavior, Social, Goals), Oaths, and The Oracle (a reading of your own notes on every plan; on Elite also Teaching Plan, Deep Reading, Hero’s Goal and Parent Summary). Its cover ribbon links to the Class Greenhouse. Families only see an Oracle summary you publish.',
-      el: 'Το δεμένο βιβλίο του ήρωα, από το Chronicle στο Manage Students ή από το Adventurer’s Passport: ιδιωτικές Notes (General, Academic, Behavior, Social, Goals), Oaths και The Oracle (ανάγνωση των σημειώσεών σου σε κάθε πλάνο· στο Elite και συμβουλές AI). Η κορδέλα του εξωφύλλου οδηγεί στο Class Greenhouse. Οι οικογένειες βλέπουν μόνο μια σύνοψη Oracle που δημοσιεύεις.'
+      en: 'The hero’s bound book, opened from Chronicle on Manage Students or the Adventurer’s Passport: private Notes (General, Academic, Behavior, Social, Goals), Oaths, and The Oracle (a reading of your own notes on every plan; on Elite also Teaching Plan, Deep Reading, Hero’s Goal and Parent Summary). Its cover ribbon links to the Class Chronicle. Families only see an Oracle summary you publish.',
+      el: 'Το δεμένο βιβλίο του ήρωα, από το Chronicle στο Manage Students ή από το Adventurer’s Passport: ιδιωτικές Notes (General, Academic, Behavior, Social, Goals), Oaths και The Oracle (ανάγνωση των σημειώσεών σου σε κάθε πλάνο· στο Elite και συμβουλές AI). Η κορδέλα του εξωφύλλου οδηγεί στο Class Chronicle. Οι οικογένειες βλέπουν μόνο μια σύνοψη Oracle που δημοσιεύεις.'
     },
     confuse: { en: 'Adventure Log (the class story)', el: 'Adventure Log (η ιστορία της τάξης)' }
   },
@@ -963,7 +963,7 @@ export const TERM_ICONS = {
   'ember-oath': 'fa-scroll',
   'quest-remote': 'fa-wand-magic-sparkles',
   'showdown-arena': 'fa-bolt',
-  'class-greenhouse': 'fa-seedling',
+  'class-greenhouse': 'fa-lightbulb',
   'team-forge': 'fa-people-group',
   'keepers-parcel': 'fa-box-open'
 };
@@ -1053,7 +1053,7 @@ export const CHAPTER_SEARCH = {
   'quest-remote': ['quest remote', 'wand', 'showdown', 'team forge', 'tug of war', 'survivor', 'treasure', 'book words', 'lesson mode', 'sound charms', 'look here', 'spotlight', 'timers', 'eyes on me', 'disconnect'],
   'scholars-scroll': ['starfall', 'tests', 'dictation', 'make-up', 'could not be marked', 'unmarkable'],
   'story-weavers': ['writing', 'elite'],
-  'settings': ['my classes', 'roster', 'quiz setup', 'manage students', "hero's chronicle", 'oracle', 'class greenhouse', 'gardener’s almanac', 'growth map', 'passport', 'avatar forge', 'class charter', 'emblem'],
+  'settings': ['my classes', 'roster', 'quiz setup', 'manage students', "hero's chronicle", 'oracle', 'class chronicle', 'class greenhouse', 'gardener’s almanac', 'growth map', 'passport', 'avatar forge', 'class charter', 'emblem'],
   'hero-path': ['guardian', 'skill tree', 'nomad', 'paladin', 'sage', 'weaver', 'scholar', 'artificer', 'patron', "hero's boon"],
   'school-office': ['secretary', 'holidays', 'school details', 'new student', 'student placement', 'students & classes', 'former students', 'office notes'],
   'family-portal': ['parents', 'family access'],

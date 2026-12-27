@@ -1,75 +1,115 @@
 // ui/modals/greenhouseArt.mjs
-// The painted parts of the Class Greenhouse: seven potted plants (one for each way a child can be
-// growing, see PROFILES in features/classGreenhouseCore.mjs) and the glass house behind them.
-// Every shape is light and shade. Each plant is one shared picture, so a class of
-// thirty stays light on a slow computer.
+// The painted parts of the Class Chronicle: seven lanterns (one for each way a child can be doing,
+// see PROFILES in features/classGreenhouseCore.mjs) and the evening valley behind them.
+// Every shape is light and shade, no outlines. Each lantern and the valley are one shared picture,
+// drawn once by the browser, so a class of thirty stays light on a slow computer.
+//
+// A lantern is 100 x 136: the ring at the top (50, 5) is where it hangs from the rope, and the round
+// glass leaves room for the child's face, centred at (50, 76).
 
-const G = {
-    leaf: ['#d3f58f', '#6cc04a', '#2c7f3d'],
-    deep: ['#8fdc9a', '#2f9a5c', '#125a44'],
-    dry: ['#f6e7a0', '#cdb450', '#8a7a2c'],
-    fresh: ['#efffb8', '#a3db55', '#4c9a3a'],
-    clay: ['#ffc79d', '#dd7b48', '#9a4522'],
-    rim: ['#ffd9b8', '#ec9160', '#b65a30'],
-    pink: ['#ffe3ef', '#ff93bd', '#d6487f'],
-    gold: ['#fff6c4', '#ffd050', '#dd8d12']
+const METAL = {
+    gold: ['#fff0b0', '#f0b23c', '#a1601a'],
+    sky: ['#d8efff', '#6fa9e6', '#345f9e'],
+    violet: ['#e6d9ff', '#9a7fe0', '#533c9c'],
+    rose: ['#ffd9ea', '#ea6fa6', '#99306a'],
+    copper: ['#ffd9bd', '#d58251', '#87401f'],
+    teal: ['#cff5ea', '#52b8a2', '#1f6f68'],
+    silver: ['#f7f7ff', '#b9bfd6', '#6d7390']
+};
+// metal, light in the glass (centre, edge), how far the glow reaches, how strong it is
+const LOOK = {
+    bloom: { metal: 'gold', light: ['#fffbe0', '#ffca4a'], reach: 50, glow: 1 },
+    reaching: { metal: 'sky', light: ['#fff6d2', '#ffc565'], reach: 43, glow: .7 },
+    roots: { metal: 'violet', light: ['#fff1c4', '#e79a4a'], reach: 38, glow: .5 },
+    wild: { metal: 'rose', light: ['#fff3d0', '#ff9a4f'], reach: 46, glow: .8 },
+    tending: { metal: 'copper', light: ['#ffdca8', '#b06a45'], reach: 32, glow: .34 },
+    steady: { metal: 'teal', light: ['#fff8d8', '#ffd26a'], reach: 42, glow: .68 },
+    planted: { metal: 'silver', light: ['#f4f3ff', '#c3c2e4'], reach: 34, glow: .42 }
 };
 
-const leaf = (x, y, len, w, rot, g = 'leaf') => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 0C${w} ${-len * 0.28} ${w * 0.85} ${-len * 0.78} 0 ${-len}C${-w * 0.85} ${-len * 0.78} ${-w} ${-len * 0.28} 0 0z" fill="url(#cgp-${g})"/><path d="M0 -2Q${w * 0.12} ${-len * 0.5} 0 ${-len * 0.88}" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".42"/></g>`;
-const stem = (d, w = 3, c = '#4d9a45') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-const flower = (x, y, s, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-8.5" rx="6.6" ry="8.5" transform="rotate(${a})" fill="url(#cgp-pink)"/>`).join('')}<circle r="5" fill="url(#cgp-gold)"/><circle cx="-1.5" cy="-1.8" r="1.6" fill="#fff" opacity=".8"/></g>`;
+const star = (x, y, r, fill = '#fff3b4', o = 1) => `<path transform="translate(${x} ${y}) scale(${r})" d="M0-1C.14-.3.3-.14 1 0 .3.14.14.3 0 1-.14.3-.3.14-1 0-.3-.14-.14-.3 0-1z" fill="${fill}" opacity="${o}"/>`;
+const spark = (d, w = 2.4, c = '#ffd76a') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
 
-const PLANT = {
-    bloom: stem('M50 82C49 62 50 46 50 30') + stem('M50 74C42 62 34 54 28 44') + stem('M50 72C59 62 66 54 73 46')
-        + leaf(48, 78, 36, 10, -78, 'deep') + leaf(52, 78, 36, 10, 78, 'deep') + leaf(49, 70, 32, 10, -48) + leaf(51, 70, 32, 10, 50) + leaf(50, 58, 25, 8, -30) + leaf(50, 56, 25, 8, 34)
-        + flower(27, 41, 0.92, -14) + flower(74, 43, 0.88, 20) + flower(50, 24, 1.22),
-    reaching: stem('M50 82C48 60 54 38 69 21', 3.2) + leaf(50, 72, 25, 7, -66) + leaf(50, 66, 25, 7, 74) + leaf(52, 54, 22, 6.5, -46, 'fresh') + leaf(56, 44, 21, 6.5, 84, 'fresh') + leaf(60, 34, 17, 5, -34, 'fresh')
-        + `<g transform="translate(69 22) rotate(30)"><path d="M0 2C9 -3 8 -15 0 -20C-8 -15 -9 -3 0 2z" fill="url(#cgp-pink)"/><path d="M0 3C6 1 7 -5 6 -8C3 -5 1 -3 0 -8C-1 -3 -3 -5 -6 -8C-7 -5 -6 1 0 3z" fill="url(#cgp-leaf)"/></g>`,
-    roots: leaf(46, 82, 41, 12, -74, 'deep') + leaf(54, 82, 41, 12, 74, 'deep') + leaf(47, 80, 40, 12, -44, 'deep') + leaf(53, 80, 40, 12, 44, 'deep') + leaf(49, 80, 38, 11, -16, 'deep') + leaf(52, 80, 36, 11, 18, 'leaf')
-        + `<path d="M50 79C58 74 57 62 50 56C43 62 42 74 50 79z" fill="url(#cgp-gold)"/><path d="M47 73C45 68 47 63 49.5 60" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`,
-    wild: stem('M49 82C40 60 24 46 12 54', 2.6) + stem('M51 82C60 56 78 42 90 54', 2.6) + stem('M50 82C48 56 40 34 30 16', 2.6) + stem('M51 82C54 58 60 36 76 20', 2.6) + stem('M48 82C36 74 22 76 15 92', 2.6) + stem('M52 82C66 72 80 76 86 94', 2.6)
-        + leaf(13, 54, 18, 6, -130) + leaf(24, 49, 18, 6, -20, 'fresh') + leaf(36, 58, 20, 6, -60) + leaf(89, 54, 18, 6, 130) + leaf(76, 47, 18, 6, 22, 'fresh') + leaf(64, 57, 20, 6, 62)
-        + leaf(30, 18, 19, 6, -32, 'fresh') + leaf(38, 34, 19, 6, 40) + leaf(44, 50, 19, 6, -52, 'deep') + leaf(76, 21, 19, 6, 40, 'fresh') + leaf(64, 34, 19, 6, -28) + leaf(56, 52, 19, 6, 48, 'deep')
-        + leaf(16, 90, 16, 5.5, -168) + leaf(27, 78, 17, 5.5, -40, 'deep') + leaf(85, 92, 16, 5.5, 170) + leaf(74, 77, 17, 5.5, 40, 'deep') + leaf(50, 60, 26, 7, 2),
-    tending: stem('M50 82C49 62 46 44 34 40C26 38 22 46 20 53', 3, '#9a9a48') + stem('M51 82C53 66 60 56 70 58', 2.6, '#9a9a48') + leaf(20, 52, 24, 7, 190, 'dry') + leaf(32, 41, 24, 7, 214, 'dry') + leaf(44, 50, 23, 7, 146, 'leaf') + leaf(70, 58, 23, 7, 162, 'dry') + leaf(60, 60, 22, 6.5, 196, 'leaf') + leaf(49, 70, 23, 7, -104, 'dry'),
-    steady: stem('M50 82C50 62 50 44 50 26') + leaf(49, 80, 36, 10, -72, 'deep') + leaf(51, 80, 36, 10, 72, 'deep') + leaf(49, 70, 34, 10, -54) + leaf(51, 70, 34, 10, 54) + leaf(50, 57, 30, 9, -40) + leaf(50, 57, 30, 9, 40) + leaf(50, 43, 25, 8, -28, 'fresh') + leaf(50, 43, 25, 8, 28, 'fresh') + leaf(50, 32, 23, 7, 0, 'fresh'),
-    planted: stem('M50 82C49 72 51 66 50 58', 3.4) + leaf(50, 60, 27, 9, -56, 'fresh') + leaf(50, 60, 27, 9, 52, 'fresh') + leaf(50, 61, 12, 4, 0, 'leaf')
+/** What makes each lantern its own: behind the body, and over it. */
+const BEHIND = {
+    bloom: [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path transform="rotate(${a} 50 76)" d="M47.500 36Q50 26 50 19q0 7 2.500 17z" fill="#ffe9a0" opacity=".9"/>`).join(''),
+    wild: spark('M22 50Q10 40 8 27') + spark('M78 50Q92 42 93 28') + spark('M20 98Q8 103 5 115', 2) + spark('M80 98Q92 104 95 116', 2) + spark('M30 38Q26 27 30 17', 2) + spark('M70 38Q75 28 71 17', 2),
+    reaching: '', roots: '', tending: '', steady: '', planted: ''
+};
+const OVER = {
+    bloom: star(18, 40, 7) + star(84, 46, 6) + star(80, 108, 5, '#fff'),
+    // a small light climbs out of the chimney
+    reaching: '<path d="M50 33C59 25 55 15 50 4 45 15 41 25 50 33z" fill="url(#cgl-flame)"/><path d="M50 32C54 27 53 21 50 15 47 21 46 27 50 32z" fill="#fff" opacity=".85"/>' + star(65, 15, 4.500) + star(35, 21, 3.600),
+    // a shawl over the glass: the light leaks out below
+    roots: '<path d="M17 73C16 46 32 35 50 35s34 11 33 38c-5 5-8 5-11 0-4 6-9 6-12-1-4 6-16 6-20 0-3 7-8 7-12 1-3 5-6 5-11 0z" fill="url(#cgl-shawl)"/><path d="M27 60C30 48 38 42 47 41" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".45"/>' + star(41, 52, 2.600, '#ffe9a6') + star(58, 49, 2.200, '#ffe9a6') + star(67, 59, 2.400, '#ffe9a6'),
+    wild: star(7, 24, 5) + star(94, 25, 5.500) + star(30, 14, 3.600) + star(71, 14, 4) + star(4, 117, 4) + star(96, 118, 4),
+    // a warm heart hangs under it: this one needs you
+    tending: '<path d="M50 118v5" stroke="#87401f" stroke-width="2"/><path d="M50 135c-6-4-8.500-6.500-8.500-9.300a4.400 4.400 0 0 1 8.500-1.500 4.400 4.400 0 0 1 8.500 1.500c0 2.800-2.500 5.300-8.500 9.300z" fill="url(#cgl-heart)"/>',
+    steady: '', planted: star(75, 45, 5, '#fff')
 };
 
-const POT = `<ellipse cx="50" cy="122" rx="29" ry="4.5" fill="#4a2a10" opacity=".3"/><path d="M22 88h56l-6.5 30a6 6 0 0 1-6 4.500h-31a6 6 0 0 1-6-4.500z" fill="url(#cgp-clay)"/><path d="M66 90h9l-5.5 27a5 5 0 0 1-5 4h-5c4-8 6-20 6.5-31z" fill="#7c2f12" opacity=".2"/><path d="M27 97l3.5 18" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".42"/><rect x="18" y="79" width="64" height="12" rx="5" fill="url(#cgp-rim)"/><path d="M23 82h36" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><path d="M23 91h54v2.500H23.600z" fill="#7c2f12" opacity=".28"/>`;
+const stops = (list) => list.map((c, i) => `<stop offset="${i / (list.length - 1)}" stop-color="${c}"/>`).join('');
 
-const num = (html) => html.replace(/(\.\d)00\b/g, '$1');
-
-const pictures = new Map();
-
-/** Each plant is one small picture, built once and shared by every pot, so a class of thirty costs no more to lay out than thirty photos. */
-function plantPicture(id) {
-    if (!pictures.has(id)) {
-        const grads = Object.entries(G).map(([name, [a, b, c]]) => `<linearGradient id="cgp-${name}" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="${a}"/><stop offset=".48" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join('');
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="384" viewBox="0 0 100 128"><defs>${grads}</defs>${PLANT[id]}${POT}</svg>`;
-        pictures.set(id, `data:image/svg+xml,${encodeURIComponent(num(svg))}`);
-    }
-    return pictures.get(id);
+function lanternSvg(id) {
+    const { metal, light, reach, glow } = LOOK[id];
+    const m = METAL[metal];
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="408" viewBox="0 0 100 136"><defs>
+        <linearGradient id="m" x1="0" y1="0" x2="1" y2=".35">${stops([m[1], m[0], m[1], m[2]])}</linearGradient>
+        <linearGradient id="d" x1="0" y1="0" x2="1" y2="1">${stops([m[1], m[2]])}</linearGradient>
+        <radialGradient id="g" cx=".5" cy=".52" r=".56">${stops([light[0], light[0], light[1]])}</radialGradient>
+        <radialGradient id="h"><stop offset=".35" stop-color="${light[1]}" stop-opacity="${glow}"/><stop offset="1" stop-color="${light[1]}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="cgl-flame" x1="0" y1="0" x2="0" y2="1">${stops(['#ffb03b', '#ffe07a'])}</linearGradient>
+        <linearGradient id="cgl-shawl" x1="0" y1="0" x2="1" y2="1">${stops(['#a995f0', '#6d54c4', '#3f2c8a'])}</linearGradient>
+        <radialGradient id="cgl-heart" cx=".35" cy=".3" r=".8">${stops(['#ffc3cf', '#f0607f', '#b52a50'])}</radialGradient>
+        </defs>
+        <circle cx="50" cy="76" r="${reach}" fill="url(#h)"/>${BEHIND[id]}
+        <circle cx="50" cy="8" r="5" fill="none" stroke="url(#d)" stroke-width="3"/>
+        <path d="M46 13h8v8h-8z" fill="url(#d)"/>
+        <path d="M50 17c4 0 6 3 9 7 5 6 13 8 19 15 2 2.500 0 5-3 5H25c-3 0-5-2.500-3-5 6-7 14-9 19-15 3-4 5-7 9-7z" fill="url(#m)"/>
+        <path d="M31 37c5-5 12-7 16-14" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".6"/>
+        <path d="M27 43h46c10 9 14 21 14 33s-4 24-14 33H27C17 100 13 88 13 76s4-24 14-33z" fill="url(#g)"/>
+        <path d="M27 43h46c1.500 1.300 2.800 2.700 4 4.200H23c1.200-1.500 2.500-2.900 4-4.200z" fill="${m[2]}" opacity=".32"/>
+        <path d="M27 43C17 52 13 64 13 76s4 24 14 33h5C23 99 20 88 20 76s3-23 12-33zM73 43c10 9 14 21 14 33s-4 24-14 33h-5c9-10 12-21 12-33s-3-23-12-33z" fill="url(#m)"/>
+        <path d="M24.500 64c1.500-6 4-10 7.500-14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+        <path d="M25 107h50c3 0 4 3 2 5-3 3-7 4-10 7H33c-3-3-7-4-10-7-2-2-1-5 2-5z" fill="url(#m)"/>
+        <path d="M29 110.500h30" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".5"/>
+        ${OVER[id]}</svg>`;
 }
 
-export const plantArt = (profile = 'steady', extra = '') => `<img class="cg-plant-art${extra ? ` ${extra}` : ''}" src="${plantPicture(PLANT[profile] ? profile : 'steady')}" alt="" draggable="false">`;
+const pictures = new Map();
+const picture = (key, draw) => {
+    if (!pictures.has(key)) pictures.set(key, `data:image/svg+xml,${encodeURIComponent(draw().replace(/\n\s+/g, '').replace(/(\.\d)00\b/g, '$1'))}`);
+    return pictures.get(key);
+};
 
-/** Behind the shelves: morning sky, soft hills and the white ribs of the glass house. */
-export const glassHouse = () => `<svg class="cg-glass" viewBox="0 0 900 460" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-    <defs>
-        <linearGradient id="cgg-sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9fd8f5"/><stop offset=".5" stop-color="#d8f1f4"/><stop offset="1" stop-color="#f6fbe4"/></linearGradient>
-        <radialGradient id="cgg-sun" cx=".8" cy=".04" r=".7"><stop stop-color="#fff6c8"/><stop offset=".25" stop-color="#fff0b0" stop-opacity=".75"/><stop offset="1" stop-color="#fff0b0" stop-opacity="0"/></radialGradient>
-        <linearGradient id="cgg-hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b9e3a4"/><stop offset="1" stop-color="#7fc48f"/></linearGradient>
-        <linearGradient id="cgg-hill2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a3dcc4"/><stop offset="1" stop-color="#cfeed4"/></linearGradient>
-        <linearGradient id="cgg-rib" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f3faf3"/><stop offset="1" stop-color="#b7d3c4"/></linearGradient>
-        <linearGradient id="cgg-pane" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    </defs>
-    <rect width="900" height="460" fill="url(#cgg-sky)"/>
-    <path d="M0 250Q160 150 330 232T640 214T900 236V460H0z" fill="url(#cgg-hill2)"/>
-    <path d="M0 320Q190 236 420 308T900 290V460H0z" fill="url(#cgg-hill)" opacity=".75"/>
-    <rect width="900" height="460" fill="url(#cgg-sun)"/>
-    ${[0, 180, 360, 540, 720].map((x) => `<path d="M${x + 12} 90L${x + 118} 90L${x + 12} 330z" fill="url(#cgg-pane)"/>`).join('')}
-    ${[0, 176, 356, 536, 716, 892].map((x) => `<rect x="${x}" y="0" width="8" height="460" fill="url(#cgg-rib)"/>`).join('')}
-    <path d="M0 84Q450 -52 900 84" fill="none" stroke="#9cc0ae" stroke-width="11" opacity=".45" transform="translate(0 4)"/><path d="M0 84Q450 -52 900 84" fill="none" stroke="#fff" stroke-width="10"/>
-    <path d="M560 0L330 460H470L680 0z" fill="#fffbe0" opacity=".28"/><path d="M760 0L560 460H620L820 0z" fill="#fffbe0" opacity=".24"/>
-</svg>`;
+export const lanternArt = (profile = 'steady', extra = '') => {
+    const id = LOOK[profile] ? profile : 'steady';
+    return `<img class="cg-plant-art${extra ? ` ${extra}` : ''}" src="${picture(id, () => lanternSvg(id))}" alt="" draggable="false">`;
+};
+
+const tree = (x, y, s, c = '#3a3672') => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 0C-9-2-13-10-9-17-13-25-7-34 0-38 7-34 13-25 9-17 13-10 9-2 0 0z" fill="${c}"/>`;
+const cottage = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-13-14h26v15h-26z" fill="#7d5f96"/><path d="M-17-13L0-29 17-13z" fill="#a4577a"/><path d="M0-29L17-13H6z" fill="#6f3565"/><path d="M-8-9h6v7h-6zM3-9h6v7H3z" fill="#ffd977"/></g>`;
+
+function valleySvg() {
+    const stars = [[60, 40, 2.500], [150, 92, 1.700], [232, 32, 2], [318, 76, 3], [404, 28, 1.800], [486, 66, 2.300], [560, 24, 1.700], [640, 82, 2.300], [842, 128, 2.200], [866, 36, 2.800], [96, 148, 1.500], [374, 134, 1.500], [596, 142, 1.600]]
+        .map(([x, y, r]) => star(x, y, r * 1.6, '#fff6d8', .85)).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 900 540" preserveAspectRatio="xMidYMax slice"><defs>
+        <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">${stops(['#2b2a6b', '#4f4596', '#8c66b4', '#e299ab', '#ffcf9c'])}</linearGradient>
+        <radialGradient id="mo" cx=".36" cy=".3" r=".75">${stops(['#fffdf0', '#ffe9ad', '#f3c069'])}</radialGradient>
+        <radialGradient id="ha">${'<stop offset=".2" stop-color="#fff0c0" stop-opacity=".55"/><stop offset="1" stop-color="#fff0c0" stop-opacity="0"/>'}</radialGradient>
+        <linearGradient id="a" x1="0" y1="0" x2="0" y2="1">${stops(['#a877ae', '#7b5aa3'])}</linearGradient>
+        <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">${stops(['#6f58a4', '#4a3f87'])}</linearGradient>
+        <linearGradient id="c" x1="0" y1="0" x2="0" y2="1">${stops(['#4b4488', '#292759'])}</linearGradient></defs>
+        <path d="M0 0h900v540H0z" fill="url(#s)"/>${stars}
+        <circle cx="752" cy="84" r="120" fill="url(#ha)"/><circle cx="752" cy="84" r="34" fill="url(#mo)"/><circle cx="742" cy="78" r="5" fill="#e9b765" opacity=".45"/><circle cx="762" cy="94" r="7" fill="#e9b765" opacity=".35"/>
+        <path d="M0 372Q110 292 214 350T430 322 640 346 900 300V540H0z" fill="url(#a)"/>
+        <path d="M0 428Q160 366 330 418T620 398 900 410V540H0z" fill="url(#b)"/>
+        ${cottage(196, 412, .8)}${cottage(232, 416, 1)}${cottage(272, 418, .75)}${cottage(664, 408, .9)}${cottage(702, 408, .7)}
+        ${tree(160, 414, .7)}${tree(304, 422, .8)}${tree(634, 410, .75)}${tree(736, 410, .9)}${tree(760, 412, .65)}
+        <path d="M0 486Q220 430 450 478T900 462V540H0z" fill="url(#c)"/>
+        ${tree(48, 482, 1.500, '#252454')}${tree(84, 480, 1.100, '#2c2a60')}${tree(842, 474, 1.600, '#252454')}${tree(806, 476, 1.100, '#2c2a60')}
+    </svg>`;
+}
+
+/** Behind the lanterns: dusk over the storybook valley, the moon up, lights in the cottage windows. */
+export const eveningValley = () => `<img class="cg-glass" src="${picture('valley', valleySvg)}" alt="" draggable="false">`;

@@ -8,13 +8,14 @@ import { playUpdateSound } from './updateSounds.js';
 //
 // Save-safe: if star or attendance saves are still in flight when the teacher taps
 // Update, the badge shows "Saving…" and waits before the gift opens. What happens
-// then (the valley, the new worker, the one reload) is ui/appUpdate.js; if a save or account change
-// interrupts it, the gift becomes available again without a forced reload.
+// then (the valley, the new worker, the one reload) is ui/appUpdate.js; should that
+// ever stall, a last timer reloads, so the button can never hang.
 const UPDATE_PRESS_MS = 620; // the star has shot out of the gift: the valley opens from there
 const PEEK_EVERY_MS = 14000;
 const PEEK_MS = 1300;
 const SAVE_WAIT_POLL_MS = 120;
 const SAVE_WAIT_MAX_MS = 15000;
+const RELOAD_FALLBACK_MS = 22000;
 const SPARK_COLOURS = ['#fcd34d', '#f472b6', '#a78bfa', '#2dd4bf', '#fbbf24', '#fb7185', '#60a5fa', '#fde047'];
 const COVERED_CHECK_MS = 400;
 let updateBadge = null;
@@ -76,42 +77,36 @@ function giftPlace() {
     return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: window.innerWidth - 40, y: 40 };
 }
 
-export function readyToRetry() {
-    if (!updateBadge) return;
-    updateBadge.pressed = false;
-    document.querySelectorAll('.gcq-update-ready-button').forEach((button) => {
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
-        button.classList.remove('is-saving', 'is-pressed');
-        button.setAttribute('aria-label', 'Update paused. Finish editing or saving, then try again.');
-        button.title = 'Update paused. Finish editing or saving, then try again.';
-    });
-}
-
-function runUpdateReload(session) {
+function runUpdateReload() {
     const from = giftPlace();
     setAllState('is-pressed', 'Updating the app…');
     playUpdateSound('open');
-    window.setTimeout(async () => {
-        try {
-            if (await updateBadge.onPress(from, session) !== true) readyToRetry();
-        } catch { readyToRetry(); }
-    }, isStill() ? 0 : UPDATE_PRESS_MS);
+    const reduced = isStill();
+    window.setTimeout(() => {
+        try { window.location.reload(); } catch (_) { /* ignore */ }
+    }, (reduced ? 0 : UPDATE_PRESS_MS) + RELOAD_FALLBACK_MS);
+    window.setTimeout(() => {
+        try { updateBadge.onPress(from); } catch (_) { window.location.reload(); }
+    }, reduced ? 0 : UPDATE_PRESS_MS);
+}
+
+function waitForSavesThenUpdate(startedAt = Date.now()) {
+    if (savesInFlight() <= 0 || Date.now() - startedAt >= SAVE_WAIT_MAX_MS) {
+        runUpdateReload();
+        return;
+    }
+    window.setTimeout(() => waitForSavesThenUpdate(startedAt), SAVE_WAIT_POLL_MS);
 }
 
 function pressUpdateBadge() {
     if (!updateBadge || updateBadge.pressed) return;
     updateBadge.pressed = true;
-    const session = updateBadge.session?.();
-    const deadline = Date.now() + SAVE_WAIT_MAX_MS;
-    const proceed = () => {
-        if (session !== updateBadge.session?.()) { readyToRetry(); return; }
-        if (savesInFlight() <= 0) { runUpdateReload(session); return; }
-        if (Date.now() >= deadline) { readyToRetry(); return; }
-        window.setTimeout(proceed, SAVE_WAIT_POLL_MS);
-    };
-    if (savesInFlight() > 0) setAllState('is-saving', 'Finishing saves before updating…');
-    proceed();
+    if (savesInFlight() > 0) {
+        setAllState('is-saving', 'Finishing saves before updating…');
+        waitForSavesThenUpdate();
+        return;
+    }
+    runUpdateReload();
 }
 
 function mountUpdateBadges() {
@@ -170,11 +165,11 @@ export function nudgeUpdateBadge() {
     });
 }
 
-export function showUpdateBadge({ title, onPress, session }) {
+export function showUpdateBadge({ title, onPress }) {
     if (updateBadge) return;
     updateBadge = {
         title: title || 'A new version is ready — refreshes safely after saving.',
-        onPress, session,
+        onPress,
         pressed: false,
         arrived: false,
     };

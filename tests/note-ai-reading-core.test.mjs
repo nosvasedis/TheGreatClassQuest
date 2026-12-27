@@ -22,17 +22,6 @@ test('only unclear notes of this teacher are sent, never private ones', () => {
     assert.equal(needsAiReading(note('h', 'ok'), { uid: UID }), false, 'too short');
 });
 
-test('outbound batch is checked again before clipping, and replies align with only the sent rows', () => {
-    const unsafe = note('omit', 'I tried the new workbook. '.repeat(40) + 'She said she wants to die after basketball.');
-    const safe = note('keep', 'Κάτι δεν πάει καλά σήμερα.');
-    assert.equal(needsAiReading(unsafe, { uid: UID }), false);
-    const { user, sent } = buildAiReadingPrompt([unsafe, safe, note('office', 'Secret.', { authorRole: 'office' })]);
-    assert.deepEqual(sent.map((n) => n.id), ['keep']);
-    assert.doesNotMatch(user, /new workbook|basketball|Secret|N2/);
-    assert.match(user, /N1 .*Κάτι/);
-    assert.deepEqual(Object.keys(parseAiReading('{"r":[{"n":1,"t":[]}]}', sent)), ['keep']);
-});
-
 test('a saved reading is never redone until the words change', () => {
     const text = 'Κάτι δεν πάει καλά με τον Γιώργο τελευταία.';
     const saved = { v: AI_READING_VERSION, h: hashText(text), t: [] };

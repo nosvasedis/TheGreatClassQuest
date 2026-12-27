@@ -12,7 +12,6 @@
 
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
-import { getSchoolId } from '../../utils/tenant.mjs';
 import { canUseFeature } from '../../utils/subscription.js';
 
 const CHECK_KEY = (uid) => `gcq.noteRound.checked.${uid}`;
@@ -77,12 +76,10 @@ export async function readingRoundStatus() {
 export async function maybeRunReadingRound({ force = false } = {}) {
     const uid = state.get('currentUserId');
     if (running || !uid || !canUseFeature('eliteAI')) return null;
-    const school = getSchoolId();
-    const sameScope = () => state.get('currentUserId') === uid && getSchoolId() === school && canUseFeature('eliteAI');
     if (!force && checkedToday(uid)) return null;
     running = true;
     try {
-        if (!(await waitForNotes()) || !sameScope()) return null;
+        if (!(await waitForNotes())) return null;
         markChecked(uid);
         const core = await import('../../features/noteAiReadingCore.mjs');
         const students = state.get('allStudents') || [];
@@ -96,7 +93,7 @@ export async function maybeRunReadingRound({ force = false } = {}) {
         const round = { lastRunAt: msOf(d.lastRunAt), lastAttemptAt: msOf(d.lastAttemptAt), backlog: d.backlog || 0, leaseUntil: msOf(d.leaseUntil) };
         const due = core.roundDue(round, pending.length);
         lastStatus = { round, pending: pending.length, next: due.next };
-        if (!due.due || !sameScope()) return { ran: false, pending: pending.length, next: due.next };
+        if (!due.due) return { ran: false, pending: pending.length, next: due.next };
 
         // Claim the round, so another laptop of this teacher does not run it too.
         const claimed = await runTransaction(db, async (tx) => {
@@ -118,18 +115,10 @@ export async function maybeRunReadingRound({ force = false } = {}) {
         let failed = false;
         for (const batch of batches) {
             try {
-                if (!sameScope()) break;
-                // Notes may have been edited, removed or reassigned while claiming
-                // the lease or reading another batch. Send only current eligible rows.
-                const ids = new Set(batch.map((n) => n.id));
-                const latest = core.pendingNotes((state.get('allHeroChronicleNotes') || []).filter((n) => ids.has(n.id)),
-                    state.get('allStudents') || [], { uid });
-                const { system, user, sent } = core.buildAiReadingPrompt(latest, { firstNames });
-                if (!sent.length) continue;
+                const { system, user } = core.buildAiReadingPrompt(batch, { firstNames });
                 calls += 1;
                 const reply = await callGeminiApi(system, user, { jsonMode: true, maxTokens: 1100, timeoutMs: 45000 });
-                if (!sameScope()) break;
-                const readings = core.parseAiReading(reply, sent);
+                const readings = core.parseAiReading(reply, batch);
                 if (!readings) { failed = true; break; }
                 read += await saveChronicleNoteAiReadings(readings);
             } catch (err) {
@@ -140,7 +129,6 @@ export async function maybeRunReadingRound({ force = false } = {}) {
         }
         const now = Date.now();
         const left = Math.max(0, pending.length - read);
-        if (!sameScope()) return { ran: true, read, calls, pending: left };
         await setDoc(ref, {
             type: 'note_round', teacherId: uid, leaseUntil: 0, lastAttemptAt: now, calls,
             ...(read ? { lastRunAt: now, backlog: left, lastRead: read } : {})

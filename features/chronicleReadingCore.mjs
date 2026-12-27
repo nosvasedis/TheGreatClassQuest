@@ -91,10 +91,9 @@ export function readOracleNote(note, index = 0, classmates = [], self = null) {
     const text = tidy(note?.noteText || note?.text);
     const source = note?.source === 'ember_oath' ? 'oath' : (note?.authorRole === 'office' ? 'office' : 'teacher');
     const shared = readSharedNote({ ...note, noteText: text, text }, classmates, { self });
-    if (source === 'oath') shared.unsafe = readSharedNote({ text }, classmates, { self }).unsafe;
     const themes = [...shared.themes];
     const sentences = sentencesOf(text);
-    const tried = shared.unsafe || source === 'oath' ? [] : sentences.filter((s) => TRIED_RX.test(foldText(s))).map((s) => clip(s, 160));
+    const tried = source === 'oath' ? [] : sentences.filter((s) => TRIED_RX.test(foldText(s))).map((s) => clip(s, 160));
     return {
         ref: `N${index + 1}`,
         id: note?.id || null,
@@ -171,10 +170,6 @@ export function buildChronicleReading({ notes = [], firstName = 'This hero', cla
         .sort((a, b) => a.t - b.t)
         .map(({ n }, i) => readOracleNote(n, i, classmates, { name }));
 
-    return assembleReading(read, { name, classmates, numbers, league, now });
-}
-
-function assembleReading(read, { name, classmates, numbers, league, now }) {
     // Every note that touches a theme is one mention of it, with the sentence that said it.
     const byTheme = new Map();
     read.forEach((note) => note.themes.forEach((t) => {
@@ -294,7 +289,6 @@ function assembleReading(read, { name, classmates, numbers, league, now }) {
 
     const reading = {
         firstName: name,
-        asOf: now,
         notes: read,
         noteCount: read.length,
         writtenCount: written.length,
@@ -445,15 +439,6 @@ export function glossaryLine() {
  */
 export function oracleBrief(reading, { audience = 'teacher', league = '', ageGroup = '', heroClass = '', oaths = [], maxNotes = 36, maxNoteChars = 420 } = {}) {
     const forParent = audience === 'parent';
-    // This is the outbound boundary. Whitelist the source notes before *any* derived
-    // output (actions, classmates, interests, dates, trends and counts). Keep local refs
-    // unchanged so citations still open the right note when an earlier one was private.
-    const allowed = reading.notes.filter((note) => !note.unsafe &&
-        !(forParent && note.themes.some((t) => SENSITIVE_THEMES.has(t.id))));
-    if (allowed.length !== reading.notes.length) {
-        reading = assembleReading(allowed, { name: reading.firstName, classmates: reading.people.map((p) => ({ id: p.id, name: p.first })),
-            numbers: reading.numbers, league: reading.league, now: reading.asOf });
-    }
     const n = reading.firstName;
     const lines = [];
     lines.push(`HERO: ${n}${league ? ` · Quest League ${league}` : ''}${ageGroup ? ` (age ${ageGroup})` : ''}${heroClass ? ` · hero class ${heroClass}` : ''}`);
@@ -461,22 +446,28 @@ export function oracleBrief(reading, { audience = 'teacher', league = '', ageGro
     if (reading.span) lines.push(`CHRONICLE: ${reading.noteCount} notes from ${fmtDay(reading.span.from)} to ${fmtDay(reading.span.to)}; last note ${reading.daysSinceNote === 0 ? 'today' : reading.daysSinceNote === 1 ? 'yesterday' : `${reading.daysSinceNote} days ago`}; tone: ${reading.tone.good} encouraging, ${reading.tone.worry} worried, ${reading.tone.mixed} mixed.`);
     else lines.push('CHRONICLE: no notes yet.');
 
+    // Bigger than a lesson move: such a note, and everything read from it, stays on this computer.
+    const unsafe = new Set(reading.notes.filter((note) => note.unsafe).map((note) => note.ref));
+    const sensitiveNote = (note) => note.themes.some((t) => SENSITIVE_THEMES.has(t.id));
     const kept = reading.notes.slice(-maxNotes);
     if (kept.length) {
         if (kept.length < reading.notes.length) lines.push(`(${reading.notes.length - kept.length} older notes not shown; their themes are counted below.)`);
         lines.push('', 'TEACHER\'S NOTES (oldest first, in the teacher\'s words):');
         kept.forEach((note) => {
+            if (unsafe.has(note.ref) || (forParent && sensitiveNote(note))) return;
             const who = note.source === 'oath' ? ' · a kept Ember Oath' : note.source === 'office' ? ' · school office' : '';
             lines.push(`[${note.ref}] ${fmtDay(note.time)} · ${note.category}${who}: ${clip(note.text, maxNoteChars)}`);
         });
     }
 
-    const visible = (t) => !(forParent && t.sensitive);
+    // For families, anything read from a private background note is left out with the note.
+    const hidden = new Set([...unsafe, ...(forParent ? reading.notes.filter(sensitiveNote).map((n) => n.ref) : [])]);
+    const visible = (t) => !(forParent && t.sensitive) && !t.mentions.every((m) => hidden.has(m.ref));
     const shownThemes = reading.themes.filter(visible);
     if (shownThemes.length) {
         lines.push('', `THEMES THE NOTES RETURN TO (automatic reading of Greek and English; the teacher's corrections included; trust the note text over it):`);
         shownThemes.slice(0, 12).forEach((t) => {
-            const mentions = t.mentions;
+            const mentions = t.mentions.filter((m) => !hidden.has(m.ref));
             const latest = mentions[mentions.length - 1];
             const how = [t.lastIntensity >= 3 ? 'said very strongly' : t.lastIntensity === 2 ? 'said strongly' : '', t.pattern === 'trait' ? 'a pattern' : t.pattern === 'incident' ? 'a one-off' : '',
                 t.readBy === 'teacher' ? 'set by the teacher' : ''].filter(Boolean).join(', ');
@@ -506,7 +497,6 @@ export function oracleBrief(reading, { audience = 'teacher', league = '', ageGro
         lines.push(`GREEK TEACHER WORDS (the notes mix Greek, English and Greeklish): ${glossaryLine()}`);
     }
 
-    const safeText = (text) => !readSharedNote({ text }).unsafe;
     const num = reading.numbers;
     if (num) {
         lines.push('', 'NUMBERS FROM THE APP:');
@@ -519,8 +509,7 @@ export function oracleBrief(reading, { audience = 'teacher', league = '', ageGro
         if (num.stars) {
             const v = num.stars.byVirtue || {};
             lines.push(`- Stars this year: ${num.stars.total} (last 30 days ${num.stars.recent30}); Teamwork ${v.teamwork || 0}, Creativity ${v.creativity || 0}, Respect ${v.respect || 0}, Focus ${v.focus || 0}.`);
-            const words = forParent ? [] : (num.stars.recentNotes || []).filter(safeText);
-            if (words.length) lines.push(`- Words written with recent stars: ${words.join('; ')}`);
+            if (!forParent && num.stars.recentNotes?.length) lines.push(`- Words written with recent stars: ${num.stars.recentNotes.join('; ')}`);
         }
         if (!forParent) lines.push(`- Absences in the last 30 days: ${num.absences30 || 0}. Papers with no mark yet: ${num.missedPapers || 0}.`);
     }
@@ -528,10 +517,9 @@ export function oracleBrief(reading, { audience = 'teacher', league = '', ageGro
         lines.push('', 'WHERE NOTES AND NUMBERS MEET:');
         reading.cross.forEach((c) => lines.push(`- (${c.kind}) ${c.text}`));
     }
-    const visibleOaths = oaths.filter((o) => safeText(o.text) && safeText(o.reflection?.helped));
-    if (visibleOaths.length) {
+    if (oaths.length) {
         lines.push('', 'EMBER OATHS (personal promises, not grades):');
-        visibleOaths.slice(-6).forEach((o) => lines.push(`- ${o.status}: "${clip(o.text, 160)}"${!forParent && o.reflection?.helped ? ` · what helped: ${clip(o.reflection.helped, 120)}` : ''}`));
+        oaths.slice(-6).forEach((o) => lines.push(`- ${o.status}: "${clip(o.text, 160)}"${!forParent && o.reflection?.helped ? ` · what helped: ${clip(o.reflection.helped, 120)}` : ''}`));
     }
     return lines.join('\n');
 }

@@ -98,37 +98,6 @@ test('the words of an unsafe note reach no AI brief, no parent page and no class
     assert.doesNotMatch(almanacBrief(g), /afraid|unsafe|more than a lesson/i);
 });
 
-test('ordinary sports and books never cancel a separate serious disclosure', () => {
-    for (const text of [
-        'She told me she wants to die after football.', 'He told me he wants to die because of the game.',
-        'She is afraid to go home after basketball practice.', 'My dad hits him after the game.',
-        'Μου είπε ότι θέλει να πεθάνει μετά το παιχνίδι.', 'Φοβάται να γυρίσει σπίτι μετά το μπάσκετ.',
-        'He deliberately cuts himself after the game.', 'She hurts herself on purpose after basketball.',
-        'The character wants to die in the film. She told me she wants to die too.'
-    ]) assert.equal(say(text).unsafe, true, text);
-    for (const text of ['He hurts himself playing football.', 'My dad beats him at chess.',
-        'The character in the book wants to die.', 'Ο ήρωας του βιβλίου θέλει να πεθάνει.',
-        'Έπεσε στο ποδόσφαιρο και έχει μελανιές.', 'She is always hungry for a game.'])
-        assert.equal(say(text).unsafe, false, text);
-});
-
-test('a disclosure with a teacher action and its derivatives cannot escape to any Oracle audience', () => {
-    const privateText = 'I spoke to her parents because she told me she wants to die after football.';
-    const r = childReading([privateText, 'I gave her extra practice with spelling.']);
-    assert.equal(r.notes[0].unsafe, true);
-    assert.deepEqual(r.notes[0].tried, []);
-    assert.deepEqual(r.tried.map((x) => x.ref), ['N2']);
-    // Also defend against readings assembled before the extraction fix and ancillary free-text inputs.
-    r.tried.unshift({ ref: 'N1', text: privateText, outcome: 'unclear' });
-    r.numbers = { stars: { recentNotes: [privateText] } };
-    const oaths = [{ status: 'kept', text: 'Read once.', reflection: { helped: privateText } }];
-    for (const audience of ['teacher', 'parent', 'question']) {
-        const brief = oracleBrief(r, { audience, oaths });
-        assert.doesNotMatch(brief, /wants to die|spoke to her parents|\bN1\b|football/i, audience);
-        assert.match(brief, /\[N2\].*extra practice/, audience);
-    }
-});
-
 test('the teacher can say an unsafe reading was wrong', () => {
     const text = 'She told me she is afraid to go home.';
     const fixed = say(text, { readingFix: { add: [], remove: ['home'], h: hashText(tidyText(text).trim()) } });

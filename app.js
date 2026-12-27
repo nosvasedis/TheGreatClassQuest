@@ -11,8 +11,7 @@ import { readDeviceSchoolId, rememberDeviceSchoolId } from './utils/deviceSchool
 import { setUpdateHooks } from './ui/appUpdate.js';
 import { updateArrival } from './utils/updateArrival.mjs';
 injectHTML();
-setUpdateHooks({ scene: openUpdateScene, place: placeBeforeUpdate,
-    session: () => [authSessionId, state?.get('currentUserId'), state?.get('currentUserRole'), getSchoolId()] });
+setUpdateHooks({ scene: openUpdateScene, place: placeBeforeUpdate });
 
 // Browser DevTools helper (not the npm terminal). Available even before theater auto-starts.
 window.__skyTheaterDebugPlay = async (id, dir) => {

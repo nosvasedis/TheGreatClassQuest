@@ -16,6 +16,7 @@ const buildId = () => window.__GCQ_BUILD_ID__;
 const UPDATE_POLL_MS = 60 * 1000;
 const TAKEOVER_MAX_MS = 8000;
 const OLD_WORKER_MAX_MS = 2500;
+const INVITE_AGAIN_MS = 1000;
 const RELOAD_STUCK_MS = 6000;
 const SAVES_MAX_MS = 15 * 1000;
 const KEEP_AFTER_MS = 25 * 1000;
@@ -78,10 +79,14 @@ function oldWorkerAside() {
     return within(answered, OLD_WORKER_MAX_MS); // a worker from before the answer existed is awake by then
 }
 
-/** The one way a waiting worker is asked in. */
+/** The one way a waiting worker is asked in: again each second until it moves, for a picture may wake the old one anew. */
 async function inviteIn(next) {
-    await oldWorkerAside();
-    next.postMessage({ type: 'SKIP_WAITING' });
+    const until = Date.now() + TAKEOVER_MAX_MS;
+    while (next.state === 'installed' && Date.now() < until) {
+        await oldWorkerAside();
+        next.postMessage({ type: 'SKIP_WAITING' });
+        await wait(INVITE_AGAIN_MS);
+    }
 }
 
 /** Lets the waiting worker in and resolves once it is in charge. */
@@ -97,7 +102,7 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
-    await inviteIn(next);
+    void inviteIn(next);
     await within(inCharge, TAKEOVER_MAX_MS);
 }
 
@@ -198,7 +203,7 @@ async function offerUpdate() {
         if (!live || pressed) return; // the next look asks again
         if (live === buildId()) {
             // This page is the newest already: its worker steps in behind the scenes.
-            if (registration?.waiting) await inviteIn(registration.waiting);
+            if (registration?.waiting) void inviteIn(registration.waiting);
             return;
         }
         if (isFamilyAudience()) applyUpdateForFamily();

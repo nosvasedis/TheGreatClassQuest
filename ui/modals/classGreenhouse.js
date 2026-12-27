@@ -1,23 +1,25 @@
 // /ui/modals/classGreenhouse.js
-// The Class Greenhouse: the WHOLE class, beside the Hero's Chronicle for each child.
-// Opened from a class card in My Classes, the class roster and the Chronicle's class ribbon.
+// The Class Chronicle: the WHOLE class, beside the Hero's Chronicle for each child.
+// (It was called the Class Greenhouse until December 2026. The file names, the cg- styles, the
+// data-gh- attributes and the stored keys kept that name, so no saved page or tick is lost.)
+// Opened from a class card in My Classes, the class roster and the Hero's Chronicle's class ribbon.
 //
-//   The class    a glass house with one plant for each child: who needs you first stands on the top
-//                shelf. Beside it, one thing for the next lesson; press a plant and that child's own
-//                card takes its place. The same space can show what to change, your notes, the
-//                growth map and the numbers.
+//   The class    an evening valley with one lantern for each child: who needs you first hangs on the
+//                top rope. Beside it, one thing for the next lesson; press a lantern and that child's
+//                own card takes its place. The same space can show what to change, your notes, the
+//                map of effort and results, and the numbers.
 //   Next lesson  the plan in the order of a lesson: as they come in, while they work, who sits with
 //                whom (guilds are never touched). Ticks are kept per laptop for the day.
-//   Advice       the Gardener's Almanac (Elite AI, written once per class and shared school-wide in
-//                daily_cache/greenhouse_<classId>_<counsel>, questions too), and the free ideas,
-//                the ones picked for this class first.
+//   Advice       the Oracle's pages for the class (Elite AI, written once per class and language and
+//                shared school-wide in daily_cache/greenhouse_<classId>_<counsel>[_el], questions
+//                too), and the free ideas, the ones picked for this class first.
 //
-// "Open the Chronicle" opens the child's own book on top: the Greenhouse steps back behind it and
-// comes forward again when the Chronicle closes. The Chronicle's class ribbon leads back here, to
-// that child's plant.
+// "Open the Chronicle" opens the child's own book on top: this window steps back behind it and
+// comes forward again when the book closes. The book's class ribbon leads back here, to that
+// child's lantern. English or Greek: ui/adviceLanguageSwitch.js.
 //
 // Numbers: features/classGreenhouseCore.mjs (pure, tested), records: ui/modals/classGreenhouseData.js,
-// what is drawn: ui/modals/greenhouseViews.js, plants: ui/modals/greenhouseArt.mjs,
+// what is drawn: ui/modals/greenhouseViews.js, lanterns: ui/modals/greenhouseArt.mjs,
 // techniques: features/classGreenhousePlaybook.mjs. Styles: styles/desk.css, styles/class_greenhouse.css.
 
 import { quietly } from '../../utils/runtimeMetrics.js';
@@ -39,6 +41,8 @@ import '../../styles/desk.css';
 import '../../styles/class_greenhouse.css';
 import { ensureDeskIcons } from '../deskIcons.mjs';
 import { growIcon, growMark } from '../growIcons.mjs';
+import { tr, labelOf, inSentence, adviceLanguage, answerLanguageLine } from '../../features/adviceLanguage.mjs';
+import { languageSwitchHtml, takeLanguagePress } from '../adviceLanguageSwitch.js';
 import {
     almanacPageHtml, almanacWaitHtml, classHtml, counselHtml, healthWord, ideasHtml, lessonHtml, loadingHtml, LOOKS,
     lookHtml, packetWindow, planTicks, progressText, sideHtml
@@ -46,9 +50,9 @@ import {
 
 const MODAL_ID = 'class-greenhouse-modal';
 const TABS = [
-    { id: 'class', label: 'The class', icon: 'sprout' },
-    { id: 'lesson', label: 'Next lesson', icon: 'clipboard' },
-    { id: 'counsel', label: 'Advice', icon: 'bulb' }
+    { id: 'class', label: 'The class', labelEl: 'Η τάξη', icon: 'lantern' },
+    { id: 'lesson', label: 'Next lesson', labelEl: 'Επόμενο μάθημα', icon: 'clipboard' },
+    { id: 'counsel', label: 'Advice', labelEl: 'Συμβουλές', icon: 'orb' }
 ];
 // Older links (and the guidebook) used five tabs; they land on the one that holds that content now.
 const TAB_ALIASES = { overview: 'class', heroes: 'class', playbook: 'counsel', almanac: 'counsel' };
@@ -61,7 +65,7 @@ const view = {
     areaFilter: 'mine',
     packetId: null,
     packetFrom: null,      // the button that opened the packet: focus goes back to it
-    spotId: null,          // the chosen child: their plant glows and their card is open
+    spotId: null,          // the chosen child: their lantern glows and their card is open
     almanacBusy: false,
     almanacLast: null,
     aiRound: null,         // the weekly AI reading round: { next, pending, read } (Elite), from noteAiReader.js
@@ -98,9 +102,9 @@ export async function openClassGreenhouse(classId, { tab = 'class', studentId = 
     view.green = null;
     closePacket();
     modal.classList.remove('is-behind');
-    paintClassLogo(modal.querySelector('.cg-head__logo'), classData.logo || '🌱');
+    paintClassLogo(modal.querySelector('.cg-head__logo'), classData.logo || '🏮');
     modal.querySelector('.cg-head__name').textContent = classData.name || 'Class';
-    modal.querySelector('.cg-head__line').textContent = 'Reading the last six weeks…';
+    modal.querySelector('.cg-head__line').textContent = tr('Reading the last six weeks…', 'Διαβάζω τις τελευταίες έξι εβδομάδες…');
     renderHealth(null);
     renderTabs();
     body().innerHTML = loadingHtml();
@@ -117,7 +121,7 @@ export async function openClassGreenhouse(classId, { tab = 'class', studentId = 
     try {
         await loadRecords(classId);
     } catch (err) {
-        console.warn('Greenhouse: could not read every record, using what is on this laptop.', err);
+        console.warn('Class Chronicle: could not read every record, using what is on this laptop.', err);
     }
     if (view.classId !== classId) return;
     recompute();
@@ -168,7 +172,7 @@ function recompute({ keepScroll = false } = {}) {
 
 // ------------------------------------------------------------------ the hand-off to the Chronicle
 
-/** The child's own book opens on top; the Greenhouse steps back and returns when it closes. */
+/** The child's own book opens on top; the Class Chronicle steps back and returns when it closes. */
 function openChronicle(studentId, { oracle = false } = {}) {
     const modal = document.getElementById(MODAL_ID);
     modal?.classList.add('is-behind');
@@ -213,11 +217,12 @@ function ensureShell() {
             <header class="cg-head">
                 <span class="cg-head__logo dk-seat" aria-hidden="true"></span>
                 <div class="cg-head__text">
-                    <h2 id="cg-title"><span class="cg-head__name">Class</span><span class="cg-head__health"></span></h2>
+                    <h2 id="cg-title"><small>Class Chronicle</small><span class="cg-head__name">Class</span><span class="cg-head__health"></span></h2>
                     <p class="cg-head__line"></p>
                 </div>
-                <nav class="cg-tabs" role="tablist" aria-label="Class Greenhouse"></nav>
-                <button type="button" class="cg-close" aria-label="Close the Class Greenhouse">${growMark('close')}</button>
+                <nav class="cg-tabs" role="tablist" aria-label="Class Chronicle"></nav>
+                <div class="cg-head__lang"></div>
+                <button type="button" class="cg-close" aria-label="Close the Class Chronicle">${growMark('close')}</button>
             </header>
             <main id="class-greenhouse-body" class="cg-body" tabindex="-1"></main>
             <div class="cg-layer" hidden></div>
@@ -243,6 +248,7 @@ function ensureShell() {
 
 function onClick(e) {
     if (e.target.classList?.contains('cg-layer')) return closePacket();
+    if (takeLanguagePress(e)) return changeLanguage();
     const t = e.target.closest('button, [data-gh-student]');
     if (!t) return;
     const d = t.dataset;
@@ -264,8 +270,18 @@ function onClick(e) {
     if (d.ghUnpick != null) return pickChild(null);
     if (d.ghChronicle) return openChronicle(d.ghChronicle);
     if (d.ghOracle) return openChronicle(d.ghOracle, { oracle: true });
-    // On the first tab a child's card opens beside the plants; elsewhere a name opens the Chronicle.
+    // On the first tab a child's card opens beside the lanterns; elsewhere a name opens the Chronicle.
     if (d.ghStudent) return view.tab === 'class' ? pickChild(d.ghStudent) : openChronicle(d.ghStudent);
+}
+
+/** English to Greek or back: the reading is worded again, and an open page gives way to the ideas. */
+function changeLanguage() {
+    if (view.almanacBusy || !view.green) return;
+    view.almanacLast = null;
+    const picked = view.packetId;
+    recompute({ keepScroll: true });
+    if (picked) document.querySelector(`#${MODAL_ID} .cg-layer`).innerHTML = packetWindow(getTechnique(picked));
+    document.querySelector(`#${MODAL_ID} .cg-head__lang [aria-pressed="true"]`)?.focus({ preventScroll: true });
 }
 
 function onChange(e) {
@@ -298,9 +314,9 @@ function switchLook(look) {
     view.look = look;
     const space = body().querySelector('.cg-look');
     if (!space) return;
-    body().querySelector('.cg-panel')?.classList.remove('is-entering'); // the plants sprout once, when the house opens
+    body().querySelector('.cg-panel')?.classList.remove('is-entering'); // the lanterns are lit once, when the window opens
     space.className = `cg-look cg-look--${look} is-entering`;
-    space.setAttribute('aria-label', LOOKS.find((l) => l.id === look).label);
+    space.setAttribute('aria-label', labelOf(LOOKS.find((l) => l.id === look)));
     space.innerHTML = lookHtml(view.green, view);
     if (matchMedia('(max-width: 860px)').matches) space.scrollIntoView({ block: 'start' }); // it sits under the card there
     body().querySelectorAll('[data-gh-look]').forEach((b) => {
@@ -310,7 +326,7 @@ function switchLook(look) {
     });
 }
 
-/** Choose a child (or nobody): their plant or face glows and their card opens beside it. */
+/** Choose a child (or nobody): their lantern or face glows and their card opens beside it. */
 function pickChild(id) {
     if (!view.green) return;
     view.spotId = id;
@@ -332,10 +348,11 @@ function pickChild(id) {
 function renderTabs() {
     const nav = document.querySelector(`#${MODAL_ID} .cg-tabs`);
     if (!nav) return;
+    document.querySelector(`#${MODAL_ID} .cg-head__lang`).innerHTML = languageSwitchHtml();
     const ticks = readTicks();
     const left = view.green ? planTicks(view.green.plan).filter((id) => !ticks[id]).length : 0;
     nav.innerHTML = TABS.map((t) => `
-        <button type="button" role="tab" class="cg-tab${view.tab === t.id ? ' is-on' : ''}" data-gh-tab="${t.id}" aria-selected="${view.tab === t.id}">${growIcon(t.icon)}<span>${t.label}</span>${t.id === 'lesson' && left ? `<b aria-label="${left} still to do">${left}</b>` : ''}</button>`).join('');
+        <button type="button" role="tab" class="cg-tab${view.tab === t.id ? ' is-on' : ''}" data-gh-tab="${t.id}" aria-selected="${view.tab === t.id}">${growIcon(t.icon)}<span>${labelOf(t)}</span>${t.id === 'lesson' && left ? `<b aria-label="${tr(`${left} still to do`, `μένουν ${left}`)}">${left}</b>` : ''}</button>`).join('');
 }
 
 const SCROLLERS = '.cg-sheet, .cg-step__body, .cg-page, .cg-shelves, .cg-steps';
@@ -379,20 +396,22 @@ function setTick(id, on) {
 function planText(g) {
     const classData = findClass(view.classId);
     const p = g.plan;
-    const lines = [`${classData?.name || 'Class'}: next lesson (Class Greenhouse)`];
+    const lines = [`${classData?.name || 'Class'}: ${tr('next lesson', 'επόμενο μάθημα')} (Class Chronicle)`];
+    const part = (title, rows) => { if (rows?.length) lines.push('', `${title}:`, ...rows.map((x) => `- ${x}`)); };
+    const firsts = (list, glue = ', ') => list.map((m) => m.first).join(glue);
     const move = p.classMove ? getTechnique(p.classMove.technique) : null;
-    if (move) lines.push('', `Whole-class move: ${move.title}. ${move.how}`);
-    if (p.focus.length) lines.push('', 'Tend first:', ...p.focus.map((f) => `- ${f.action}`));
-    if (p.spotlight.length) lines.push('', 'Catch them shining:', ...p.spotlight.map((x) => `- ${x.first}`));
-    if (p.welcome.length) lines.push('', 'Welcome back:', ...p.welcome.map((x) => `- ${x.first}`));
-    if (p.catchUps.length) lines.push('', 'Catch-up papers:', ...p.catchUps.map((x) => `- ${x.first}: ${x.papers.join(', ')}`));
-    if (p.followUps.length) lines.push('', 'Follow up:', ...p.followUps.map((f) => `- ${f.first}: ${f.label.toLowerCase()} (${f.daysAgo} days ago)`));
-    if (p.noteGroups.length) lines.push('', 'Small groups:', ...p.noteGroups.map((gr) => `- ${gr.label}: ${gr.members.map((m) => m.first).join(', ')}`));
-    if (p.buddies.length) lines.push('', 'Buddies:', ...p.buddies.map((b) => `- ${b.helper.first} with ${b.child.first}`));
-    if (p.keepApart.length) lines.push('', 'Keep apart:', ...p.keepApart.map((k) => `- ${k.a.first} / ${k.b.first}`));
-    if (p.hooks.length) lines.push('', 'Lesson hooks:', ...p.hooks.map((h) => `- ${h.label}: ${h.words.join(', ')}`));
-    if (p.crews) lines.push('', 'Crews for one activity:', ...p.crews.map((c) => `- ${c.label}: ${c.members.map((m) => m.first).join(', ')}`));
-    if (p.pairs) lines.push('', 'Partners:', ...p.pairs.map((pair) => `- ${pair.map((m) => m.first).join(' + ')}`));
+    if (move) lines.push('', `${tr('Whole-class move', 'Για όλη την τάξη')}: ${move.title}. ${move.how}`);
+    part(tr('Need you first', 'Σε χρειάζονται πρώτα'), p.focus.map((f) => tr(f.action, `${f.first}: ${f.action}`)));
+    part(tr('Catch them shining', 'Βρες τη στιγμή που λάμπουν'), p.spotlight.map((x) => x.first));
+    part(tr('Welcome back', 'Καλωσόρισμα'), p.welcome.map((x) => x.first));
+    part(tr('Catch-up papers', 'Γραπτά που λείπουν'), p.catchUps.map((x) => `${x.first}: ${x.papers.join(', ')}`));
+    part(tr('Ask how it is going', 'Ρώτα πώς πάει'), p.followUps.map((f) => `${f.first}: ${inSentence(f.label)} (${tr(`${f.daysAgo} days ago`, `πριν από ${f.daysAgo} μέρες`)})`));
+    part(tr('Small groups', 'Μικρές ομάδες'), p.noteGroups.map((gr) => `${gr.label}${gr.slip ? ` (${gr.slip.label})` : ''}: ${firsts(gr.members)}`));
+    part(tr('Buddies', 'Βοηθοί'), p.buddies.map((b) => `${b.helper.first} ${tr('with', 'με')} ${b.child.first}`));
+    part(tr('Keep apart', 'Χωριστά'), p.keepApart.map((k) => `${k.a.first} / ${k.b.first}`));
+    part(tr('Lesson hooks', 'Ιδέες από όσα αγαπούν'), p.hooks.map((h) => `${h.label}: ${h.words.join(', ')}`));
+    part(tr('Crews for one activity', 'Ομάδες για μία άσκηση'), p.crews?.map((c) => `${c.label}: ${firsts(c.members)}`));
+    part(tr('Partners', 'Ζευγάρια'), p.pairs?.map((pair) => firsts(pair, ' + ')));
     return lines.join('\n');
 }
 
@@ -400,13 +419,13 @@ async function copyPlan() {
     if (!view.green) return;
     try {
         await navigator.clipboard.writeText(planText(view.green));
-        showToast('Next-lesson plan copied.', 'success');
+        showToast(tr('Next-lesson plan copied.', 'Το σχέδιο αντιγράφηκε.'), 'success');
     } catch {
-        showToast('Could not copy on this computer.', 'error');
+        showToast(tr('Could not copy on this computer.', 'Η αντιγραφή δεν έγινε σε αυτόν τον υπολογιστή.'), 'error');
     }
 }
 
-// ------------------------------------------------------------------ advice: the Almanac and the ideas
+// ------------------------------------------------------------------ advice: the Oracle's pages and the ideas
 
 function showIdeas() {
     const page = document.querySelector(`#${MODAL_ID} .cg-page`);
@@ -430,12 +449,12 @@ function questionKey(question) {
     return h.toString(36);
 }
 
-async function writeAlmanac(task, closing) {
+async function writeAlmanac(task, closing, audience = 'teacher') {
     const classData = findClass(view.classId);
     const { callGeminiApi } = await import('../../api.js');
     const brief = almanacBrief(view.green, { className: classData?.name || '', level: classData?.questLevel || '' });
     const content = String(await callGeminiApi(
-        `${ALMANAC_SYSTEM_PROMPT}\n\n${task}`,
+        `${ALMANAC_SYSTEM_PROMPT}\n\n${task}${answerLanguageLine({ audience })}`,
         `Here is the class summary:\n\n${brief}\n\n${closing}`,
         { maxTokens: 1100, timeoutMs: 50000 }
     ) || '').trim();
@@ -449,7 +468,7 @@ function almanacWait(text, failed = false) {
 }
 
 async function askAlmanac(counselId, { fresh = false } = {}) {
-    if (!requireEliteAI({ feature: "The Gardener's Almanac" })) return;
+    if (!requireEliteAI({ feature: 'The Oracle' })) return;
     if (view.almanacBusy || !view.green) return;
     const counsel = ALMANAC_COUNSELS.find((c) => c.id === counselId);
     if (!counsel) return;
@@ -460,7 +479,7 @@ async function askAlmanac(counselId, { fresh = false } = {}) {
     view.almanacBusy = true;
     try {
         if (!fresh) {
-            almanacWait('Turning to the right page…');
+            almanacWait(tr('Turning to the right page…', 'Ψάχνω τη σωστή σελίδα…'));
             const snap = await getDoc(ref).catch(() => null);
             const data = snap?.exists?.() ? snap.data() : null;
             if (data?.content) {
@@ -468,8 +487,8 @@ async function askAlmanac(counselId, { fresh = false } = {}) {
                 return;
             }
         }
-        almanacWait('The Almanac is reading the whole class…');
-        const content = await writeAlmanac(counsel.task, `Write "${counsel.label}" now.`);
+        almanacWait(tr('The Oracle is reading the whole class…', 'Το Oracle διαβάζει όλη την τάξη…'));
+        const content = await writeAlmanac(counsel.task, `Write "${counsel.label}" now.`, counsel.id === 'parents' ? 'parent' : 'teacher');
         const createdAt = Date.now();
         await setDoc(ref, {
             type: 'class_greenhouse', classId, counsel: counselId, content, fingerprint, createdAt,
@@ -478,20 +497,20 @@ async function askAlmanac(counselId, { fresh = false } = {}) {
         if (view.classId === classId) showAlmanacPage({ classId, counselId, content, createdAt, stale: false });
     } catch (err) {
         console.error('Almanac error:', err);
-        if (view.classId === classId) almanacWait('The Almanac could not be written right now. Try again in a little while.', true);
+        if (view.classId === classId) almanacWait(tr('The Oracle could not write this page right now. Try again in a little while.', 'Το Oracle δεν μπόρεσε να γράψει τη σελίδα τώρα. Δοκίμασε ξανά σε λίγο.'), true);
     } finally {
         view.almanacBusy = false;
     }
 }
 
 async function askClassQuestion(question, { fresh = false } = {}) {
-    if (!requireEliteAI({ feature: "The Gardener's Almanac" })) return;
+    if (!requireEliteAI({ feature: 'The Oracle' })) return;
     if (view.almanacBusy || !view.green) return;
     const q = String(question || '').trim().slice(0, 300);
     if (!q) return;
     const classId = view.classId;
     const fingerprint = view.green.fingerprint;
-    const ref = doc(db, dataPath('daily_cache'), `greenhouse_${classId}_q_${questionKey(q)}`);
+    const ref = doc(db, dataPath('daily_cache'), `greenhouse_${classId}_q_${questionKey(q)}${pageLanguage()}`);
     view.almanacBusy = true;
     markCounsel(null);
     try {
@@ -499,7 +518,7 @@ async function askClassQuestion(question, { fresh = false } = {}) {
         let createdAt = null;
         let stale = false;
         if (!fresh) {
-            almanacWait('Looking for an answer someone already has…');
+            almanacWait(tr('Looking for an answer someone already has…', 'Ψάχνω αν υπάρχει ήδη απάντηση…'));
             const snap = await getDoc(ref).catch(() => null);
             const data = snap?.exists?.() ? snap.data() : null;
             if (data?.content) {
@@ -509,7 +528,7 @@ async function askClassQuestion(question, { fresh = false } = {}) {
             }
         }
         if (!content) {
-            almanacWait('The Almanac is thinking about your class…');
+            almanacWait(tr('The Oracle is thinking about your class…', 'Το Oracle σκέφτεται την τάξη σου…'));
             content = await writeAlmanac(almanacQuestionTask(q), 'Answer the question now.');
             createdAt = Date.now();
             await setDoc(ref, {
@@ -526,7 +545,7 @@ async function askClassQuestion(question, { fresh = false } = {}) {
         }
     } catch (err) {
         console.error('Almanac question error:', err);
-        if (view.classId === classId) almanacWait('The Almanac could not answer right now. Try again in a little while.', true);
+        if (view.classId === classId) almanacWait(tr('The Oracle could not answer right now. Try again in a little while.', 'Το Oracle δεν μπόρεσε να απαντήσει τώρα. Δοκίμασε ξανά σε λίγο.'), true);
     } finally {
         view.almanacBusy = false;
     }
@@ -546,7 +565,7 @@ export function previewAlmanacPage(counselId, content, { stale = false } = {}) {
     showAlmanacPage({ classId: view.classId, counselId, content, createdAt: Date.now(), stale });
 }
 
-// ------------------------------------------------------------------ seed packets
+// ------------------------------------------------------------------ teaching ideas
 
 function openPacket(id, from = null) {
     const t = getTechnique(id);
@@ -568,8 +587,11 @@ function closePacket() {
     view.packetFrom = null;
 }
 
+/** Written pages are kept once per language; English ones keep the name they always had. */
+const pageLanguage = () => (adviceLanguage() === 'en' ? '' : `_${adviceLanguage()}`);
+
 function counselDocRef(classId, counselId) {
-    return doc(db, dataPath('daily_cache'), `greenhouse_${classId}_${counselId}`);
+    return doc(db, dataPath('daily_cache'), `greenhouse_${classId}_${counselId}${pageLanguage()}`);
 }
 
 /** One word for the class beside its name; the number behind it is with the stars and papers. */

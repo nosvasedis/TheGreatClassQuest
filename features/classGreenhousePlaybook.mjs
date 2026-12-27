@@ -1,14 +1,18 @@
 // features/classGreenhousePlaybook.mjs
-// The Greenhouse's seed packets: classroom techniques the class reading can point to.
+// The Class Chronicle's teaching ideas: classroom techniques the class reading can point to.
 // Each one is short enough to try in the next lesson, written for a young-learner
-// ESL classroom (Greek children learning English). Pure data, no DOM.
+// ESL classroom (Greek children learning English). Pure data, no DOM. The Greek wording is in
+// classGreenhousePlaybookGreek.mjs; title, how, why and time follow the advice language.
 //
 //   id     stable key the engine refers to
 //   area   which shelf it sits on (PLAYBOOK_AREAS)
 //   time   how long it takes in a lesson
 //   how    what to do, in one or two sentences
-//   why    what it grows
+//   why    why it works
 //   tool   optional: the part of this app that helps (named, never a dead button)
+
+import { tr } from './adviceLanguage.mjs';
+import { AREAS_EL, TECHNIQUES_EL } from './classGreenhousePlaybookGreek.mjs';
 
 export const PLAYBOOK_AREAS = [
     { id: 'recognition', label: 'Recognition', icon: 'fa-star' },
@@ -24,9 +28,9 @@ export const PLAYBOOK_AREAS = [
     { id: 'attendance', label: 'Attendance', icon: 'fa-door-open' },
     { id: 'wellbeing', label: 'Wellbeing', icon: 'fa-seedling' },
     { id: 'routine', label: 'Routines', icon: 'fa-repeat' }
-];
+].map((a) => ({ id: a.id, icon: a.icon, get label() { return tr(a.label, AREAS_EL[a.id]); } }));
 
-export const TECHNIQUES = [
+const WRITTEN = [
     // Recognition
     { id: 'name-cards', area: 'recognition', time: '1 min', title: 'Three names in the pocket',
         how: 'Before the lesson, write three quiet names on a sticky note. Your job is to catch each of them doing something right before the break, and say it out loud.',
@@ -78,7 +82,7 @@ export const TECHNIQUES = [
         why: 'Struggling learners lean on what they already know; the gap to English feels smaller.' },
     { id: 'look-cover-write', area: 'language', time: '5 min', title: 'Look, say, cover, write, check',
         how: 'For tricky spellings: look at the word, say it, cover it, write it, then uncover and check. Three words per lesson is plenty.',
-        why: 'The classic spelling routine; it lifts dictation results within a few weeks.' },
+        why: 'The classic spelling routine; the child remembers the word instead of copying it.' },
     { id: 'recast', area: 'language', time: 'Any time', title: 'Recast instead of correcting',
         how: 'When a child says "He go to school", answer naturally with the right form: "Yes, he goes to school every day!" and move on.',
         why: 'Children hear the correct form without losing face, so they keep speaking.' },
@@ -186,7 +190,7 @@ export const TECHNIQUES = [
         why: 'Repeated behaviour notes rarely change with punishment alone; repair builds the relationship.' },
     { id: 'chronicle-sweep', area: 'wellbeing', time: '2 min after class', title: 'Chronicle sweep',
         how: 'After each lesson, write one line in the Chronicle for two children you have not written about in a while.',
-        why: 'Notes make every reading in this Greenhouse sharper, and nobody disappears from your records.',
+        why: 'Notes make every reading sharper, and nobody disappears from your records.',
         tool: "Hero's Chronicle" },
     { id: 'seat-near', area: 'wellbeing', time: 'Any time', title: 'Teach from near them',
         how: 'Move around the room and teach from beside the child for the first minutes of a task instead of calling across the room.',
@@ -211,7 +215,7 @@ export const TECHNIQUES = [
         how: 'Prepare one version of the worksheet with bigger print, more space, fewer items and the first answer done as an example. Offer a little more time on papers.',
         why: 'Children with dyslexia or attention difficulties show what they know when the page is not the obstacle.' },
     { id: 'interest-hooks', area: 'engagement', time: '1 min prep', title: 'Hooks from their world',
-        how: 'Write your examples and questions about the things your notes say they love (football, animals, games): "If Messi has 3 balls…".',
+        how: 'Write your examples and questions about the things your notes say they love (football, animals, games): "The dragon has got three balls…".',
         why: 'Children listen harder to English about their own world, and quiet ones suddenly have something to say.' },
 
     // Read from the Chronicle: language skills several children share
@@ -222,8 +226,8 @@ export const TECHNIQUES = [
         how: 'Show one short model (three sentences). Children copy its shape and change two or three words to make it their own.',
         why: 'Weak writers need the shape of good writing before they can fill it.' },
     { id: 'minimal-pairs', area: 'language', time: '3 min', title: 'Minimal pairs',
-        how: 'Say pairs that differ in one sound (ship/sheep, thin/tin, very/berry); children hold up 1 or 2. Then they say them.',
-        why: 'Greek speakers mix the same few English sounds; hearing the difference comes before saying it.' },
+        how: 'Say pairs that differ in one sound (ship/sheep, cap/cup, sea/she); children hold up 1 or 2. Then they say them.',
+        why: 'Greek does not tell these sounds apart. Hearing the difference comes before saying it.' },
     { id: 'guided-discovery', area: 'language', time: '6 min', title: 'Spot the rule',
         how: 'Show four example sentences with the pattern; pairs work out the rule and write one more example before you explain.',
         why: 'Grammar children discover themselves sticks longer than grammar they are told.' },
@@ -263,6 +267,18 @@ export const TECHNIQUES = [
         how: 'When a child says "I can\'t", answer "You can\'t yet" and give the first small step. Praise the trying out loud: "You had a go at the hard one."',
         why: 'Children who give up quickly need to hear that mistakes are part of learning English, not proof they are bad at it.' }
 ];
+
+/** Every technique, answering in the teacher's language each time it is read. */
+export const TECHNIQUES = WRITTEN.map((t) => {
+    const [title, how, why, time] = TECHNIQUES_EL[t.id] || [];
+    return {
+        id: t.id, area: t.area, tool: t.tool,
+        get title() { return tr(t.title, title); },
+        get how() { return tr(t.how, how); },
+        get why() { return tr(t.why, why); },
+        get time() { return tr(t.time, time); }
+    };
+});
 
 const TECHNIQUE_BY_ID = new Map(TECHNIQUES.map((t) => [t.id, t]));
 

@@ -8,8 +8,8 @@
 let language = 'en';
 
 export const ADVICE_LANGUAGES = [
-    { id: 'en', label: 'English' },
-    { id: 'el', label: 'Ελληνικά' }
+    { id: 'en', label: 'English', short: 'EN' },
+    { id: 'el', label: 'Ελληνικά', short: 'ΕΛ' }
 ];
 
 export const adviceLanguage = () => language;

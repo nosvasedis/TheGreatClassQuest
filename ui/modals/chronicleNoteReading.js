@@ -3,7 +3,9 @@
 // with the teacher's say over it. Tap × on a chip for "not this"; "+ Add" opens a
 // window over the book (Greek and English labels, grouped by domain) to add a theme the reader missed.
 // The correction is saved on the note (readingFix, db/actions/log.js#setChronicleNoteReadingFix)
-// and wins over the words and the AI reading everywhere: Oracle, Greenhouse, AI briefs.
+// and wins over the words and the AI reading everywhere: Oracle, Class Chronicle, AI briefs.
+//
+// The row speaks the advice language (features/adviceLanguage.mjs), and names the exact slip it heard.
 //
 // Lazy: imported by ui/modals/hero.js#renderHeroChronicleContent after the feed is drawn.
 // Reading: features/classGreenhouseNotes.mjs (pure). Styles: styles/chronicle_reading.css.
@@ -12,13 +14,16 @@ import '../../styles/chronicle.css';
 import * as state from '../../state.js';
 import { popIn, popAway } from '../windowMotion.js';
 import { readNote, noteTheme, NOTE_THEMES } from '../../features/classGreenhouseNotes.mjs';
+import { facetText } from '../../features/chronicleFacets.mjs';
+import { tr, labelOf } from '../../features/adviceLanguage.mjs';
+import '../adviceLanguageSwitch.js';
 import { NOTE_DOMAINS } from '../../features/noteLexicon.mjs';
 import { hashText, tidyText } from '../../features/noteTextCore.mjs';
 import { esc } from '../../features/scholarScrollCore.mjs';
 import { growIcon, growMark } from '../growIcons.mjs';
 import '../../styles/chronicle_reading.css';
 
-const TONES = { worry: 'worry', better: 'getting better', strength: 'strength', context: 'background' };
+const toneWord = (tone) => ({ worry: tr('worry', 'ανησυχία'), better: tr('getting better', 'βελτιώνεται'), strength: tr('strength', 'δυνατό σημείο'), context: tr('background', 'για προσοχή') }[tone] || tone);
 
 function classmatesOf(student) {
     const all = state.get('allStudents') || [];
@@ -29,22 +34,23 @@ function canEdit(note) {
     return note.source !== 'ember_oath' && note.authorRole !== 'office' && note.teacherId === state.get('currentUserId');
 }
 
-function chipHtml(t, editable) {
+function chipHtml(t, editable, facets = []) {
     const theme = noteTheme(t.id);
     if (!theme) return '';
     const strong = t.tone === 'worry' && t.intensity >= 2;
     const src = t.source === 'ai' ? growIcon('orb') : t.source === 'teacher' ? growIcon('quill') : '';
-    const title = `${theme.label} (${theme.labelEl || ''}) · ${TONES[t.tone] || t.tone}${strong ? `, said ${t.intensity >= 3 ? 'very ' : ''}strongly` : ''}${t.pattern === 'trait' ? ' · a pattern' : t.pattern === 'incident' ? ' · a one-off' : ''}${t.source === 'ai' ? ' · read by the Oracle' : t.source === 'teacher' ? ' · set by you' : ''}`;
-    return `<span class="hc-read__chip hc-read__chip--${t.tone}${strong ? ' is-strong' : ''}" title="${esc(title)}">${src}${esc(theme.label)}${editable ? `<button type="button" class="hc-read__x" data-read-remove="${t.id}" aria-label="Not ${esc(theme.label)}">${growMark('close')}</button>` : ''}</span>`;
+    const title = `${theme.label} (${theme.labelEl || ''}) · ${toneWord(t.tone)}${strong ? (t.intensity >= 3 ? tr(', said very strongly', ', πολύ έντονα') : tr(', said strongly', ', έντονα')) : ''}${t.pattern === 'trait' ? tr(' · a pattern', ' · συχνά') : t.pattern === 'incident' ? tr(' · a one-off', ' · μία φορά') : ''}${t.source === 'ai' ? tr(' · read by the Oracle', ' · το διάβασε το Oracle') : t.source === 'teacher' ? tr(' · set by you', ' · δική σου επιλογή') : ''}`;
+    const slip = facets.map((f) => facetText(f.id)?.label).filter(Boolean)[0];
+    return `<span class="hc-read__chip hc-read__chip--${t.tone}${strong ? ' is-strong' : ''}" title="${esc(title)}">${src}${esc(labelOf(theme))}${slip ? `<small class="hc-read__slip">${esc(slip)}</small>` : ''}${editable ? `<button type="button" class="hc-read__x" data-read-remove="${t.id}" aria-label="${tr('Not', 'Όχι')} ${esc(labelOf(theme))}">${growMark('close')}</button>` : ''}</span>`;
 }
 
 function rowHtml(note, reading, editable) {
-    const chips = reading.themes.map((t) => chipHtml(t, editable)).join('');
+    const chips = reading.themes.map((t) => chipHtml(t, editable, reading.facets.filter((f) => f.theme === t.id))).join('');
     return `
-        <span class="hc-read__label">Read as</span>
-        ${chips || '<span class="hc-read__none">nothing named yet</span>'}
-        ${editable ? `<button type="button" class="hc-read__add" data-read-add>${growMark('plus')}Add</button>` : ''}
-        ${editable && note.readingFix ? '<button type="button" class="hc-read__reset" data-read-reset>Undo my changes</button>' : ''}`;
+        <span class="hc-read__label">${tr('Read as', 'Διαβάστηκε ως')}</span>
+        ${chips || `<span class="hc-read__none">${tr('nothing named yet', 'τίποτα συγκεκριμένο ακόμη')}</span>`}
+        ${editable ? `<button type="button" class="hc-read__add" data-read-add>${growMark('plus')}${tr('Add', 'Πρόσθεσε')}</button>` : ''}
+        ${editable && note.readingFix ? `<button type="button" class="hc-read__reset" data-read-reset>${tr('Undo my changes', 'Αναίρεση αλλαγών')}</button>` : ''}`;
 }
 
 /** Draws the "Read as" row under every note in the Chronicle feed. */

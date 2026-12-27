@@ -656,24 +656,25 @@ const TEACHER_CHAPTERS = [
                 how: [
                     'Write dated notes in English, Greek or Greeklish.',
                     'A small line shows how each note was read. Correct it if it is wrong.',
-                    'On Elite the Oracle adds a parent summary, a teaching strategy and a goal.',
+                    'The Oracle page says what to try first, why it is hard for a Greek speaker, and what is normal at this age. Choose English or Greek.',
+                    'On Elite it also writes a teaching plan, a goal and a parent summary.',
                     'Families only ever see what you publish.'
                 ],
                 see: ['greenhouse', 'family-portal'],
-                keys: 'notes oracle parent summary teacher strategy private notebook σημειώσεις'
+                keys: 'notes oracle parent summary teacher strategy private notebook greek advice σημειώσεις συμβουλές σύμβουλος'
             },
             {
-                id: 'greenhouse', art: 'sprout', name: 'Class Greenhouse', tier: 'starter',
-                where: 'Greenhouse on a class card in My Classes', go: 'options:classes',
-                line: 'How the whole class is growing, for your eyes only.',
+                id: 'greenhouse', art: 'lantern', name: 'Class Chronicle', tier: 'starter',
+                where: 'Class Chronicle on a class card in My Classes', go: 'options:classes',
+                line: 'All your heroes side by side, for your eyes only.',
                 how: [
-                    'The class: every child is a plant, and who needs you first stands on the top shelf.',
+                    'The class: every child is a lantern, and who needs you first hangs on the top rope.',
                     'Next lesson: one thing for everyone, then who to notice, small groups, and who to keep apart.',
-                    'Advice: classroom techniques picked for this class, and the Gardener\'s Almanac on Elite.',
-                    'It shows no ranks and never changes a guild.'
+                    'Advice: classroom ideas picked for this class, and the Oracle\'s pages for it on Elite.',
+                    'Choose English or Greek at the top. It shows no ranks and never changes a guild.'
                 ],
                 see: ['chronicle', 'weekly-report'],
-                keys: 'greenhouse growth map almanac class insight seating groups behaviour techniques θερμοκήπιο'
+                keys: 'class chronicle lantern greenhouse growth map almanac class insight seating groups behaviour techniques φανάρι θερμοκήπιο συμβουλές'
             },
             {
                 id: 'weekly-report', art: 'chart', name: 'Weekly report', tier: 'elite', feature: 'eliteAI',

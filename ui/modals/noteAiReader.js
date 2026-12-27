@@ -8,7 +8,7 @@
 // never note text) decides whether a round is due (features/noteAiReadingCore.mjs#roundDue).
 // A lease in that doc stops two laptops running the same round. Each call's readings are saved
 // straight away (db/actions/log.js#saveChronicleNoteAiReadings), so a half-finished round is
-// never wasted, and the note listener refreshes the Greenhouse and the Chronicle by itself.
+// never wasted, and the note listener refreshes the Class Chronicle and the Hero's Chronicle by itself.
 
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';

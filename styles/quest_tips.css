@@ -218,7 +218,8 @@
 .qtip:is(.qtip--home, .qtip--calendar) { --rib-a: #f59a96; --rib-b: #b73a4c; --rib-c: #761b32; }
 .qtip:is(.qtip--sky, .qtip--header, .qtip--scholar, .qtip--office) { --rib-a: #a5cffb; --rib-b: #2f68b5; --rib-c: #1a3f78; }
 .qtip:is(.qtip--market, .qtip--map, .qtip--story) { --rib-a: #8fe0d8; --rib-b: #1a7b76; --rib-c: #0c4a48; }
-.qtip:is(.qtip--classes, .qtip--greenhouse) { --rib-a: #a8e0b4; --rib-b: #2e7a4c; --rib-c: #174a31; }
+.qtip--greenhouse { --rib-a: #b9adff; --rib-b: #5a49b8; --rib-c: #2f2478; }
+.qtip--classes { --rib-a: #a8e0b4; --rib-b: #2e7a4c; --rib-c: #174a31; }
 .qtip:is(.qtip--standings, .qtip--ceremony, .qtip--raid) { --rib-a: #ffe08a; --rib-b: #9a6108; --rib-c: #5f3803; }
 .qtip:is(.qtip--satchel, .qtip--arena, .qtip--ember) { --rib-a: #ffbf87; --rib-b: #b04f1b; --rib-c: #6e2a0c; }
 .qtip:is(.qtip--passport, .qtip--family) { --rib-a: #f8b6cd; --rib-b: #b5416d; --rib-c: #742449; }

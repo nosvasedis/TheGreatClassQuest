@@ -29,7 +29,7 @@ export const studentsTabHTML = `
                     <div class="sa-bar">
                         <button id="student-list-back" type="button" class="dk-btn dk-btn--quiet dk-btn--sm sa-back sa-bar__names">All names</button>
                         <button id="class-greenhouse-roster-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm"
-                            title="Class Greenhouse: see how the whole class is growing, and who could use a hand"><span data-dk-icon="greenhouse"></span>Greenhouse</button>
+                            title="Class Chronicle: all your heroes side by side, and who needs you first"><span data-dk-icon="greenhouse"></span>Class Chronicle</button>
                         <button id="class-portrait-btn" type="button" class="dk-btn dk-btn--quiet dk-btn--sm"
                             title="Class portrait: all your heroes and you on one picture"><span data-dk-icon="portrait"></span>Class portrait</button>
                         <button id="add-student-toggle-btn" type="button" class="dk-btn dk-btn--gold dk-btn--sm"

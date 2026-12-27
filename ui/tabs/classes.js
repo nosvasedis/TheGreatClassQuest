@@ -373,8 +373,8 @@ export function renderManageClassesTab() {
                     <span class="mc-open__text"><span class="mc-open__name">Students</span><span class="mc-open__hint">${count ? `${count} in this class` : 'Add your first student'}</span></span>
                 </button>
                 <div class="mc-tray mc-oaths-host" role="group" aria-label="More for ${name}">
-                    ${classTool({ id: c.id, cls: 'greenhouse-class-btn', tone: 'greenhouse', icon: 'greenhouse', name: 'Greenhouse',
-                        title: 'Class Greenhouse: understand and help the whole class' })}
+                    ${classTool({ id: c.id, cls: 'greenhouse-class-btn', tone: 'greenhouse', icon: 'greenhouse', name: 'Class Chronicle',
+                        title: 'Class Chronicle: all your heroes side by side, and who needs you first' })}
                     ${classTool({ id: c.id, cls: 'report-class-btn', tone: 'report', icon: 'report', name: 'Weekly report',
                         hint: eliteAI ? '' : 'Elite plan', locked: !eliteAI,
                         title: 'Weekly report: what the class did this week, to read or save as a PDF' })}

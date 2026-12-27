@@ -31,7 +31,7 @@ export const heroModalsHTML = `
                     <h2 id="hero-chronicle-student-name" class="hc-cover__name"></h2>
                 </div>
                 <button type="button" id="hero-chronicle-greenhouse-btn" class="hc-greenhouse-link" title="See this hero among the whole class">
-                    <span class="hc-greenhouse-link__seed" data-gi="sprout"></span><span data-ribbon-label>In the class</span>
+                    <span class="hc-greenhouse-link__seed" data-gi="lantern"></span><span data-ribbon-label>In the class</span>
                 </button>
                 <div class="hc-tabs" role="tablist" aria-label="Chronicle sections">
                     <button type="button" id="chronicle-tab-notes" role="tab" aria-selected="true" aria-controls="hero-chronicle-content-notes" class="hero-chronicle-tab-btn hc-tab active"><span data-gi="quill"></span>Notes</button>
@@ -99,6 +99,7 @@ export const heroModalsHTML = `
                             <span data-gi="orb"></span>
                             <div><h3 class="hc-page__title">Ask the Oracle</h3><p id="oracle-status-badge">From your notes, papers and stars</p></div>
                         </div>
+                        <div data-advice-switch><!-- English or Greek: ui/adviceLanguageSwitch.js --></div>
                         <div class="hc-counsels">
                             <button type="button" data-type="teacher" class="ai-insight-btn hc-counsel"><span data-gi="board"></span><span class="hc-counsel__text"><b>Teaching Plan</b><small>What to do next</small></span></button>
                             <button type="button" data-type="analysis" class="ai-insight-btn hc-counsel"><span data-gi="glass"></span><span class="hc-counsel__text"><b>Deep Reading</b><small>Patterns and causes</small></span></button>

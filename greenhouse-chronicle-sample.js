@@ -1,6 +1,7 @@
 // Dev-only sample class shared by class-greenhouse-preview.html and hero-chronicle-preview.html.
 // Made-up children, stars, papers and notes. Nothing is read from or written to Firebase.
 //   ?data=full|big|sparse|empty   &plan=elite|pro|starter
+import { setAdviceLanguage } from './features/adviceLanguage.mjs';
 import * as state from './state.js';
 import { applySubscriptionPreview } from './utils/subscription.js';
 
@@ -56,10 +57,20 @@ const NOTES = [
     ['danae', 6, 'Goals', 'We agreed on five words a day. She was proud to show me her notebook.'],
     ['sofia', 11, 'General', 'Sofia draws wonderful pictures for her new words. Always eager to speak English.'],
     ['alexandros', 16, 'Academic', 'Mixes up the present simple and the present continuous.'],
-    ['iris', 8, 'General', 'New to our school this month. Settling in, she still follows what the others do.']
+    ['iris', 8, 'General', 'New to our school this month. Settling in, she still follows what the others do.'],
+    ['alexandros', 6, 'Academic', 'He writes "he go" and "she play" every time. Speaks a lot though, always the first to answer!'],
+    ['petros', 10, 'Academic', 'Ξεχνάει το -s στο γ ενικό όταν γράφει, "he like football".'],
+    ['petros', 3, 'Behavior', 'Μιλάει και πειράζει τους άλλους όταν έχουμε γράψιμο.'],
+    ['yannis', 7, 'Academic', 'Διαβάζει σωστά αλλά δεν καταλαβαίνει τι διάβασε. Στα τεστ παγώνει.']
 ];
+// ?safe=1: a made-up note that is bigger than a lesson move, to look at the calm card.
+if (params.has('safe')) NOTES.push(['iris', 1, 'General', 'She told me she is afraid to go home.']);
 
 export function seedSample() {
+    if (params.has('lang')) {
+        localStorage.setItem('gcq_advice_language', params.get('lang'));
+        setAdviceLanguage(params.get('lang'));
+    }
     // Served without the stand-ins, a press here could reach the live school: stop.
     if (!document.querySelector('meta[http-equiv="Content-Security-Policy"][content*="connect-src"]')) {
         document.body.textContent = 'Open this page with: npx vite --config greenhouse-chronicle-preview.vite.mjs';

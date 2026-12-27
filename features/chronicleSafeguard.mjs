@@ -54,5 +54,5 @@ export const safeguardText = () => ({
         tr('If the child talks to you, listen and thank them. Do not question them, and do not promise to keep it secret.', 'Αν σου μιλήσει, άκουσε και πες ευχαριστώ που το είπε. Μην κάνεις ανάκριση και μην υποσχεθείς ότι θα μείνει μυστικό.'),
         tr('You can call 1056 (Το Χαμόγελο του Παιδιού), free, day and night, for advice too. In immediate danger, 112.', 'Μπορείς να καλέσεις το 1056 (Το Χαμόγελο του Παιδιού), δωρεάν, όλο το 24ωρο, και για συμβουλή. Σε άμεσο κίνδυνο, 112.')
     ],
-    privacy: tr('This note never goes to an AI page, the class view or a parent summary.', 'Αυτή η σημείωση δεν πηγαίνει ποτέ σε σελίδα AI, στην εικόνα της τάξης ή στη σύνοψη για γονείς.')
+    privacy: tr('The words of this note never go to an AI page, the class view or a parent summary.', 'Τα λόγια αυτής της σημείωσης δεν πηγαίνουν ποτέ σε σελίδα AI, στην εικόνα της τάξης ή στη σύνοψη για γονείς.')
 });

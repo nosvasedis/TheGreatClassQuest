@@ -25,8 +25,9 @@
 import { foldText, INTERESTS } from './oathForge.mjs';
 import { LEXICON_THEMES, NOTE_DOMAINS, TONE_WORDS } from './noteLexicon.mjs';
 import { FACETS } from './chronicleFacets.mjs';
+import { GREEK_ACTIONS } from './noteActionsGreek.mjs';
 import { soundsUnsafe } from './chronicleSafeguard.mjs';
-import { labelOf } from './adviceLanguage.mjs';
+import { labelOf, tr } from './adviceLanguage.mjs';
 import {
     compilePatterns, firstHit, hits, lookBack, clauseFlags, splitClauses, sentencesOf, readyClause,
     nameMatchers, namesChild, phoneticGreek, hashText, tidyText
@@ -52,6 +53,12 @@ export const NOTE_THEMES = LEXICON_THEMES.map((t) => ({
     techniques: t.techniques || []
 }));
 const THEME_BY_ID = new Map(NOTE_THEMES.map((t) => [t.id, t]));
+/** The one-line move of a theme, in the teacher's language ('' when it has none). */
+export function themeAction(id, first) {
+    const theme = noteTheme(id);
+    return theme?.action ? tr(theme.action(first), GREEK_ACTIONS[id]) : '';
+}
+
 export const noteTheme = (id) => THEME_BY_ID.get(id) || null;
 export function themeLabel(id) {
     return labelOf(noteTheme(id)) || id;
@@ -387,11 +394,12 @@ export function readClassNotes(notes = [], students = [], today) {
         c.tones[r.tone] += 1;
         r.interests.forEach((i) => c.interests.add(i));
         r.themes.forEach((t) => {
-            const entry = c.themes.get(t.id) || { id: t.id, count: 0, first: n.day, last: n.day, tone: t.tone, quote: t.quote, history: [], intensity: 1, pattern: '' };
+            const quote = r.unsafe ? '' : t.quote; // an unsafe note keeps its words to itself
+            const entry = c.themes.get(t.id) || { id: t.id, count: 0, first: n.day, last: n.day, tone: t.tone, quote, history: [], intensity: 1, pattern: '' };
             entry.count += 1;
             entry.last = n.day;
             entry.tone = t.tone; // the newest note decides where it stands now
-            entry.quote = t.quote;
+            entry.quote = quote;
             entry.intensity = t.intensity || 1;
             entry.pattern = t.pattern || (entry.count >= 3 && t.tone === 'worry' ? 'trait' : '');
             entry.source = t.source;
@@ -452,7 +460,7 @@ export function readClassNotes(notes = [], students = [], today) {
     }).filter((c) => c.open.length || c.strong.length || c.improving.length);
 
     const interestCounts = INTERESTS.map((i) => ({
-        id: i.id, label: i.label, icon: i.icon, words: i.words,
+        id: i.id, label: i.label, labelEl: i.labelEl, icon: i.icon, words: i.words,
         children: [...perChild.entries()].filter(([, p]) => p.interests.includes(i.id)).map(([id]) => ({ id, first: first(id) }))
     })).filter((i) => i.children.length).sort((a, b) => b.children.length - a.children.length);
 

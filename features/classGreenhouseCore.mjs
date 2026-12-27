@@ -1,5 +1,8 @@
 // features/classGreenhouseCore.mjs
-// The Class Greenhouse's reading engine: the whole-class companion to the Hero's Chronicle.
+// The Class Chronicle's reading engine: the whole-class companion to the Hero's Chronicle.
+// (Teachers knew it as the Class Greenhouse until December 2026; the file names, the stored keys and
+// the profile ids kept their old names so nothing saved is lost.) Every child is a lantern.
+// All wording comes in English and Greek through features/adviceLanguage.mjs.
 // It reads every child's recent stars, papers, attendance and Chronicle notes, places each
 // child on the growth map (effort against achievement), raises the signals a teacher should
 // act on, and turns all of it into a class reading, a next-lesson plan and matched techniques.
@@ -14,10 +17,12 @@
 //   oaths     [{ studentId, status }]                      optional
 
 import { VIRTUE_TECHNIQUES, getTechnique } from './classGreenhousePlaybook.mjs';
-import { readClassNotes, READER_VERSION, worryWeight } from './classGreenhouseNotes.mjs';
+import { readClassNotes, READER_VERSION, worryWeight, themeAction } from './classGreenhouseNotes.mjs';
+import { facetText } from './chronicleFacets.mjs';
+import { tr, labelOf, inSentence, adviceLocale } from './adviceLanguage.mjs';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
-export const WINDOW_DAYS = 42;   // six weeks: the growing season the reading looks at
+export const WINDOW_DAYS = 42;   // six weeks: the stretch of lessons the reading looks at
 export const RECENT_DAYS = 14;   // the last two weeks, compared with the four before
 
 export const VIRTUES = [
@@ -31,26 +36,32 @@ const VIRTUE_IDS = new Set(VIRTUES.map((v) => v.id));
 // Rows that are not a teacher noticing a child (attendance bookkeeping, wheel luck, fixes).
 const NOT_RECOGNITION = new Set(['marked_present', 'wheel_fortune', 'wheel_curse', 'correction', 'pathfinder_map', 'welcome_back']);
 
-/** The five growth profiles: where a child sits on the growth map. */
+/** The growth profiles: how brightly each child's lantern burns. Words follow the advice language. */
+const profile = (id, icon, label, short, meaning) => ({
+    id, icon,
+    get label() { return tr(...label); },
+    get short() { return tr(...short); },
+    get meaning() { return tr(...meaning); }
+});
 export const PROFILES = {
-    bloom: { id: 'bloom', label: 'In full bloom', short: 'Bloom', icon: 'fa-sun',
-        meaning: 'Working hard and doing well. Keep them challenged so they keep growing.' },
-    reaching: { id: 'reaching', label: 'Reaching for light', short: 'Reaching', icon: 'fa-arrow-up-long',
-        meaning: 'Trying hard, but the papers do not show it yet. They need scaffolds, not more pressure.' },
-    roots: { id: 'roots', label: 'Hidden roots', short: 'Hidden roots', icon: 'fa-water',
-        meaning: 'Good papers, few stars: capable, but rarely noticed in lessons. Draw them into the light.' },
-    wild: { id: 'wild', label: 'Wild growth', short: 'Wild growth', icon: 'fa-wind',
-        meaning: 'Lots of energy, few stars. Give it a trellis: a clear job, movement and quick wins, not more warnings.' },
-    tending: { id: 'tending', label: 'Needs tending', short: 'Tending', icon: 'fa-hand-holding-droplet',
-        meaning: 'Low on effort and on results. Small wins and a personal check-in first.' },
-    steady: { id: 'steady', label: 'Steady growth', short: 'Steady', icon: 'fa-seedling',
-        meaning: 'Growing at a steady pace, close to the middle of the class.' },
-    planted: { id: 'planted', label: 'Just planted', short: 'New', icon: 'fa-leaf',
-        meaning: 'Not enough records yet to read. Give it a couple of lessons.' }
+    bloom: profile('bloom', 'fa-sun', ['Shining bright', 'Λάμπει δυνατά'], ['Bright', 'Λάμπει'],
+        ['Working hard and doing well. Keep them challenged so the light keeps growing.', 'Δουλεύει πολύ και τα πάει καλά. Δίνε προκλήσεις για να μεγαλώνει το φως.']),
+    reaching: profile('reaching', 'fa-arrow-up-long', ['Reaching higher', 'Ανεβαίνει με κόπο'], ['Reaching', 'Ανεβαίνει'],
+        ['Trying hard, but the papers do not show it yet. They need steps to climb, not more pressure.', 'Προσπαθεί πολύ, αλλά δεν φαίνεται ακόμη στα γραπτά. Χρειάζεται σκαλοπάτια, όχι πίεση.']),
+    roots: profile('roots', 'moon', ['Hidden light', 'Κρυμμένο φως'], ['Hidden', 'Κρυμμένο'],
+        ['Good papers, few stars: capable, but rarely noticed in lessons. Invite them to shine.', 'Καλά γραπτά, λίγα αστέρια: μπορεί, αλλά σπάνια το προσέχουμε. Κάλεσέ το να λάμψει.']),
+    wild: profile('wild', 'bolt', ['Wild sparks', 'Άγριες σπίθες'], ['Sparks', 'Σπίθες'],
+        ['Lots of energy, few stars. Give the sparks a job: a clear role, movement and quick wins, not more warnings.', 'Πολλή ενέργεια, λίγα αστέρια. Δώσε στις σπίθες δουλειά: ρόλο, κίνηση και γρήγορες νίκες, όχι κι άλλες προειδοποιήσεις.']),
+    tending: profile('tending', 'heart', ['Needs warmth', 'Θέλει ζεστασιά'], ['Warmth', 'Ζεστασιά'],
+        ['Low on effort and on results right now. Small wins and a personal check-in first.', 'Λίγη προσπάθεια και χαμηλά αποτελέσματα αυτή την εποχή. Πρώτα μικρές νίκες και μια προσωπική κουβέντα.']),
+    steady: profile('steady', 'lantern', ['Steady flame', 'Σταθερή φλόγα'], ['Steady', 'Σταθερή'],
+        ['Moving at a steady pace, close to the middle of the class.', 'Προχωράει με σταθερό ρυθμό, κοντά στη μέση της τάξης.']),
+    planted: profile('planted', 'star', ['Just lit', 'Μόλις άναψε'], ['New', 'Νέο'],
+        ['Not enough records yet to read. Give it a couple of lessons.', 'Δεν υπάρχουν ακόμη αρκετά στοιχεία. Δώσε του δύο μαθήματα.'])
 };
 export const PROFILE_ORDER = ['tending', 'wild', 'reaching', 'roots', 'steady', 'bloom', 'planted'];
 
-// Notes that make a child with few stars "wild growth" rather than quiet: restless, loud or rough.
+// Notes that make a child with few stars "wild sparks" rather than quiet: restless, loud or rough.
 export const WILD_THEMES = new Set(['energetic', 'chatty', 'clowning', 'rules', 'conflict', 'respect', 'bossy']);
 
 /**
@@ -106,6 +117,8 @@ const sd = (xs) => {
     return Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / xs.length);
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const lessonsEl = (n) => `${n} ${n === 1 ? 'μάθημα' : 'μαθήματα'}`;
+const childrenEl = (n) => `${n} ${n === 1 ? 'παιδί' : 'παιδιά'}`;
 
 export function firstName(name) {
     return String(name || '').trim().split(/\s+/)[0] || 'This hero';
@@ -126,7 +139,7 @@ export function toDay(value) {
 
 export function dayLabel(day) {
     const d = new Date(day * DAY_MS);
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return d.toLocaleDateString(adviceLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** Gini coefficient of a list of non-negative amounts: 0 = perfectly shared, 1 = one child has it all. */
@@ -159,7 +172,7 @@ export function profileFor(effortZone, achZone) {
 // ---------------------------------------------------------------- the reading
 
 /**
- * Builds the whole Greenhouse reading.
+ * Builds the whole class reading.
  * @returns {{ today, lessons, students, classReading, plan, fingerprint }}
  */
 export function buildGreenhouse({
@@ -327,7 +340,7 @@ function readStudent({ student, awards, absences, trials, notes, oaths, papers, 
     const mine = new Set(trials.map((t) => t.key));
     const missedPapers = papers
         .filter((p) => p.day >= today - 60 && p.day >= firstSeen && p.marks.length >= 2 && !mine.has(p.key))
-        .map((p) => ({ title: p.title || (p.type === 'dictation' ? 'Dictation' : 'Test'), day: p.day, type: p.type, wasAbsent: absentDays.has(p.day) }));
+        .map((p) => ({ title: p.title || (p.type === 'dictation' ? tr('Dictation', 'Ορθογραφία') : tr('Test', 'Τεστ')), day: p.day, type: p.type, wasAbsent: absentDays.has(p.day) }));
 
     // Attendance
     const absWindow = lessonDays.filter((d) => absentDays.has(d)).length;
@@ -421,7 +434,7 @@ function placeOnGrowthMap(readings) {
 
 /**
  * A child with few stars whose notes are restless, loud or rough is not "quiet": they are
- * wild growth, and need structure and a job rather than an invitation to speak up.
+ * wild sparks, and need structure and a job rather than an invitation to speak up.
  */
 function refineProfile(r, today) {
     r.baseProfile = r.profile;
@@ -434,23 +447,27 @@ function refineProfile(r, today) {
     }
 }
 
-const INTENSITY_WORD = { 2: 'very ', 3: 'very ' };
+const veryWord = (intensity) => ((intensity || 1) >= 2 ? tr('very ', 'πολύ ') : '');
+/** The exact slips the notes name for one theme (features/chronicleFacets.mjs), in the advice language. */
+const slipsOf = (chronicle, themeId) => (chronicle?.facets || []).map((id) => facetText(id)).filter((f) => f?.theme === themeId);
 
 /** Why a child sits where they do, in one line: stars, papers and what the notes say. */
 export function profileWhy(r, classStarsPerLesson = null) {
-    if (!r.hasData) return 'Not enough records yet.';
+    if (!r.hasData) return tr('Not enough records yet.', 'Δεν υπάρχουν ακόμη αρκετά στοιχεία.');
     const bits = [];
-    if (r.stars.perLesson != null) bits.push(`${r.stars.perLesson}★ a lesson${classStarsPerLesson != null ? ` (class ${Math.round(classStarsPerLesson * 10) / 10})` : ''}`);
-    if (r.papers.rel != null && r.papers.count) bits.push(`papers ${r.papers.rel > 0 ? '+' : ''}${r.papers.rel} vs class`);
-    else if (r.papers.avg != null) bits.push(`papers ${r.papers.avg}%`);
+    const signed = (n) => `${n > 0 ? '+' : ''}${n}`;
+    const classStars = classStarsPerLesson != null ? Math.round(classStarsPerLesson * 10) / 10 : null;
+    if (r.stars.perLesson != null) bits.push(tr(`${r.stars.perLesson}★ a lesson${classStars != null ? ` (class ${classStars})` : ''}`, `${r.stars.perLesson}★ στο μάθημα${classStars != null ? ` (τάξη ${classStars})` : ''}`));
+    if (r.papers.rel != null && r.papers.count) bits.push(tr(`papers ${signed(r.papers.rel)} vs class`, `γραπτά ${signed(r.papers.rel)} από την τάξη`));
+    else if (r.papers.avg != null) bits.push(tr(`papers ${r.papers.avg}%`, `γραπτά ${r.papers.avg}%`));
     const ch = r.chronicle;
-    if (ch && ch.written) {
+    if (ch && ch.written && !ch.unsafe) {
         const said = [...ch.worries, ...ch.better, ...ch.strengths]
             .filter((t) => t.theme && t.tone !== 'context')
             .sort((a, b) => (b.tone === 'worry') - (a.tone === 'worry') || (b.intensity || 1) - (a.intensity || 1) || (b.last ?? 0) - (a.last ?? 0))
             .slice(0, 2)
-            .map((t) => `${t.tone === 'better' ? 'better at ' : ''}${INTENSITY_WORD[t.intensity] || ''}${t.theme.label.toLowerCase()}${t.pattern === 'trait' && t.tone === 'worry' ? ', a pattern' : ''}`);
-        if (said.length) bits.push(`notes: ${said.join('; ')}`);
+            .map((t) => `${t.tone === 'better' ? tr('better at ', 'καλύτερα σε: ') : ''}${veryWord(t.intensity)}${inSentence(t.theme)}${t.pattern === 'trait' && t.tone === 'worry' ? tr(', a pattern', ', συχνά') : ''}`);
+        if (said.length) bits.push(`${tr('notes', 'σημειώσεις')}: ${said.join('; ')}`);
     }
     return bits.join(' · ');
 }
@@ -469,67 +486,68 @@ function raiseSignals(r, { today }) {
     if (r.hasData && s.lessonsWithoutStar >= 3) {
         add('unseen', s.lessonsWithoutStar >= 5 ? 3 : 2, 'fa-eye-slash',
             s.lastStarDay == null
-                ? `No star in the last ${plural(s.lessonsWithoutStar, 'lesson')} they attended.`
-                : `${plural(s.lessonsWithoutStar, 'lesson')} without a star (last one ${dayLabel(s.lastStarDay)}).`,
+                ? tr(`No star in the last ${plural(s.lessonsWithoutStar, 'lesson')} they attended.`, `Κανένα αστέρι στα τελευταία ${lessonsEl(s.lessonsWithoutStar)} που ήρθε.`)
+                : tr(`${plural(s.lessonsWithoutStar, 'lesson')} without a star (last one ${dayLabel(s.lastStarDay)}).`, `${lessonsEl(s.lessonsWithoutStar)} χωρίς αστέρι (τελευταίο ${dayLabel(s.lastStarDay)}).`),
             ['name-cards', 'two-by-ten']);
     }
     if (s.perLessonPrior != null && s.perLessonRecent != null && s.perLessonPrior >= 0.6
         && s.perLessonRecent <= s.perLessonPrior * 0.5 && r.attendance.present >= 3) {
         add('wilting', 2, 'fa-arrow-trend-down',
-            `Stars fell from ${s.perLessonPrior} to ${s.perLessonRecent} a lesson in the last two weeks.`,
+            tr(`Stars fell from ${s.perLessonPrior} to ${s.perLessonRecent} a lesson in the last two weeks.`, `Τα αστέρια έπεσαν από ${s.perLessonPrior} σε ${s.perLessonRecent} το μάθημα τις τελευταίες δύο εβδομάδες.`),
             ['check-in', 'promise-chat']);
     }
     if (s.perLessonPrior != null && s.perLessonRecent != null && s.perLessonRecent >= s.perLessonPrior * 1.5
         && s.perLessonRecent - s.perLessonPrior >= 0.5) {
         add('sprouting', 0, 'fa-arrow-trend-up',
-            `Stars rising: ${s.perLessonRecent} a lesson now, up from ${s.perLessonPrior}.`, ['specific-praise']);
+            tr(`Stars rising: ${s.perLessonRecent} a lesson now, up from ${s.perLessonPrior}.`, `Τα αστέρια ανεβαίνουν: ${s.perLessonRecent} το μάθημα, από ${s.perLessonPrior}.`), ['specific-praise']);
     }
     if (p.trend != null && p.trend <= -10) {
         add('grades-down', p.trend <= -20 ? 3 : 2, 'fa-chart-line',
-            `Recent papers ${Math.abs(p.trend)} points lower than the ones before.`,
+            tr(`Recent papers ${Math.abs(p.trend)} points lower than the ones before.`, `Τα τελευταία γραπτά είναι ${Math.abs(p.trend)} μονάδες χαμηλότερα από τα προηγούμενα.`),
             ['check-in', 'retrieval-starter', 'chunk-task']);
     }
     if (p.trend != null && p.trend >= 10) {
-        add('grades-up', 0, 'fa-ranking-star', `Recent papers ${p.trend} points higher than before.`, ['postcard-home']);
+        add('grades-up', 0, 'fa-ranking-star', tr(`Recent papers ${p.trend} points higher than before.`, `Τα τελευταία γραπτά είναι ${p.trend} μονάδες ψηλότερα.`), ['postcard-home']);
     }
     if (p.avg != null && p.avg < 50 && p.count >= 2) {
-        add('low-marks', 2, 'fa-life-ring', `Papers average ${p.avg}%.`, ['pre-teach', 'success-first', 'sentence-frames']);
+        add('low-marks', 2, 'fa-life-ring', tr(`Papers average ${p.avg}%.`, `Μέσος όρος γραπτών ${p.avg}%.`), ['pre-teach', 'success-first', 'sentence-frames']);
     }
     if (a.streak >= 2) {
         add('absent-streak', a.streak >= 3 ? 3 : 2, 'fa-door-closed',
-            `Absent the last ${plural(a.streak, 'lesson')} in a row.`,
+            tr(`Absent the last ${plural(a.streak, 'lesson')} in a row.`, `Λείπει ${lessonsEl(a.streak)} στη σειρά.`),
             a.streak >= 3 ? ['family-check', 'welcome-back'] : ['welcome-back', 'missed-it-card']);
     } else if (a.rate != null && a.lessons >= 4 && a.rate < 0.75) {
         add('attendance', 2, 'fa-calendar-xmark',
-            `Missed ${a.absences} of the last ${a.lessons} lessons.`, ['missed-it-card', 'welcome-back']);
+            tr(`Missed ${a.absences} of the last ${a.lessons} lessons.`, `Έλειψε από ${a.absences} στα τελευταία ${a.lessons} μαθήματα.`), ['missed-it-card', 'welcome-back']);
     } else if (a.absentLastLesson) {
-        add('absent-last', 1, 'fa-door-open', 'Was absent last lesson.', ['welcome-back']);
+        add('absent-last', 1, 'fa-door-open', tr('Was absent last lesson.', 'Έλειπε στο προηγούμενο μάθημα.'), ['welcome-back']);
     }
     if (p.missed.length) {
         add('missed-papers', p.missed.length >= 2 ? 2 : 1, 'fa-file-circle-question',
-            `No mark for ${p.missed.length === 1 ? `"${p.missed[0].title}"` : plural(p.missed.length, 'class paper')}.`,
+            p.missed.length === 1 ? tr(`No mark for "${p.missed[0].title}".`, `Λείπει ο βαθμός για «${p.missed[0].title}».`) : tr(`No mark for ${plural(p.missed.length, 'class paper')}.`, `Λείπει ο βαθμός από ${p.missed.length} γραπτά.`),
             ['catch-up-paper']);
     }
     noteSignals(r, add, today);
     if (r.hasData && (r.notes.daysSince == null || r.notes.daysSince > 45)) {
         add('unnoted', 1, 'fa-feather-pointed',
-            r.notes.daysSince == null ? 'No Chronicle notes yet.' : `No Chronicle note for ${r.notes.daysSince} days.`,
-            ['chronicle-sweep'], { action: `Watch ${r.first} today and write one line in the Chronicle afterwards.` });
+            r.notes.daysSince == null ? tr('No Chronicle notes yet.', 'Καμία σημείωση στο Chronicle ακόμη.') : tr(`No Chronicle note for ${r.notes.daysSince} days.`, `Καμία σημείωση εδώ και ${r.notes.daysSince} μέρες.`),
+            ['chronicle-sweep'], { action: tr(`Watch ${r.first} today and write one line in the Chronicle afterwards.`, 'Παρατήρησε σήμερα το παιδί και γράψε μετά μια γραμμή στο Chronicle.') });
     }
     if (r.virtueTotal >= 8 && r.topVirtue && r.virtues[r.topVirtue.id] / r.virtueTotal >= 0.8) {
         const other = VIRTUES.filter((v) => v.id !== r.topVirtue.id).sort((x, y) => r.virtues[x.id] - r.virtues[y.id])[0];
         add('one-virtue', 0, r.topVirtue.icon,
-            `Almost always starred for ${r.topVirtue.label}. Watch for ${other.label} too.`, VIRTUE_TECHNIQUES[other.id] || []);
+            tr(`Almost always starred for ${r.topVirtue.label}. Watch for ${other.label} too.`, `Σχεδόν πάντα αστέρι για ${r.topVirtue.label}. Πρόσεξε και το ${other.label}.`), VIRTUE_TECHNIQUES[other.id] || []);
     }
-    if (a.lessons >= 6 && a.absences === 0) add('present', 0, 'fa-calendar-check', `Present at all ${a.lessons} lessons.`);
-    if (p.best && p.best.pct >= 90) add('best-paper', 0, 'fa-medal', `Best paper: ${p.best.pct}% in ${p.best.title || 'a paper'}.`);
-    if (r.oaths.kept > 0) add('oath-kept', 0, 'fa-fire', `Kept ${plural(r.oaths.kept, 'Ember Oath')}.`);
+    if (a.lessons >= 6 && a.absences === 0) add('present', 0, 'fa-calendar-check', tr(`Present at all ${a.lessons} lessons.`, `Ήρθε και στα ${a.lessons} μαθήματα.`));
+    if (p.best && p.best.pct >= 90) add('best-paper', 0, 'fa-medal', tr(`Best paper: ${p.best.pct}% in ${p.best.title || 'a paper'}.`, `Καλύτερο γραπτό: ${p.best.pct}%${p.best.title ? ` (${p.best.title})` : ''}.`));
+    if (r.oaths.kept > 0) add('oath-kept', 0, 'fa-fire', tr(`Kept ${plural(r.oaths.kept, 'Ember Oath')}.`, `Κράτησε ${r.oaths.kept} Ember Oath${r.oaths.kept === 1 ? '' : 's'}.`));
 
     // At equal weight, what the teacher wrote comes first: it is the most specific thing we know.
     signals.sort((x, y) => y.sev - x.sev || (y.quote ? 1 : 0) - (x.quote ? 1 : 0));
     r.signals = signals;
     const profileWeight = { tending: 3, wild: r.baseProfile === 'tending' ? 3 : 2, reaching: 2, roots: 2, steady: 0, bloom: 0, planted: 0 }[r.profile] || 0;
-    r.priority = signals.reduce((t, x) => t + x.sev, 0) + profileWeight;
+    // A child who may not be safe stands before everyone (signal "care").
+    r.priority = signals.reduce((t, x) => t + x.sev, 0) + profileWeight + (signals.some((x) => x.id === 'care') ? 100 : 0);
     r.summary = studentSummary(r);
     r.techniques = studentTechniques(r);
     r.action = studentAction(r);
@@ -551,6 +569,14 @@ function noteSignals(r, add, today) {
     const ago = (day) => (day == null ? null : today - day);
     const when = (day) => (day == null ? '' : ` (${dayLabel(day)})`);
 
+    // Bigger than a lesson move (features/chronicleSafeguard.mjs): no quote and no detail here, because
+    // this window may be open in front of others. The child's own Chronicle says what to do.
+    if (ch.unsafe) {
+        add('care', 3, 'fa-heart', tr('One of your notes needs more than a lesson move.', 'Μία σημείωσή σου χρειάζεται κάτι παραπάνω από το μάθημα.'), [],
+            { theme: 'home', private: true, action: tr(`Open ${name}'s Chronicle today, before anything else.`, 'Άνοιξε σήμερα το Chronicle του παιδιού, πριν από οτιδήποτε άλλο.') });
+        return;
+    }
+
     ch.worries.forEach((t) => {
         const age = ago(t.last);
         if (age != null && age > NOTE_FRESH_DAYS) return;
@@ -561,51 +587,52 @@ function noteSignals(r, add, today) {
         if ((t.intensity || 1) >= 3 && (age == null || age <= 30)) sev += 1;
         if (t.pattern === 'incident' && t.count === 1) sev -= 1;
         if (age != null && age > 30) sev -= 1;
-        const how = (t.intensity || 1) >= 2 ? 'very ' : '';
-        let text = `Your notes: ${how}${theme.label.toLowerCase()}${t.count > 1 ? ` (${t.count} notes)` : ''}${t.pattern === 'trait' ? ', again and again' : t.pattern === 'incident' && t.count === 1 ? ', once so far' : ''}.`;
+        const how = veryWord(t.intensity);
+        const slip = slipsOf(ch, t.id)[0];
+        let text = `${tr('Your notes', 'Οι σημειώσεις σου')}: ${how}${inSentence(theme)}${slip ? `, ${inSentence(slip.label)}` : ''}${t.count > 1 ? ` (${t.count} ${tr('notes', 'σημειώσεις')})` : ''}${t.pattern === 'trait' ? tr(', again and again', ', ξανά και ξανά') : t.pattern === 'incident' && t.count === 1 ? tr(', once so far', ', μία φορά ως τώρα') : ''}.`;
         if (theme.group === 'learning' && p.rel != null && p.rel <= -8) {
-            text += ` The papers agree: ${Math.abs(p.rel)} points under the class.`;
+            text += tr(` The papers agree: ${Math.abs(p.rel)} points under the class.`, ` Τα γραπτά συμφωνούν: ${Math.abs(p.rel)} μονάδες κάτω από την τάξη.`);
             sev += 1;
         } else if (theme.group === 'learning' && p.rel != null && p.rel >= 10) {
-            text += ` Yet the papers sit ${p.rel} points above the class, so it may be one narrow slip.`;
+            text += tr(` Yet the papers sit ${p.rel} points above the class, so it may be one narrow slip.`, ` Όμως τα γραπτά είναι ${p.rel} μονάδες πάνω από την τάξη, άρα ίσως είναι ένα μόνο σημείο.`);
         }
         add(`note-${t.id}`, Math.max(1, Math.min(3, sev)), theme.icon, text, theme.techniques,
-            { quote: t.quote, day: t.last, theme: t.id, action: theme.action ? theme.action(name) : '' });
+            { quote: t.quote, day: t.last, theme: t.id, action: slip?.move || themeAction(t.id, name) });
     });
 
     ch.context.forEach((t) => {
         const age = ago(t.last);
         if (age != null && age > CONTEXT_FRESH_DAYS) return;
-        add(`note-${t.id}`, t.theme.sev || 1, t.theme.icon, `From your notes: ${t.theme.label.toLowerCase()}.`, t.theme.techniques,
-            { quote: t.quote, day: t.last, theme: t.id, context: true, action: t.theme.action ? t.theme.action(name) : '' });
+        add(`note-${t.id}`, t.theme.sev || 1, t.theme.icon, `${tr('From your notes', 'Από τις σημειώσεις σου')}: ${inSentence(t.theme)}.`, t.theme.techniques,
+            { quote: t.quote, day: t.last, theme: t.id, context: true, action: themeAction(t.id, name) });
     });
 
     if (ch.followUp) {
         const theme = ch.worries.find((t) => t.id === ch.followUp.theme)?.theme;
-        add('follow-up', 2, 'fa-reply', `You wrote about ${theme ? theme.label.toLowerCase() : 'a worry'} ${ch.followUp.daysAgo} days ago and nothing since. Settled, or still there?`,
+        add('follow-up', 2, 'fa-reply', tr(`You wrote about ${theme ? inSentence(theme) : 'a worry'} ${ch.followUp.daysAgo} days ago and nothing since. Settled, or still there?`, `Πριν από ${ch.followUp.daysAgo} μέρες έγραψες για: ${theme ? inSentence(theme) : 'μια ανησυχία'}, και τίποτα από τότε. Πέρασε ή υπάρχει ακόμη;`),
             ['check-in', ...(theme?.techniques || [])],
             { quote: ch.followUp.quote, day: ch.followUp.day, theme: ch.followUp.theme,
-                action: `Watch how ${name}'s ${theme ? theme.label.toLowerCase() : 'worry'} is going today, then add one line to the Chronicle.` });
+                action: tr(`Watch how it is going with ${name} today, then add one line to the Chronicle.`, 'Δες σήμερα πώς πάει και πρόσθεσε μια γραμμή στο Chronicle.') });
     }
 
     // A strength in the notes that the papers do not show yet
     const learnStrength = ch.strengths.find((t) => t.theme.group === 'learning');
     if (learnStrength && p.rel != null && p.rel <= -10) {
-        add('note-mismatch', 1, 'fa-scale-unbalanced', `Your notes praise ${name}'s ${learnStrength.theme.label.toLowerCase()}, but papers sit ${Math.abs(p.rel)} points under the class. Worth a closer look at the papers.`,
+        add('note-mismatch', 1, 'fa-scale-unbalanced', tr(`Your notes praise ${name}'s ${inSentence(learnStrength.theme)}, but papers sit ${Math.abs(p.rel)} points under the class. Worth a closer look at the papers.`, `Οι σημειώσεις επαινούν (${inSentence(learnStrength.theme)}), αλλά τα γραπτά είναι ${Math.abs(p.rel)} μονάδες κάτω από την τάξη. Δες τα πιο προσεκτικά.`),
             ['error-hunt'], { quote: learnStrength.quote, day: learnStrength.last, theme: learnStrength.id });
     }
 
     if (ch.onlyWorries) {
-        add('one-sided', 1, 'fa-scale-balanced', `Every note on ${name} is a worry. One line about a strength makes the picture fair, for you and for the Oracle.`,
-            ['strength-notes'], { action: `Notice one thing ${name} does well today and write it in the Chronicle.` });
+        add('one-sided', 1, 'fa-scale-balanced', tr(`Every note on ${name} is a worry. One line about a strength makes the picture fair, for you and for the Oracle.`, 'Όλες οι σημειώσεις είναι ανησυχίες. Μια γραμμή για κάτι δυνατό κάνει την εικόνα δίκαιη.'),
+            ['strength-notes'], { action: tr(`Notice one thing ${name} does well today and write it in the Chronicle.`, 'Πρόσεξε κάτι που κάνει καλά σήμερα και γράψ\' το στο Chronicle.') });
     }
 
     ch.better.filter((t) => ago(t.last) == null || ago(t.last) <= NOTE_FRESH_DAYS).slice(0, 2).forEach((t) => {
-        add(`better-${t.id}`, 0, 'fa-arrow-trend-up', `Getting better, by your notes: ${t.theme.label.toLowerCase()}${when(t.last)}.`, ['specific-praise'], { quote: t.quote, day: t.last, theme: t.id });
+        add(`better-${t.id}`, 0, 'fa-arrow-trend-up', `${tr('Getting better, by your notes', 'Βελτιώνεται, κατά τις σημειώσεις σου')}: ${inSentence(t.theme)}${when(t.last)}.`, ['specific-praise'], { quote: t.quote, day: t.last, theme: t.id });
     });
     const strengths = ch.strengths.filter((t) => ago(t.last) == null || ago(t.last) <= 120);
     if (strengths.length) {
-        add('note-strengths', 0, 'fa-star', `Your notes: ${strengths.slice(0, 3).map((t) => t.theme.label.toLowerCase()).join(', ')}.`,
+        add('note-strengths', 0, 'fa-star', `${tr('Your notes', 'Οι σημειώσεις σου')}: ${strengths.slice(0, 3).map((t) => inSentence(t.theme)).join(', ')}.`,
             strengths[0].theme.techniques || [], { quote: strengths[0].quote, day: strengths[0].last, theme: strengths[0].id });
     }
 }
@@ -622,6 +649,7 @@ const PROFILE_TECHNIQUES = {
 
 function studentTechniques(r) {
     const ids = [];
+    if (r.signals.some((s) => s.id === 'care')) return []; // bigger than a lesson idea
     r.signals.filter((s) => s.kind === 'act').forEach((s) => s.techniques.forEach((t) => ids.push(t)));
     (PROFILE_TECHNIQUES[r.profile] || []).forEach((t) => ids.push(t));
     return [...new Set(ids)].filter((id) => getTechnique(id)).slice(0, 3);
@@ -631,42 +659,48 @@ function studentTechniques(r) {
 function studentAction(r) {
     const top = r.signals.find((s) => s.kind === 'act' && s.sev >= 2);
     const name = r.first;
+    const care = r.signals.find((s) => s.id === 'care');
+    if (care) return care.action;
     // A child your notes say is anxious or going through something at home gets the gentle move first.
     const gentle = r.signals.find((s) => s.kind === 'act' && (s.theme === 'home' || s.theme === 'worry') && s.action);
     if (gentle) return gentle.action;
     if (top?.action) return top.action;
+    const missed = r.papers.missed[0]?.title;
     const byId = {
-        'absent-streak': `Welcome ${name} back by name and give a two-minute "what you missed".`,
-        attendance: `Hand ${name} a "what you missed" card and check the homework is clear.`,
-        'absent-last': `Tell ${name} the one thing they missed last lesson.`,
-        unseen: `Catch ${name} doing something right in the first ten minutes and give a star.`,
-        wilting: `Quiet check-in with ${name} during pair work: "What is tricky today?"`,
-        'grades-down': `Ask ${name} one question from the last unit and see where it slips.`,
-        'low-marks': `Give ${name} the key words before the task, and an easy first win.`,
-        'missed-papers': `Give ${name} the catch-up for "${r.papers.missed[0]?.title || 'the missed paper'}".`,
-        unnoted: `Watch ${name} today and write one line in the Chronicle afterwards.`
+        'absent-streak': [`Welcome ${name} back by name and give a two-minute "what you missed".`, 'Καλωσόρισε το παιδί με το όνομά του και πες σε δύο λεπτά «τι έχασες».'],
+        attendance: [`Hand ${name} a "what you missed" card and check the homework is clear.`, 'Δώσε μια καρτούλα «τι έχασες» και δες αν είναι ξεκάθαρη η εργασία.'],
+        'absent-last': [`Tell ${name} the one thing they missed last lesson.`, 'Πες του το ένα πράγμα που έχασε στο προηγούμενο μάθημα.'],
+        unseen: [`Catch ${name} doing something right in the first ten minutes and give a star.`, 'Βρες κάτι που κάνει σωστά στα πρώτα δέκα λεπτά και δώσε αστέρι.'],
+        wilting: [`Quiet check-in with ${name} during pair work: "What is tricky today?"`, 'Μια ήσυχη ερώτηση στη δουλειά σε ζευγάρια: «Τι σε δυσκολεύει σήμερα;»'],
+        'grades-down': [`Ask ${name} one question from the last unit and see where it slips.`, 'Κάνε μια ερώτηση από την προηγούμενη ενότητα και δες πού χάνεται.'],
+        'low-marks': [`Give ${name} the key words before the task, and an easy first win.`, 'Δώσε τις βασικές λέξεις πριν από την άσκηση και μια εύκολη πρώτη νίκη.'],
+        'missed-papers': [`Give ${name} the catch-up for "${missed || 'the missed paper'}".`, `Δώσε το γραπτό που λείπει${missed ? `: «${missed}»` : ''}.`],
+        unnoted: [`Watch ${name} today and write one line in the Chronicle afterwards.`, 'Παρατήρησε σήμερα το παιδί και γράψε μετά μια γραμμή στο Chronicle.']
     };
-    if (top && byId[top.id]) return byId[top.id];
-    if (r.profile === 'bloom') return `Give ${name} the "could" task or a helper role.`;
-    if (r.profile === 'roots') return `Invite ${name} to answer early, after a pair rehearsal.`;
-    if (r.profile === 'wild') return `Give ${name} a moving job early, and name the one rule just before each change of activity.`;
-    if (r.profile === 'reaching') return `Praise ${name}'s effort out loud and scaffold the next task.`;
-    if (r.profile === 'tending') return `Two minutes of non-school chat with ${name}.`;
+    const byProfile = {
+        bloom: [`Give ${name} the "could" task or a helper role.`, 'Δώσε την πιο δύσκολη άσκηση ή έναν ρόλο βοηθού.'],
+        roots: [`Invite ${name} to answer early, after a pair rehearsal.`, 'Ζήτα μια απάντηση νωρίς, μετά από πρόβα με το ζευγάρι.'],
+        wild: [`Give ${name} a moving job early, and name the one rule just before each change of activity.`, 'Δώσε νωρίς μια δουλειά με κίνηση και πες τον έναν κανόνα ακριβώς πριν από κάθε αλλαγή.'],
+        reaching: [`Praise ${name}'s effort out loud and scaffold the next task.`, 'Επαίνεσε δυνατά την προσπάθεια και χώρισε την επόμενη άσκηση σε σκαλοπάτια.'],
+        tending: [`Two minutes of non-school chat with ${name}.`, 'Δύο λεπτά κουβέντα για κάτι εκτός μαθήματος.']
+    };
+    if (top && byId[top.id]) return tr(...byId[top.id]);
+    if (byProfile[r.profile]) return tr(...byProfile[r.profile]);
     const minor = r.signals.find((s) => s.kind === 'act');
     if (minor?.action) return minor.action;
-    if (minor && byId[minor.id]) return byId[minor.id];
-    return `Notice one specific thing ${name} does well.`;
+    if (minor && byId[minor.id]) return tr(...byId[minor.id]);
+    return tr(`Notice one specific thing ${name} does well.`, 'Πρόσεξε ένα συγκεκριμένο πράγμα που κάνει καλά και πες το.');
 }
 
 function studentSummary(r) {
     const parts = [];
     const s = r.stars;
     const p = r.papers;
-    if (!r.hasData) return 'Too few records yet for a reading. A couple more lessons will tell.';
-    if (s.perLesson != null) parts.push(`${s.perLesson} ${s.perLesson === 1 ? 'star' : 'stars'} a lesson`);
-    if (p.avg != null) parts.push(`papers ${p.avg}%${p.rel != null && Math.abs(p.rel) >= 3 ? ` (${p.rel > 0 ? '+' : ''}${p.rel} vs class)` : ''}`);
-    if (r.attendance.rate != null && r.attendance.lessons >= 3) parts.push(`${Math.round(r.attendance.rate * 100)}% attendance`);
-    if (r.topVirtue) parts.push(`shines in ${r.topVirtue.label}`);
+    if (!r.hasData) return tr('Too few records yet for a reading. A couple more lessons will tell.', 'Λίγα στοιχεία ακόμη. Δύο μαθήματα και θα φανεί.');
+    if (s.perLesson != null) parts.push(tr(`${s.perLesson} ${s.perLesson === 1 ? 'star' : 'stars'} a lesson`, `${s.perLesson} ${s.perLesson === 1 ? 'αστέρι' : 'αστέρια'} το μάθημα`));
+    if (p.avg != null) parts.push(`${tr('papers', 'γραπτά')} ${p.avg}%${p.rel != null && Math.abs(p.rel) >= 3 ? ` (${p.rel > 0 ? '+' : ''}${p.rel} ${tr('vs class', 'από την τάξη')})` : ''}`);
+    if (r.attendance.rate != null && r.attendance.lessons >= 3) parts.push(`${Math.round(r.attendance.rate * 100)}% ${tr('attendance', 'παρουσίες')}`);
+    if (r.topVirtue) parts.push(`${tr('shines in', 'λάμπει στο')} ${r.topVirtue.label}`);
     return parts.join(' · ');
 }
 
@@ -719,7 +753,7 @@ function readClass(readings, { lessonDays, recentLessons, priorLessons, papers, 
     const testAvg = typeAvg('test');
     const dictationAvg = typeAvg('dictation');
     const bands = [
-        { id: 'support', label: 'Under 50%', count: childAvgs.filter((x) => x < 50).length },
+        { id: 'support', label: tr('Under 50%', 'Κάτω από 50%'), count: childAvgs.filter((x) => x < 50).length },
         { id: 'core-lo', label: '50–69%', count: childAvgs.filter((x) => x >= 50 && x < 70).length },
         { id: 'core-hi', label: '70–84%', count: childAvgs.filter((x) => x >= 70 && x < 85).length },
         { id: 'stretch', label: '85% +', count: childAvgs.filter((x) => x >= 85).length }
@@ -738,7 +772,8 @@ function readClass(readings, { lessonDays, recentLessons, priorLessons, papers, 
         e.absent += absentOn.get(d) || 0;
         weekdayAbs.set(wd, e);
     });
-    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const WEEKDAYS = tr(['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
+        ['τις Κυριακές', 'τις Δευτέρες', 'τις Τρίτες', 'τις Τετάρτες', 'τις Πέμπτες', 'τις Παρασκευές', 'τα Σάββατα']);
     let worstWeekday = null;
     if (weekdayAbs.size >= 2 && attendanceRate != null) {
         weekdayAbs.forEach((e, wd) => {
@@ -756,69 +791,69 @@ function readClass(readings, { lessonDays, recentLessons, priorLessons, papers, 
 
     // ---- insights: what this class needs, strongest first ----
     if (lessonDays.length < 3) {
-        add('few-records', 'info', 'The greenhouse is still filling',
-            `Only ${plural(lessonDays.length, 'lesson')} with records in the last six weeks. Every star, paper and absence you log sharpens this reading.`,
+        add('few-records', 'info', tr('The first lanterns are being lit', 'Ανάβουν τα πρώτα φανάρια'),
+            tr(`Only ${plural(lessonDays.length, 'lesson')} with records in the last six weeks. Every star, paper and absence you log sharpens this reading.`, `Μόνο ${lessonsEl(lessonDays.length)} με στοιχεία τις τελευταίες έξι εβδομάδες. Κάθε αστέρι, γραπτό και απουσία κάνει την ανάγνωση πιο ακριβή.`),
             ['chronicle-sweep']);
     }
     if (topShare != null && n >= 5 && topShare >= 0.45 && totalStars >= 15) {
-        add('spotlight', 'warn', 'The spotlight is narrow',
-            `The top ${plural(topCount, 'child', 'children')} hold ${Math.round(topShare * 100)}% of the stars from the last six weeks.${unseen.length ? ` ${plural(unseen.length, 'child', 'children')} had no star in 3+ lessons.` : ''}`,
+        add('spotlight', 'warn', tr('The spotlight is narrow', 'Το φως πέφτει σε λίγους'),
+            tr(`The top ${plural(topCount, 'child', 'children')} hold ${Math.round(topShare * 100)}% of the stars from the last six weeks.${unseen.length ? ` ${plural(unseen.length, 'child', 'children')} had no star in 3+ lessons.` : ''}`, `${childrenEl(topCount)} έχουν το ${Math.round(topShare * 100)}% των αστεριών των τελευταίων έξι εβδομάδων.${unseen.length ? ` Χωρίς αστέρι για 3+ μαθήματα: ${childrenEl(unseen.length)}.` : ''}`),
             ['name-cards', 'spotlight-rotation', 'specific-praise']);
     } else if (unseen.length >= Math.max(2, Math.ceil(n * 0.2))) {
-        add('unseen', 'warn', 'Some children are unseen',
-            `${unseen.map((r) => r.first).slice(0, 5).join(', ')}${unseen.length > 5 ? ` and ${unseen.length - 5} more` : ''} went 3+ lessons without a star.`,
+        add('unseen', 'warn', tr('Some children are unseen', 'Κάποια παιδιά μένουν στη σκιά'),
+            tr(`${names(unseen)} went 3+ lessons without a star.`, `3+ μαθήματα χωρίς αστέρι: ${names(unseen)}.`),
             ['name-cards', 'two-by-ten', 'spotlight-rotation']);
     }
     if (starTrend != null && starTrend <= -0.3 && recentLessons.length >= 2) {
-        add('energy-down', 'warn', 'Energy is dipping',
-            `Stars per child a lesson fell ${Math.round(Math.abs(starTrend) * 100)}% in the last two weeks.`,
+        add('energy-down', 'warn', tr('Energy is dipping', 'Η ενέργεια πέφτει'),
+            tr(`Stars per child a lesson fell ${Math.round(Math.abs(starTrend) * 100)}% in the last two weeks.`, `Τα αστέρια ανά παιδί έπεσαν ${Math.round(Math.abs(starTrend) * 100)}% τις τελευταίες δύο εβδομάδες.`),
             ['fresh-goal', 'bounty-board', 'tpr-warmup']);
     } else if (starTrend != null && starTrend >= 0.3 && recentLessons.length >= 2) {
-        add('energy-up', 'good', 'The class is on a roll',
-            `Stars per child a lesson rose ${Math.round(starTrend * 100)}% in the last two weeks. Say so to the class.`,
+        add('energy-up', 'good', tr('The class is on a roll', 'Η τάξη έχει πάρει φόρα'),
+            tr(`Stars per child a lesson rose ${Math.round(starTrend * 100)}% in the last two weeks. Say so to the class.`, `Τα αστέρια ανά παιδί ανέβηκαν ${Math.round(starTrend * 100)}% τις τελευταίες δύο εβδομάδες. Πες το στην τάξη.`),
             ['specific-praise', 'fresh-goal']);
     }
     if (weakestVirtue && weakestVirtue.share < 0.12) {
-        add(`virtue-${weakestVirtue.id}`, 'idea', `${weakestVirtue.label} is rarely starred`,
-            `Only ${Math.round(weakestVirtue.share * 100)}% of virtue stars went to ${weakestVirtue.label}. Build a moment for it into the lesson.`,
+        add(`virtue-${weakestVirtue.id}`, 'idea', tr(`${weakestVirtue.label} is rarely starred`, `Λίγα αστέρια για ${weakestVirtue.label}`),
+            tr(`Only ${Math.round(weakestVirtue.share * 100)}% of virtue stars went to ${weakestVirtue.label}. Build a moment for it into the lesson.`, `Μόνο ${Math.round(weakestVirtue.share * 100)}% των αστεριών πήγε στο ${weakestVirtue.label}. Φτιάξε μια στιγμή γι' αυτό στο μάθημα.`),
             VIRTUE_TECHNIQUES[weakestVirtue.id] || []);
     }
     if (paperTrend != null && paperTrend <= -6) {
-        add('papers-down', 'warn', 'Papers are sliding',
-            `The last papers average ${Math.abs(paperTrend)} points lower than the ones before.`,
+        add('papers-down', 'warn', tr('Papers are sliding', 'Τα γραπτά πέφτουν'),
+            tr(`The last papers average ${Math.abs(paperTrend)} points lower than the ones before.`, `Τα τελευταία γραπτά είναι ${Math.abs(paperTrend)} μονάδες χαμηλότερα από τα προηγούμενα.`),
             ['retrieval-starter', 'spiral-review', 'error-hunt']);
     } else if (paperTrend != null && paperTrend >= 6) {
-        add('papers-up', 'good', 'Papers are climbing',
-            `The last papers average ${paperTrend} points higher than the ones before.`, ['postcard-home']);
+        add('papers-up', 'good', tr('Papers are climbing', 'Τα γραπτά ανεβαίνουν'),
+            tr(`The last papers average ${paperTrend} points higher than the ones before.`, `Τα τελευταία γραπτά είναι ${paperTrend} μονάδες ψηλότερα από τα προηγούμενα.`), ['postcard-home']);
     }
     if (testAvg != null && dictationAvg != null && testAvg - dictationAvg >= 10) {
-        add('spelling', 'idea', 'Spelling lags behind',
-            `Dictations average ${dictationAvg}%, tests ${testAvg}%. The gap is spelling, not understanding.`,
+        add('spelling', 'idea', tr('Spelling lags behind', 'Η ορθογραφία μένει πίσω'),
+            tr(`Dictations average ${dictationAvg}%, tests ${testAvg}%. The gap is spelling, not understanding.`, `Ορθογραφίες ${dictationAvg}%, τεστ ${testAvg}%. Λείπει η ορθογραφία, όχι η κατανόηση.`),
             ['look-cover-write', 'phonics-chunks']);
     }
     if (abilitySpread != null && abilitySpread >= 16) {
-        add('wide-spread', 'idea', 'A wide range of levels',
-            `Marks spread widely (${bands.map((b) => `${b.count} ${b.label}`).join(', ')}). One task in three layers keeps everyone working.`,
+        add('wide-spread', 'idea', tr('A wide range of levels', 'Πολλά επίπεδα μαζί'),
+            tr(`Marks spread widely (${bands.map((b) => `${b.count} ${b.label}`).join(', ')}). One task in three layers keeps everyone working.`, `Οι βαθμοί απέχουν πολύ (${bands.map((b) => `${b.label}: ${b.count}`).join(', ')}). Μία άσκηση σε τρία επίπεδα κρατάει όλους σε δουλειά.`),
             ['must-should-could', 'sentence-frames', 'buddy']);
     }
     if (bands[0].count >= Math.max(2, Math.ceil(childAvgs.length * 0.25))) {
-        add('support-group', 'warn', 'A group needs a lifeline',
-            `${plural(bands[0].count, 'child', 'children')} average under 50% on papers.`,
+        add('support-group', 'warn', tr('A group needs a hand', 'Μια ομάδα χρειάζεται χέρι βοήθειας'),
+            tr(`${plural(bands[0].count, 'child', 'children')} average under 50% on papers.`, `Κάτω από 50% στα γραπτά: ${childrenEl(bands[0].count)}.`),
             ['pre-teach', 'chunk-task', 'greek-bridge']);
     }
     if (attendanceRate != null && lessonDays.length >= 4 && attendanceRate < 0.88) {
-        add('attendance', 'warn', 'Attendance is low',
-            `${Math.round(attendanceRate * 100)}% attendance over six weeks${worstWeekday ? `, lowest on ${worstWeekday.day}s` : ''}.`,
+        add('attendance', 'warn', tr('Attendance is low', 'Πολλές απουσίες'),
+            tr(`${Math.round(attendanceRate * 100)}% attendance over six weeks${worstWeekday ? `, lowest on ${worstWeekday.day}` : ''}.`, `${Math.round(attendanceRate * 100)}% παρουσίες σε έξι εβδομάδες${worstWeekday ? `, λιγότερες ${worstWeekday.day}` : ''}.`),
             ['missed-it-card', 'welcome-back', 'family-check']);
     } else if (worstWeekday) {
-        add('weekday', 'idea', `${worstWeekday.day}s are emptier`,
-            `More children miss ${worstWeekday.day} lessons. Keep new language for the fuller days, or recap it next time.`,
+        add('weekday', 'idea', tr(`${worstWeekday.day} are emptier`, `Λιγότερα παιδιά ${worstWeekday.day}`),
+            tr(`More children are away on ${worstWeekday.day}. Keep new language for the fuller days, or recap it next time.`, `Περισσότερα παιδιά λείπουν ${worstWeekday.day}. Κράτα τα νέα για τις πιο γεμάτες μέρες ή κάνε επανάληψη την επόμενη φορά.`),
             ['missed-it-card']);
     }
     noteInsights(chronicle, (...args) => add(...args.slice(0, 5), 'notes'), n);
     if (!insights.some((i) => i.tone === 'warn' || (i.source === 'notes' && i.tone === 'idea' && i.id !== 'notes-unwritten' && i.id !== 'notes-tone')) && lessonDays.length >= 3) {
-        add('healthy', 'good', 'A healthy greenhouse',
-            'No warning signs across the class. Keep stretching the strongest and noticing the quiet ones.',
+        add('healthy', 'good', tr('Every lantern is well lit', 'Όλα τα φανάρια φέγγουν'),
+            tr('No warning signs across the class. Keep stretching the strongest and noticing the quiet ones.', 'Κανένα σημάδι ανησυχίας στην τάξη. Συνέχισε να δίνεις προκλήσεις στους δυνατούς και να προσέχεις τους ήσυχους.'),
             ['must-should-could', 'name-cards']);
     }
 
@@ -856,18 +891,20 @@ function readClass(readings, { lessonDays, recentLessons, priorLessons, papers, 
 
 // ---------------------------------------------------------------- the notes, class-wide
 
-const names = (list, max = 5) => `${list.slice(0, max).map((x) => x.first).join(', ')}${list.length > max ? ` and ${list.length - max} more` : ''}`;
+const names = (list, max = 5) => `${list.slice(0, max).map((x) => x.first).join(', ')}${list.length > max ? tr(` and ${list.length - max} more`, ` και ${list.length - max} ακόμη`) : ''}`;
 
 /** The class picture from the notes: shared worries, shared strengths, who with whom, interests, balance. */
 function classChronicle(readings, notesReading, today) {
     const nr = notesReading || { clusters: [], interests: [], friction: [], warm: [], tone: {}, recentCount: 0, total: 0, unwritten: [], onlyWorries: [], languageMix: null };
     const fresh = (x, days = NOTE_FRESH_DAYS) => x.last == null || today - x.last <= days;
+    const unsafe = new Set(readings.filter((r) => r.chronicle?.unsafe).map((r) => r.id));
     const clusters = nr.clusters.map((c) => {
-        const open = c.open.filter((x) => fresh(x, c.theme.kind === 'context' ? CONTEXT_FRESH_DAYS : NOTE_FRESH_DAYS));
+        // A child whose note is bigger than a lesson is never listed in a class theme.
+        const open = c.open.filter((x) => !(c.theme.kind === 'context' && unsafe.has(x.id)) && fresh(x, c.theme.kind === 'context' ? CONTEXT_FRESH_DAYS : NOTE_FRESH_DAYS));
         const strong = c.strong.filter((x) => fresh(x, 120));
         const improving = c.improving.filter((x) => fresh(x));
         return {
-            id: c.theme.id, label: c.theme.label, labelEl: c.theme.labelEl || '', icon: c.theme.icon, kind: c.theme.kind, group: c.theme.group,
+            id: c.theme.id, label: labelOf(c.theme), icon: c.theme.icon, kind: c.theme.kind, group: c.theme.group,
             domain: c.theme.domain || 'learning', sev: c.theme.sev || 1,
             techniques: c.theme.techniques.filter((t) => getTechnique(t)),
             open, strong, improving,
@@ -909,57 +946,60 @@ function noteInsights(ch, add, n) {
     open.slice(0, 3).forEach((c) => {
         const learning = c.group === 'learning';
         const many = c.open.length >= Math.max(3, Math.ceil(n * 0.25));
+        const label = inSentence(c.label);
+        const count = c.open.length;
         add(`notes-${c.id}`, many && !learning ? 'warn' : 'idea',
-            `${c.open.length} children: ${c.label.toLowerCase()}`,
+            tr(`${count} children: ${label}`, `${count} παιδιά: ${label}`),
             learning
-                ? `Your notes name ${c.label.toLowerCase()} for ${names(c.open)}. Ten minutes with them as a small group beats ${c.open.length} separate corrections.`
+                ? tr(`Your notes name ${label} for ${names(c.open)}. Ten minutes with them as a small group beats ${count} separate corrections.`, `Οι σημειώσεις σου το αναφέρουν για: ${names(c.open)}. Δέκα λεπτά μαζί σε μικρή ομάδα αξίζουν περισσότερο από ${count} χωριστές διορθώσεις.`)
                 : PRIVATE_THEMES.has(c.id)
-                    ? `Your notes mention ${c.label.toLowerCase()} for ${c.open.length} children. A calm class routine helps all of them without singling anyone out.`
+                    ? tr(`Your notes mention ${label} for ${count} children. A calm class routine helps all of them without singling anyone out.`, `Οι σημειώσεις σου το αναφέρουν για ${count} παιδιά. Μια ήρεμη ρουτίνα στην τάξη βοηθάει όλα, χωρίς να ξεχωρίζει κανένα.`)
                     : c.group === 'wellbeing'
-                        ? `Your notes say the same about ${names(c.open)}. One safe class routine helps all of them at once, without singling anyone out.`
-                        : `Your notes say the same about ${names(c.open)}. One class routine fixes it for everyone, instead of ${c.open.length} separate warnings.`,
+                        ? tr(`Your notes say the same about ${names(c.open)}. One safe class routine helps all of them at once, without singling anyone out.`, `Το ίδιο γράφεις για: ${names(c.open)}. Μια ασφαλής ρουτίνα τα βοηθάει όλα μαζί, χωρίς να ξεχωρίζει κανένα.`)
+                        : tr(`Your notes say the same about ${names(c.open)}. One class routine fixes it for everyone, instead of ${count} separate warnings.`, `Το ίδιο γράφεις για: ${names(c.open)}. Μία ρουτίνα για όλη την τάξη, αντί για ${count} χωριστές παρατηρήσεις.`),
             c.techniques);
     });
     if (ch.wild.length >= 2) {
-        add('notes-wild', 'idea', `${ch.wild.length} lively children with few stars`,
-            `Your notes describe ${names(ch.wild)} as restless or loud, and they rarely earn stars. A team game with two clear rules and a job for each of them turns that energy into effort.`,
+        add('notes-wild', 'idea', tr(`${ch.wild.length} lively children with few stars`, `${ch.wild.length} ζωηρά παιδιά με λίγα αστέρια`),
+            tr(`Your notes describe ${names(ch.wild)} as restless or loud, and they rarely earn stars. A team game with two clear rules and a job for each of them turns that energy into effort.`, `Ανησυχία ή φασαρία στις σημειώσεις και λίγα αστέρια: ${names(ch.wild)}. Ένα ομαδικό παιχνίδι με δύο κανόνες και μια δουλειά για κάθε παιδί κάνει την ενέργεια προσπάθεια.`),
             ['good-behaviour-game', 'energy-job', 'precorrection']);
     }
     const support = ch.clusters.find((c) => c.id === 'support');
     if (support && support.open.length >= 2) {
-        add('notes-support', 'idea', 'Adjusted copies for several children',
-            `${support.open.length} children have a learning-support note. Prepare one adjusted version of each task and keep it ready.`, support.techniques);
+        add('notes-support', 'idea', tr('Adjusted copies for several children', 'Προσαρμοσμένα φύλλα για μερικά παιδιά'),
+            tr(`${support.open.length} children have a learning-support note. Prepare one adjusted version of each task and keep it ready.`, `${support.open.length} παιδιά έχουν σημείωση για υποστήριξη. Ετοίμασε μία προσαρμοσμένη μορφή κάθε άσκησης.`), support.techniques);
     }
     if (ch.friction.length) {
-        add('notes-friction', 'idea', 'Keep these apart in pair work',
-            `${ch.friction.slice(0, 3).map((p) => `${p.aFirst} & ${p.bFirst}`).join(', ')} come up together in rough notes. The partners in Next lesson already keep them apart.`,
+        add('notes-friction', 'idea', tr('Keep these apart in pair work', 'Κράτησέ τα χωριστά στα ζευγάρια'),
+            tr(`${ch.friction.slice(0, 3).map((p) => `${p.aFirst} & ${p.bFirst}`).join(', ')} come up together in rough notes. The partners in Next lesson already keep them apart.`, `${ch.friction.slice(0, 3).map((p) => `${p.aFirst} & ${p.bFirst}`).join(', ')}: μαζί σε δύσκολες σημειώσεις. Τα ζευγάρια στο Επόμενο μάθημα τα κρατούν ήδη χωριστά.`),
             ['seat-plan', 'restorative-chat']);
     }
     const improving = new Map();
     ch.clusters.forEach((c) => c.improving.forEach((x) => {
         const e = improving.get(x.id) || { first: x.first, labels: [] };
-        e.labels.push(c.label.toLowerCase());
+        e.labels.push(inSentence(c.label));
         improving.set(x.id, e);
     }));
     if (improving.size >= 2) {
-        add('notes-better', 'good', 'Your notes show progress',
-            `${[...improving.values()].slice(0, 4).map((x) => `${x.first} (${x.labels.join(', ')})`).join(', ')} are getting better, by your own notes. Tell them.`,
+        const who = [...improving.values()].slice(0, 4).map((x) => `${x.first} (${x.labels.join(', ')})`).join(', ');
+        add('notes-better', 'good', tr('Your notes show progress', 'Οι σημειώσεις σου δείχνουν πρόοδο'),
+            tr(`${who} are getting better, by your own notes. Tell them.`, `Βελτιώνονται, κατά τις σημειώσεις σου: ${who}. Πες το στα παιδιά.`),
             ['specific-praise', 'postcard-home']);
     }
     const hook = ch.interests.find((i) => i.children.length >= 2);
     if (hook) {
-        add('notes-interests', 'idea', `${hook.label} comes up a lot`,
-            `Your notes mention ${hook.label.toLowerCase()} for ${names(hook.children, 4)}. Use it in the next example sentences and reading.`,
+        add('notes-interests', 'idea', tr(`${labelOf(hook)} comes up a lot`, `Πολλά παιδιά αγαπούν: ${inSentence(hook)}`),
+            tr(`Your notes mention ${inSentence(hook)} for ${names(hook.children, 4)}. Use it in the next example sentences and reading.`, `Το αναφέρεις για: ${names(hook.children, 4)}. Βάλ' το στα επόμενα παραδείγματα και στο κείμενο.`),
             ['interest-hooks']);
     }
     const t = ch.tone || {};
     if (ch.recent >= 5 && (t.worry || 0) / ch.recent >= 0.7) {
-        add('notes-tone', 'idea', 'Your notes lean on worries',
-            `${t.worry} of your last ${ch.recent} notes are worries. Strengths matter for the Oracle, for parents and for you.`, ['strength-notes']);
+        add('notes-tone', 'idea', tr('Your notes lean on worries', 'Οι σημειώσεις γέρνουν προς τις ανησυχίες'),
+            tr(`${t.worry} of your last ${ch.recent} notes are worries. Strengths matter for the Oracle, for parents and for you.`, `${t.worry} από τις τελευταίες ${ch.recent} σημειώσεις είναι ανησυχίες. Τα δυνατά σημεία μετράνε για το Oracle, για τους γονείς και για σένα.`), ['strength-notes']);
     }
     if (n >= 4 && ch.unwritten.length >= Math.max(3, Math.ceil(n * 0.3))) {
-        add('notes-unwritten', 'idea', 'Some children have no notes',
-            `Nothing written yet about ${names(ch.unwritten)}. One line each makes every reading sharper.`, ['chronicle-sweep']);
+        add('notes-unwritten', 'idea', tr('Some children have no notes', 'Κάποια παιδιά δεν έχουν σημειώσεις'),
+            tr(`Nothing written yet about ${names(ch.unwritten)}. One line each makes every reading sharper.`, `Τίποτα ακόμη για: ${names(ch.unwritten)}. Μια γραμμή για το καθένα κάνει την ανάγνωση πιο ακριβή.`), ['chronicle-sweep']);
     }
 }
 
@@ -981,12 +1021,22 @@ function untangle(pairs, clash) {
     return out;
 }
 
+/** The one language slip most of a small group shares, when at least two of them do. */
+function sharedSlip(readings, members, themeId) {
+    const counts = new Map();
+    members.forEach((m) => slipsOf(readings.find((r) => r.id === m.id)?.chronicle, themeId).forEach((f) => counts.set(f.id, (counts.get(f.id) || 0) + 1)));
+    const [id, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+    if (!id || count < 2) return null;
+    const { label, why, move } = facetText(id);
+    return { id, label, why, move };
+}
+
 function planNextLesson(readings, classReading) {
     const frictionKeys = new Set(classReading.chronicle.friction.map((p) => [p.a, p.b].sort().join('|')));
     const clash = (a, b) => frictionKeys.has([a, b].sort().join('|'));
     const byPriority = [...readings].sort((a, b) => b.priority - a.priority || a.name.localeCompare(b.name));
     const focus = byPriority.filter((r) => r.signals.some((s) => s.sev >= 2)).slice(0, 4)
-        .map((r) => ({ id: r.id, name: r.name, first: r.first, action: r.action, reason: (r.signals.find((s) => s.action && s.action === r.action) || r.signals.find((s) => s.kind === 'act'))?.text || '', technique: r.techniques[0] || null }));
+        .map((r) => ({ id: r.id, name: r.name, first: r.first, action: r.action, reason: (r.signals.find((s) => s.action && s.action === r.action) || r.signals.find((s) => s.kind === 'act'))?.text || '', technique: r.techniques[0] || null, private: r.signals.some((s) => s.private) }));
     const focusIds = new Set(focus.map((f) => f.id));
 
     const spotlight = byPriority
@@ -1005,9 +1055,9 @@ function planNextLesson(readings, classReading) {
     if (graded.length >= 6) {
         const third = Math.round(graded.length / 3);
         crews = [
-            { id: 'stretch', label: 'Stretch', hint: 'The "could" layer, or a helper role', technique: 'must-should-could', members: graded.slice(0, third) },
-            { id: 'core', label: 'Core', hint: 'The main task with a sentence frame', technique: 'sentence-frames', members: graded.slice(third, graded.length - third) },
-            { id: 'support', label: 'Support', hint: 'Pre-taught words and chunked steps, with you nearby', technique: 'chunk-task', members: graded.slice(graded.length - third) }
+            { id: 'stretch', label: tr('Stretch', 'Πρόκληση'), hint: tr('The "could" layer, or a helper role', 'Το πιο δύσκολο επίπεδο ή ρόλος βοηθού'), technique: 'must-should-could', members: graded.slice(0, third) },
+            { id: 'core', label: tr('Core', 'Κύρια ομάδα'), hint: tr('The main task with a sentence frame', 'Η βασική άσκηση με έτοιμη αρχή πρότασης'), technique: 'sentence-frames', members: graded.slice(third, graded.length - third) },
+            { id: 'support', label: tr('Support', 'Στήριξη'), hint: tr('Pre-taught words and chunked steps, with you nearby', 'Λέξεις από πριν και μικρά βήματα, με εσένα κοντά'), technique: 'chunk-task', members: graded.slice(graded.length - third) }
         ].map((c) => ({ ...c, members: c.members.map((r) => ({ id: r.id, first: r.first, avg: r.papers.avg })) }));
     }
 
@@ -1035,7 +1085,7 @@ function planNextLesson(readings, classReading) {
             const members = c.open.filter((x) => !grouped.has(x.id)).slice(0, 5);
             if (members.length < 2) return null;
             members.forEach((x) => grouped.add(x.id));
-            return { id: c.id, label: c.label, icon: c.icon, technique: c.techniques[0] || null, members: members.map((x) => ({ id: x.id, first: x.first, quote: x.quote })) };
+            return { id: c.id, label: c.label, icon: c.icon, technique: c.techniques[0] || null, slip: sharedSlip(readings, members, c.id), members: members.map((x) => ({ id: x.id, first: x.first, quote: x.quote })) };
         })
         .filter(Boolean)
         .slice(0, 3);
@@ -1067,14 +1117,14 @@ function planNextLesson(readings, classReading) {
         const h = matched.get(r.id) || helpers.find((x) => !usedHelpers.has(x.id) && !clash(x.id, r.id));
         if (!h) return;
         usedHelpers.add(h.id);
-        const why = warmWith(h.id, r.id) ? 'Already good together'
-            : h.chronicle?.strengths.find((t) => ['helper', 'leader', 'eager'].includes(t.id))?.theme.label || 'Strong and steady';
+        const why = warmWith(h.id, r.id) ? tr('Already good together', 'Τα πάνε ήδη καλά μαζί')
+            : labelOf(h.chronicle?.strengths.find((t) => ['helper', 'leader', 'eager'].includes(t.id))?.theme) || tr('Strong and steady', 'Δύναμη και σταθερότητα');
         buddies.push({ helper: { id: h.id, first: h.first, why },
             child: { id: r.id, first: r.first, need } });
     });
 
     const keepApart = ch.friction.slice(0, 4).map((p) => ({ a: { id: p.a, first: p.aFirst }, b: { id: p.b, first: p.bFirst }, notes: p.friction }));
-    const hooks = ch.interests.slice(0, 3).map((i) => ({ id: i.id, label: i.label, icon: i.icon, words: (i.words || []).slice(0, 5), children: i.children.map((c) => c.first) }));
+    const hooks = ch.interests.slice(0, 3).map((i) => ({ id: i.id, label: labelOf(i), icon: i.icon, words: (i.words || []).slice(0, 5), children: i.children.map((c) => c.first) }));
 
     const classMove = classReading.insights.find((i) => i.tone === 'warn' || i.tone === 'idea');
     return {
@@ -1102,7 +1152,7 @@ export function fingerprintOf(readings, classReading) {
 }
 
 /**
- * The compact class brief the Almanac's AI reads: numbers, signals and the THEMES of the teacher's
+ * The compact class brief the Oracle's AI reads: numbers, signals and the THEMES of the teacher's
  * notes (labels such as "spelling (worry)"), never the private note text itself.
  */
 const AI_PRIVATE = new Set(['home', 'support', 'worry', 'newcomer', 'selftalk']);
@@ -1132,12 +1182,14 @@ export function almanacBrief(green, { className = '', level = '' } = {}) {
     }
     const packets = [...new Set([...c.insights.flatMap((i) => i.techniques), ...(ch?.clusters || []).flatMap((x) => x.techniques.slice(0, 1))])]
         .map((id) => getTechnique(id)?.title).filter(Boolean).slice(0, 10);
-    if (packets.length) lines.push(`Seed packets (techniques) the app already suggests, which you may name: ${packets.join('; ')}.`);
+    if (packets.length) lines.push(`Teaching ideas the app already suggests, which you may name: ${packets.join('; ')}.`);
     const p = green.plan;
     const planLines = [];
-    if (p.focus.length) planLines.push(`tend first: ${p.focus.map((f) => f.first).join(', ')}`);
+    // A child whose note is bigger than a lesson is left out: the AI must not guess about them.
+    const first = p.focus.filter((f) => !f.private);
+    if (first.length) planLines.push(`needs you first: ${first.map((f) => f.first).join(', ')}`);
     if (p.spotlight.length) planLines.push(`catch shining (rarely starred): ${p.spotlight.map((x) => x.first).join(', ')}`);
-    if (p.noteGroups.length) planLines.push(`small groups from the notes: ${p.noteGroups.map((g) => `${g.label} (${g.members.map((m) => m.first).join(', ')})`).join('; ')}`);
+    if (p.noteGroups.length) planLines.push(`small groups from the notes: ${p.noteGroups.map((g) => `${g.label}${g.slip ? `, exactly: ${g.slip.label}` : ''} (${g.members.map((m) => m.first).join(', ')})`).join('; ')}`);
     if (p.buddies.length) planLines.push(`buddies: ${p.buddies.map((b) => `${b.helper.first} helps ${b.child.first}`).join('; ')}`);
     if (p.crews) planLines.push(`ability crews by papers: ${p.crews.map((cr) => `${cr.label} ${cr.members.map((m) => m.first).join(', ')}`).join('; ')}`);
     if (p.hooks.length) planLines.push(`lesson hooks (passions): ${p.hooks.map((h) => h.label).join(', ')}`);
@@ -1148,24 +1200,25 @@ export function almanacBrief(green, { className = '', level = '' } = {}) {
         const good = r.signals.filter((s) => s.kind === 'good').map((s) => s.id).join(', ');
         // Sensitive background (home, health, diagnoses) never goes to the AI, not even as a label.
         const themes = (r.chronicle?.themes || []).filter((t) => t.tone !== 'context' && t.theme && !AI_PRIVATE.has(t.id))
-            .map((t) => `${t.theme.label.toLowerCase()} (${t.tone === 'better' ? 'improving' : t.tone})`).slice(0, 4).join(', ');
+            .map((t) => `${t.theme.label.toLowerCase()} (${t.tone === 'better' ? 'improving' : t.tone})`).slice(0, 4)
+            .concat((r.chronicle?.facets || []).slice(0, 2).map((id) => `exact slip: ${facetText(id).label}`)).join(', ');
         lines.push(`- ${r.first}: ${PROFILES[r.profile].label}; ${r.stars.perLesson ?? '?'}★; ${r.papers.avg != null ? `${r.papers.avg}%` : 'no papers'}${r.topVirtue ? `; best virtue ${r.topVirtue.label}` : ''}${sig ? `; watch: ${sig}` : ''}${good ? `; good: ${good}` : ''}${themes ? `; notes: ${themes}` : ''}`);
     });
     return lines.join('\n');
 }
 
 export const ALMANAC_COUNSELS = [
-    { id: 'week', label: 'This week, lesson by lesson', icon: 'fa-calendar-week', hint: 'Two lessons planned around this class',
+    { id: 'week', label: 'This week, lesson by lesson', labelEl: 'Αυτή η εβδομάδα, μάθημα μάθημα', icon: 'fa-calendar-week', hint: 'Two lessons planned around this class', hintEl: 'Δύο μαθήματα κομμένα στα μέτρα της τάξης',
         task: 'Plan the next two lessons for this class. Use "### Lesson 1" and "### Lesson 2". Under each: "**Warm-up**" (one activity, 5 minutes, tied to a shared theme or passion), "**Main move**" (one whole-class technique that answers the strongest class signal, with how to run it), "**Who to watch**" (2-3 named children and exactly what to do with each, taken from the plan), "**Close**" (a 3-minute check of learning). End with "### Why this plan" in two bullets that name the data it rests on.' },
-    { id: 'groups', label: 'Groups, pairs and seating', icon: 'fa-people-group', hint: 'Who works with whom, and why',
+    { id: 'groups', label: 'Groups, pairs and seating', labelEl: 'Ομάδες, ζευγάρια και θέσεις', icon: 'fa-people-group', hint: 'Who works with whom, and why', hintEl: 'Ποιος με ποιον, και γιατί',
         task: 'Advise on temporary activity groups and seating for the next weeks (guilds are permanent and must never be changed or mentioned as changeable). Use "### Pairs" (bullets: two names and a one-line reason), "### Small groups" (3-4 groups, a role for each child and what the group practises), "### Seating" (3 bullets, respecting the keep-apart pairs) and "### One routine for everyone" (one routine that removes a shared worry from the notes).' },
-    { id: 'coach', label: 'Coach me', icon: 'fa-chalkboard-user', hint: 'Honest coaching on how this class is taught',
+    { id: 'coach', label: 'Coach me', labelEl: 'Συμβούλεψέ με', icon: 'fa-chalkboard-user', hint: 'Honest coaching on how this class is taught', hintEl: 'Ειλικρινείς συμβουλές για το μάθημά σου',
         task: 'Act as a warm but honest teaching coach. Use "### What is working" (2-3 bullets with evidence), "### Blind spots" (2-3 bullets: who gets noticed and who does not, what the notes keep returning to without a plan, any mismatch between notes and numbers), "### Try this week" (3 concrete moves, each with how to know it worked) and "### A thought to keep" (one sentence).' },
-    { id: 'parents', label: 'Letter to the families', icon: 'fa-envelope-open-text', hint: 'A warm whole-class update',
+    { id: 'parents', label: 'Letter to the families', labelEl: 'Γράμμα στις οικογένειες', icon: 'fa-envelope-open-text', hint: 'A warm whole-class update', hintEl: 'Τα ζεστά νέα όλης της τάξης',
         task: 'Write a short, warm letter to the families of this class: what the class is good at, what we are working on together, and two simple ways families can help at home (in Greece, with little English at home). Never name or single out any child, never quote individual numbers, never mention anything private. About 150 words, plain paragraphs, no headings. Sign off as "Your English teacher".' }
 ];
 
-export const ALMANAC_SYSTEM_PROMPT = 'You are a wise, experienced primary ESL teacher, mentor and school counsellor in Greece, coaching a colleague who teaches English to Greek children through a gamified class quest (stars for the virtues Teamwork, Creativity, Respect and Focus; test and dictation papers; permanent guilds that must never be changed). You read a summary of ONE WHOLE CLASS: numbers, signals, the themes of the teacher\'s private notes and the plan the app already made for the next lesson. Your advice is for the whole class: routines, groupings, the climate of the room, differentiation and how the teacher notices children; named children appear only where the plan calls for them, and one child\'s full picture belongs to that child\'s own Oracle, so do not write individual profiles. Ground every suggestion in the data you were given and say briefly which part. Prefer proven classroom practice (retrieval practice, scaffolding and sentence frames, think-pair-share, choral and pair rehearsal before speaking, specific praise, restorative conversations, predictable routines, warm relationships). Be practical, warm and specific; something the teacher can use in the very next lesson. Use the children\'s first names exactly as given. Never invent data, never diagnose, never mention home or health matters. Markdown: "###" headings, short bullets, **bold** sparingly. Growth profiles in the summary: In full bloom (high effort and good papers), Reaching for light (trying hard, papers low: scaffolds, not pressure), Hidden roots (good papers, few stars: capable but rarely noticed), Wild growth (few stars and notes that describe restless, loud or rough behaviour: structure, a job and movement, not more warnings), Needs tending (low effort and low papers), Steady growth, Just planted (too few records). Evidence-based moves to prefer for behaviour: the Good Behaviour Game (team game with two rules), behaviour-specific praise, saying the expectation just before a tricky moment (precorrection), giving lively children a real job, daily goal cards for the few who need more, restorative chats after incidents.';
+export const ALMANAC_SYSTEM_PROMPT = 'You are a wise, experienced primary ESL teacher, mentor and school counsellor in Greece, coaching a colleague who teaches English to Greek children through a gamified class quest (stars for the virtues Teamwork, Creativity, Respect and Focus; test and dictation papers; permanent guilds that must never be changed). You read a summary of ONE WHOLE CLASS: numbers, signals, the themes of the teacher\'s private notes and the plan the app already made for the next lesson. Your advice is for the whole class: routines, groupings, the climate of the room, differentiation and how the teacher notices children; named children appear only where the plan calls for them, and one child\'s full picture belongs to that child\'s own Oracle, so do not write individual profiles. Ground every suggestion in the data you were given and say briefly which part. Prefer proven classroom practice (retrieval practice, scaffolding and sentence frames, think-pair-share, choral and pair rehearsal before speaking, specific praise, restorative conversations, predictable routines, warm relationships). Be practical, warm and specific; something the teacher can use in the very next lesson. Use the children\'s first names exactly as given. Never invent data, never diagnose, never mention home or health matters. Markdown: "###" headings, short bullets, **bold** sparingly. Growth profiles in the summary (each child is a lantern): Shining bright (high effort and good papers), Reaching higher (trying hard, papers low: scaffolds, not pressure), Hidden light (good papers, few stars: capable but rarely noticed), Wild sparks (few stars and notes that describe restless, loud or rough behaviour: structure, a job and movement, not more warnings), Needs warmth (low effort and low papers), Steady flame, Just lit (too few records). Where the summary names an exact language slip, teach that point with a model sentence. Greek speakers have /θ/ and /ð/ already; what is hard for them is /ʃ/, /tʃ/, short against long vowels, articles, the third-person -s, do/does and spelling that does not follow the sound. Evidence-based moves to prefer for behaviour: the Good Behaviour Game (team game with two rules), behaviour-specific praise, saying the expectation just before a tricky moment (precorrection), giving lively children a real job, daily goal cards for the few who need more, restorative chats after incidents.';
 
 /** A free question about the whole class, answered from the same brief. */
 export function almanacQuestionTask(question) {
@@ -1185,36 +1238,36 @@ export function classRoleOf(green, studentId) {
     const p = green.plan;
     const c = green.classReading;
     const roles = [];
-    const add = (id, icon, label, text = '') => roles.push({ id, icon, label, text });
+    const add = (id, icon, label, text = '', isPrivate = false) => roles.push({ id, icon, label, text, private: isPrivate });
     const is = (x) => x && x.id === studentId;
 
     const focus = p.focus.find(is);
-    if (focus) add('focus', 'fa-hand-holding-droplet', 'Tend first next lesson', focus.action);
+    if (focus) add('focus', 'fa-heart', tr('Needs you first next lesson', 'Σε χρειάζεται πρώτο στο επόμενο μάθημα'), focus.action, focus.private);
     const follow = p.followUps.find(is);
-    if (follow) add('follow', 'fa-reply', 'Follow up a note', `${follow.label} · written ${follow.daysAgo} days ago`);
+    if (follow) add('follow', 'fa-reply', tr('Follow up a note', 'Δες ξανά μια σημείωση'), `${follow.label} · ${tr(`written ${follow.daysAgo} days ago`, `πριν από ${follow.daysAgo} μέρες`)}`);
     const shine = p.spotlight.find(is);
-    if (shine) add('shine', 'fa-sun', 'Catch them shining', shine.lessonsWithoutStar ? `${plural(shine.lessonsWithoutStar, 'lesson')} since a star` : 'quiet lately');
+    if (shine) add('shine', 'fa-sun', tr('Catch them shining', 'Βρες τη στιγμή που λάμπει'), shine.lessonsWithoutStar ? tr(`${plural(shine.lessonsWithoutStar, 'lesson')} since a star`, `${lessonsEl(shine.lessonsWithoutStar)} χωρίς αστέρι`) : tr('quiet lately', 'ησυχία τελευταία'));
     const welcome = p.welcome.find(is);
-    if (welcome) add('welcome', 'fa-door-open', 'Welcome back', welcome.streak > 1 ? `missed ${welcome.streak} lessons` : 'missed last lesson');
+    if (welcome) add('welcome', 'fa-door-open', tr('Welcome back', 'Καλωσόρισμα'), welcome.streak > 1 ? tr(`missed ${welcome.streak} lessons`, `έλειψε ${welcome.streak} μαθήματα`) : tr('missed last lesson', 'έλειπε στο προηγούμενο'));
     const catchUp = p.catchUps.find(is);
-    if (catchUp) add('catch-up', 'fa-file-circle-question', 'Catch-up paper', catchUp.papers.slice(0, 2).join(', '));
+    if (catchUp) add('catch-up', 'fa-file-circle-question', tr('Catch-up paper', 'Γραπτό που λείπει'), catchUp.papers.slice(0, 2).join(', '));
     p.noteGroups.forEach((g) => {
         if (!g.members.some(is)) return;
-        add('group', g.icon || 'fa-people-group', `${g.label} group`, `with ${g.members.filter((m) => !is(m)).map((m) => m.first).join(', ')}`);
+        add('group', g.icon || 'fa-people-group', tr(`${g.label} group`, `Ομάδα: ${inSentence(g.label)}`), `${tr('with', 'με')} ${g.members.filter((m) => !is(m)).map((m) => m.first).join(', ')}`);
     });
     p.buddies.forEach((b) => {
-        if (is(b.child)) add('buddy', 'fa-hands-holding-child', `Buddy: ${b.helper.first}`, b.helper.why);
-        if (is(b.helper)) add('helper', 'fa-hands-holding-child', `Buddy for ${b.child.first}`, 'a helper role');
+        if (is(b.child)) add('buddy', 'fa-hands-holding-child', tr(`Buddy: ${b.helper.first}`, `Ζευγάρι-βοηθός: ${b.helper.first}`), b.helper.why);
+        if (is(b.helper)) add('helper', 'fa-hands-holding-child', tr(`Buddy for ${b.child.first}`, `Βοηθός για: ${b.child.first}`), tr('a helper role', 'ρόλος βοηθού'));
     });
     p.keepApart.forEach((k) => {
-        if (is(k.a)) add('apart', 'fa-arrows-left-right', `Keep apart from ${k.b.first}`, 'in pairs and seating');
-        if (is(k.b)) add('apart', 'fa-arrows-left-right', `Keep apart from ${k.a.first}`, 'in pairs and seating');
+        if (is(k.a)) add('apart', 'fa-arrows-left-right', tr(`Keep apart from ${k.b.first}`, `Χωριστά από: ${k.b.first}`), tr('in pairs and seating', 'στα ζευγάρια και στις θέσεις'));
+        if (is(k.b)) add('apart', 'fa-arrows-left-right', tr(`Keep apart from ${k.a.first}`, `Χωριστά από: ${k.a.first}`), tr('in pairs and seating', 'στα ζευγάρια και στις θέσεις'));
     });
     const pair = (p.pairs || []).find((g) => g.some(is));
-    if (pair) add('partner', 'fa-user-group', `Partner: ${pair.filter((m) => !is(m)).map((m) => m.first).join(' & ')}`, 'mixed-ability pair work');
+    if (pair) add('partner', 'fa-user-group', `${tr('Partner', 'Ζευγάρι')}: ${pair.filter((m) => !is(m)).map((m) => m.first).join(' & ')}`, tr('mixed-ability pair work', 'δουλειά σε ζευγάρια διαφορετικού επιπέδου'));
     const crew = (p.crews || []).find((cr) => cr.members.some(is));
-    if (crew) add('crew', 'fa-layer-group', `${crew.label} crew`, crew.hint);
-    p.hooks.filter((h) => r.chronicle?.interests.includes(h.id)).forEach((h) => add('hook', 'fa-heart', `Lesson hook: ${h.label}`, `shared with ${h.children.filter((n) => n !== r.first).join(', ') || 'the class'}`));
+    if (crew) add('crew', 'fa-layer-group', tr(`${crew.label} crew`, `Ομάδα: ${inSentence(crew.label)}`), crew.hint);
+    p.hooks.filter((h) => r.chronicle?.interests.includes(h.id)).forEach((h) => add('hook', 'fa-heart', `${tr('Lesson hook', 'Ιδέα για το μάθημα')}: ${h.label}`, `${tr('shared with', 'μαζί με')} ${h.children.filter((n) => n !== r.first).join(', ') || tr('the class', 'την τάξη')}`));
 
     // Class themes this child is part of (the same worry or strength in two or more children)
     const shared = (c.chronicle?.clusters || []).map((cl) => {
@@ -1252,33 +1305,40 @@ export function classRoleOf(green, studentId) {
 /** A short plain-text version for the Oracle's AI brief (no note text, first names only). */
 export function classRoleBrief(role) {
     if (!role) return '';
-    const lines = [`IN THE CLASS (from the Class Greenhouse, ${role.classSize} children): growth profile "${role.profileLabel}" (${role.meaning})${role.why ? `; why: ${role.why}` : ''}`];
+    const lines = [`IN THE CLASS (from the Class Chronicle, ${role.classSize} children): growth profile "${role.profileLabel}" (${role.meaning})${role.why ? `; why: ${role.why}` : ''}`];
     const n = role.numbers;
     const bits = [];
     if (n.starsPerLesson != null) bits.push(`${n.starsPerLesson} stars a lesson${n.classStarsPerLesson != null ? ` (class ${n.classStarsPerLesson})` : ''}`);
     if (n.papersVsClass != null) bits.push(`papers ${n.papersVsClass > 0 ? '+' : ''}${n.papersVsClass} points vs the class`);
     if (n.attendance != null) bits.push(`${n.attendance}% attendance`);
     if (bits.length) lines.push(`- ${bits.join('; ')}`);
-    if (role.roles.length) lines.push(`- Next lesson the class plan already has: ${role.roles.map((x) => `${x.label}${x.text ? ` (${x.text})` : ''}`).join('; ')}`);
+    const planned = role.roles.filter((x) => !x.private);
+    if (planned.length) lines.push(`- Next lesson the class plan already has: ${planned.map((x) => `${x.label}${x.text ? ` (${x.text})` : ''}`).join('; ')}`);
     if (role.shared.length) lines.push(`- Shares these themes with classmates: ${role.shared.map((s) => `${s.label} (with ${s.others.slice(0, 4).join(', ')})`).join('; ')}`);
     return lines.join('\n');
 }
 
-/** One sentence about the whole class, for the top of the Greenhouse. */
+/** The children to look after first, at most six: the first rope and the headline tell the same number. */
+export const needYouFirst = (students) => students.filter((r) => r.signals.some((s) => s.sev >= 2)).slice(0, 6);
+
+/** One sentence about the whole class, for the top of the Class Chronicle. */
 export function classHeadline(green) {
     const c = green.classReading;
-    if (!c.size) return 'No heroes in this class yet.';
-    if (green.lessons.all < 3) return `Still filling: only ${plural(green.lessons.all, 'lesson')} with records in the last six weeks.`;
+    if (!c.size) return tr('No heroes in this class yet.', 'Δεν υπάρχουν ακόμη ήρωες σε αυτή την τάξη.');
+    if (green.lessons.all < 3) return tr(`The first lanterns are being lit: only ${plural(green.lessons.all, 'lesson')} with records in the last six weeks.`, `Ανάβουν τα πρώτα φανάρια: μόνο ${lessonsEl(green.lessons.all)} με στοιχεία τις τελευταίες έξι εβδομάδες.`);
     const parts = [];
-    const need = green.plan.focus.length;
-    parts.push(need ? `${plural(need, 'child', 'children')} need${need === 1 ? 's' : ''} you first` : 'nobody urgent');
+    const need = needYouFirst(green.students).length;
+    parts.push(need ? tr(`${plural(need, 'child', 'children')} need${need === 1 ? 's' : ''} you first`, need === 1 ? '1 παιδί σε χρειάζεται πρώτο' : `${need} παιδιά σε χρειάζονται πρώτα`) : tr('nobody urgent', 'τίποτα επείγον'));
     const warn = c.insights.find((i) => i.tone === 'warn' && i.source !== 'notes');
-    if (warn) parts.push(warn.title.toLowerCase());
+    if (warn) parts.push(inSentence(warn.title));
     const shared = (c.chronicle?.clusters || []).filter((cl) => cl.kind !== 'context' && cl.kind !== 'strength' && cl.open.length >= 2)
         .sort((a, b) => b.open.length - a.open.length)[0];
-    if (shared) parts.push(`${shared.label.toLowerCase()} is the shared worry in your notes`);
+    if (shared) parts.push(tr(`${inSentence(shared.label)} is the shared worry in your notes`, `κοινή ανησυχία: ${inSentence(shared.label)}`));
     const good = c.insights.find((i) => i.tone === 'good' && i.id !== 'healthy');
-    if (good) parts.push(good.title.toLowerCase());
-    const mood = c.health == null ? 'This class' : c.health >= 75 ? 'A thriving class' : c.health >= 55 ? 'A growing class' : c.health >= 40 ? 'A class that needs some care' : 'A class that needs tending';
+    if (good) parts.push(inSentence(good.title));
+    const mood = c.health == null ? tr('This class', 'Η τάξη')
+        : c.health >= 75 ? tr('A class shining bright', 'Μια τάξη που λάμπει')
+            : c.health >= 55 ? tr('A class on its way up', 'Μια τάξη που ανεβαίνει')
+                : c.health >= 40 ? tr('A class that needs some care', 'Μια τάξη που θέλει λίγη φροντίδα') : tr('A class that needs warmth', 'Μια τάξη που θέλει ζεστασιά');
     return `${mood}: ${parts.join('; ')}.`;
 }

@@ -1,5 +1,5 @@
 // features/noteLexicon.mjs
-// The pedagogical lexicon behind the Hero's Chronicle reader and the Class Greenhouse:
+// The pedagogical lexicon behind the Hero's Chronicle reader and the Class Chronicle:
 // what a teacher of young English learners in Greece writes about a child, in Greek, in
 // English or in Greeklish, sorted into themes a teacher can act on.
 //
@@ -21,7 +21,7 @@
 //   kind       'worry' (a concern by default), 'learning' (a skill: worry or strength by tone),
 //              'strength' (good by default), 'context' (private background, never a judgement)
 //   sev        how strongly an open worry pulls the teacher's attention (1-2)
-//   group      the old grouping the Greenhouse engine reasons with (behaviour, habits,
+//   group      the old grouping the Class Chronicle engine reasons with (behaviour, habits,
 //              wellbeing, learning, strength)
 //   domain     the column it is shown in (NOTE_DOMAINS)
 //   en / gr    wording that names the theme: English regex fragments run on the folded
@@ -63,7 +63,7 @@ export const LEXICON_THEMES = [
         reframe: 'Has plenty to say: give the talk a channel (pair rehearsal, a speaking role).',
         examples: [['He keeps talking during the lesson.', 'worry', 'Behavior'], ['Μιλάει συνέχεια με τον διπλανό του.', 'worry'], ['Ενοχλεί τους συμμαθητές του την ώρα του μαθήματος.', 'worry'], ['Less chatty this week, waits for her turn.', 'better']] },
 
-    { id: 'energetic', kind: 'worry', sev: 1, group: 'behaviour', domain: 'behaviour', label: 'Lively, hard to settle', labelEl: 'Ζωηρός, δύσκολα ηρεμεί', icon: 'fa-bolt',
+    { id: 'energetic', kind: 'worry', sev: 1, group: 'behaviour', domain: 'behaviour', label: 'Lively, hard to settle', labelEl: 'Ζωηράδα, δύσκολα ηρεμεί', icon: 'fa-bolt',
         en: ['hyper\\b', 'hyperactive', 'lively', 'boisterous', 'rowdy', 'unruly', 'naughty', 'restless', 'full of (energy|beans|beanz)', 'bundle of energy', 'too much energy', '(can\'?t|cannot|won\'?t|doesn\'?t|does not) sit still',
             '(out of|leaves|left|gets out of) ' + P + ' (seat|chair|desk|place)', 'gets? up (all the time|constantly|again|from ' + P + ' (seat|chair))', 'walks? around the (class|room)', 'runs? around', 'running around', 'bounc(es|ing) (around|off)',
             'hard to settle', '(won\'?t|doesn\'?t|can\'?t) settle', 'over-?excited', 'wound up', 'climbing (on|the)', 'misbehav', 'mischie?vous', 'fidgety and loud'],
@@ -79,7 +79,7 @@ export const LEXICON_THEMES = [
         reframe: 'Energy is fuel: a job, movement and quick wins turn it into effort.',
         examples: [['Thiseas is ΠΟΛΥ ΖΩΗΡΟΣ', 'worry'], ['Πολύ ζωηρός, δεν κάθεται στη θέση του.', 'worry'], ['poly zwhros kai den kanei tis askhseis', 'worry'], ['Very lively and loud today.', 'worry'], ['Δεν είναι πια ζωηρός.', 'better'], ['Πολύ πιο ήσυχος σήμερα, κάθεται πλέον στη θέση του.', 'better']] },
 
-    { id: 'clowning', kind: 'worry', sev: 1, group: 'behaviour', domain: 'behaviour', label: 'Clowns for attention', labelEl: 'Κάνει τον καραγκιόζη', icon: 'fa-masks-theater',
+    { id: 'clowning', kind: 'worry', sev: 1, group: 'behaviour', domain: 'behaviour', label: 'Clowns for attention', labelEl: 'Κάνει αστεία για προσοχή', icon: 'fa-masks-theater',
         en: ['class clown', 'clown(s|ing)? (around|about)', '\\<clowning', 'silly', 'show(s|ing)? off', 'acts? up', 'acting up', 'plays? the fool', 'irrelevant (comments|remarks|jokes)', 'off-?topic (comments|remarks|jokes)', 'funny faces', 'pulls? faces', 'attention[- ]seeking', 'seeks? attention', 'wants? (all the )?attention', 'makes? (silly )?noises', 'giggl'],
         gr: ['καραγκιοζ', 'κανει τον (εξυπνο|αστειο|καραγκιοζη|κλοουν|μαγκα)', 'κανει (πλακες|πλακα|χαζομαρες|σαχλαμαρες|αστεια) (στο μαθημα|συνεχεια|ολη την ωρα)', 'χαζομαρ', 'σαχλαμαρ', 'σαχλ', 'ασχετα σχολια', 'ασχετες ερωτησ', 'τραβαει την προσοχη', 'θελει (την προσοχη|να τραβαει)', 'κανει φιγουρα', 'μορφασμ', 'γκριματσ', 'κανει θορυβους', 'γελαει (συνεχεια|στο μαθημα|χωρις λογο|ολη την ωρα)', 'χαχαν'],
         techniques: ['energy-job', 'specific-praise', 'expert-role'],
@@ -155,7 +155,7 @@ export const LEXICON_THEMES = [
         action: (n) => `Start ${n} on a task they can finish in five minutes, then raise it a step.`,
         examples: [['He is lazy and doesn\'t try.', 'worry'], ['Δεν δείχνει ενδιαφέρον, αδιαφορεί.', 'worry']] },
 
-    { id: 'careless', kind: 'worry', sev: 1, group: 'habits', domain: 'habits', label: 'Rushes, careless mistakes', labelEl: 'Βιαστικός, απρόσεκτα λάθη', icon: 'fa-person-running',
+    { id: 'careless', kind: 'worry', sev: 1, group: 'habits', domain: 'habits', label: 'Rushes, careless mistakes', labelEl: 'Βιασύνη, απρόσεκτα λάθη', icon: 'fa-person-running',
         en: ['careless', 'rush(es|ed|ing)? (through|the|' + P + ')', 'in a (hurry|rush)', 'hurries', 'sloppy', 'messy (work|writing|handwriting)', 'doesn\'?t check ' + P + ' work', 'silly mistakes', 'without checking', 'wants? to finish first'],
         gr: ['βιαζεται', 'βιαστικ', 'απροσεκτ', 'απροσεξ', 'τσαπατσουλ', 'προχειρα (γραμμεν|δουλεμεν|φτιαγμεν)', 'γραφει προχειρα', 'προχειροδουλ', 'δεν ελεγχει', 'χωρις να (ελεγξει|κοιταξει)', 'λαθη (απο )?απροσεξ', 'θελει να τελειωσει πρωτ', 'ανορθογραφα απο βιασυνη'],
         good: { en: ['more careful', 'checks? ' + P + ' work', 'takes? ' + P + ' time'], gr: ['ελεγχει (πλεον|πια) (τα|την|τις)', 'δεν βιαζεται (πια|πλεον)'] },
@@ -163,7 +163,7 @@ export const LEXICON_THEMES = [
         action: (n) => `Before ${n} hands in, ask for one "check stop": find and fix one mistake on their own.`,
         examples: [['Rushes through the exercises, lots of careless mistakes.', 'worry'], ['Είναι βιαστικός και τσαπατσούλης.', 'worry']] },
 
-    { id: 'organisation', kind: 'worry', sev: 1, group: 'habits', domain: 'habits', label: 'Disorganised', labelEl: 'Ανοργάνωτος', icon: 'fa-box-archive',
+    { id: 'organisation', kind: 'worry', sev: 1, group: 'habits', domain: 'habits', label: 'Disorganised', labelEl: 'Δυσκολία στην οργάνωση', icon: 'fa-box-archive',
         en: ['disorgani[sz]ed', 'unorgani[sz]ed', 'loses? ' + P + ' (things|stuff|papers|worksheets|handouts|copybook)', 'lost ' + P + ' (worksheet|copybook|notebook|handout)', 'messy (desk|bag|folder|copybook|notebook)', 'can\'?t find ' + P, 'forgets? (which|what) (page|exercise|homework)'],
         gr: ['ανοργανωτ', 'ακαταστατ', 'χανει (τα πραγματα|τις φωτοτυπ|τα φυλλα|το τετραδ|τα χαρτια)', 'εχασε (τη φωτοτυπ|το φυλλο|το τετραδ)', 'δεν βρισκει (το|τα|τη|την) ', 'σκορπια', 'μπερδευει τις σελιδ', 'δεν ξερει ποια (ασκηση|σελιδα)', 'αδυνατει να μαζεψει', 'δεν μαζευει τα πραγματα'],
         good: { en: ['more organi[sz]ed', 'tidier'], gr: ['πιο (οργανωμεν|τακτοποιημεν)'] },
@@ -205,7 +205,7 @@ export const LEXICON_THEMES = [
         reframe: 'Wants to lead: teach it as a job with rules.',
         examples: [['Θέλει να διατάζει τους άλλους στην ομάδα.', 'worry'], ['Very bossy in group work.', 'worry']] },
 
-    { id: 'isolated', kind: 'worry', sev: 2, group: 'wellbeing', domain: 'feelings', label: 'Alone or left out', labelEl: 'Μόνος, απομονωμένος', icon: 'fa-user',
+    { id: 'isolated', kind: 'worry', sev: 2, group: 'wellbeing', domain: 'feelings', label: 'Alone or left out', labelEl: 'Μοναξιά, μένει απ\' έξω', icon: 'fa-user',
         en: ['plays? alone', 'on ' + P + ' own at break', 'left out', 'no friends', 'hasn\'?t (got|made) (any )?friends', 'isolated', 'lonely', 'keeps? to ' + S + 'sel(f|ves)', 'withdrawn', 'excluded', 'nobody (plays|sits|wants to)', '(others|classmates|the class) (don\'?t|won\'?t) (play|sit|work) with'],
         gr: ['παιζει μον', 'μονος του στο', 'μονη της στο', 'απομονων', 'απομονωμεν', 'δεν εχει φιλ', 'δεν κανει (παρεα|φιλ)', 'μοναχικ', 'δεν (τον|την) (παιζουν|θελουν)', '(τον|την) αποκλειουν', 'αποφευγει (τους αλλους|τα αλλα παιδια|τις κοινωνικ)', 'αργει να εξοικειωθ', 'δεν ανταποκρινεται (στους|στα)'],
         good: { en: ['made (a )?(new )?friends?', 'plays? with (the others|everyone|classmates) now'], gr: ['εκανε (καινουργι|νεους )?φιλ', 'παιζει (πλεον|πια) με'] },
@@ -213,7 +213,7 @@ export const LEXICON_THEMES = [
         action: (n) => `Plan ${n}'s partner for pair work (a kind one) instead of "find a partner".`,
         examples: [['Παίζει μόνος του στο διάλειμμα.', 'worry'], ['Seems lonely, plays alone at break.', 'worry']] },
 
-    { id: 'shy', kind: 'worry', sev: 1, group: 'wellbeing', domain: 'feelings', label: 'Shy to speak', labelEl: 'Ντροπαλός', icon: 'fa-user-secret',
+    { id: 'shy', kind: 'worry', sev: 1, group: 'wellbeing', domain: 'feelings', label: 'Shy to speak', labelEl: 'Ντρέπεται να μιλήσει', icon: 'fa-user-secret',
         en: ['\\<shy', 'timid', 'very quiet', 'too quiet', 'hardly (speaks|talks)', 'doesn\'?t (speak|talk|participate)', 'rarely (speaks|participates|answers)', 'reserved', 'hesitant', 'doesn\'?t raise ' + P + ' hand', 'speaks? (very )?(quietly|softly)', 'silent in (class|lessons)', 'afraid to speak'],
         gr: ['ντροπαλ', 'ντρεπεται', 'σιωπηλ', 'διστακτικ', 'δεν μιλα', 'δεν συμμετεχει', 'κλειστο παιδι', 'κλειστη', 'συνεσταλμ', 'αποφευγει να μιλ', 'δεν σηκωνει (το )?χερι', 'μιλαει (πολυ )?σιγα', 'δεν ανοιγεται', 'φοβαται να μιλησει', 'δεν απανταει'],
         good: { en: ['more confident', 'speaks (more|up)', 'less shy', 'participates more', 'raises? ' + P + ' hand', 'opened up', 'is opening up'],
@@ -246,7 +246,7 @@ export const LEXICON_THEMES = [
         action: (n) => `Start ${n} on a task they can finish, and offer a calm minute before it boils over.`,
         examples: [['Θυμώνει εύκολα και χάνει την ψυχραιμία του.', 'worry'], ['Had a tantrum when he lost the game.', 'worry']] },
 
-    { id: 'tired', kind: 'worry', sev: 1, group: 'wellbeing', domain: 'feelings', label: 'Tired in lessons', labelEl: 'Κουρασμένος', icon: 'fa-bed',
+    { id: 'tired', kind: 'worry', sev: 1, group: 'wellbeing', domain: 'feelings', label: 'Tired in lessons', labelEl: 'Κούραση στο μάθημα', icon: 'fa-bed',
         en: ['tired', 'sleepy', 'exhausted', 'yawn', 'falls? asleep', 'no energy'],
         gr: ['κουρασμεν', 'κουραση', 'νυσταζ', 'νυσταγμεν', 'νυστα', 'κοιμαται', 'χασμουρ'],
         good: { en: ['more (awake|alert|energetic)'], gr: ['πιο ξεκουραστ'] },
@@ -255,7 +255,7 @@ export const LEXICON_THEMES = [
         examples: [['Ήταν κουρασμένος σήμερα.', 'worry'], ['Very tired, yawning all lesson.', 'worry']] },
 
     // ---------------------------------------------------------------- Background (private)
-    { id: 'newcomer', kind: 'context', sev: 1, group: 'wellbeing', domain: 'background', label: 'New to the class', labelEl: 'Νέος στην τάξη', icon: 'fa-door-open',
+    { id: 'newcomer', kind: 'context', sev: 1, group: 'wellbeing', domain: 'background', label: 'New to the class', labelEl: 'Νέο παιδί στην τάξη', icon: 'fa-door-open',
         en: ['new (student|pupil|to the class|to our class|this year|to the school)', 'just joined', 'joined (us|the class)'],
         gr: ['νεος μαθητ', 'νεα μαθητρ', 'καινουργι(ος|α) (μαθητ|στην ταξη)', 'ηρθε φετος', 'μετεγγραφ', 'νεο παιδι στην ταξη', 'μολις ηρθε'],
         techniques: ['buddy', 'welcome-back'],
@@ -325,7 +325,7 @@ export const LEXICON_THEMES = [
         action: (n) => `Ask ${n} two words from the word wall at the start.`,
         examples: [['Has a rich vocabulary, very good!', 'strength'], ['Δεν θυμάται τις λέξεις.', 'worry']] },
 
-    { id: 'listening', kind: 'learning', sev: 1, group: 'learning', domain: 'learning', label: 'Listening', labelEl: 'Κατανόηση προφορικού', icon: 'fa-headphones',
+    { id: 'listening', kind: 'learning', sev: 1, group: 'learning', domain: 'learning', label: 'Understanding', labelEl: 'Κατανόηση', icon: 'fa-headphones',
         en: ['listening', 'understand(s|ing)? (instructions|what)', 'doesn\'?t understand', 'didn\'?t understand', 'needs? (instructions|everything) (in greek|translated)'],
         gr: ['ακουστικ', 'καταλαβαινει', 'δεν καταλαβ', 'κατανοησ', 'δεν καταλαβαινει τις οδηγι', 'θελει (να του|να της) τα (πω|λεω) στα ελληνικα'],
         techniques: ['listen-for-three', 'tpr-warmup'],
@@ -348,38 +348,38 @@ export const LEXICON_THEMES = [
         techniques: ['buddy', 'expert-role'],
         examples: [['Helps others with the new words.', 'strength'], ['Βοηθάει πάντα τους συμμαθητές της.', 'strength']] },
 
-    { id: 'polite', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Polite and respectful', labelEl: 'Ευγενικός', icon: 'fa-handshake', mirror: 'respect',
+    { id: 'polite', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Polite and respectful', labelEl: 'Ευγένεια', icon: 'fa-handshake', mirror: 'respect',
         en: ['polite', 'well-?mannered', 'respectful', 'good manners', 'says? (please|thank you)', 'courteous'],
         gr: ['ευγενικ', 'ευγενεια', 'με τροπους', 'σεβεται (τους|τον|την|τα|ολους)', 'λεει (ευχαριστω|παρακαλω)', 'σεβασμ\\p{L}* (στους|προς)'],
         techniques: ['specific-praise', 'expert-role'],
         examples: [['Πολύ ευγενικό παιδί.', 'strength'], ['Always polite and respectful.', 'strength']] },
 
-    { id: 'leader', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Natural leader', labelEl: 'Ηγετικός', icon: 'fa-flag',
+    { id: 'leader', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Natural leader', labelEl: 'Ηγετική στάση', icon: 'fa-flag',
         en: ['leader', 'leads? (the|' + P + ')', '\\<organis(es|ing) (the|' + P + ')', '\\<organiz(es|ing) (the|' + P + ')', 'takes? charge', 'responsible for the group'],
         gr: ['ηγετικ', 'οργανωνει (την|τους|το)', 'συντονιζ', 'αναλαμβανει (πρωτοβουλι|ρολο|την ομαδα)'],
         techniques: ['expert-role', 'numbered-heads'],
         examples: [['A natural leader in group work.', 'strength'], ['Συντονίζει την ομάδα του πολύ ωραία.', 'strength']] },
 
-    { id: 'creative', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Creative', labelEl: 'Δημιουργικός', icon: 'fa-palette',
+    { id: 'creative', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Creative', labelEl: 'Δημιουργικότητα', icon: 'fa-palette',
         en: ['creativ', 'imaginat', 'original ideas', 'artistic', 'inventive'], gr: ['δημιουργικ', 'φαντασια', 'ευρηματικ', 'πρωτοτυπ', 'καλλιτεχνικ'],
         techniques: ['creative-twist', 'draw-describe'],
         examples: [['Very creative story!', 'strength'], ['Έχει μεγάλη φαντασία.', 'strength']] },
 
-    { id: 'eager', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Eager to take part', labelEl: 'Πρόθυμος να συμμετέχει', icon: 'fa-hand-sparkles',
+    { id: 'eager', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Eager to take part', labelEl: 'Θέλει να συμμετέχει', icon: 'fa-hand-sparkles',
         en: ['eager', 'enthusias', 'participat(es|ed) (a lot|well|actively|enthusiastically)', 'always (ready|volunteers|raises)', 'volunteer', 'motivated', 'keen', 'lively (discussion|participation|contribution|interest)', 'loves? (english|the lessons|the class|coming)'],
         gr: ['ενθουσια', 'συμμετεχει (ενεργα|πολυ|με ορεξη|με ενθουσιασμο|παντα)', 'πρωτος να', 'πρωτη να', 'ορεξη', '\\<ενεργα', '\\<ενεργος', '\\<ενεργη', 'ζωηρ\\p{L}* (συμμετοχ|ενδιαφερ)', 'ζωηρο ενδιαφερ', 'λατρευει τα αγγλικα', 'του αρεσει πολυ το μαθημα', 'της αρεσει πολυ το μαθημα'],
         except: { en: [], gr: ['δεν εχει ορεξη', 'χωρις ορεξη'] },
         techniques: ['expert-role'],
         examples: [['ζωηρή συμμετοχή στο μάθημα', 'strength'], ['A lively discussion, she was very eager.', 'strength'], ['Συμμετέχει ενεργά.', 'strength']] },
 
-    { id: 'ahead', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Ahead, needs stretch', labelEl: 'Προχωρημένος, θέλει πρόκληση', icon: 'fa-rocket',
+    { id: 'ahead', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Ahead, needs stretch', labelEl: 'Προχωράει, θέλει πρόκληση', icon: 'fa-rocket',
         en: ['finishes? (early|first|quickly)', 'bored', 'too easy', 'gifted', 'advanced', 'very strong', 'top of the class', 'ahead of', 'needs? (more )?challenge', 'excellent level'],
         gr: ['τελειωνει (πρωτ|γρηγορ|νωρις)', 'βαριεται', 'πολυ ευκολ', 'προχωρημεν', 'ταλεντ', '\\<αριστος', '\\<αριστη', '\\<αριστα(?!\\p{L})', 'αριστουχ', 'χρειαζεται (περισσοτερη )?προκληση', 'πολυ δυνατ(ος|η) μαθητ'],
         except: { en: [], gr: ['βαριεται να'] },
         techniques: ['must-should-could', 'extension-question'],
         examples: [['Finishes early and gets bored, needs a challenge.', 'strength'], ['Τελειώνει πρώτος, θέλει πρόκληση.', 'strength']] },
 
-    { id: 'diligent', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Hard-working', labelEl: 'Επιμελής, εργατικός', icon: 'fa-medal', mirror: 'effort',
+    { id: 'diligent', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Hard-working', labelEl: 'Εργατικότητα', icon: 'fa-medal', mirror: 'effort',
         en: ['hard-?working', 'works? (very )?hard', 'diligent', 'conscientious', 'reliable', 'well-?prepared', 'always prepared', 'neat (work|copybook|handwriting)', 'tidy work', 'methodical', 'puts? in (a lot of |great )?effort', 'great effort', '\\<organi[sz]ed (worker|student|learner|and)'],
         gr: ['επιμελ', 'εργατικ', 'συνεπ(ης|ης|η|εια)', 'μεθοδικ', 'υπευθυν', 'προσπαθει πολυ', 'δουλευει (πολυ|σκληρα|συστηματικα)', 'προετοιμασμεν', 'καθαρο τετραδιο', 'ωραια γραμματα', 'φιλοτιμ', 'ευσυνειδητ', 'διαβαζει (παντα|ταχτικα|τακτικα|πολυ)'],
         techniques: ['specific-praise', 'postcard-home'],
@@ -397,7 +397,7 @@ export const LEXICON_THEMES = [
         techniques: ['specific-praise', 'growth-talk'],
         examples: [['Never gives up, keeps trying.', 'strength'], ['Δεν τα παρατάει ποτέ.', 'strength']] },
 
-    { id: 'attentive', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Attentive', labelEl: 'Προσεκτικός', icon: 'fa-bullseye', mirror: 'focus',
+    { id: 'attentive', kind: 'strength', group: 'strength', domain: 'strengths', label: 'Attentive', labelEl: 'Προσοχή στο μάθημα', icon: 'fa-bullseye', mirror: 'focus',
         en: ['attentive', 'listens? (carefully|well|attentively)', '(very|always) focused', 'careful worker', 'concentrates? (very )?well'],
         gr: ['προσεκτικ', 'συγκεντρωμεν', 'προσηλωμεν', 'ακουει προσεκτικα', 'παρακολουθει (με προσοχη|προσεκτικα)'],
         techniques: ['expert-role', 'extension-question'],

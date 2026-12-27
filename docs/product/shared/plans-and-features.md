@@ -6,7 +6,7 @@ The school’s plan is **Starter**, **Pro**, or **Elite**. The limits below are 
 
 Typical limits: **Starter** 3 teachers / 6 classes. **Pro** 6 teachers / 10 classes. **Elite** unlimited.
 
-**On every plan:** Award Stars, Team Quest, Hero’s Challenge, Ceremony of the Month, Quest Assignment and attendance tools, bounties, Mystic Market artifacts, Hero’s Boon, Teacher Boon, Projector Mode, the Hero’s Chronicle with the Oracle’s reading of your notes, and the Class Greenhouse (its AI pages, the Gardener’s Almanac and the Oracle’s counsels, are Elite).
+**On every plan:** Award Stars, Team Quest, Hero’s Challenge, Ceremony of the Month, Quest Assignment and attendance tools, bounties, Mystic Market artifacts, Hero’s Boon, Teacher Boon, Projector Mode, the Hero’s Chronicle with the Oracle’s reading of your notes, and the Class Chronicle (the pages the Oracle writes with AI are Elite).
 
 **From Pro:** Guild Hall (Wheel, Ledger, sorting quiz), Hero Path, Quest Calendar / Day Planner (including all five Special Quests), Scholar’s Scroll and Starfall / make-ups, full Adventure Log (manual diary, Hero of the Day, Hall of Heroes), Hero Campfire and Ember Oaths, Quest Remote (the phone as a Wand for the projector, Showdown Arena), Attendance Chronicle, Family Access, My Planning (class end dates), class grading override.
 

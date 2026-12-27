@@ -55,7 +55,7 @@ async function openSite(built) {
   const origin = `http://gcq.localhost:${server.address().port}`;
   // Nothing but this site can be reached. Not with context.route(): having every request stopped and let go again by the
   // test held up one reload in three for some 14 seconds.
-  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE gcq.localhost'] });
+  const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-software-rasterizer', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE gcq.localhost'] });
   return {
     origin,
     /** The same builds on a site of its own, at version 1. */

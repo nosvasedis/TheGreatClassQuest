@@ -225,15 +225,15 @@ export async function openAvatarMaker(studentId) {
     }
 }
 
-/** Class Forge: a different hero for every child of a class, saved together. */
-export async function openClassHeroes(classId) {
-    if (!requireEliteAI({ feature: 'Avatar Forge' })) return;
+/** Class Portrait: all the heroes of a class and their teacher on one picture. */
+export async function openClassPortrait(classId) {
+    if (!requireEliteAI({ feature: 'Class portrait' })) return;
     try {
-        const { openClassHeroesFor } = await import('./heroForge/openForge.js');
-        openClassHeroesFor(classId, { refresh: refreshVisibleStudentPortraits });
+        const room = await import('./classPortrait/openPortrait.js');
+        room.openClassPortrait(classId, { refresh: refreshVisibleStudentPortraits });
     } catch (error) {
-        console.error('The Class Forge could not open:', error);
-        showToast('The Class Forge could not open. Please try again.', 'error');
+        console.error('The class portrait could not open:', error);
+        showToast('The class portrait could not open. Please try again.', 'error');
     }
 }
 

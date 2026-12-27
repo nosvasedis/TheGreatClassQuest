@@ -1,4 +1,4 @@
-// features/heroForge/forgeRoom.mjs: the dressing room the Hero Maker, the Class Forge and the Mirror share: a silk
+// features/heroForge/forgeRoom.mjs: the dressing room the Hero Maker, the Class Portrait and the Mirror share: a silk
 // valance across the top, like the tabs' headers, and behind everything the soft light of the hero's own world.
 // Pure markup, and one small painter for the light (styles/hero_room.css).
 import { clothPath, hemPath, SWAGS } from '../../ui/tabs/valance.mjs';

@@ -148,7 +148,7 @@ Elite. Open it from **Portrait** in the album, or from the Passport. Every stude
 2. Change anything you like in the tabs: **Body, Hair, Eyes, Face, Clothes, Accessories, Honours, Magic, World, Voice**. Press the hero to see it move. The arrows undo and redo.
 3. **Save the hero.** The old portrait is kept: **Use the old portrait** brings it back.
 
-**Class heroes** (above the student album) gives a different hero to every child of the class at once. Press a child for another hero. A child who already has a portrait keeps it, unless you press **Give a hero**.
+**Class portrait** (above the student album) puts all the heroes of the class, their familiars and your own figure on one picture. Choose a place, a mood and a shape (wide, square or an A4 poster). Press a hero for another pose, or pull one onto another to change places. Then press **Take the photo** and save, print or share it. First names are off until you turn them on. A child without a hero wears a guest hero; **Give them these heroes** saves the guest heroes for the children who have no portrait at all.
 
 **Clothes that grow with the child.** A hero with a Hero Class wears the clothes of that class. At every level-up the clothes become richer, right there on the level-up screen. In **Clothes** a child can also go back to the clothes of any level already reached, or choose **My own clothes**.
 

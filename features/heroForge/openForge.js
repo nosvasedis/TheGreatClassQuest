@@ -7,7 +7,6 @@ import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { heroKey, normalizeHero, settleHero } from '../heroArt/recipe.mjs';
 import { wardrobeOf } from '../../functions/livingHero/boutique.mjs';
 import { treasuresOf } from '../../functions/livingHero/treasures.mjs';
-import { openClassForge } from './classForge.js';
 import { openHeroForge } from './forge.js';
 import { standingOf } from './heroFacts.mjs';
 
@@ -18,7 +17,7 @@ const scoreOf = (id) => (state.get('allStudentScores') || []).find((s) => s.id =
 const starsOf = (id) => Number(scoreOf(id)?.totalStars) || 0;
 const keep = (id, fields) => state.setAllStudents((state.get('allStudents') || []).map((s) => (s.id === id ? { ...s, ...fields } : s)));
 
-/** Saves a hero and its portrait for a student. Used by the Forge and the Class Forge. */
+/** Saves a hero and its portrait for a student. Used by the Forge and the Class Portrait. */
 export async function saveLivingHero(studentId, hero, imageDataUrl, seen = live(studentId)?.avatar || '') {
     let fields;
     try {
@@ -50,14 +49,6 @@ export async function saveLivingHero(studentId, hero, imageDataUrl, seen = live(
         }
     }
     keep(studentId, fields); void import('../../ui/core/heroMoments.js').then((m) => m.startHeroMoments()).catch(() => {});
-}
-
-/** Every child of one class, by name. */
-export function openClassHeroesFor(classId, { refresh }) {
-    const cls = (state.get('allTeachersClasses') || []).find((c) => c.id === classId); const students = (state.get('allStudents') || []).filter((s) => s.classId === classId).sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    if (!cls || !students.length) { showToast('Add your students first.', 'info'); return; }
-    const seen = new Map(students.map((s) => [s.id, s.avatar || '']));
-    openClassForge({ className: cls.name, students: students.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, standing: standingOf(s, scoreOf(s.id)), stars: starsOf(s.id), kept: s.livingHero || null })), save: (id, hero, picture) => saveLivingHero(id, hero, picture, seen.get(id)), closed: (saved) => { if (!saved) return; showToast(`${saved} hero${saved === 1 ? ' is' : 'es are'} ready.`, 'success'); void refresh?.(); } });
 }
 
 export async function openLivingHeroFor(student, { refresh, portraits, remove }) {

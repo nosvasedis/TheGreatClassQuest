@@ -38,7 +38,6 @@ if (view === 'one') {
     document.getElementById('ts-badge-name').textContent = document.getElementById('teacher-name-input').value = 'Ms. Papadaki'; document.getElementById('ts-badge-initials').textContent = 'PA'; if (q.has('has')) state.set('teacherHero', T.teacherRecord(T.GM_READY[Number(q.get('n') || 1)])); await (await import('./features/teacherHero/profile.js')).drawProfileFigure();
 } else if (view === 'master') {
     (await import('./features/teacherHero/maker.js')).openTeacherMaker({ name: 'Ms. Papadaki', figure: q.has('new') ? null : { look: more.look }, save: async (t, picture) => { window.__saved = [t.look, picture.length]; }, remove: async () => {}, failed: console.error }); if (q.get('page')) document.querySelector(`[data-tmk-page="${q.get('page')}"]`).click();
-} else if (view === 'class') { (await import('./features/heroForge/lab.js')).openClassLab();
 } else if (view !== 'atlas') {
     const size = view === 'tiny' ? 44 : 170; const list = q.get('hero') ? PRESETS.filter((p) => pick.split(',').includes(p.id)) : PRESETS;
     main.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(${size}px,1fr))">${list.map((p) => `<figure style="margin:0;text-align:center"><img alt="" id="i-${p.id}" ${view === 'whole' ? 'style="border-radius:18px"' : ''}>${view === 'tiny' ? '' : p.name}</figure>`).join('')}</div>`;

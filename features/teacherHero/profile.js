@@ -19,11 +19,13 @@ export async function drawProfileFigure() {
     el.setAttribute('label', `Your figure: ${teacherWords(t)}`); if (JSON.stringify(el.hero?.look) !== JSON.stringify(t.look)) el.hero = t;
     void import('./teacherHero.js').then((m) => m.refreshClassPortraits()).catch(quietly('teacher portrait on classes'));
 }
-async function openMine() {
+/** From another screen (the Class Portrait): `done` when the maker closes. */
+export const openMyFigure = (done) => openMine(done);
+async function openMine(done) {
     if (!canUseFeature('eliteAI')) { showUpgradePrompt({ feature: 'Your Quest Master', tier: 'Elite', message: getUpgradeMessage('Elite') }); return; }
     const [{ openTeacherMaker }, store] = await Promise.all([import('./maker.js'), import('./teacherHero.js')]); const mine = state.get('teacherHero');
     openTeacherMaker({
-        name: state.get('currentTeacherName') || '', figure: mine?.look ? mine : null, closed: () => void drawProfileFigure(),
+        name: state.get('currentTeacherName') || '', figure: mine?.look ? mine : null, closed: () => { void drawProfileFigure(); done?.(); },
         save: async (figure, picture) => { await store.saveTeacherHero(figure, picture); showToast('Your figure is ready.', 'success'); }, remove: async () => { await store.removeTeacherHero(); showToast('Your initials are back.', 'success'); },
         failed: (error) => { console.error('Quest Master not saved:', error); showToast('That did not work. Please try again.', 'error'); }
     });

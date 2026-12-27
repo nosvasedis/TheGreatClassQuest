@@ -701,7 +701,7 @@ const TEACHER_CHAPTERS = [
                 line: 'The village where the day begins.',
                 how: [
                     'General view shows the school: today\'s lessons live in the houses. Tap one for its class list.',
-                    'Pick a class and you fly into its own house. The children are there as Living Heroes, talking about their real stars, homework and tests. Press a child for the Hero Stage.',
+                    'Pick a class and you fly into its own house. Living Heroes talk about their real stars, homework and tests; a child without one is there as a framed portrait. Press a child for the Hero Stage.',
                     'Every teacher has a different room. If you made your own figure, it drops in too.',
                     'Far behind the village you can see the Crystal Portal and the Celestial Palace. They grow clearer as classes near them.',
                     'Reminders cover birthdays, tests and the ceremony.'

@@ -6,6 +6,7 @@
 import { injectHTML } from './templates/index.js';
 import { stageLoadingPersonalization, playLoadingExit, setLoadingFilmCut } from './templates/loading.js';
 import * as state from './state.js';
+import { heroFromPreset } from './features/heroArt/recipe.mjs';
 import { updateDateTime, getActiveWeatherLocation } from './utils.js';
 import { applyLiveSky } from './features/liveWeather.js';
 import { playHeaderIntroWhenRevealed } from './ui/headerClock.js';
@@ -24,7 +25,11 @@ const cls = (id, name, logo, questLevel, timeStart, timeEnd, mine) => ({ id, nam
 const classes = [cls('c1', 'Sky Foxes', '🦊', 'A', '16:00', '17:00', true), cls('c2', 'River Owls', '🦉', 'B', '17:00', '18:00', true), cls('c3', 'Star Lions', '🦁', 'Junior B', '18:00', '19:00', true), cls('c4', 'Little Bears', '🐻', 'A', '17:00', '18:00', false)];
 const names = ['Alex Vale', 'Maria Moss', 'Nikos Reed', 'Eleni Brook', 'Robin Hale', 'Sofia Lane', 'Zoe Marsh', 'Kostas Field'];
 if (new URLSearchParams(location.search).get('many')) names.splice(0, names.length, ...Array.from({ length: Number(new URLSearchParams(location.search).get('many')) }, (_, i) => `${['Alex', 'Maria', 'Nikos', 'Eleni', 'Robin', 'Sofia', 'Zoe', 'Kostas', 'Iris', 'Petros', 'Dafne', 'Leo', 'Anna', 'Marko', 'Vera', 'Theo', 'Lydia', 'Stefanos', 'Nora', 'Pavlos', 'Rania', 'Orestis'][i % 22]} ${String.fromCharCode(65 + i)}`)); // ?many=20: a big class
-const students = classes.flatMap((c) => names.map((name, i) => ({ id: `${c.id}-s${i}`, name, classId: c.id, schoolYearKey: year, activeSchoolYearKey: year, createdBy: c.createdBy })));
+// ?living=all|none|mix (the default): who has a Living Hero, who only a portrait, who not even that
+const KINDS = ['fox', 'cat', 'dog', 'panda', 'bunny', 'lion', 'owl', 'penguin', 'otter', 'squirrel', 'robot', 'dinosaur', 'unicorn', 'yeti', 'alien']; const living = new URLSearchParams(location.search).get('living') || 'mix';
+const painted = (i, more = '') => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="a"><stop stop-color="hsl(${i * 67} 80% 82%)"/><stop offset="1" stop-color="hsl(${i * 67 + 30} 55% 48%)"/></radialGradient></defs><rect width="100" height="100" fill="url(#a)"/><path d="M12 104q4-34 38-34t38 34z" fill="hsl(${i * 97} 60% 42%)"/><circle cx="50" cy="46" r="23" fill="hsl(28 60% ${58 + (i % 4) * 8}%)"/><path d="M25 46q-2-31 25-31t25 31q-9-17-25-17t-25 17" fill="hsl(${20 + i * 9} 45% ${20 + (i % 3) * 14}%)"/><circle cx="41" cy="47" r="3" fill="#321"/><circle cx="59" cy="47" r="3" fill="#321"/><path d="M42 56q8 7 16 0" stroke="#7a2c22" stroke-width="2.4" fill="none" stroke-linecap="round"/>${more}</svg>`)}`;
+const looks = (i) => (living === 'all' || (living === 'mix' && i % 2) ? { livingHero: heroFromPreset(KINDS[i % KINDS.length]), avatar: painted(i, '<!--living-->'), livingPortrait: painted(i, '<!--living-->') } : i % 5 === 4 ? {} : { avatar: painted(i) });
+const students = classes.flatMap((c) => names.map((name, i) => ({ id: `${c.id}-s${i}`, name, classId: c.id, schoolYearKey: year, activeSchoolYearKey: year, createdBy: c.createdBy, ...looks(i) })));
 const monthKey = new Date().toISOString().slice(0, 7);
 const scores = (more = 0) => students.map((s, i) => ({ id: s.id, monthlyStars: 6 + (i % 5) + more, totalStars: 30 + i + more, gold: 20 + i, schoolYearKey: year, lastMonthlyResetDate: `${monthKey}-01`, createdBy: s.createdBy }));
 const award = (n) => ({ id: `a${n}`, studentId: students[n % 24].id, classId: students[n % 24].classId, teacherId: uid, reason: ['teamwork', 'creativity', 'respect', 'focus'][n % 4], stars: 1 + (n % 3), date: dmy(), schoolYearKey: year, createdBy: { uid } });

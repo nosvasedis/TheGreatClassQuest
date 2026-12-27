@@ -55,7 +55,28 @@
 
 /* ---------- The children ---------- */
 .hh-folk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hh-folk__kids, .hh-folk__words { position: absolute; inset: 0; }
+.hh-folk__kids, .hh-folk__words, .hh-folk__stands { position: absolute; inset: 0; }
+.hh-folk__canvas, .hh-folk__kids, .hh-folk__words, .hh-folk__stands { pointer-events: none; }
+/* A child without a Living Hero: its own portrait in a golden frame on a slim stand. Places: features/homeHouse/portraits.mjs. */
+.hh-folk__stands { container-type: inline-size; isolation: isolate; }
+.hh-stand { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2); padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; transform: translate(var(--x), var(--y)); transition: transform 0.6s cubic-bezier(0.3, 0.1, 0.2, 1), opacity 0.3s ease; }
+.hh-stand { animation: hh-stand-in 0.4s ease-out backwards; }
+.hh-stand.is-hh-gone { opacity: 0; pointer-events: none; }
+.hv-page:not(.is-hh-inside) .hh-stand { pointer-events: none; }
+.hh-stand::before { content: ''; position: absolute; left: 50%; top: 88%; width: max(4px, calc(var(--size) * 0.07)); height: calc(var(--drop) - var(--size) * 0.38); translate: -50% 0; border-radius: 3px; background: linear-gradient(90deg, #a56c1c, #ffe39a 40%, #d49a35 65%, #8f5a16); }
+.hh-stand::after { content: ''; position: absolute; left: 50%; top: calc(var(--size) * 0.43 + var(--drop)); width: calc(var(--size) * 0.5); height: calc(var(--size) * 0.13); translate: -50% 0; border-radius: 50%; background: radial-gradient(ellipse at 42% 25%, #ffe9a8, #d79c36 55%, #94601b); box-shadow: 0 0.2rem 0.55rem 0.1rem #1c0f0673; }
+.hh-stand__frame { position: absolute; inset: 0; padding: 5.5%; border-radius: 50%; background: conic-gradient(from 215deg, #fff3c4, #e9b64f 18%, #b9791f 38%, #f3cd73 55%, #a96b19 74%, #f7d98a 90%, #fff3c4); box-shadow: 0 0.35rem 0.8rem -0.2rem #1c0f068c, inset 0 1px 1px #fffbe6; transition: translate 0.25s ease, scale 0.25s ease; }
+.hh-stand__face { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #a98be0, #5b3796); box-shadow: 0 0 0 1px #8a5716; }
+.hh-stand__face > * { grid-area: 1 / 1; } .hh-stand__face > i { font: 400 calc(var(--size) * 0.46) / 1 var(--gcq-font-title); color: #fff3d6; }
+.hh-stand__face > img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.hh-stand__frame::after { content: ''; position: absolute; inset: 5.5%; border-radius: 50%; background: linear-gradient(150deg, #ffffff59, #ffffff00 38%); box-shadow: inset 0 0.18rem 0.35rem #2a18074d; }
+.hh-stand__name { position: absolute; left: 50%; top: 86%; max-width: calc(var(--size) * 1.1); translate: -50% 0; padding: 0.06rem 0.5rem 0.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 99px; font-family: var(--gcq-font-title); font-size: clamp(0.76rem, calc(var(--size) * 0.165), 1.15rem); line-height: 1.25; color: #43285c; background: linear-gradient(#fffdf6, #ffefcd); box-shadow: 0 0 0 1px #e2b45c, 0 4px 7px -3px #2a1807a6; }
+.hh-stand__stars { position: absolute; right: -7%; top: -2%; padding: 0.02rem 0.34rem 0.05rem; border-radius: 99px; font: 400 clamp(0.72rem, calc(var(--size) * 0.14), 1rem) / 1.25 var(--gcq-font-title); color: #7a4306; background: linear-gradient(#fff6d2, #ffd66f); box-shadow: 0 0 0 1px #cf942b, 0 2px 4px -1px #2a180799; }
+.hh-stand__up { position: absolute; left: -5%; top: -3%; width: 30%; height: 30%; } .hh-stand__up svg { width: 100%; height: 100%; }
+.hh-stand.is-lead .hh-stand__name { background: linear-gradient(#fff6d6, #ffd978); box-shadow: 0 0 0 1.5px #c98a1e, 0 4px 8px -3px #2a1807a6; }
+.hh-stand:hover { z-index: 9 !important; } .hh-stand:hover .hh-stand__frame { translate: 0 -3%; scale: 1.05; }
+.hh-stand:focus-visible { outline: none; } .hh-stand:focus-visible .hh-stand__name { box-shadow: 0 0 0 3px #7c3aed, 0 0 0 5px #fff; }
+@keyframes hh-stand-in { from { opacity: 0; } }
 .hh-kid { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; pointer-events: none; transition: opacity 0.3s ease; }
 /* The hand finds the whole child, not only its name. */
 .hh-kid::before { content: ''; position: absolute; left: calc(var(--hh-u, 80px) * -0.5); bottom: 0; width: var(--hh-u, 80px); height: calc(var(--hh-u, 80px) * 1.5); border-radius: 40%; pointer-events: auto; cursor: pointer; }
@@ -102,6 +123,8 @@
 .hv-page--phone .hh__frame { display: none; }
 .hv-page--phone.is-hh-inside .greeting-line { display: none; }
 .hv-page--phone .hh-says { max-width: 12rem; }
+.hv-page--phone .hh-stand__name { max-width: calc(var(--size) * 1.16); padding-inline: 0.3rem; font-size: 0.72rem; }
+.hv-page--phone .hh-stand__stars { font-size: 0.66rem; padding-inline: 0.26rem; }
 .hv-page--phone .hh-says > span { font-size: 0.98rem; padding: 0.34rem 0.8rem 0.4rem; }
 
-@media (prefers-reduced-motion: reduce) { .hh__flag, .hh-says > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hh__flag, .hh-says > span, .hh-stand { animation: none; transition: none; } }

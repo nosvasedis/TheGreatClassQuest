@@ -103,3 +103,20 @@ test('the teacher is kind, never speaks of one who is away, and gives the younge
     for (const f of [FACTS, { ...FACTS, gentle: true }]) teacherTalks(f).forEach((t) => { assert.ok(t.by !== 'k3'); t.lines.forEach(([, words, act]) => { assert.ok(ACTS[act], act); assert.ok(words.length <= 60, words); assert.ok(!/undefined|NaN/.test(words)); if (f.gentle && t.real) assert.ok(!/\d/.test(words), words); }); });
     assert.ok(teacherTalks({ kids: [] }).every((t) => t.crowd));
 });
+
+import { standPortraits } from '../features/homeHouse/portraits.mjs';
+import { readFileSync } from 'node:fs';
+test('portraits stand apart, inside the free room, and leave the heroes a floor of their own', () => {
+    const room = { back: [0.3, 0.8], near: [0.26, 0.82], front: 7.4 };
+    assert.deepEqual(standPortraits(0, 5, room), { floor: room, size: 0, stands: [] });
+    for (const open of [0, 0.12, 0.24]) for (let many = 1; many <= 30; many += 1) for (const living of [0, 1, 6, 20]) {
+        const got = standPortraits(many, living, { ...room, open }); const what = `${many} + ${living} ${open}`; assert.equal(got.stands.length, many); assert.ok(got.size > 0.015, what);
+        got.stands.forEach((s, i) => {
+            assert.ok(s.x - got.size / 2 > 0.299 && s.x + got.size / 2 < 0.801, `${what} ${s.x}`); assert.ok(s.foot > s.y + got.size / 2, what);
+            got.stands.slice(i + 1).forEach((o) => assert.ok(Math.hypot(s.x - o.x, s.y - o.y) > got.size, `${what} overlap`));
+            if (living && !open) assert.ok(s.x + got.size / 2 <= got.floor.back[0] || s.x - got.size / 2 >= got.floor.back[1], `${what} on the heroes' floor`);
+        });
+        assert.ok(got.floor.back[1] - got.floor.back[0] > 0.15, what); if (!living || open) assert.deepEqual(got.floor.back, room.back);
+    }
+});
+test('nobody is given a hero they did not make', () => { const code = readFileSync(new URL('../features/homeHouse/folk.js', import.meta.url), 'utf8'); assert.doesNotMatch(code, /heroFromPreset|CREATURES/); });

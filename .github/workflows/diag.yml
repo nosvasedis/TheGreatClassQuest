@@ -8,7 +8,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { matrix: { fix: ['no', 'yes'], copy: [1, 2, 3, 4] } }
+    strategy: { matrix: { plain: ['no', 'yes'], copy: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -16,5 +16,5 @@ jobs:
       - run: npm ci --no-audit --no-fund --loglevel=error
       - run: npx playwright install --with-deps chromium
       - run: cp .github/diag/old-appUpdate.js ui/appUpdate.js
-        if: matrix.fix == 'no'
-      - run: for i in 1 2 3 4 5 6 7 8; do SLEEP=1 MODE="fix-${{ matrix.fix }}" timeout 200 node .github/diag/diag.cjs 1 || true; done
+        if: false
+      - run: for i in 1 2 3 4 5 6 7 8; do SLEEP=1 PLAIN=${{ matrix.plain }} MODE="plain-${{ matrix.plain }}" timeout 200 node .github/diag/diag.cjs 1 || true; done

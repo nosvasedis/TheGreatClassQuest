@@ -78,6 +78,12 @@ function oldWorkerAside() {
     return within(answered, OLD_WORKER_MAX_MS); // a worker from before the answer existed is awake by then
 }
 
+/** The one way a waiting worker is asked in. */
+async function inviteIn(next) {
+    await oldWorkerAside();
+    next.postMessage({ type: 'SKIP_WAITING' });
+}
+
 /** Lets the waiting worker in and resolves once it is in charge. */
 async function letNewWorkerIn() {
     if (!registration || !('serviceWorker' in navigator)) return;
@@ -91,8 +97,7 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
-    await oldWorkerAside();
-    next.postMessage({ type: 'SKIP_WAITING' });
+    await inviteIn(next);
     await within(inCharge, TAKEOVER_MAX_MS);
 }
 
@@ -193,7 +198,7 @@ async function offerUpdate() {
         if (!live || pressed) return; // the next look asks again
         if (live === buildId()) {
             // This page is the newest already: its worker steps in behind the scenes.
-            registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            if (registration?.waiting) await inviteIn(registration.waiting);
             return;
         }
         if (isFamilyAudience()) applyUpdateForFamily();

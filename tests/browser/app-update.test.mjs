@@ -112,8 +112,14 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await page.reload();
         await opened(page);
         assert.equal(await build(page), '2');
-        await page.waitForTimeout(6000);
-        assert.equal(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)), false);
+        // Soon, not after the half minute Chrome takes when it has lost the invitation (ui/appUpdate.js#oldWorkerAside).
+        let waiting = true;
+        for (let i = 0; i < 40 && waiting; i += 1) {
+            await page.waitForTimeout(500);
+            waiting = await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting));
+        }
+        assert.equal(waiting, false, 'the new worker has moved in');
+        await page.waitForTimeout(3000);
         assert.equal(await page.locator('.gcq-update-ready-button').count(), 0, 'the page is the newest already');
         assert.equal(seen.loads, 2);
         await noBareEdge(page);

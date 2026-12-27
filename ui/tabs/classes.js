@@ -562,8 +562,8 @@ export function renderManageStudentsTab() {
     const currentManagingClassId = state.get('currentManagingClassId');
     if (album.classId !== currentManagingClassId) openAlbum(currentManagingClassId);
 
-    const classHeroesBtn = document.getElementById('class-heroes-btn');
-    if (classHeroesBtn) classHeroesBtn.onclick = () => avatar.openClassHeroes(currentManagingClassId);
+    const portraitBtn = document.getElementById('class-portrait-btn');
+    if (portraitBtn) portraitBtn.onclick = () => avatar.openClassPortrait(currentManagingClassId);
     const greenhouseBtn = document.getElementById('class-greenhouse-roster-btn');
     if (greenhouseBtn) greenhouseBtn.onclick = () => openGreenhouse(currentManagingClassId);
     const managed = [...(state.get('allTeachersClasses') || []), ...(state.get('allSchoolClasses') || [])]

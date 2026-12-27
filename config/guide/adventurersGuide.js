@@ -444,13 +444,13 @@ const TEACHER_CHAPTERS = [
                 line: 'Every child gets a small hero who moves and has feelings.',
                 how: [
                     'Choose a ready hero, change what you like, and save.',
-                    'Class heroes gives a different hero to the whole class at once.',
+                    'Class portrait puts the whole class and you on one picture, to save, print or share.',
                     'With a Hero Class the hero wears its clothes, and they grow with every level.',
                     'The Mystic Market sells new clothes and accessories every month and for every festival.',
                     'Painted portraits are still there: press Enchanted Portraits.'
                 ],
                 see: ['passport'],
-                keys: 'avatar portrait ai image forge living hero mirror enchanted εικόνα πορτρέτο ήρωας'
+                keys: 'avatar portrait ai image forge living hero mirror enchanted class portrait photo εικόνα φωτογραφία πορτρέτο ήρωας'
             },
             {
                 id: 'certificate', art: 'award', name: 'Hero Certificate', tier: 'starter',

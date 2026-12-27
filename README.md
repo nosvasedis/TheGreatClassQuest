@@ -366,7 +366,7 @@ The **Home** tab is your command center and adapts to **weather** and **time of 
 
 | Feature | Where | What it does |
 |--------|--------|----------------|
-| **Living Heroes** | Students › Portrait, or Class heroes | **Elite.** Every student gets an animated hero, sculpted for the app: 46 heroes to start from, with hair, eyes, clothes, magic and more to change. It wears its Hero Class clothes and reacts to stars, boons and quiz answers. No AI needed. |
+| **Living Heroes** | Students › Portrait, or Class portrait | **Elite.** Every student gets an animated hero, sculpted for the app: 46 heroes to start from, with hair, eyes, clothes, magic and more to change. It wears its Hero Class clothes and reacts to stars, boons and quiz answers. Class portrait puts the whole class and its teacher on one picture to save, print or share. No AI needed. |
 | **Enchanted Portraits** | Living Heroes window | **Elite.** Pick a creature, a colour and a relic; AI paints a portrait. |
 | **AI Nameday Lookup** | Edit Student → Nameday | **Elite.** Magic wand sends name to AI (Greek Orthodox Εορτολόγιο); returns suggested nameday date. |
 | **Class Report** | My Classes → Report | **Elite.** A Monday–Sunday week (step back up to three weeks): stars by day and virtue vs the week before, heroes who shone, heroes present but not yet recognised, attendance, trials, Heroes of the Day, plus the Oracle's reading, a **Mini-Quest** and a note for families. Copy as text or save as PDF. |

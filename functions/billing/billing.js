@@ -17,6 +17,7 @@ const {
   planChangeFromEvent,
   allowedReturnUrl,
   readAllowedOrigins,
+  APP_ORIGIN,
 } = require('./stripeCore.cjs');
 const TIER_PRESETS = require('../tierPresets');
 const { FOUNDING_SCHOOL_ID, currentSchoolId, normalizeSchoolId } = require('../tenant');
@@ -93,8 +94,8 @@ function createBillingHandlers({
       let successUrl;
       let cancelUrl;
       try {
-        successUrl = allowedReturnUrl(request.data?.successUrl, origins, 'https://great-class-quest-school.pages.dev/?upgraded=1');
-        cancelUrl = allowedReturnUrl(request.data?.cancelUrl, origins, 'https://great-class-quest-school.pages.dev/');
+        successUrl = allowedReturnUrl(request.data?.successUrl, origins, `${APP_ORIGIN}/?upgraded=1`);
+        cancelUrl = allowedReturnUrl(request.data?.cancelUrl, origins, `${APP_ORIGIN}/`);
       } catch (error) {
         fail('invalid-argument', error.message);
       }
@@ -135,7 +136,7 @@ function createBillingHandlers({
       if (!customerId) fail('failed-precondition', 'This school has not paid online yet, so there is nothing to manage.');
       let returnUrl;
       try {
-        returnUrl = allowedReturnUrl(request.data?.returnUrl, readAllowedOrigins(env), 'https://great-class-quest-school.pages.dev/');
+        returnUrl = allowedReturnUrl(request.data?.returnUrl, readAllowedOrigins(env), `${APP_ORIGIN}/`);
       } catch (error) {
         fail('invalid-argument', error.message);
       }

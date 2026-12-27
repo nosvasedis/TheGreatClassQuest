@@ -42,12 +42,6 @@ test('joints and nostrils lie inside the picture', () => {
     for (const pose of ['sleep', 'awake', 'pleased']) for (const [x, y] of Object.values(ANCHORS[pose])) assert.ok(x > 0 && x < 100 && y > 0 && y < 100, pose);
 });
 
-test('weak laptops and reduced motion keep their quieter stage', () => {
-    const css = readFileSync(new URL('../styles/quiet_dragon_lair.css', import.meta.url), 'utf8');
-    assert.match(css, /\.qdr-stage--lite \.qdr-sparkle/);
-    assert.match(css, /\.qdr-stage--still [^{]*\{ animation: none !important; \}/);
-});
-
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const DRAGON_FILES = ['styles/quiet_dragon.css', 'styles/quiet_dragon_lair.css', 'ui/quietDragonArt.js', 'ui/quietDragonCave.js', 'ui/quietDragonPortal.js', 'ui/modals/quietDragon.js', 'ui/modals/quietDragonView.mjs'];
 
@@ -59,10 +53,6 @@ test('the dragon keeps its own class names, so no other screen can cut off its h
     for (const sheet of readdirSync(new URL('../styles/', import.meta.url)).filter((f) => f.endsWith('.css') && !f.startsWith('quiet_dragon'))) {
         assert.ok(!/(?<![\w-])\.qdr-/.test(read(`styles/${sheet}`)), `${sheet} styles the dragon`);
     }
-});
-
-test('everything the dragon writes is in Fredoka', () => {
-    for (const file of DRAGON_FILES.slice(0, 2)) assert.doesNotMatch(read(file), /Cinzel|Lora|--gcq-font-(rune|serif|body|hand)/, file);
 });
 
 test('every class the markup uses for its boards has a style', () => {

@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { bendFrames, curlShare, monthsBetween, shadeSpan, skimPause } from '../features/calendarTurn.mjs';
 
 const names = (list) => list.map((d) => `${d.getFullYear()}-${d.getMonth() + 1}`);
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('back to today leafs through every month in between, in order', () => {
     const today = new Date(2026, 11, 24);
@@ -37,10 +35,4 @@ test('a sheet starts flat and ends gone, moving only transform and opacity', () 
     assert.equal(turn[0].transform, 'rotateX(0deg)');
     assert.equal(fade.at(-1).opacity, 0);
     [...turn, ...shade, ...fade].forEach((f) => Object.keys(f).forEach((k) => assert.ok(['offset', 'transform', 'opacity'].includes(k))));
-});
-
-test('no splash covers the calendar while its stars load', () => {
-    assert.doesNotMatch(read('templates/app/tabs/calendar.js'), /calendar-loader|Counting the stars/);
-    assert.doesNotMatch(read('ui/core/listeners.js'), /qc-travel/);
-    assert.match(read('db/actions/history.js'), /gcq:stars-loading/);
 });

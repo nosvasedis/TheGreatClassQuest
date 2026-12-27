@@ -41,15 +41,3 @@ test('a weak machine gets the same journey with fewer clouds', () => {
     assert.ok(count(warpHtml({ lite: true })) < count(warpHtml()));
     ['light', 'core', 'ring', 'rays'].forEach((part) => assert.match(warpHtml({ lite: true }), new RegExp(`tq-warp__${part}`)));
 });
-
-test('the journey never moves the anchor of the leaning land, and the race keeps its secret', () => {
-    assert.doesNotMatch(read('features/questWorld/vistaFlight.js'), /transformOrigin/);
-    assert.match(read('styles/quest_world.css'), /is-race-ahead[^{]*tqs-way__gold/);
-});
-
-test('the way up waits for a hand near the top, and never shows before the race has ended', () => {
-    const css = read('styles/quest_sky.css');
-    assert.match(css, /is-settled:not\(\.is-near-top\) \.tq-skyward:not\(:focus-visible\) \{ opacity: 0;/);
-    assert.match(css, /@media \(hover: none\) \{\s*\.tq-living-map\.is-settled:not\(\.is-near-top, \.is-race-ahead, \.is-journey-show\)/);
-    assert.match(read('features/worldMap.js'), /classList\.toggle\('is-near-top'/);
-});

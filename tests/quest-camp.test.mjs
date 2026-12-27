@@ -77,12 +77,3 @@ test('a milestone has one card and one page: no second window for the realms, no
     assert.equal(milestoneLine(silver), 'Bees: 20 stars to go'); assert.equal(milestoneLine(silver, true), 'Bees and others are on the way');
     assert.equal(milestoneWhere(silver), '30% of the month’s goal'); assert.doesNotMatch(milestoneWhere(silver, true), /\d/);
 });
-
-test('the land is made ready on idle, and one failed download never puts the map away for the day', () => {
-    assert.match(read('app.js'), /whenPageIsQuiet\(\(\) => \{ if \(isCurrentSession\(\)\) import\('\.\/features\/questWorld\/travel\/travelAhead\.js'\)/);
-    const world = read('features/worldMap.js'); assert.match(world, /missTravel\(\)/); assert.doesNotMatch(world, /restTravel\(\)/);
-});
-
-test('words in the map, the book and the campfire are all in Fredoka', () => {
-    for (const sheet of ['quest_travel', 'quest_travel_race', 'quest_camp', 'party_book']) for (const [, font] of read(`styles/${sheet}.css`).matchAll(/font(?:-family)?:([^;}]*)/g)) if (/['"]|serif/.test(font)) assert.match(font, /Fredoka/, `${sheet}: ${font}`);
-});

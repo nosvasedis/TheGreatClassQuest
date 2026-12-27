@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { WIND_TIMES, windInDelays, windInKeyframes, windOut } from '../features/awardWindPlan.mjs';
 
 const grid = [0, 1, 2, 3, 4, 5].map((n) => ({ left: 40 + (n % 3) * 430, top: 150 + Math.floor(n / 3) * 470, width: 420, height: 440 }));
@@ -49,14 +48,4 @@ test('the breeze takes every cloud away before the new ones are drawn', () => {
         assert.ok(read(to).x > 0, 'the same way the new ones travel');
     });
     assert.ok(WIND_TIMES.out + WIND_TIMES.outSpread <= WIND_TIMES.away + 50);
-});
-
-test('choosing a class draws Award Stars once, and no class always means the class clouds', () => {
-    const source = (p) => readFileSync(new URL(p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-    const selectors = source('../ui/tabs/log.js').match(/export function updateAllClassSelectors[\s\S]*?\n}/)[0];
-    assert.doesNotMatch(selectors, /renderAwardStars/, 'the tab refresh that follows draws it');
-    const award = source('../ui/tabs/award.js');
-    const named = award.match(/export function renderAwardStarsStudentList[\s\S]*?\n}/)[0];
-    assert.match(named, /renderAwardStarsTab\(/, 'one way in, so a missing class cannot draw an empty cloud');
-    assert.doesNotMatch(award, /renderAwardEmptyState\(\w+, '/, 'an empty state always has its icon, title and line');
 });

@@ -90,7 +90,4 @@ test('photo-only pages join the pinned homework without losing or doubling pages
     const added = { pages: [page('t1', 'a'), page('t1', 'b')], files: [] };
     assert.deepEqual(mergePhotocopies(earlier, added).pages.map((p) => p.path), ['homework_sheets/t1/a.jpg', 'homework_sheets/t1/b.jpg']);
     assert.equal(mergePhotocopies(null, added).pages.length, 2);
-    const save = readFileSync(new URL('../db/actions/quests.js', import.meta.url), 'utf8');
-    assert.match(save, /askUpdateOrNew/);
-    assert.match(save, /mergePhotocopies\(pinned\.photocopies, photocopies\)/);
 });

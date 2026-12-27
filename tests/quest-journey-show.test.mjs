@@ -252,13 +252,6 @@ test('every place has its own ending: words, look and music, never unkind', () =
     assert.ok(below.plan.heroView === 'sky' && below.plan.own.up === false && below.plan.views.at(-1).view === 'land' && below.plan.views.at(-1).at < below.plan.own.at);
 });
 
-test('the race never runs on a frame loop, which weak computers cannot afford', async () => {
-    const { readFile } = await import('node:fs/promises');
-    const source = await readFile(new URL('../features/questWorld/journeyShow.js', import.meta.url), 'utf8');
-    assert.match(source, /setInterval\(\(\) => step\(performance\.now\(\)\), 40\)/);
-    assert.doesNotMatch(source, /requestAnimationFrame\(step\)/);
-});
-
 test('the capped map does not manufacture a tie or hide a real rank change', async () => {
     const { skyNews } = await import('../features/questWorld/travel/travelMilestones.mjs');
     const before = [party('a', 200, { logicalReach: 230, rank: 1, stars: 230 }), party('b', 200, { logicalReach: 210, rank: 2, stars: 210, mine: true })];

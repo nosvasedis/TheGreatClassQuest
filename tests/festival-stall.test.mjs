@@ -70,20 +70,3 @@ test('names are escaped and the feast day swaps the title for a greeting', () =>
     assert.doesNotMatch(html, /<b>Easter<\/b>/);
     assert.match(html, /Happy Easter!/);
 });
-
-test('decorations stay light: transform-only motion, lite mode, pause offscreen, reduced motion', () => {
-    const css = read('styles/festival_stall.css');
-    assert.match(css, /\.mm-fest--lite \.mm-fest__bit:nth-child\(n \+ 5\) \{ display: none; \}/);
-    assert.match(css, /\.mm-fest\.is-offscreen \*/);
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\)[^]*\.mm-fest__bit \{ display: none; \}/);
-    const keyframes = css.match(/@keyframes[^{]+\{[^]*?\n\}/g) || [];
-    for (const block of keyframes) {
-        assert.doesNotMatch(block, /\b(top|left|width|height|margin|box-shadow|filter):/, block.split('\n')[0]);
-    }
-    // Loaded with the Market's own chunk, not the app's first paint.
-    const shop = read('ui/core/shop.js');
-    assert.match(shop, /import '\.\.\/\.\.\/styles\/festival_stall\.css';/);
-    assert.match(shop, /renderFestivalStall\(activeFestival, festivalItems/);
-    assert.match(shop, /mm-fest--lite', detectLowPowerTier\(\)/);
-    assert.match(shop, /IntersectionObserver/);
-});

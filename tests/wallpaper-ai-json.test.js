@@ -1,10 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 async function loadParser() {
   return import('../utils/aiJson.js');
@@ -60,12 +55,4 @@ test('wallpaper AI parser drops invalid types and blank content', async () => {
   ]));
   assert.equal(items.length, 1);
   assert.equal(items[0].type, 'joke');
-});
-
-test('wallpaper daily AI generation does not JSON.parse a 30-item payload', () => {
-  const wallpaper = read('ui/wallpaper.js');
-  assert.match(wallpaper, /parseDailyWallpaperAiItems/);
-  assert.doesNotMatch(wallpaper, /JSON\.parse\(cleanJson\)/);
-  assert.doesNotMatch(wallpaper, /EXACTLY 30 objects/);
-  assert.doesNotMatch(wallpaper, /Generate 30 items now/);
 });

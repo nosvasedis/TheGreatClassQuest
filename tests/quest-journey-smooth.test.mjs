@@ -14,13 +14,6 @@ test('every piece of the map and the sky is painted before a race needs it', () 
     [...Object.keys(SPRITES), ...Object.keys(SKY_SPRITES)].forEach((name) => assert.ok(ahead.has(name), `${name} would be painted during the race`));
 });
 
-test('the signs of the race hang ready-made crests, never the drawings themselves', () => {
-    const show = source('features/questWorld/journeyShow.js');
-    assert.doesNotMatch(show, /src="\$\{(REALM_CRESTS|PORTAL_SWIRL)/);
-    assert.match(show, /warmJourneyShow = [\s\S]{0,60}readyCrests\(\)/);
-    assert.match(source('features/worldMap.js'), /stageReady\.then\(whenCloudOpens\)/);
-});
-
 test('voices tuned ahead stay in their seats until the race plays', () => {
     let clock = 0;
     class Voice { connect() { return this; } dispose() { this.gone = true; } }

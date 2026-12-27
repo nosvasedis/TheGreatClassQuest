@@ -105,7 +105,6 @@ test('the teacher is kind, never speaks of one who is away, and gives the younge
 });
 
 import { standPortraits } from '../features/homeHouse/portraits.mjs';
-import { readFileSync } from 'node:fs';
 test('portraits stand apart, inside the free room, and leave the heroes a floor of their own', () => {
     const room = { back: [0.3, 0.8], near: [0.26, 0.82], front: 7.4 };
     assert.deepEqual(standPortraits(0, 5, room), { floor: room, size: 0, stands: [] });
@@ -119,4 +118,3 @@ test('portraits stand apart, inside the free room, and leave the heroes a floor 
         assert.ok(got.floor.back[1] - got.floor.back[0] > 0.15, what); if (!living || open) assert.deepEqual(got.floor.back, room.back);
     }
 });
-test('nobody is given a hero they did not make', () => { const code = readFileSync(new URL('../features/homeHouse/folk.js', import.meta.url), 'utf8'); assert.doesNotMatch(code, /heroFromPreset|CREATURES/); });

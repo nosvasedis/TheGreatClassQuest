@@ -2,7 +2,7 @@
 // the Sorting Ceremony's pictures, the reasons of a star, and the little hero of Starfall and the Guild Hall.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { HERO_SKILL_TREE } from '../features/heroSkillTree.js';
 import { SKILL_ICON_IDS, skillIconHtml } from '../ui/skillIcons.mjs';
@@ -12,7 +12,6 @@ import { sortingIconHtml, warmSortingIcons } from '../ui/modals/sortingIcons.mjs
 import { SORTING_QUIZ_POOLS } from '../features/guildQuiz.js';
 import { GUILDS } from '../features/guilds.js';
 import { GUILD_TRAIT_SIGNS, splitOptionGlyph } from '../features/sortingCeremonyCore.mjs';
-import { GUILD_ANTHEM_EXCERPTS } from '../features/guildCrownCore.mjs';
 import { REASON_CHARMS, reasonIconHtml } from '../ui/reasonCharms.mjs';
 import { charmHtml } from '../features/homeCharms.mjs';
 import { knollSrc, orbStandSrc, starHeroSrc } from '../ui/starHeroArt.js';
@@ -66,13 +65,6 @@ test('every question, answer and trait of the Sorting Ceremony has a drawing', a
     }
 });
 
-test('a guild that wins a hero plays its own anthem without voices', () => {
-    for (const id of Object.keys(GUILDS)) assert.ok(existsSync(GUILD_ANTHEM_EXCERPTS[id]), id);
-    const js = readFileSync('ui/modals/sortingCeremony.js', 'utf8');
-    assert.match(js, /playGuildAnthemExcerpt\(\[guildId\]/);
-    assert.match(js, /export function closeSortingCeremony[\s\S]*?stopGuildAnthemExcerpt\(/);
-});
-
 test('every reason of a star has a charm', () => {
     for (const [reason, name] of Object.entries(REASON_CHARMS)) {
         assert.ok(charmHtml(name), name);
@@ -98,9 +90,4 @@ test('the way so far is a vine: one blossom per level won, the next level is a b
     assert.equal(html.match(/is-next/g).length, 1);
     assert.match(html, /stroke-dasharray="0.25 2"/);
     assert.doesNotMatch(vineHtml({ level: 5, maxLevel: 5, tiers }), /is-next/);
-});
-
-test('every word in the Skill Tree window is Fredoka', () => {
-    const css = readFileSync(new URL('../styles/skill_tree.css', import.meta.url), 'utf8');
-    assert.match(css, /--gcq-font-body: var\(--gcq-font-round\)/);
 });

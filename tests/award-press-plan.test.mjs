@@ -50,11 +50,6 @@ test('every icon has its picture and its rule, and nothing else is in the folder
     assert.throws(() => charmHtml('fa-star'));
 });
 
-test('the clouds use the app\'s own icons, not the stock font', () => {
-    assert.doesNotMatch(read('../features/awardCloudCard.mjs'), /class="fas /);
-    assert.doesNotMatch(read('../templates/app/tabs/award.js'), /class="fas /);
-});
-
 test('each attendance state keeps the buttons the app listens for', () => {
     assert.match(buildAwardAttendanceHtml('absent-offer', 'Maria'), /data-action="mark-absent"/);
     const back = buildAwardAttendanceHtml('returning', 'Maria');

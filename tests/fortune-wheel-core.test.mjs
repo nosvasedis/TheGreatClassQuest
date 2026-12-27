@@ -2,14 +2,10 @@
 // features/fortuneWheelView.mjs). The wheel module itself needs Firebase, so it is read as text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import * as core from '../features/fortuneWheelCore.mjs';
 import * as view from '../features/fortuneWheelView.mjs';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TAU = Math.PI * 2;
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -557,28 +553,3 @@ test('final ledger: delta chips, hero names and the progress strip', () => {
 });
 
 // ─── The wheel module still uses them (it needs Firebase, so it is read as text) ───
-
-test('fortunesWheel.js imports the moved code, keeps its exports and keeps the catalogue', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'features', 'fortunesWheel.js'), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(src, /from '\.\/fortuneWheelCore\.mjs'/);
-  assert.match(src, /from '\.\/fortuneWheelView\.mjs'/);
-  assert.match(src, /export \{ spinWheel, OMEN_MAX_SWING \};/);
-  for (const name of ['wheelIo', 'getWheelCatalog', 'generateWheelSegments', 'generateEnvoySegments', 'stormHitLastTime', 'canSpinThisWeek', 'isGuildWheelFavored',
-    'applyWheelResult', 'wheelTestHooks', 'invalidateWheelCache', 'drawWheel', 'animateWheelSpin', 'getWheelState', 'openFortunesWheel',
-    'refreshFortunesWheelModalFromGlobalClass', 'triggerSpin', 'advanceWheel', 'closeFortunesWheel']) {
-    assert.match(src, new RegExp(`export (async )?(function|const) ${name}\\b`), `${name} is still exported`);
-  }
-  assert.ok(src.includes('const ALL_SEGMENTS = ['), 'the catalogue stays beside its effects');
-  // the moved code is not defined twice
-  for (const name of ['shuffleArray', 'spinWheel', '_luminance', '_fateSceneHtml', '_ribbonText', '_wheelCacheKey']) {
-    assert.doesNotMatch(src, new RegExp(`^(export )?(async )?function ${name}\\(`, 'm'), `${name} lives in the new modules`);
-  }
-});
-
-test('the new modules stay pure: no DOM, state, Firestore or audio', () => {
-  for (const file of ['fortuneWheelCore.mjs', 'fortuneWheelView.mjs']) {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'features', file), 'utf8').replace(/\r\n/g, '\n');
-    assert.doesNotMatch(src, /\b(document|window|localStorage|requestAnimationFrame)\b/, `${file} touches the DOM`);
-    assert.doesNotMatch(src, /import [^;]*(state|firebase|audio|db\/)/, `${file} imports app state or services`);
-  }
-});

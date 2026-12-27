@@ -196,11 +196,8 @@ rules back and resumes the jobs, and no data is touched. If it was deleted, it c
 document against copy 3, re-creates the trigger, reopens the rules and resumes the jobs. It
 never deletes an intact original.
 
-**Tests:** `npm test` (fingerprints for every value type, the 1:1 check, the read-only rules,
-the step order and the cache reset) and `npm run test:data-move`. The second one runs in the
-emulator: real documents of every type, REST vs gRPC, a copy in a database with another name,
-a changed type / value / missing / extra document caught, and every read answered the same
-under the read-only rules while every allowed write is refused.
+**Tests:** the tool had its own tests until the move was finished; they were removed on 2026-12-27 and are in the
+git history. The one-time cache reset is still tested (`tests/firestore-cache-epoch.test.js`).
 
 **Found and fixed while building it (2026-11-20):**
 - Production had **4 composite indexes and 1 field setting that were not in

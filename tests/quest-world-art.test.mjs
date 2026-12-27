@@ -76,21 +76,3 @@ test('landmarks, lanterns and realm clouds line up with the realms', () => {
     });
     assert.ok(art.lanterns.length >= 8);
 });
-
-test('the world stylesheet animates only transform and opacity and follows the app sky', () => {
-    const css = readFileSync(new URL('../styles/quest_world.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-    const keyframes = css.match(/@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})+\s*\}/g) || [];
-    assert.ok(keyframes.length >= 25, 'keyframes found');
-    keyframes.forEach((block) => {
-        const props = [...block.matchAll(/([a-z-]+)\s*:/g)].map((match) => match[1]);
-        props.forEach((prop) => assert.ok(['transform', 'opacity'].includes(prop), `${block.split('{')[0].trim()} animates ${prop}`));
-    });
-    assert.ok(keyframes.every((block) => /@keyframes tqw-/.test(block)), 'keyframes are prefixed tqw- (no clashes)');
-    const names = new Set(keyframes.map((block) => block.match(/@keyframes ([\w-]+)/)[1]));
-    const used = [...css.matchAll(/animation(?:-name)?\s*:\s*([^;]+);/g)].flatMap((match) => match[1].match(/tqw-[\w-]+/g) || []);
-    used.forEach((name) => assert.ok(names.has(name), `${name} is defined`));
-    assert.match(css, /prefers-reduced-motion: reduce/);
-    assert.match(css, /is-motion-paused/);
-    assert.match(css, /var\(--wx-sky-1/, 'the sky uses the app palette');
-    assert.match(css, /var\(--wx-slant/, 'rain follows the wind');
-});

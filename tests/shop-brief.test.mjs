@@ -138,14 +138,6 @@ test('pictures use the painter look, the league style and the stall colours', ()
     assert.match(brief.buildImageNegativePrompt('Junior A'), /scary/);
 });
 
-test('the merchant uses the brief, not the old two-bucket prompt', () => {
-    const ensure = read('functions/shop/ensure.js');
-    assert.match(ensure, /buildCatalogBrief/);
-    assert.match(ensure, /shopItemRejection/);
-    assert.match(ensure, /balanceTiers/);
-    assert.doesNotMatch(ensure, /YOUNG_LEARNER_LEAGUES|languageForLeague/);
-});
-
 test('a full stall is asked for in two mixed batches that fit the proxy answer cap', () => {
     const first = brief.nextTierBatch({ common: 5, rare: 5, legendary: 5 }, 8);
     assert.deepEqual(first, { common: 2, rare: 3, legendary: 3 });

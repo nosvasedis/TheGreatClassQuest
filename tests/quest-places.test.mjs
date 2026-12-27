@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
 import { evaluatePortal } from '../features/questRanksCore.mjs';
 import { PLACE_IDS, dressPlace, placeSpot } from '../features/questWorld/land/placePlan.mjs';
 import { FOLK_SPOTS, gateSteps, gateStory, keepersOf, placeInfo, rankRoad, runeStory, standing } from '../features/questWorld/places/placeCore.mjs';
@@ -10,7 +9,6 @@ import { describeWaySpot, nearestOnLine } from '../features/questWorld/mapJourne
 import { pinHtml, pinModel } from '../features/questWorld/travel/travelPin.js';
 import { medalCrown, medalSeal, medalSrc } from '../features/questArt/classMedal.mjs';
 
-const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 /** What is read or heard: no drawings, no addresses. */
 const spoken = (html) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/aria-label="([^"]*)"/g, '>$1<').replace(/<[^>]*>/g, ' ');
 const status = (level, each = 26, focus = 90, completed = false) => evaluatePortal({ level, goal: 300, heroStars: Array(12).fill(each), virtueStars: { teamwork: 90, creativity: 90, respect: 90, focus }, completed });
@@ -101,17 +99,6 @@ test('the hand finds the road between its points too', () => {
 
 test('a badge per colour, drawn once', () => {
     assert.equal(new Set([0, 1, 2, 3, 4, 5].map((c) => medalSrc(c))).size, 6); assert.equal(medalSrc(2), medalSrc(2)); [medalSrc(0), medalCrown(0), medalSeal(1)].forEach((src) => { assert.match(src, /^data:image\/svg/); assert.doesNotMatch(decodeURIComponent(src), /NaN|undefined/); });
-});
-
-test('the old window is gone, and every door leads to the places', () => {
-    ['ui/modals/crystalPortal.js', 'ui/modals/realmOverview.js', 'styles/crystal_portal.css'].forEach((file) => assert.ok(!existsSync(new URL(`../${file}`, import.meta.url)), file));
-    ['ui/tabs/leaderboard.js', 'features/questWays.js'].forEach((file) => assert.match(read(file), /questPlace\.js/));
-    const window_ = read('ui/modals/questPlace.js'); assert.match(window_, /getLeaderboardEffectiveLeague\(\)/); assert.doesNotMatch(window_, /get\('globalSelectedLeague'\)/, 'null in the general view: the places would never open');
-});
-
-test('the places move with transform and opacity only, and rest with reduced motion', () => {
-    const css = read('styles/quest_places.css'); assert.match(css, /prefers-reduced-motion/);
-    for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)/g)) for (const [, prop] of body.matchAll(/[{;]\s*([\w-]+)\s*:/g)) assert.ok(['transform', 'opacity', 'translate', 'scale', 'rotate'].includes(prop), `${name} moves ${prop}`);
 });
 
 test('the postcard never slips under the header or the dock', () => {

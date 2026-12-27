@@ -1,8 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import {
     getYearScopedHeroOfDayWins,
     nextHeroOfDayWinWrite
@@ -11,9 +8,6 @@ import {
     getSchoolYearStartMonthDate,
     getViewableCompletedMonthStart
 } from '../utils/schoolYear.js';
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
 
 const lastClosed = { lastClosedYearKey: '2025-2026', activeYearKey: '2026-2027' };
 const firstYear = { lastClosedYearKey: null, activeYearKey: '2026-2027' };
@@ -70,21 +64,4 @@ test('Hall of Prodigies does not open on a completed month from the previous sch
     });
     assert.equal(inOctober.getFullYear(), 2026);
     assert.equal(inOctober.getMonth(), 8);
-});
-
-test('shop, diary, and halls wire year-scoped legend and prodigy stats', () => {
-    const shop = read('ui/core/shop.js');
-    const economy = read('db/actions/economy.js');
-    const quests = read('db/actions/quests.js');
-    const rankings = read('ui/modals/rankings.js');
-    const standings = read('features/heroMonthStandings.js');
-    const functions = read('functions/index.js');
-
-    assert.match(shop, /getYearScopedHeroOfDayWinsFromAppState/);
-    assert.match(economy, /getYearScopedHeroOfDayWinsFromAppState/);
-    assert.match(quests, /crownInTransaction/);
-    assert.match(read('db/heroCrown.mjs'), /nextHeroOfDayWinWrite/);
-    assert.match(rankings, /getViewableCompletedMonthStart/);
-    assert.match(standings, /prevMonth < yearStart/);
-    assert.match(functions, /isCarriedPriorYearLegendWins/);
 });

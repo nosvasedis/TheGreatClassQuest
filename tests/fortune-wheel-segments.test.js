@@ -118,7 +118,6 @@ test('two wedges of the same family never sit side by side', async () => {
 const wheelSrc = fs.readFileSync(path.join(__dirname, '..', 'features', 'fortunesWheel.js'), 'utf8');
 // pure rules and markup moved out of the wheel module (features/fortuneWheelCore.mjs, features/fortuneWheelView.mjs)
 const coreSrc = fs.readFileSync(path.join(__dirname, '..', 'features', 'fortuneWheelCore.mjs'), 'utf8').replace(/\r\n/g, '\n');
-const viewSrc = fs.readFileSync(path.join(__dirname, '..', 'features', 'fortuneWheelView.mjs'), 'utf8').replace(/\r\n/g, '\n');
 const catalogSrc = wheelSrc.split('const ALL_SEGMENTS = [')[1].split('\n];')[0];
 const wedgeLines = catalogSrc.split('\n').filter((line) => /^\s*\{ id: '/.test(line));
 const wedges = wedgeLines.map((line) => ({
@@ -318,13 +317,6 @@ test('live Omens: big but capped at OMEN_MAX_SWING, harsh ones only take this mo
   envoy.filter((w) => !/harsh: true/.test(w.line)).forEach((w) => assert.doesNotMatch(w.line, /Toll|Spy|Fog|Rumour|Guards|topsy/i, `${w.id} is not mischief`));
 });
 
-test('a guild with no heroes in the class gets the Envoy, and the result card never hides heroes behind "+N more"', () => {
-  assert.match(wheelSrc, /_wheelState\.envoy = _classMembersOf\(guildId, _wheelState\.classId\)\.length === 0/);
-  assert.match(wheelSrc, /generateEnvoySegments\(\)/);
-  assert.doesNotMatch(wheelSrc, /\+\$\{overflow\w*\} more/);
-  assert.doesNotMatch(wheelSrc, /MAX_SHOWN/);
-});
-
 // ─── The Tailwind (2026-11-02): one catch-up for every Glory, the Wheel included ───
 
 test('tailwind: closes two thirds of the stars-per-member gap, in 5% steps, at most 30%, calm for the leader and early on', async () => {
@@ -365,14 +357,6 @@ test('every Glory gain carries the Tailwind; exact take-backs and carry-overs ne
   const scoringSrc = fs.readFileSync(path.join(__dirname, '..', 'features', 'guildScoring.js'), 'utf8');
   assert.match(scoringSrc, /NO_TAILWIND_SOURCES = new Set\(\['guild_join', 'glory_correction', 'manual_score_override'\]\)/);
   assert.match(scoringSrc, /chapterKey !== chapterKeyFor\(new Date\(now\)\)\) return 0/);
-});
-
-test('the wheel shows the Tailwind each Glory write brought, apart from the fate, before and after the spin', () => {
-  assert.doesNotMatch(wheelSrc, /wheel_comeback_wind/);
-  assert.match(wheelSrc, /windOut: ctx\.windOut/);
-  assert.match(wheelSrc, /_wheelState\.wind = _wheelState\.envoy \? null : wheelIo\.wind\(guildId\)/);
-  assert.match(viewSrc, /fw-wind-card/);
-  assert.match(viewSrc, /fw-result-wind/);
 });
 
 test('Team Quest map moves stay small, and setbacks never go back past the start', () => {

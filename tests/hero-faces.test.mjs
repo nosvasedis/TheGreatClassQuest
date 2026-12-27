@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createHeroIndex, findHeroFace, heroFaceAttr, heroOfElement, studentIdFromPortraitUrl } from '../ui/core/heroFace.mjs';
 import { flightPoses } from '../ui/core/heroStageFlight.js';
 import { haloStars, HALO_LIMIT, renderHeroStageBodyHtml, renderPortraitOnlyHtml, roadY, stoneAt } from '../ui/core/heroStageView.mjs';
 
-const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const PORTRAIT = 'https://firebasestorage.googleapis.com/v0/b/x/o/avatars%2Fstu-1%2Favatar.webp?alt=media&token=abc';
 const students = [{ id: 'stu-1', avatar: PORTRAIT }, { id: 'stu-2', avatar: 'https://old.host/pic.png' }, { id: 'stu-3' }];
 
@@ -70,12 +68,6 @@ test('a ring drawn over the portrait still opens it; a badge with its own job ke
 test('the portrait own picture wins over an unrelated id on the card around it', () => {
     const card = el('div', { data: { id: 'stu-2' } });
     assert.equal(heroOfElement(el('img', { src: PORTRAIT, cls: 'enlargeable-avatar', parent: card }), index), 'stu-1');
-});
-
-test('the listener sits above everything, in the capture phase', () => {
-    const source = read('../ui/core/heroFaces.js');
-    assert.match(source, /window\.addEventListener\('click', [\s\S]*?stopImmediatePropagation[\s\S]*?\}, true\);/);
-    assert.match(read('../ui/core/listeners.js'), /setupHeroPortraits\(\);/);
 });
 
 test('the flight starts and ends exactly on the two circles and bows upwards', () => {

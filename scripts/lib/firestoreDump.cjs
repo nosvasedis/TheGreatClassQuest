@@ -11,9 +11,6 @@
 //
 // References are compared by document path only (`projects/<p>/databases/<db>/documents/` is
 // dropped), so a copy in a rehearsal database with another name still compares equal.
-//
-// Pure helpers (canonicalValue, hashFields, compareManifests) are unit-tested in
-// tests/data-move-dump.test.js; walkDatabase runs against the emulator in the same file.
 
 const crypto = require('node:crypto');
 

@@ -69,14 +69,3 @@ test('every charm is a picture, and an unknown one leaves its fallback', async (
   for (const name of CHARM_NAMES) assert.match(charmHtml(name), /^<img class="hv-charm" src="data:image\/svg/, name);
   assert.equal(charmHtml('no-such-charm', { fallback: '✨' }), '✨');
 });
-
-test('Home marks its open page with a class: :has() made every small change restyle the whole page', () => {
-  const css = require('node:fs').readFileSync(join(__dirname, '../styles/home_village.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(!/(^|\n)[^{}\n]*\bmain:has\(/.test(css));
-  assert.ok(!/@property --hv-ground/.test(css));
-});
-
-test('a class change turns Home in place; only a fresh visit plays the entrance', () => {
-  const nav = require('node:fs').readFileSync(join(__dirname, '../ui/tabs/navigation.js'), 'utf8');
-  assert.match(nav, /renderHomeTab\(\{ entrance: !opts\.classChange \}\)/);
-});

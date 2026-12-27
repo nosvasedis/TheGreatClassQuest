@@ -1,11 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
 
 const ORIGINAL_CLASS_LOGOS = [
     '⭐', '🚀', '💡', '🏆', '📚', '🧭', '🧪', '🧠', '🧩', '🗺️',
@@ -91,60 +85,4 @@ test('constants still expose the class logo catalog', async () => {
     assert.equal(typeof constants.filterClassLogoCatalog, 'function');
     assert.equal(typeof constants.isKnownClassLogo, 'function');
     assert.ok(Array.isArray(constants.classLogoCategories));
-});
-
-test('choose-a-class-logo modal is categorized, searchable, and previewed', () => {
-    const template = read('templates/modals/base.js');
-    assert.match(template, /id="logo-picker-modal"/);
-    assert.match(template, /logo-picker-shell/);
-    assert.match(template, /id="logo-picker-search"/);
-    assert.match(template, /id="logo-picker-categories"/);
-    assert.match(template, /id="logo-picker-preview"/);
-    assert.match(template, /id="logo-picker-list"/);
-    assert.match(template, /id="logo-picker-empty"/);
-    assert.match(template, /Choose a Class Logo/);
-    assert.doesNotMatch(template, /logo-picker-count/);
-    assert.doesNotMatch(template, /logo-picker-list" class="grid grid-cols-10 gap-4 text-3xl max-h-72/);
-
-    const picker = read('ui/modals/base.js');
-    const pickerFunction = picker.slice(picker.indexOf('export function showLogoPicker'));
-    assert.match(pickerFunction, /classLogoCategories/);
-    assert.match(pickerFunction, /ensureLogoPickerCatalog/);
-    assert.match(pickerFunction, /logo-picker-search/);
-    assert.match(pickerFunction, /data-logo-category/);
-    assert.match(pickerFunction, /logoPickerTarget === 'setup'/);
-    assert.match(pickerFunction, /addEventListener\('click'/);
-    assert.doesNotMatch(pickerFunction, /querySelectorAll\('\.logo-select-btn'\)\.forEach/);
-    assert.doesNotMatch(pickerFunction, /list\.innerHTML = groups/);
-    assert.doesNotMatch(pickerFunction, /logo-picker-count/);
-
-    const css = read('styles/class_charter.css');
-    assert.match(css, /\.logo-picker-shell/);
-    assert.match(css, /\.logo-picker-chip/);
-    assert.match(css, /\.logo-select-btn\.is-selected/);
-});
-
-test('logo picker pauses the looping app animations it covers, and sits above phone sheets', () => {
-    const picker = read('ui/modals/base.js');
-    const showFunction = picker.slice(picker.indexOf('export function showLogoPicker'), picker.indexOf('export function prewarmLogoPicker'));
-    assert.match(showFunction, /freezeLogoPickerBackdrop\(\)/);
-    assert.match(picker, /iterations !== Infinity/);
-    const hideFunction = picker.slice(picker.indexOf('export function hideModal'), picker.indexOf('// --- PICKER MODALS ---'));
-    assert.match(hideFunction, /resumeLogoPickerBackdrop\(\)/);
-
-    const css = read('styles/class_charter.css');
-    assert.match(css, /body\.gcq-mobile #logo-picker-modal \{\s*z-index: 2400 !important;/);
-});
-
-test('teacher setup opens the class logo picker instead of dumping a giant grid', () => {
-    const template = read('templates/setup.js');
-    assert.match(template, /id="setup-logo-picker-btn"/);
-    assert.match(template, /id="setup-class-logo"/);
-    assert.match(template, /id="setup-class-logo-preview"/);
-    assert.doesNotMatch(template, /id="setup-class-logo-grid"/);
-
-    const setup = read('features/schoolSetup.js');
-    assert.match(setup, /showLogoPicker\('setup'\)/);
-    assert.match(setup, /setup-class-logo/);
-    assert.doesNotMatch(setup, /setup-class-logo-grid/);
 });

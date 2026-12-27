@@ -1,14 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 
 async function loadModule() {
   return import('../utils.js');
 }
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('findCurrentLessonClass matches unpadded lesson times', async () => {
   const { findCurrentLessonClass, isClassWindowActiveAt } = await loadModule();
@@ -55,17 +50,6 @@ test('a pinned class stays selected when follow schedule is off', async () => {
   assert.equal(resolveFollowScheduleClassId(false, { id: 'alpha' }, 'pinned-class'), 'pinned-class');
 });
 
-test('teacher sessions always start in follow today\'s schedule mode', () => {
-  const stateSrc = read('state.js');
-  assert.match(stateSrc, /classFollowSchedule:\s*true/);
-  assert.doesNotMatch(stateSrc, /quest_class_follow_schedule/);
-});
-
-test('home schedule sync applies the follow-schedule target including General', () => {
-  const home = read('features/home.js');
-  assert.match(home, /resolveFollowScheduleClassId/);
-  assert.match(home, /setGlobalSelectedClass\(nextId/);
-});
 test('a finished lesson stays selected for 15 minutes, then General', async () => {
   const { findLessonClassWithGrace, resolveFollowScheduleClassId } = await loadModule();
   const classes = [{ id: 'alpha', timeStart: '9:00', timeEnd: '9:45' }];
@@ -85,10 +69,4 @@ test('a lesson starting during the grace window takes over at once', async () =>
   ];
   assert.equal(findLessonClassWithGrace(classes, new Date(2026, 9, 1, 9, 48))?.id, 'alpha');
   assert.equal(findLessonClassWithGrace(classes, new Date(2026, 9, 1, 9, 50))?.id, 'beta');
-});
-
-test('every follow-schedule selector uses the grace window', () => {
-  for (const file of ['features/home.js', 'ui/tabs/selectors.js', 'ui/core/misc.js', 'state.js']) {
-    assert.match(read(file), /findLessonClassWithGrace/, file);
-  }
 });

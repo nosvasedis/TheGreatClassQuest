@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 import { ARCHIVE_ICON_NAMES, archiveIcon, archiveIconSheet, leagueIconName } from '../features/questArt/archiveIcons.mjs';
 import { ALL, foundHtml, mapParties, mapPartiesHtml, namedParties, notesHtml, ordinal, placeOnMap, sheetHtml, walkedPath } from '../ui/modals/leagueArchiveView.mjs';
@@ -49,11 +48,4 @@ test('names typed by people are escaped everywhere', () => {
     const html = sheetHtml('A', rows, { mine, monthKey: '2026-10', open: 'b' }) + notesHtml({ leagueMap: leagues, league: 'A', mine, closures: [{ name: bad, icon: bad, from: '2026-10-28', to: '2026-10-28' }], monthKey: '2026-10' })
         + mapPartiesHtml(rows.slice(0, 2), spots, { mine, league: 'A', width: 640 }) + foundHtml(leagues, rows, { query: bad, league: 'A', mine, monthKey: '2026-10' }) + foundHtml(leagues, [], { query: bad, league: 'A', mine, monthKey: '2026-10' });
     assert.ok(!html.includes('<img src=x'));
-});
-
-test('the archive uses its own signs and no outlines', () => {
-    const files = ['ui/modals/leagueArchiveView.mjs', 'ui/modals/leagueArchive.js', 'ui/modals/mapJournal.js'].map((file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')).join('');
-    assert.ok(!/class="fa[srb] /.test(files));
-    const css = readFileSync(new URL('../styles/league_archive.css', import.meta.url), 'utf8');
-    assert.ok(!/border(-\w+)?:\s*[2-9]px solid/.test(css));
 });

@@ -1,8 +1,7 @@
 'use strict';
 
 // Pure rules for moving the Firestore database from nam5 (USA) to europe-west1
-// (tools/DATA_MOVE_TO_EUROPE.md). No I/O: scripts/migrate-data-europe.cjs does the work; this is
-// unit-tested in tests/data-move-plan.test.js.
+// (tools/DATA_MOVE_TO_EUROPE.md). No I/O: scripts/migrate-data-europe.cjs does the work.
 
 const SOURCE_LOCATION = 'nam5';
 const TARGET_LOCATION = 'europe-west1';

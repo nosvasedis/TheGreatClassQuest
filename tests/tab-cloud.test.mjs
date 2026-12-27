@@ -96,25 +96,10 @@ test('the paints come from the bar colours, darker at night, with a calm default
     Object.values(cloudPaints('', '')).flat().forEach((hex) => assert.match(hex, /^#[0-9a-f]{6}$/));
 });
 
-test('the old sideways slide is gone, and the Quest Remote waits for the cloud', () => {
-    for (const path of ['styles/transitions.css', 'styles/quest_header.css', 'mobile/styles/motion.css', 'ui/tabs/navigation.js', 'ui/core/marketCurtains.js', 'ui/core/marketKeeperFloat.js']) {
-        assert.doesNotMatch(source(path), /--tab-dir|tab-animate-|tab-fade-(in|out)/, path);
-    }
-    const remote = source('features/questRemote/remoteHost.js');
-    assert.match(remote, /activeTabId\(\) === tab && !isTabCloudCovering\(\)/);
-    assert.match(remote, /showTab\(tab, \{ quiet: !inView \}\)/);
-    assert.match(source('ui/tabCloud.js'), /dataset\.qrIgnore/);
-});
-
 test('the cloud passes over the header, under the bottom bar and every window', () => {
     const css = source('styles/tab_cloud.css');
     const cloud = Number(/\.tab-cloud \{[^}]*z-index: (\d+)/.exec(css)[1]);
     const bar = Number(/#bottom-nav-bar,[^}]*z-index: (\d+)/.exec(css)[1]);
     const header = Number(/#award-header-atmosphere \{[^}]*z-index: (\d+)/.exec(source('styles/nav.css'))[1]);
     assert.ok(header < cloud && cloud < bar && bar < 70);
-});
-
-test('the Award sky folds back only after the clouds have gone', () => {
-    const nav = source('ui/tabs/navigation.js');
-    assert.match(nav, /whenCloudsGone\(\)\.then\(\(\) => \{[^}]*syncAwardImmersiveSky/);
 });

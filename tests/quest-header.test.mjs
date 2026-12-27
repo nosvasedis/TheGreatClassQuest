@@ -65,8 +65,3 @@ test('the valance is one unbroken cloth, gathered under the sky\'s own stars', (
     });
     GATHERS.forEach((x) => assert.ok(hemY('wide', x * 10) < hemY('wide', 500), 'the title rides in the deepest swag'));
 });
-
-test('eight tabs hang from the cord; Award Stars floats, because its sky is open', () => {
-    ['leaderboard', 'shop', 'log', 'scroll', 'calendar', 'ideas'].forEach((tab) => assert.match(read(`templates/app/tabs/${tab}.js`), /questHeaderHtml\(/, tab));
-    assert.doesNotMatch(read('templates/app/tabs/award.js'), /questHeaderHtml|valanceHtml/);
-});

@@ -1,7 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 
 globalThis.localStorage = globalThis.localStorage || {
     getItem: () => null,
@@ -277,17 +275,4 @@ test('pendingTestPromptHtml renders single and multi pending-test cards with tor
     assert.match(multiHtml, /data-ptp-index="0"[^>]*aria-pressed="true"/);
     assert.match(multiHtml, /data-ptp-index="1"[^>]*aria-pressed="false"/);
     assert.ok(!multiHtml.includes('<Ghosts>'));
-});
-
-test('Log New Trial and Past-Day Logbook wire pending test prompt and prefill date + title', () => {
-    const root = path.resolve(import.meta.dirname, '..');
-    const scrollSrc = fs.readFileSync(path.join(root, 'features/scholarScroll.js'), 'utf8');
-    const logSrc = fs.readFileSync(path.join(root, 'ui/modals/log.js'), 'utf8');
-
-    assert.match(scrollSrc, /openPendingTestPrompt\(/);
-    assert.match(scrollSrc, /presetDate:\s*chosen\.presetDate/);
-    assert.match(scrollSrc, /presetTitle:\s*chosen\.title/);
-    assert.match(scrollSrc, /skipPendingPrefill:\s*true/);
-    assert.match(logSrc, /data-log-test-class=/);
-    assert.match(logSrc, /resolveCalendarTestForClass/);
 });

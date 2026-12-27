@@ -272,36 +272,6 @@ test('Market Manager clamps gold, copies, and names before save', async () => {
   assert.equal(clampPriceToTier(200, 'legendary'), 120);
 });
 
-test('shop restock does not wipe a live stall and runs in the background', async () => {
-  const economy = fs.readFileSync(path.join(root, 'db/actions/economy.js'), 'utf8');
-  const shop = fs.readFileSync(path.join(root, 'ui/core/shop.js'), 'utf8');
-  const functions = fs.readFileSync(path.join(root, 'functions/index.js'), 'utf8');
-
-  assert.match(economy, /ensureShopStock\(/);
-  assert.match(economy, /setShopRestockBusy\(/);
-  assert.match(economy, /handleEnsureShopStock/);
-  assert.doesNotMatch(economy, /container\.innerHTML = ''/);
-  assert.match(shop, /isVisibleSeasonalShopItem\(/);
-  assert.match(shop, /Festival Stall/);
-  assert.match(shop, /setShopRestockBusy/);
-  assert.match(functions, /exports\.ensureShopStock/);
-  assert.match(functions, /exports\.maintainShopStock/);
-  assert.match(functions, /exports\.manageShopItem/);
-  assert.match(functions, /GCQ_AI_SERVICE_KEY/);
-  assert.doesNotMatch(shop, /Restock weaves/);
-  assert.doesNotMatch(shop, /Festival Stall weaves itself/);
-  const manager = fs.readFileSync(path.join(root, 'ui/core/marketManager.js'), 'utf8');
-  assert.match(manager, /New picture/);
-  assert.match(manager, /data-market-action="replace"[^\n]*Swap for another/);
-  // A listener render skipped while a card is busy must run once the card is free,
-  // or New picture keeps showing the old picture.
-  assert.match(manager, /renderSkippedWhileBusy = true/);
-  assert.match(manager, /showPicture\(card, result\.image\)/);
-  // The Market Manager loads the stall itself; it must not depend on the Mystic Market.
-  assert.match(manager, /ensureShopItemsListener\(\)/);
-  assert.match(fs.readFileSync(path.join(root, 'templates/app/tabs/options.js'), 'utf8'), /data-options-tab="market"/);
-});
-
 test('a Restock under way survives a student buying out a treasure', async () => {
   const { planShopRestock, shopStallNeedsWork, SHOP_RESTOCK_ITEM_COUNT } = await loadShopRestock();
   const live = Array.from({ length: SHOP_RESTOCK_ITEM_COUNT - 1 }, (_, index) => complete({

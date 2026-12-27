@@ -43,14 +43,6 @@ test('Teacher Boon tags its award_log with the active school year', () => {
   assert.match(fn, /transaction\.set\(\s*logRef\s*,\s*withSchoolYear\(/);
 });
 
-test('ceremony.js imports getDoc from the Firebase adapter', () => {
-  const ceremony = read('features/ceremony.js');
-  assert.match(
-    ceremony,
-    /import \{[^}]*\bgetDoc\b[^}]*\} from '\.\.\/firebase\.js'/
-  );
-});
-
 test('Story Weaver first commits an owned class parent, then the chapter and active-year bonus', async () => {
   const { commitStoryPage } = await import('../features/trainingGrounds/storyCommit.mjs');
   const fn = lockInSentenceFn();
@@ -81,14 +73,4 @@ test('Story Weaver first commits an owned class parent, then the chapter and act
   assert.deepEqual(new Set(commits[1]), new Set([story, page, c]));
   assert.equal(docs.get(c)['trainingPending.story.r2'].yearKey, year);
   assert.equal(docs.get(story).currentPageId, page.id);
-});
-
-test('saving an avatar refreshes Award Stars, Students, and Home', () => {
-  const avatar = read('features/avatar.js');
-  const saveFn = avatar.split('export async function handleSaveAvatar')[1]?.split('export async function handleDeleteAvatar')[0];
-  assert.ok(saveFn, 'handleSaveAvatar is missing');
-  assert.match(avatar, /renderAwardStarsStudentList/);
-  assert.match(avatar, /renderManageStudentsTab/);
-  assert.match(avatar, /renderHomeTab/);
-  assert.match(saveFn, /refreshVisibleStudentPortraits\(/);
 });

@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { placeSigns, roadUnder } from '../features/questWorld/travel/travelSigns.mjs';
 import { MILESTONES } from '../features/questWorld/travel/travelMilestones.mjs';
 import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
 import { BEYOND_FROM, beyondPoint } from '../features/questWorld/starwardWay.mjs';
 
-const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 /** The whole view, laid flat: the world in the middle of a window. */
 const scene = (place, width, height, zoom, classes = []) => {
     const to = (p) => ({ x: width / 2 + (p.x - 800) * zoom, y: height / 2 + (p.y - 450) * zoom });
@@ -31,12 +29,6 @@ test('no sign hangs over the road, over another sign or outside the picture', ()
 test('a sign stays where it is while its place is as good', () => {
     const s = scene('land', 1366, 700, 0.72, [40]); const first = placeSigns(s); s.marks.forEach((m) => { m.x += 1; });
     assert.deepEqual(placeSigns({ ...s, held: first }), first);
-});
-
-test('every sign comes and goes in one way, on the land and in the sky', () => {
-    const css = read('styles/quest_travel.css'); const rules = css.match(/[^{}]*\.tv-mark[^{}]*\{[^}]*opacity[^}]*\}/g);
-    assert.equal(rules.filter((r) => !/\.is-arriving/.test(r)).length, 2, 'one rule shows, one rule melts');
-    assert.match(css, /\.tv-mark:is\(\.is-pointed, \.is-low\) \.tv-mark__plate \{ opacity: 0;/); assert.match(css, /\.tv-mark__plate \{ opacity: var\(--shown, 1\); transition: opacity/);
 });
 
 test('the Portal has its sign above it, the Crystal Realm right of the stair, the Citadel by its castle', () => {

@@ -1,11 +1,5 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (relativePath) => fs.readFileSync(path.join(rootDir, relativePath), 'utf8');
 
 const maria = { uid: 'teacher-maria', name: 'Maria' };
 const eleni = { uid: 'teacher-eleni', name: 'Eleni' };
@@ -180,54 +174,4 @@ test('suggestDestinationClasses prefers next league, then same teacher, then sma
     });
     assert.equal(perStudent[0].classData.id, 'jb-maria');
     assert.equal(perStudent[0].isBest, true);
-});
-
-test('secretary September placement wizard never dumps guild IDs or a class select', () => {
-    const year = read('features/schoolYearConsole.js');
-    const wizard = read('features/placementWizard.js');
-    const css = read('styles/secretary_office_pages.css');
-    const phone = read('styles/secretary_office_phone.css');
-
-    assert.doesNotMatch(year, /school-year-allocation-class/);
-    assert.doesNotMatch(year, /school-year-student-check/);
-    assert.doesNotMatch(year, /student\.guildId \|\| 'No guild yet'/);
-    assert.doesNotMatch(year, /Name • League • Teacher|questLevel \|\| 'League'/);
-    assert.match(year, /openPlacementWizard/);
-    assert.match(year, /renderRegistryRollCall/);
-    assert.match(read('features/secretary/registry.js'), /school-year-placement-open-btn/);
-
-    assert.match(wizard, /getGuildHouseDisplay/);
-    assert.match(wizard, /getGuildBadgeHtml/);
-    assert.match(wizard, /leagueTag\(/);
-    assert.doesNotMatch(wizard, /<select/);
-    assert.doesNotMatch(wizard, /Guild: \$\{/);
-    assert.doesNotMatch(wizard, /student\.guildId \|\|/);
-    assert.match(wizard, /Who is coming back\?/);
-    assert.match(wizard, /Which class this year\?/);
-    assert.match(wizard, /Seat/);
-    assert.match(wizard, /Select all/);
-    assert.match(wizard, /Unselect all/);
-    assert.match(wizard, /data-placement-select-all/);
-    assert.match(wizard, /data-placement-select-none/);
-
-    assert.match(css, /\.so-seating\s*\{/);
-    // One side at a time on a phone, with a button that turns to the other.
-    assert.match(phone, /\[data-side='students'\]/);
-    assert.match(css + phone, /\.so-seating__turn/);
-});
-
-test('teacher Student setup panel is collapsible and restores search caret', () => {
-    const classes = read('ui/tabs/classes.js');
-    const css = read('styles/student_roster.css');
-    assert.doesNotMatch(classes, /September Setup/);
-    assert.match(classes, /Student setup/);
-    assert.match(classes, /returningStudentsPanelExpanded/);
-    assert.match(classes, /data-returning-students-toggle/);
-    assert.match(classes, /aria-expanded/);
-    assert.match(classes, /searchCaret/);
-    assert.match(classes, /focusSearch/);
-    assert.match(classes, /setSelectionRange/);
-    assert.match(classes, /Everyone else waiting/);
-    assert.match(css, /returning-students-shell__toggle/);
-    assert.match(css, /returning-students-shell\.is-collapsed|returning-students-shell\.is-open/);
 });

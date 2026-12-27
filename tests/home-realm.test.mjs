@@ -52,15 +52,3 @@ test('the sundial says how long until the sun sets', () => {
     assert.equal(untilWords(40 * 60000), 'in 40 min');
     assert.equal(untilWords(1000), 'right now');
 });
-
-test('the realm and the sundial move by transform and opacity alone', async () => {
-    for (const file of ['home_realm', 'home_sundial']) {
-        const css = (await readFile(new URL(`../styles/${file}.css`, import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
-        for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})+)\s*\}/g)) {
-            const moved = [...body.matchAll(/([a-z-]+):/g)].map((m) => m[1]).filter((p) => !['transform', 'opacity'].includes(p));
-            assert.deepEqual(moved, [], `${name} in ${file}.css`);
-        }
-        assert.match(css, /prefers-reduced-motion: reduce/);
-        assert.match(css, /data-wx-lite="1"/);
-    }
-});

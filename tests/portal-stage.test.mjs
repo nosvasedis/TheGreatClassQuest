@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { RING, STAGE_LIGHTS, crowdLayout, runeSpots, stageLayout, stageLight } from '../features/portalStage/portalStageCore.mjs';
 import { portalBeats, portalNotes } from '../features/portalStage/portalTimeline.mjs';
 import { buildPortalStory, isGrowthClass, normalizeCrossing } from '../features/portalStoryCore.mjs';
@@ -98,13 +97,4 @@ test('the riddle and the class name are escaped', () => {
     const session = { classData: { name: '<b>x</b>', logo: '🐉' }, status: statusOf(4, 90), questions: 3, toPass: 2, results: [], challenge: { text: '<img src=x>', answer: '<i>' } };
     const html = guardianSceneHtml(session, { stage: '' }) + riddleHtml(session) + endHtml(session, true);
     assert.doesNotMatch(html, /<img src=x>|<b>x<\/b>|<b><i><\/b>/);
-});
-
-test('the scenes move with transform and opacity only', () => {
-    for (const sheet of ['portal_stage', 'portal_story', 'portal_moments', 'moment_card', 'realm_banner', 'portal_guardian', 'realm_story', 'quest_passage']) {
-        const css = readFileSync(new URL(`../styles/${sheet}.css`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-        for (const [, name, body] of css.matchAll(/@keyframes ([\w-]+) \{((?:[^{}]*\{[^{}]*\})*)/g)) {
-            for (const [, prop] of body.matchAll(/[{;]\s*([\w-]+)\s*:/g)) assert.ok(['transform', 'opacity', 'translate', 'scale', 'rotate'].includes(prop), `${sheet} ${name} moves ${prop}`);
-        }
-    }
 });

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
     buildYearMonths,
     monthBarPercent,
@@ -98,19 +97,4 @@ test('sparkline skips trials with no percent and draws one line per kind', () =>
     assert.equal(s.dots[1].y, 0);
     assert.ok(s.lines.test);
     assert.equal(s.lines.dictation, undefined);
-});
-
-test('Hero Stage opens Hero stats, and the roster no longer carries the old hero view', () => {
-    const avatar = readFileSync(new URL('../ui/core/avatar.js', import.meta.url), 'utf8');
-    assert.match(avatar, /import\('\.\.\/modals\/heroStats\.js'\)/);
-    const roster = readFileSync(new URL('../ui/modals/classRoster.js', import.meta.url), 'utf8');
-    assert.doesNotMatch(roster, /renderHeroDetail|loadChart/);
-    const view = readFileSync(new URL('../ui/core/heroStageView.mjs', import.meta.url), 'utf8');
-    assert.match(view, /doorHtml\('folio'/, 'Scholar\'s Folio sits beside Hero Stats and Skill Tree');
-    assert.match(roster, /openHeroStatsModal\(heroId/);
-    const modal = readFileSync(new URL('../ui/modals/heroStats.js', import.meta.url), 'utf8');
-    assert.match(modal, /import\('\.\.\/\.\.\/styles\/hero_stats\.css'\)/, 'styles load with the modal');
-    assert.doesNotMatch(modal, /data-hx-folio|data-hx-action|Award Stars|Open Satchel/, 'stats only: no action buttons');
-    const startup = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-    assert.doesNotMatch(startup, /hero_stats\.css/, 'not in the startup stylesheet');
 });

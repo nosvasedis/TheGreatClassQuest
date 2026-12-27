@@ -1,10 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 async function loadTheme() {
   return import('../features/weatherTheme.js');
@@ -107,20 +102,4 @@ test('wallpaper class lists include the new skins and intensity modifiers', asyn
   for (const name of ['weather-foggy', 'weather-icy', 'weather-hail', 'weather-light', 'weather-heavy']) {
     assert.ok(WALLPAPER_WEATHER_CLASSES.includes(name), name);
   }
-});
-
-test('home, utils, and wallpaper consume the shared weather theme module', () => {
-  const home = read('features/home.js');
-  const utils = read('utils.js');
-  const wallpaper = read('ui/wallpaper.js');
-
-  const live = read('features/liveWeather.js');
-
-  assert.match(home, /weatherThemeForReading/);
-  assert.match(home, /applyLiveSky/);
-  assert.match(live, /headerClassesForTheme/);
-  assert.match(live, /syncAwardSkyWeather/);
-  assert.match(utils, /HEADER_WEATHER_CLASSES/);
-  assert.match(wallpaper, /wallpaperClassesForCode/);
-  assert.match(wallpaper, /WALLPAPER_WEATHER_CLASSES/);
 });

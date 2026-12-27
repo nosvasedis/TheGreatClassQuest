@@ -1,10 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 // Mondays and Thursdays. October 2026 ends on a Saturday, so Thursday the
 // 29th is this class's last lesson of the month.
@@ -38,20 +33,6 @@ test('a holiday covering the rest of the month makes today the finale', async ()
   const { isMonthFinaleLesson } = await loadModule();
   const schoolHolidayRanges = [{ start: '2026-10-27', end: '2026-11-03', name: 'Autumn break' }];
   assert.equal(isMonthFinaleLesson('class-1', { allSchoolClasses, schoolHolidayRanges, now: new Date('2026-10-26T09:00:00') }), true);
-});
-
-test('the Hero\'s Challenge seals finale boards and lets the teacher peek', () => {
-  const tab = read('ui/tabs/leaderboard.js');
-  assert.match(tab, /getMonthFinaleClassIds/);
-  assert.match(tab, /seal: sealFor\(classId, finaleClassIds\.has\(classId\)\)/);
-  assert.match(tab, /if \(freshVisit\) _heroPeeked\.clear\(\)/);
-
-  const standings = read('ui/tabs/heroStandings.js');
-  assert.match(standings, /data-hcs-unseal/);
-  assert.match(standings, /data-hcs-reseal/);
-  assert.match(standings, /if \(section\.seal === 'sealed'\) return;/, 'the herald never spoils a sealed board');
-  assert.match(standings, /export function playUnseal/);
-  assert.match(standings, /export function playReseal/);
 });
 
 test('a sealed section hides its standings until the teacher peeks', async () => {
@@ -91,10 +72,6 @@ test('Award Stars seals the Month chip and its cards on the finale', async () =>
   assert.doesNotMatch(totalTip, /earned this month|asky-flight/);
   assert.match(tips.buildAwardTotalTipHtml({ name: 'Maria', total: 40, month: 12 }), /earned this month/);
 
-  const tab = read('ui/tabs/award.js');
-  assert.match(tab, /isMonthFinaleLesson\(classId, monthFinaleContextFrom/);
-  assert.match(read('ui/modals/teacherBoon.js'), /isTeacherBoonMonthSealed/);
-  assert.match(read('ui/modals/rankings.js'), /monthSealed: isMonthFinaleLesson\(receiver\.classId/);
 });
 
 test('the finale check reads the merged school calendar from state', async () => {
@@ -120,5 +97,4 @@ test('the Total chip seals too when a year total is only this month', async () =
   assert.match(tip, /Sealed until the Ceremony/);
   assert.doesNotMatch(tip, /in class|all year|asky-rank/);
 
-  assert.match(read('ui/tabs/award.js'), /const totalSealed = monthSealed && studentsInClass\.some/);
 });

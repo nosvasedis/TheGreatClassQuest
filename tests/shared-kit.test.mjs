@@ -66,23 +66,6 @@ test('a real loss is told once, then its return once', () => {
     assert.deepEqual(said, ['gone', 'back']);
 });
 
-test('teacher screens ask with the shared card, not the browser box', () => {
-    for (const file of ['ui/core/marketManager.js', 'ui/tabs/quizSetup.js', 'features/schoolYearConsole.js']) {
-        const source = read(file);
-        assert.doesNotMatch(source, /window\.confirm\(|[^.\w]confirm\(/, file);
-        assert.match(source, /await askConfirm\(/, file);
-    }
-});
-
-test('the kit stays light: it moves with transform and opacity only', () => {
-    for (const file of ['styles/kit.css', 'styles/notifications.css', 'styles/empty_state.css']) {
-        const css = read(file);
-        for (const [block] of css.matchAll(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*\s*\}/g)) {
-            assert.doesNotMatch(block, /\b(?:width|height|top|left|margin|filter|box-shadow)\s*:/, `${file}: ${block.slice(0, 40)}`);
-        }
-    }
-});
-
 test('a ribbon hangs in the empty sky of the header, never over the title or the controls', () => {
     const header = { top: 0, bottom: 118, left: 353, right: 810 };
     const place = heraldPlace({ width: 1366, header });

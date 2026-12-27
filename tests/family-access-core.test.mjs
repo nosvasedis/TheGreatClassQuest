@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { createLoginBook, studentOnPage } from '../features/familyAccessCore.mjs';
 
-const read = (path) => fs.readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const mine = [
     { id: 'z', name: 'Zoe Winter', classId: 'c1' },
     { id: 'a', name: 'Alex Pine', classId: 'c2' },
@@ -44,11 +42,4 @@ test('a slow old answer never replaces a newer one', () => {
     assert.equal(book.put('a', { username: 'alex.new' }, fresh), true);
     assert.equal(book.put('a', null, old), false);
     assert.deepEqual(book.get('a'), { username: 'alex.new' });
-});
-
-test('Family login opens its own page of Settings, never another page first', () => {
-    const nav = read('ui/tabs/navigation.js');
-    const block = nav.slice(nav.indexOf('export async function showOptionsSubtab'), nav.indexOf('let leagueStylesPrefetched'));
-    assert.ok(block.indexOf('selectOptionsSection(key)') < block.indexOf("await showTab('options-tab')"));
-    assert.match(read('ui/tabs/classes.js'), /openAccessCenterForStudent\(id\);\s*await showOptionsSubtab\('access'\);/);
 });

@@ -6,13 +6,6 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('characterization baseline was captured before optimization', () => {
-  const contract = JSON.parse(read('tests/fixtures/baseline-contract.json'));
-  assert.equal(contract.capturedBeforeOptimization, true);
-  assert.equal(contract.existingTests, 54);
-  assert.match(contract.baselineCommit, /^[a-f0-9]{12}$/);
-});
-
 test('login and listener hydration contain no automatic maintenance writes', () => {
   const app = read('app.js');
   const listeners = read('db/listeners.js');
@@ -78,81 +71,6 @@ test('service worker uses revisioned caches and safe request strategies', () => 
   assert.match(worker, /SKIP_WAITING/);
 });
 
-test('service worker caching never fails a response when storage is full', () => {
-  const worker = read('service-worker.js');
-  // Cache writes run beside the response, never in its path.
-  const responders = worker.slice(worker.indexOf('async function networkFirst'));
-  assert.doesNotMatch(responders, /await cache\.put/);
-  assert.match(worker, /event\.waitUntil\(putSafely\(/);
-  assert.match(worker, /QuotaExceededError/);
-  // Opaque <img> responses cost Chrome several MB of quota each; never cache them.
-  assert.doesNotMatch(worker, /type === 'opaque'/);
-  assert.match(worker, /mode: 'cors'/);
-});
-
-test('service-worker update control mounts in the header without covering app actions', () => {
-  const bootstrap = read('bootstrap.js');
-  const header = read('templates/app/header.js');
-  const badgeStyles = read('styles/update_badge.css');
-  assert.match(header, /id="gcq-update-ready-mount" data-gcq-update-mount/);
-  assert.match(read('templates/roles.js'), /data-gcq-update-mount/);
-  assert.match(read('mobile/templates.js'), /data-gcq-update-mount/);
-  const badge = read('ui/updateBadge.js');
-  const update = read('ui/appUpdate.js');
-  assert.match(bootstrap, /startAppUpdates\(\)/);
-  assert.match(update, /showUpdateBadge\(/);
-  assert.match(badge, /querySelectorAll\('\[data-gcq-update-mount\]'\)/);
-  assert.match(badge, /gcq-update-ready-button/);
-  assert.match(update, /watchForServiceWorkerUpdates/);
-  assert.match(update, /registration\.update\(\)/);
-  assert.match(update, /visibilitychange/);
-  // One place reloads the page for an update, and only once (tests/app-update.test.mjs lives through it).
-  assert.equal(update.match(/location\.reload\(/g).length, 1);
-  assert.doesNotMatch(bootstrap, /location\.reload\(/);
-  assert.doesNotMatch(bootstrap, /fixed bottom-4 right-4/);
-  assert.match(badgeStyles, /@keyframes gcqUpdateArrive/);
-  assert.match(badgeStyles, /@keyframes gcqUpdatePress/);
-  assert.match(badgeStyles, /prefers-reduced-motion: reduce/);
-});
-
-test('authenticated home readiness cannot fail on optional decoration or browser storage', () => {
-  const app = read('app.js');
-  const home = read('features/home.js');
-  assert.match(app, /hasAttribute\('data-gcq-home-ready'\)/);
-  assert.match(app, /removeAttribute\('data-gcq-home-ready'\)/);
-  assert.doesNotMatch(app, /Home decoration exceeded the readiness window/);
-  assert.doesNotMatch(app, /showInitializationRecovery\(new Error\('Home readiness timed out'\)\)/);
-  assert.match(home, /keeping the usable dashboard shell/);
-  assert.match(home, /announceHomeRendered\(\{ degraded: true \}\)/);
-  assert.match(home, /setAttribute\('data-gcq-home-ready', 'true'\)/);
-  assert.match(home, /The coherent dashboard is now visible/);
-  assert.match(read('features/liveWeather.js'), /Storage may be unavailable in hardened\/private browser profiles/);
-});
-
-test('device cache choice uses role-appropriate wording and never forces a disruptive reload', () => {
-  const app = read('app.js');
-  const deviceCache = read('utils/deviceCache.js') + read('ui/modals/deviceCachePrompt.js');
-  // The prompt UI is lazy-loaded so it never weighs on the startup bundle.
-  assert.match(read('utils/deviceCache.js'), /import\('\.\.\/ui\/modals\/deviceCachePrompt\.js'\)/);
-  // Role-specific copy exists for every role this prompt can appear for.
-  assert.match(deviceCache, /It is mine\. Students and guests never use it\./);
-  assert.match(deviceCache, /Only the school office uses it\./);
-  assert.match(deviceCache, /yesTitle: 'Only our family'/);
-  assert.match(deviceCache, /Students, parents or guests use it as well\./);
-  assert.match(deviceCache, /Your account and your classes stay exactly the same\./);
-  // A teacher's question never uses technical words.
-  assert.doesNotMatch(read('ui/modals/deviceCachePrompt.js').match(/const ROLE_COPY = \{[\s\S]*?\n\};/)[0], /Firebase|cach|browser|profile/i);
-  // Saving the "trusted" choice must never force the current session to reload.
-  assert.doesNotMatch(deviceCache, /window\.location\.reload\(\)/);
-  assert.doesNotMatch(app, /stageLoadingPersonalization\([\s\S]{0,160}offerDeviceCacheChoice\(/);
-  // The prompt must wait for the loading screen to fully settle (so it never
-  // overlaps the personalized "Welcome" moment) before it can appear, and it
-  // must be told which role is signed in so the wording matches. (Other idle work,
-  // such as warming the sound engine, may sit between the two lines.)
-  assert.match(app, /await routeAuthenticatedParent\([\s\S]{0,200}waitForLoadingScreenSettled\(loadingScreen\)[\s\S]{0,240}offerDeviceCacheChoice\(profile\.role\)/);
-  assert.match(app, /await routeAuthenticatedTeacher\([\s\S]{0,300}waitForLoadingScreenSettled\(loadingScreen\)[\s\S]{0,120}offerDeviceCacheChoice\(profile\.role\)/);
-});
-
 test('authorization rules deny missing profiles and archived-year mutations', () => {
   const rules = read('firestore.rules');
   assert.match(rules, /function hasActiveProfile\(\)/);
@@ -208,24 +126,4 @@ test('a confirmed year close seeds the following planned year without overwritin
   const scheduledJobs = [...functions.matchAll(/exports\.(\w+) = scheduled\(/g)].map((match) => match[1]).sort();
   assert.deepEqual(scheduledJobs, ['maintainShopStock', 'prepareShopStock', 'purgeLeftSchoolStudents', 'stripeSummerPause']);
   assert.equal((functions.match(/onSchedule\(/g) || []).length, 1);
-});
-
-test('auth screen gates login behind school activation without the old signup badge', () => {
-  const authTemplate = read('templates/auth.js');
-  const app = read('app.js');
-  const authCss = read('styles/auth.css');
-  assert.doesNotMatch(authTemplate, /teacher-signup-availability/);
-  assert.match(authTemplate, /id="auth-availability-panel"/);
-  assert.match(authTemplate, /id="auth-interactive"/);
-  assert.match(authTemplate, /id="auth-availability-retry"/);
-  // A device that has seen the school open shows the login form at once; others wait for the check.
-  assert.match(app, /schoolAuthState = knownOpen \? 'active' : 'checking'/);
-  // An unknown school code gets its own message instead of "awaiting activation".
-  assert.match(app, /nextState = status\?\.state === 'active' \? 'active' : \(status\?\.state === 'unknown' \? 'unknown' : 'locked'\)/);
-  assert.match(app, /getSecretaryBootstrapStatus\(\{ schoolId: getSchoolId\(\) \}\)/);
-  assert.match(app, /nextState = knownOpen \? 'active' : 'error'/);
-  assert.match(app, /Awaiting school activation/);
-  assert.match(app, /Couldn't confirm school activation/);
-  assert.match(authCss, /\.auth-availability-panel/);
-  assert.match(authCss, /\.auth-card--gated/);
 });

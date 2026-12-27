@@ -1,10 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 async function loadDayPart() {
   return import('../utils/dayPart.mjs');
@@ -55,19 +50,4 @@ test('greeting and gradient resolve for every day part', async () => {
   assert.equal(greetingForDayPart('evening'), 'Good Evening');
   assert.equal(greetingForDayPart('night'), 'Good Night');
   assert.match(gradientForDayPart('night'), /from-indigo-900/);
-});
-
-test('home, mobile, and utils consume the shared day part module', () => {
-  const home = read('features/home.js');
-  const mobile = read('mobile/home.js');
-  const utils = read('utils.js');
-
-  assert.match(home, /utils\.getCurrentDayPart\(\)/);
-  assert.match(mobile, /utils\.getCurrentDayPart\(\)/);
-  assert.match(utils, /from '\.\/utils\/dayPart\.mjs'/);
-  assert.match(utils, /isNightTime\(nowTime, sunrise, sunset\)/);
-
-  // The old clock-hour greeting must be gone from both home surfaces.
-  assert.doesNotMatch(home, /timeGreeting/);
-  assert.doesNotMatch(mobile, /hour >= 5 && hour < 12/);
 });

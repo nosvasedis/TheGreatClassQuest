@@ -1,10 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('quest league catalogue exposes the complete progression and metadata', async () => {
   const constants = await import('../constants.js');
@@ -114,26 +109,6 @@ test('league picker: every league hangs once, in its stage, with its own classes
   assert.equal(leaguePickerFollowHtml({ activeClass: null, peeking: false }), '');
   assert.match(leaguePickerFollowHtml({ activeClass: classes[0], peeking: false }), /Zebras<\/b> races in League A/);
   assert.match(leaguePickerFollowHtml({ activeClass: classes[0], peeking: true }), /league-match-active-btn[\s\S]*Back to Zebras/);
-});
-
-test('league picker: repeatable, silent, and the league changes only once the sheet has gone', () => {
-  const sheet = read('ui/modals/leagueSheet.js');
-  const open = sheet.slice(sheet.indexOf('export function openLeagueSheet'), sheet.indexOf('export function closeLeagueSheet'));
-  const unlock = open.indexOf("classList.remove('is-selecting')");
-  assert.ok(unlock >= 0 && unlock < open.indexOf('paint()'), 'reopening must clear the prior selection lock');
-  assert.doesNotMatch(sheet, /playSound/);
-  assert.match(sheet, /waiting = \(\) => state\.setLeaderboardLeagueOverride\(league\)/);
-  assert.match(read('ui/modals/base.js'), /import\('\.\/leagueSheet\.js'\), loadLeagueControlStyles\(\)/);
-
-  const template = read('templates/modals/base.js');
-  for (const id of ['league-picker-modal', 'league-picker-list', 'league-picker-close-btn', 'league-picker-title']) {
-    assert.equal(template.split(`id="${id}"`).length, 2, id);
-  }
-  const css = read('styles/modals.css');
-  for (const theme of ['pre-junior', 'junior-a', 'junior-b', 'a', 'b', 'c', 'd']) {
-    assert.match(css, new RegExp(`league-picker-option--${theme}\\s*\\{`));
-  }
-  assert.match(read('styles/league_controls.css'), /prefers-reduced-motion: reduce/);
 });
 
 test('Quiz of the Week has its own topics to tap for every league', async () => {

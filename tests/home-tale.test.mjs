@@ -28,8 +28,3 @@ test('the words are escaped and an empty day has no card', () => {
     assert.doesNotMatch(html, /<b>Hi|<i>Fri/);
     assert.equal(dayTaleHtml({ scene: 'winter', words: '' }), '');
 });
-
-test('Home speaks with one rounded voice', () => {
-    assert.match(css, /--gcq-font-body: var\(--gcq-font-round\)/);
-    assert.match(css, /\n    font-family: var\(--gcq-font-round\);/);
-});

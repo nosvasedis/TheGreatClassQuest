@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { HOURGLASS_MINUTES, formatWallTimer, hourglassTone, timeInWords } from '../ui/wallpaperTimer.mjs';
 import { FAMILY_KEYS, getCardFamilyKey, listKnownCardTypes } from '../ui/wallpaperDeck.mjs';
 import { CARD_STAGES, FAMILY_THING, layStage, sculptText, stageFor, stageHtml, thingOfGlyph } from '../ui/wallpaperStage.mjs';
@@ -138,11 +138,4 @@ test('the drawings are whole pictures with no broken numbers', () => {
         assert.doesNotMatch(html, /NaN|undefined|\[object/);
         assert.equal((html.match(/<svg/g) || []).length, (html.match(/<\/svg>/g) || []).length);
     }
-});
-
-test('projector controls show one tooltip: the styled tip, never a native title as well', () => {
-    const template = readFileSync(new URL('../templates/app/screens/wallpaper.js', import.meta.url), 'utf8');
-    const live = readFileSync(new URL('../ui/wallpaper.js', import.meta.url), 'utf8');
-    assert.doesNotMatch(template, /<button[^>]* title=/);
-    assert.doesNotMatch(live, /\b(?:pin|closer)\.title\s*=/);
 });

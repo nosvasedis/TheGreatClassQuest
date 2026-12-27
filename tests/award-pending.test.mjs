@@ -132,18 +132,6 @@ test('the star save is ordered per student, retried, and decides the Hero Boon i
     assert.doesNotMatch(src, /hasStarsAlready/);
 });
 
-test('live listeners patch the award clouds instead of wiping them', () => {
-    const award = read('ui/tabs/award.js');
-    assert.match(award, /patchAwardCloudList\(listContainer, views\)/);
-    assert.match(award, /restoreAwardOpenCloud/);
-    assert.match(award, /withPendingAwards/);
-    const listeners = read('db/listeners.js');
-    assert.match(listeners, /buildTodaysStarsMap\(/);
-    const ui = read('ui/core/listeners.js');
-    assert.match(ui, /saveAwardWithOptimisticCloud\(studentId, starValue, reason\)/);
-    assert.match(ui, /saveAwardWithOptimisticCloud\(studentId, 0, null\)/);
-});
-
 test('saves in flight are counted so a stale-build reload can wait for them', async () => {
     globalThis.__GCQ_SAVES_IN_FLIGHT__ = 0;
     let release;

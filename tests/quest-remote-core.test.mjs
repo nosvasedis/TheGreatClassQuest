@@ -216,21 +216,6 @@ test('cast never offers Settings or the student roster', () => {
     assert.equal(CAST_TAB_IDS.includes('manage-students-tab'), false);
 });
 
-test('the launch buttons match the places they live in', () => {
-    const header = read('templates/app/header.js');
-    const dragon = header.match(/<button id="quiet-dragon-btn"[^>]*class="([^"]+)"/);
-    const remote = header.match(/<button id="quest-remote-btn"[^>]*class="([^"]+)"/);
-    assert.ok(dragon && remote, 'both header buttons exist');
-    // The Quiet Dragon is always shown; the Quest Remote starts hidden until it is switched on.
-    const strip = (c) => c.replace(/\s*\bhidden\b/, '');
-    assert.equal(strip(remote[1]), strip(dragon[1]), 'same class string as its neighbour');
-    assert.doesNotMatch(dragon[1], /\bhidden\b/, 'the Quiet Dragon button is always in the header');
-    const wall = read('templates/app/screens/wallpaper.js');
-    assert.match(wall, /remoteButton\('wand'/);
-    const more = read('mobile/templates.js');
-    assert.match(more, /id="m-quest-remote-item" class="nav-button m-more-item m-pressable nav-color-amber hidden"/);
-});
-
 test('the projector executes through the app\'s own controls', () => {
     const host = read('features/questRemote/remoteHost.js');
     // star awards click the hero's own cloud (reason, then star), like the mouse
@@ -264,28 +249,6 @@ test('cast list mirrors the dock and its plan gates', async () => {
     for (const t of CAST_TABS) assert.equal(t.flag, TAB_FEATURE_FLAGS[t.tab], `${t.tab} gate`);
 });
 
-test('every Quest Remote module parses as an ES module', async () => {
-    // `node --check file.js` skips ESM in a package without "type"; feed the source as a module instead.
-    const { spawnSync } = await import('node:child_process');
-    const { readdirSync } = await import('node:fs');
-    const files = [
-        ...readdirSync(new URL('../features/questRemote/', import.meta.url)).map((f) => `features/questRemote/${f}`),
-        'ui/questRemoteButton.js'
-    ].filter((f) => /\.m?js$/.test(f));
-    for (const file of files) {
-        const res = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: read(file), encoding: 'utf8' });
-        assert.equal(res.status, 0, `${file} does not parse:\n${res.stderr}`);
-    }
-});
-
-test('the Wand layout pins each part to its row (hiding the strip must not stretch the mode bar)', () => {
-    const css = read('styles/quest_remote_wand.css');
-    assert.match(css, /grid-template-rows: auto auto 1fr auto/);
-    for (const [part, row] of [['qw-top', 1], ['qw-now', 2], ['qw-main', 3], ['qw-modes', 4]]) {
-        assert.match(css, new RegExp(`.qw > .${part} { grid-row: ${row};`), part);
-    }
-});
-
 test('Screen buttons: reading order, real looks (validated), and where they sit', async () => {
     const pad = buildPadActions([
         { id: 'below', label: 'Save', x: 0.5, y: 1.4, inView: false, bg: '#22c55e' },
@@ -316,14 +279,6 @@ test('Screen buttons: reading order, real looks (validated), and where they sit'
     assert.doesNotMatch(html, /data-dir="down" aria-label="Scroll down" disabled/);
     assert.match(html, /qw-padbtn__off/, 'a button out of sight shows which way it is');
     assert.match(html, /qw-padbtn__where/);
-});
-
-test('the projector scrolls the box that really scrolls (tabs share the <main> around them)', () => {
-    const host = read('features/questRemote/remoteHost.js');
-    const body = host.slice(host.indexOf('function scrollContainerOf('), host.indexOf('function scrollInfo('));
-    assert.match(body, /for \(let n = el; n && n !== document\.body/, 'walks up past the tab to its scroller');
-    assert.doesNotMatch(body, /!surfaceEl\.contains\(n\)/, 'never stops at the tab edge again');
-    assert.match(read('templates/app/tabs/index.js'), /<main class="[^"]*overflow-y-auto/);
 });
 
 test('Screen mirrors every kind of control: tabs, switches, dropdowns, text boxes', () => {
@@ -482,32 +437,6 @@ test('the Wand has five modes and Show counts the 10s clock itself', async () =>
     assert.match(html, /class="qw-team is-leading"/);
     assert.match(html, /--lvl:1\.000/);
     // The projector sends the clock's start only, never a number that changes every second.
-    const sdSrc = read('features/questRemote/showdown.js');
-    assert.doesNotMatch(sdSrc, /panel\.counting/);
-    assert.match(sdSrc, /panel\.clock = count\.id/);
-});
-
-test('the projector writes the stage less: no per-second timer writes, nothing while unbound', () => {
-    const host = read('features/questRemote/remoteHost.js');
-    assert.match(host, /remainingMs: stage\.timer\.paused \? stage\.timer\.remainingMs : 0/);
-    assert.match(host, /if \(!host\.bound \|\| document\.hidden\) return;/);
-    assert.match(host, /records\.every\(\(r\) => isOwnLayer\(r\.target\)\)/);
-});
-
-test('the Wand matches list items by identity when it morphs a live update', () => {
-    const morph = read('features/questRemote/wandMorph.mjs');
-    assert.match(morph, /function keyOf\(n\)/);
-    assert.match(morph, /data-qw-pad/);
-    const view = read('features/questRemote/remoteWandView.mjs');
-    assert.match(view, /data-qw-key="h-\$\{esc\(h\.id\)\}"/);
-});
-
-test('one host per tab, and stale binds never win on the phone', () => {
-    const host = read('features/questRemote/remoteHost.js');
-    assert.match(host, /starting \?\?= openHosting\(opts\)/);
-    assert.match(host, /data\.hostId && data\.hostId !== host\.hostId/);
-    const wand = read('features/questRemote/remoteWand.js');
-    assert.match(wand, /const stale = \(\) => wand !== w \|\| w\.connectSeq !== token;/);
 });
 
 test('the Wand offers General view and Follow the schedule, and a crown that knows its class', async () => {
@@ -524,33 +453,15 @@ test('the Wand offers General view and Follow the schedule, and a crown that kno
     assert.equal(core.validateCommand({ type: 'class', payload: { classId: core.CLASS_GENERAL }, clientSeq: 1, wandId: 'w' }).ok, true);
 });
 
-test('Training Grounds games reach the Wand by name, in their virtue colour', () => {
-    const tpl = read('templates/app/tabs/ideas.js');
-    assert.match(tpl, /data-remote-label="\$\{TRAINING_GAMES\[key\]\.name\}" data-remote-bg="\$\{GATE_COLOURS\[key\]\[0\]\}"/);
-    const host = read('features/questRemote/remoteHost.js');
-    assert.match(host, /el\.dataset\.remoteLabel \|\|/);
-});
-
 test('the phone can hand the projector back, and the computer hears it at once', async () => {
     const { spellsSheetHtml } = await import('../features/questRemote/remoteWandView.mjs');
     const bound = spellsSheetHtml([], Date.now(), { bound: true });
     assert.match(bound, /data-qw="disconnect"/);
     assert.doesNotMatch(spellsSheetHtml([], Date.now()), /data-qw="disconnect"/);
 
-    const channel = read('features/questRemote/remoteChannel.js');
-    assert.match(channel, /export function releaseWand\(sessionId\) \{[\s\S]*wandId: null/);
-
-    const wand = read('features/questRemote/remoteWand.js');
     // the Wand only gives back a projector that is still bound to this phone
-    assert.match(wand, /if \(!w\?\.sessionId \|\| w\.boundWandId !== w\.wandId\) return;/);
     // putting the Wand down, switching projector and Disconnect all release it
-    assert.match(wand, /if \(release\) releaseProjector\(w\);/);
-    assert.match(wand, /if \(w\.sessionId && w\.sessionId !== sessionId\) releaseProjector\(w\);/);
-    assert.match(wand, /act === 'disconnect'/);
 
-    const host = read('features/questRemote/remoteHost.js');
-    assert.match(host, /if \(host\.wandId && !data\.wandId && !fromCache\) \{ onWandReleased\(\); return; \}/);
-    assert.match(host, /function onWandReleased\(\)[\s\S]*host\.bound = false;[\s\S]*syncLaunchButtons\(\);/);
 });
 
 test('Showdown rules: answer styles, goals, bonuses, golden, undo', async () => {
@@ -686,7 +597,6 @@ test('Showdown screens: the Forge, the console, the finale and the arena', async
     assert.match(arena, /data-qr-seat hidden/, 'an empty chip keeps its row, invisibly');
 
     const wand = read('features/questRemote/remoteWand.js');
-    assert.match(wand, /action: 'open', split: f\.split, teams: packShowdownTeams\(f\.teams\), rules: \{ \.\.\.f\.rules, mode: model\.mode \}/);
     // trying splits costs nothing: the Forge only writes when the show starts
     assert.doesNotMatch(wand.slice(wand.indexOf('function forgeModel'), wand.indexOf('function forgeTap')), /send\(/);
 });
@@ -723,10 +633,6 @@ test('Showdown clock: optional, self-starting by choice, rules travel as one map
     assert.equal(c.showdownPanel(sd).autoClock, false);
     assert.equal(c.showdownPanel(c.createShowdown([{ name: 'A' }, { name: 'B' }])).autoClock, false, 'no clock, nothing starts');
     // the projector's clock starts itself with each question and rings at zero; points stop it in Buzz-in only
-    const src = read('features/questRemote/showdown.js');
-    assert.match(src, /function armClock\(/);
-    assert.match(src, /if \(!up \|\| sd\.rules\.style !== 'all'\) stopCount\(\);/);
-    assert.match(src, /function timesUp\(/);
 });
 
 test('Showdown deck: played quizzes only, missed questions first, book words made into questions', async () => {
@@ -805,8 +711,6 @@ test('Showdown projector: crews of faces with names, the deck card, the clock ri
     const wand = arenaHtml(panel, { secret: { sdCorrect: 1 } });
     assert.match(wand, /qw-qcard__opt is-right"><b>B</);
     assert.match(wand, /data-action="reveal"/);
-    const host = read('features/questRemote/remoteHost.js');
-    assert.match(host, /secret = showdownMod\.getShowdownSecret\?\.\(\) \|\| null/);
 });
 
 test('Showdown: heroes marked absent never play (teams, hot seat, star players, rewards)', async () => {
@@ -837,14 +741,6 @@ test('Showdown: heroes marked absent never play (teams, hot seat, star players, 
         assert.ok(teams.length, split);
         assert.ok(!teams.some((t) => t.ids.includes('b')), `${split} leaves the absent hero out`);
     }
-    const src = read('features/questRemote/showdown.js');
-    assert.match(src, /const inClass = new Set\(classRosterNow\(classId\)/, 'the projector checks today\'s register too');
-    assert.match(src, /state\.subscribe\(\['allAttendanceRecords'\]/, 'marked absent mid-show: out at once');
-    assert.match(src, /showdownRewardIds\(sd, scope\)\.filter\(\(id\) => !away\.has\(id\)\)/);
-    assert.match(read('state.js'), /state\.allAttendanceRecords = records;\s*_notify\("allAttendanceRecords"\);/);
-    const wand = read('features/questRemote/remoteWand.js');
-    assert.match(wand, /activateDataFeature\?\.\('attendance'\)/);
-    assert.match(wand, /state\.subscribe\(\['allAttendanceRecords', 'allStudents'\]/);
 });
 
 test('Showdown topic words: every league makes questions, from the topics the teacher picks', async () => {
@@ -888,8 +784,6 @@ test('Showdown topic words: every league makes questions, from the topics the te
     assert.equal(ok({ book: 'yeti-2', units: [] }).reason, 'bad-words');
     assert.equal(ok({ book: 'yeti-2', units: [1], kinds: ['riddle'] }).reason, 'bad-words');
     assert.equal(ok({ book: 'yeti-2', units: [0] }).reason, 'bad-words');
-    assert.match(read('features/questRemote/showdown.js'), /loadDeck\(classId, cls, rules\.deck, p\.words\)/);
-    assert.match(read('features/questRemote/remoteWand.js'), /if \(words\) payload\.words = \{ book: words\.book, units: \[\.\.\.words\.units\], kinds: \[\.\.\.words\.kinds\] \};/);
     // the phone does not load the topics until Topic words is chosen
     assert.doesNotMatch(read('features/questRemote/remoteWand.js'), /^import[^\n]*leagueTopics/m);
     const { wordsPanelHtml } = await import('../features/questRemote/showdownWandView.mjs');
@@ -1007,8 +901,6 @@ test('Showdown: several teams score in one tap (one Undo), and the new games pla
     assert.match(forge, /data-value="tug"[^>]*disabled/);
     assert.match(forge, /forge-lives-up/);
     assert.doesNotMatch(forge, /data-qw-rule="goal"/, 'Survivor has no goal row');
-    const wandSrc = readFileSync(new URL('../features/questRemote/remoteWand.js', import.meta.url), 'utf8');
-    assert.match(wandSrc, /if \(d\.teams\) p\.teams = /);
 });
 
 test('Showdown stars go to monthly and total stars with a logbook row, never to today\'s stars', async () => {

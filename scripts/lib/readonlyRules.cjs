@@ -11,8 +11,7 @@
 //   allow read, write: if D;           -> allow read: if D;
 //
 // A small scanner finds every `allow` outside comments and strings, wherever it sits on a line,
-// and the result is checked again before it is returned. Tests: tests/data-move.test.js and
-// tests/emulator/data-move-readonly-rules.cjs.
+// and the result is checked again before it is returned.
 
 const READ_METHODS = new Set(['read', 'get', 'list']);
 const WRITE_METHODS = new Set(['write', 'create', 'update', 'delete']);

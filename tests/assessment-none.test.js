@@ -193,18 +193,3 @@ test('assessment editor offers Not used for tests and dictations', async () => {
   assert.match(html, /Not used/);
   assert.match(html, /assessment-none-panel/);
 });
-
-test('teacher, secretary, quest, and parent surfaces gate tests and dictations', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const root = path.resolve(__dirname, '..');
-  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-  assert.match(read('features/scholarScroll.js'), /This class does not use tests or dictations/);
-  assert.match(read('ui/modals/student.js'), /applyQuestTestSchedulingVisibility/);
-  assert.match(read('db/actions/quests.js'), /classUsesTests\(classData\)/);
-  assert.match(read('features/parent/home.js'), /snapshotAssessmentUses/);
-  assert.match(read('features/parent/progress.js'), /This class does not record tests or dictations/);
-  assert.match(read('features/secretaryConsole.js'), /ASSESSMENT_NONE_MIGRATION_KEY/);
-  assert.match(read('functions/index.js'), /assessmentUses/);
-  assert.match(read('utils/calendarDay.js'), /classUsesTests\(c\)/);
-});

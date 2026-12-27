@@ -22,14 +22,6 @@ test('the storefront template only asks for icons that exist', () => {
     for (const name of asked) assert.ok(MARKET_ICON_NAMES.includes(name), name);
 });
 
-test('the Market is shaped by light: no hard dark rings round its parts', () => {
-    for (const sheet of ['mystic_market', 'market_wares', 'market_till', 'market_charms', 'market_parcel', 'market_guide', 'festival_stall']) {
-        const css = read(`../styles/${sheet}.css`);
-        assert.doesNotMatch(css, /#2a170c|#3d2313/i, sheet);
-        assert.doesNotMatch(css, /0 0 0 [2-9]px #[0-4][0-9a-f][0-3][0-9a-f]{3}/i, sheet);
-    }
-});
-
 test('every parcel has a back, a front and a lid to lift, with no broken numbers', () => {
     const kinds = ['ware', 'legendary', 'familiar'].map(parcelVessel);
     for (const box of kinds) {

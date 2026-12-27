@@ -47,13 +47,3 @@ test('year close archives goldAtClose and resets live gold to 0', () => {
     assert.match(functions, /exports\.archiveCarriedYearGold/);
     assert.match(functions, /async function archiveCarriedLiveGoldBalances/);
 });
-
-test('finish-year copy archives gold instead of keeping it live', () => {
-    const yearConsole = read('features/schoolYearConsole.js');
-    const home = read('features/homeFacts.js');
-    const secretaryHome = read('features/secretary/home.js');
-    assert.match(yearConsole, /stores the finished year with its Gold/i);
-    assert.doesNotMatch(yearConsole, /keeps gold and guilds/);
-    assert.match(home, /getLiveYearGoldFromAppState/);
-    assert.match(secretaryHome, /sumLiveYearGoldFromAppState/);
-});

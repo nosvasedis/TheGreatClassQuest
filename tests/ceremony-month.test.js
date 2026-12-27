@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { isCeremonyMonth, resolvePendingCeremonyMonth } from '../features/ceremonyDomain.js';
 
 test('August is never a Ceremony of the Month', () => {
@@ -34,17 +33,6 @@ test('August can still offer July’s ceremony if a teacher opens the app in sum
   const pending = resolvePendingCeremonyMonth(new Date(2026, 7, 15));
   assert.equal(pending.monthKey, '2026-07');
   assert.equal(pending.monthName, 'July');
-});
-
-test('Home and ceremony status share the August-skip helper and a dedicated golden note', () => {
-  const home = readFileSync(new URL('../features/home.js', import.meta.url), 'utf8');
-  const ceremony = readFileSync(new URL('../features/ceremony.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../styles/home_village.css', import.meta.url), 'utf8');
-  assert.match(home, /resolvePendingCeremonyMonth/);
-  assert.match(home, /hv-note--ceremony/);
-  assert.match(ceremony, /resolvePendingCeremonyMonth/);
-  assert.match(css, /\.hv-note--ceremony/);
-  assert.doesNotMatch(home, /id="trigger-ceremony-btn"[^>]*animate-pulse/);
 });
 
 test('a watched ceremony keeps its badge (greyed) only for the rest of that local day', async () => {

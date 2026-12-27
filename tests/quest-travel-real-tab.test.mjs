@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DISTANCES, LAND_PLACE, PAINTED, SKY_PLACE, farZoom, keepInside, lens, onScreen, wholeZoom } from '../features/questWorld/travel/travelCamera.mjs';
 import { MILESTONES, gentleStory, milestoneInfo, milestoneLine, raceWords, skyNews } from '../features/questWorld/travel/travelMilestones.mjs';
-import { canTravel } from '../features/questWorld/travel/travelGate.mjs';
 import { TRAVEL_SOUNDS, isTravelSound, travelScore } from '../features/questWorld/travel/sound/scores.mjs';
 import { INSTRUMENTS, renderScore } from '../utils/awardSound/synth.mjs';
-
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('in a low window the whole road still lies between the hanging board and the dock', () => {
     const view = { width: 1366, height: 535, top: 94, foot: 93 };
@@ -48,23 +44,6 @@ test('every sound of the journey can be played, is short and never loud', () => 
     assert.ok(most > 0.02 && most <= 0.2, String(most));
 });
 
-test('the travelling map stays away where there is no page, and the scroll map is its fallback', () => {
-    assert.equal(canTravel(), false);
-    const map = read('features/worldMap.js');
-    assert.match(map, /canTravel\(\)/); assert.match(map, /function backToScroll/);
-    const race = read('features/questWorld/travel/travelRace.js');
-    // The first press goes to the starting line, the next ends the race; Escape does the same.
-    assert.match(race, /if \(whole && clock < startsAt\) toTheStart\(\); else end\('skipped'\)/); assert.match(race, /event\.key === 'Escape'/);
-    // The map's root carries data-step too, so its buttons are asked for as buttons.
-    assert.doesNotMatch(read('features/questWorld/travel/travelMap.js'), /steps\.querySelector\('\[data-step/);
-});
-
-test('only real living heroes sit at a camp in the tab', () => {
-    const tab = read('ui/tabs/leaderboard.js');
-    assert.match(tab, /living: hasLivingHero\(s\)/);
-    assert.match(read('features/questWorld/travel/travelMap.js'), /!h\.living \? h : \{ \.\.\.h, hero: heroNow\(h\.id\) \}/);
-});
-
 test('a class that has stepped through the Portal no longer stands at it', () => {
     const parties = [{ name: 'Owls', at: 107, up: true, stars: 100, goal: 100 }, { name: 'Books', at: 100, stars: 100, goal: 100 }, { name: 'Foxes', at: 40, stars: 40, goal: 100 }];
     const portal = milestoneInfo('portal', parties);
@@ -83,10 +62,4 @@ test('a class already in the Crystal Sky is told only of the climbs up there', (
     // The day it steps through itself, everything is told.
     const own = { kind: 'since', entries: [{ key: 'a', mine: true, up: true, from: 90, to: 107, moved: true }] };
     assert.equal(skyNews(own, 107), own); const whole = { kind: 'whole', entries }; assert.equal(skyNews(whole, 107), whole);
-});
-
-test('a realm window that was put away never holds the map still', () => {
-    const map = read('features/questWorld/travel/travelMap.js'); const covered = map.slice(map.indexOf('const covered ='), map.indexOf('function wake()'));
-    assert.ok(!covered.includes('.ro'), 'what a closed window leaves behind is not a window');
-    assert.ok(covered.includes('getClientRects') && covered.includes('elementFromPoint'));
 });

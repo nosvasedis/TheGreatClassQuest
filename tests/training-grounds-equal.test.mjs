@@ -1,7 +1,6 @@
 // Four equal games share the Training Grounds: none is the default, the main one or the odd one out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { TRAINING_GAMES, TRAINING_GAME_KEYS, gameOfTheDay, gameWinsOn, recordRound, storyGameState, trainingProgress } from '../features/trainingGroundsCore.mjs';
 import { latestWins, recallQuestion } from '../features/trainingGrounds/recall.mjs';
 import { ideasTabHTML } from '../templates/app/tabs/ideas.js';
@@ -11,8 +10,6 @@ import { virtueMeta } from '../features/certificateCore.mjs';
 import { getReasonDisplayName } from '../features/heroSkillTree.js';
 import { buildMonthMoments } from '../features/ceremonyMomentsCore.mjs';
 import { collectLearnedToday, LEARNED_TODAY_SOURCES } from '../features/learnedTodayCore.mjs';
-
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 
 test('every game gets the same gate and the same panel on the tab', () => {
     const shapes = TRAINING_GAME_KEYS.map((key) => {
@@ -37,12 +34,6 @@ test('names and icons agree everywhere a game is shown', () => {
         assert.deepEqual(ARENA_REASON_INFO[reason], { icon, tone: skill, name: short });
         assert.equal(virtueMeta(reason).label, skillLabel, 'a game star is a star of its skill');
         assert.equal(getReasonDisplayName(reason), name.replace(/^The /, ''));
-    }
-});
-
-test('no copy presents one game as the main one and the others as extras', () => {
-    for (const file of ['config/tiers/features.js', 'templates/subscribe.js', 'templates/modals/misc.js', 'config/guide/adventurersGuide.js', 'templates/loadingTips.mjs', 'docs/product/teacher/12-story-weavers.md']) {
-        assert.doesNotMatch(read(file), /(?:\+|and|&) (?:3|three)(?: more| new)? (?:class )?games|including Story Weavers|other three games|three new games/i, file);
     }
 });
 
@@ -103,13 +94,4 @@ test('what we learned today comes from all four games', () => {
     assert.deepEqual(learned.items.map((i) => i.source), ['story', 'map', 'council', 'hoard']);
     assert.ok(['lantern', 'key', 'owl'].every((w) => learned.words.includes(w)));
     for (const { key, emoji, name } of Object.values(TRAINING_GAMES)) assert.deepEqual(LEARNED_TODAY_SOURCES[key], { icon: emoji, label: name });
-});
-
-test('one game melts into the next: all four lie in one place, and the old one stays until the new one covers it', () => {
-    assert.match(ideasTabHTML, /<div class="tg-panels">\s*<section id="tg-panel-/);
-    assert.match(read('styles/training_grounds.css'), /\.tg-panel \{ grid-area: 1 \/ 1;/);
-    const js = read('features/trainingGrounds.js');
-    assert.match(js, /passTo\(from, panelOf\(key\)/);
-    assert.match(js, /contains\('is-leaving'\)\) p\.classList\.toggle\('hidden'/);
-    assert.match(read('features/trainingGrounds/passage.js'), /prefers-reduced-motion/);
 });

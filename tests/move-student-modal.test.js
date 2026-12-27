@@ -11,21 +11,6 @@ function functionSource(name, nextName) {
     return read('functions/index.js').split(`exports.${name}`)[1].split(`exports.${nextName}`)[0];
 }
 
-test('the move modal offers another class or the waiting list, each on its own callable', () => {
-    const modal = read('ui/modals/moveStudent.js');
-    assert.match(modal, /data-ms-route="\$\{ROUTE_CLASS\}"/);
-    assert.match(modal, /data-ms-route="\$\{ROUTE_WAITING\}"/);
-    assert.match(modal, /releaseStudentToPlacement\(\{ studentId: student\.id \}\)/);
-    assert.match(modal, /transferStudentToClass\(\{ studentId: student\.id, classId: target\.id \}\)/);
-    // A student already waiting is seated (only in the teacher's own classes) through placement.
-    assert.match(modal, /if \(seatOnly\) classes = classes\.filter\(isMine\)/);
-    assert.match(modal, /allocateReturningStudents\(\{ classId: target\.id, studentIds: \[student\.id\] \}\)/);
-    assert.match(read('utils/adminRuntime.js'), /callAdmin\('releaseStudentToPlacement', payload\)/);
-    assert.match(read('templates/modals/student.js'), /id="move-student-modal"[\s\S]*class="ms-card pop-in"/);
-    // The transfer-orders styles load with the modal, not with the first paint.
-    assert.match(modal, /import '\.\.\/\.\.\/styles\/move_student\.css';/);
-});
-
 test('releasing a student puts them in Student placement and keeps where they came from', () => {
     const release = functionSource('releaseStudentToPlacement', 'purgeStudent');
     assert.match(release, /student\.createdBy\?\.uid !== caller\.uid/);

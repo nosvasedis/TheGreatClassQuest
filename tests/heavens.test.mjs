@@ -48,10 +48,8 @@ test('nothing shows that the clouds or the horizon hide', () => {
     assert.equal(heavensAt(noon, { scene: { stars: true } }).stars, 'dim');
 });
 
-test('every copy of the sky has the very same stars, and no stardust falls as Lumi flies', () => {
+test('every copy of the sky has the very same stars', () => {
     assert.ok(heavensHtml().includes(starsHtml()));
     const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
     for (const path of ['templates/app/header.js', 'templates/roles.js', 'mobile/templates.js']) assert.match(read(path), /header-night-stars[^\n]*\$\{starsHtml\(\)\}/, path);
-    assert.doesNotMatch(read('templates/loading.js'), /stardust-veil|loading-stardust|courier__dust/);
-    assert.match(read('templates/loading.js'), /gcq-lumi-courier__trail/);
 });

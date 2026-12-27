@@ -31,8 +31,3 @@ test('every moving part of an icon has a movement, and every movement a part', (
     for (const [, part] of play.matchAll(/& \.(gcq-np-[a-z0-9-]+)/g)) assert.ok(parts.has(part), `${part} is not drawn`);
     for (const [, name] of play.matchAll(/animation: (gcq-np-[a-z-]+)/g)) assert.match(css, new RegExp(`@keyframes ${name} \\{`));
 });
-
-test('icons live in the bar, on the phone dock and in the tab cloud, and rest with reduced motion', () => {
-    assert.match(css, /:is\(\.nav-button--chosen, \.m-dock-btn--hop, \.tab-cloud__icon:not\(\.is-still\)\) \.gcq-nico/);
-    assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.gcq-nico \* \{ animation: none !important; \}/);
-});

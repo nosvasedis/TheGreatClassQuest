@@ -26,7 +26,7 @@ function watchPage() {
     setInterval(() => {
         const g = [...document.querySelectorAll('.gcq-update-ready-button')];
         const now = JSON.stringify({ b: String(window.__GCQ_BUILD_ID__ || '').slice(-1), gifts: g.map((x) => x.className.replace(/gcq-update-ready-button|font-title/g, '').trim() + (x.getClientRects().length ? '+' : '-')), film: !document.getElementById('loading-screen')?.classList.contains('hidden'), scr: ['auth-screen', 'app-screen', 'setup-screen'].filter((i) => { const e = document.getElementById(i); return e && !e.classList.contains('hidden'); }), vis: document.visibilityState });
-        if (now !== was) { was = now; console.log('DIAG ' + now); }
+        window.__n = (window.__n || 0) + 1; if (window.__n % 8 === 0) console.log('DIAG beat ' + Math.round(performance.now())); if (now !== was) { was = now; console.log('DIAG ' + now); }
     }, 250);
     const look = () => {
         const screen = document.querySelector('#app-root #loading-screen:not(.hidden)');
@@ -54,7 +54,7 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await context.addInitScript(watchPage);
         const open = async () => {
             const page = await context.newPage();
-            const seen = { page, loads: 0 }; const T0 = Date.now(); const say = (m) => TRACE.push(`${((Date.now() - T0) / 1000).toFixed(1)} p${pages} ${m}`); pages += 1; page.on('console', (m) => { if (m.text().startsWith('DIAG')) say(m.text()); }); page.on('pageerror', (e) => say('ERR ' + e.message.slice(0, 80))); page.on('framenavigated', (f) => { if (f === page.mainFrame()) say('NAV'); });
+            const seen = { page, loads: 0 }; const T0 = Date.now(); const id = pages; const say = seen.say = (m) => TRACE.push(`${((Date.now() - T0) / 1000).toFixed(1)} p${id} ${m}`); pages += 1; page.on('console', (m) => { if (m.text().startsWith('DIAG')) say(m.text()); }); page.on('pageerror', (e) => say('ERR ' + e.message.slice(0, 80))); page.on('framenavigated', (f) => { if (f === page.mainFrame()) say('NAV'); });
             page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) seen.loads += 1; });
             await page.goto(site.origin);
             await opened(page);
@@ -179,6 +179,13 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         // A second deployment while the original v1 teacher keeps working. A
         // synthetic focus event alone does not make a background page visible.
         await opened(busy.page);
+        const cdp = await busy.page.context().newCDPSession(busy.page);
+        await cdp.send('Debugger.enable'); await cdp.send('Performance.enable');
+        cdp.on('Debugger.paused', ({ callFrames }) => { busy.say('PAUSED ' + callFrames.slice(0, 8).map((f) => `${f.functionName}@${f.url.split('/').pop()}:${f.location.lineNumber}:${f.location.columnNumber}`).join(' < ')); void cdp.send('Debugger.resume'); });
+        cdp.on('Inspector.targetCrashed', () => busy.say('CRASHED'));
+        busy.page.on('crash', () => busy.say('PAGE CRASH')); busy.page.on('dialog', (d) => { busy.say('DIALOG ' + d.message()); });
+        busy.page.on('request', (r) => { if (r.isNavigationRequest()) busy.say('REQ ' + r.url()); });
+        busy.say('DEPLOY3');
         site.deploy(3);
         await busy.page.bringToFront();
         // Wait for a real scheduled check if an earlier focus was coalesced.
@@ -190,6 +197,16 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
             null, { polling: 150, timeout: 70_000 });
         await busy.page.waitForTimeout(2300);
+        busy.say('READY TO CLICK');
+        const alive = await Promise.race([busy.page.evaluate(() => 'alive'), new Promise((r) => setTimeout(() => r('SILENT'), 4000))]);
+        busy.say(alive);
+        if (alive === 'SILENT') {
+            void cdp.send('Debugger.pause').then(() => busy.say('pause accepted'));
+            await new Promise((r) => setTimeout(r, 2500));
+            const m = await Promise.race([cdp.send('Performance.getMetrics').then((x) => JSON.stringify(x.metrics.filter((k) => /TaskDuration|ScriptDuration|JSHeapUsed|Nodes/.test(k.name)))), new Promise((r) => setTimeout(() => r('metrics silent'), 2000))]);
+            busy.say(m);
+            const o = await Promise.race([quiet.page.evaluate(() => 'quiet alive'), new Promise((r) => setTimeout(() => r('quiet SILENT'), 3000))]); busy.say(o);
+        }
         await busy.page.locator(GIFT).click();
         await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { polling: 150, timeout: 30_000 });
         assert.equal(await build(quiet.page), '1');

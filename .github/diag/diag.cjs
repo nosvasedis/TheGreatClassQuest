@@ -8,7 +8,8 @@ await q.evaluate(async()=>{(await navigator.serviceWorker.getRegistration()).act
 await q.evaluate(async()=>{const {files}=await(await fetch('./build-files.json')).json();const n=files.find(f=>/\/pdf\.min-.*\.js$/.test(f));for(let i=0;i<120;i++){if(await caches.match(new URL(n,location.href).href))return;await new Promise(r=>setTimeout(r,500))}});
 const b=await open('busy');site.deploy(2);await b.evaluate(()=>window.dispatchEvent(new Event('focus')));await b.waitForSelector(GIFT,{timeout:60000});await b.waitForTimeout(2300);
 await b.evaluate(()=>{window.__t=performance.now();navigator.serviceWorker.addEventListener('controllerchange',()=>console.log('DIAG controllerchange '+Math.round(performance.now()-window.__t)))});b.on('console',m=>/DIAG/.test(m.text())&&say(m.text()));
+const mode=process.env.MODE||'base';if(mode!=='base')await b.evaluate((m)=>{const poke=()=>navigator.serviceWorker.controller?.postMessage({type:'NUDGE'});if(m==='late')setTimeout(poke,12000);if(m==='often')setTimeout(()=>setInterval(poke,500),3000)},mode);
 t0=Date.now();await b.locator(GIFT).click();say('clicked');
 let ok=false;const until=Date.now()+60000;while(Date.now()<until){const s=await Promise.race([b.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return {b:window.__GCQ_BUILD_ID__,w:r?.waiting?.state,a:r?.active?.state,i:r?.installing?.state}}).catch(e=>({e:e.message.slice(0,60)})),new Promise(r=>setTimeout(()=>r('no answer'),1500))]);const j=JSON.stringify(s);if(log.at(-1)?.slice(log.at(-1).indexOf(' ')+1)!==j)say(j);if(s.b?.endsWith('2')){ok=true;break}await new Promise(r=>setTimeout(r,400))}
-console.log('RUN',k,ok?'ok':'NEVER',log.join('\n   '));await site.close()};
+console.log('RUN',mode,ok?'ok':'NEVER',log.filter(l=>/navigated|DIAG/.test(l)).join(' | '));await site.close()};
 await Promise.all(Array.from({length:lanes},(_,i)=>run(i)));await first.close()})().catch(e=>{console.log(e.message.slice(0,300));process.exit(1)});

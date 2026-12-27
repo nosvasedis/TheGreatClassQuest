@@ -105,6 +105,9 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
         if (Math.abs(x) + Math.abs(y) < 2) return;
         el.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], { duration: GLIDE_MS, easing: 'cubic-bezier(.3, .1, .2, 1)', composite: 'add' });
     };
+    /** The strip the notes hang on, when it moves: what hangs on it adds only what is left of its own way. */
+    let carried = null;
+    const ownWay = (el, from) => (carried?.strip.contains(el) ? { x: from.x - carried.x, y: from.y - carried.y } : from);
     // One clock for everything: the light's own. A busy start of the app holds the light back, and with it every piece.
     const clock = () => (crossing.startTime === null ? 0 : document.timeline.currentTime - crossing.startTime);
     const wake = (els, root) => {
@@ -122,7 +125,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             const at = old ? old.at : Math.max(now, waveMoment(star, { x, y }, { from: lands, wide, high }));
             const delay = at - now;
             if (old) {
-                if (old.rest && rest) glideFrom(el, old.rest, rest);
+                if (old.rest && rest) glideFrom(el, ownWay(el, old.rest), rest);
                 Object.assign(old, { el, rest });
                 if (delay < -LAST_PIECE_MS) return;
             } else pieces.push({ el, name, at, rest, root });
@@ -205,6 +208,7 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
 
     // Home is brought up to date as the school's data comes in, whoever draws it: what is new waits for her too (or
     // opens softly once she has passed), so does what was there but folded away, and what has to make room glides.
+    let stripRest = null; { const strip = page.querySelector('#home-reminders-container'); if (strip?.offsetWidth) stripRest = restOf(strip, page); }
     const follow = (records) => {
         const added = records.flatMap((r) => [...r.addedNodes]).filter((n) => n.nodeType === 1);
         const turning = !html.classList.contains(HOLDS) && page.querySelector('.is-home-turning'); // features/homeTurn.js moves it all itself
@@ -219,13 +223,20 @@ export function wakeHome({ star, lands, lite = false, header = true }) {
             if (shown || turning) { woken.add(el); return false; }
             return true;
         });
+        // The strip the notes hang on moves as one, its cord with it.
+        const strip = page.querySelector('#home-reminders-container'); const stripAt = strip?.offsetWidth ? restOf(strip, page) : null;
+        const way = stripAt && stripRest && !turning ? { x: stripRest.x - stripAt.x, y: stripRest.y - stripAt.y } : { x: 0, y: 0 };
+        carried = Math.abs(way.x) + Math.abs(way.y) >= 2 ? { strip, ...way } : null;
+        if (carried) glideFrom(strip, stripRest, stripAt);
+        stripRest = stripAt || stripRest;
         standing.forEach(({ p, to }) => {
-            if (to && !p.away && !turning) glideFrom(p.el, p.rest, to);
+            if (to && !p.away && !turning) glideFrom(p.el, ownWay(p.el, p.rest), to);
             p.away = !to;
             if (to) p.rest = to;
         });
         wakeCord();
         if (fresh.length) wake(fresh, page);
+        carried = null;
         // Whatever has gone without a successor is gone: something new later on is not mistaken for it.
         for (let i = pieces.length - 1; i >= 0; i -= 1) if (pieces[i].root === page && !pieces[i].el.isConnected) pieces.splice(i, 1);
     };

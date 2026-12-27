@@ -189,7 +189,9 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
     });
 
     test('another tab takes the update: this one never reloads, keeps working and gets its own gift', async () => {
-        const { site, open } = await visit(DESKTOP);
+        // Calm motion: this is about files that outlive two deploys. Without a graphics card (GitHub's machines) the full
+        // scenery on several tabs froze the browser's software drawing. The first test above keeps the full motion.
+        const { site, open } = await visit({ ...DESKTOP, reducedMotion: 'reduce' });
         const quiet = await open();
         // Its version's files come in once it is quiet; what it needs later is then here although the site has moved on.
         await quiet.page.evaluate(async () => {

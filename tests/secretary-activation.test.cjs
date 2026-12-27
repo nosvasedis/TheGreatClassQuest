@@ -65,16 +65,15 @@ test('founding activation refuses to replace an active Secretary and links are r
   assert.notEqual(first.activationUrl, second.activationUrl);
 });
 
-test('runtime activation is single-use, retry-aware, concurrency-safe, and legacy lifecycle calls hard-deny', () => {
+test('runtime activation is single-use, retry-aware, concurrency-safe, and the only way to make a Secretary', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '..', 'functions', 'index.js'), 'utf8');
   assert.match(source, /crypto\.timingSafeEqual/);
   assert.match(source, /data\.status === 'consumed'/);
   assert.match(source, /data\.status === 'claiming'/);
   assert.match(source, /auth\/email-already-exists/);
   assert.match(source, /resumed: true/);
-  assert.match(source, /exports\.createOrReplaceSecretaryAccess = callable\(rejectLegacySecretaryLifecycle\)/);
-  assert.match(source, /exports\.disableSecretaryAccess = callable\(rejectLegacySecretaryLifecycle\)/);
-  assert.match(source, /exports\.deleteSecretaryAccess = callable\(rejectLegacySecretaryLifecycle\)/);
+  // The Secretary cannot be created, disabled or deleted from inside the app.
+  assert.doesNotMatch(source, /exports\.\w+SecretaryAccess\b/);
 });
 
 test('migration is dry-run by default, exact-confirmed, scoped, and redacts the link from audit', () => {

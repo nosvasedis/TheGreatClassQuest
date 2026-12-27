@@ -69,6 +69,8 @@ test('price ids come from the environment; return links only to our sites', () =
     assert.equal(core.tierForPrice('nope', { pro: { month: 'price_pm' } }), null);
     const origins = core.readAllowedOrigins({ GCQ_BILLING_RETURN_ORIGINS: 'https://app.example.gr' });
     assert.equal(core.allowedReturnUrl('https://app.example.gr/x?y=1', origins, 'f'), 'https://app.example.gr/x?y=1');
+    assert.equal(core.allowedReturnUrl('https://greatclassquest.gr/?a=1', origins, 'f'), 'https://greatclassquest.gr/?a=1');
+    assert.throws(() => core.allowedReturnUrl('https://greatclassquest.gr.evil.example/', origins, 'f'), /not allowed/);
     assert.equal(core.allowedReturnUrl('', origins, 'fallback'), 'fallback');
     assert.throws(() => core.allowedReturnUrl('https://evil.example/', origins, 'f'), /not allowed/);
     assert.throws(() => core.allowedReturnUrl('javascript:alert(1)', origins, 'f'), /not allowed|not valid/);

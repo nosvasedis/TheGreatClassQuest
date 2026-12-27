@@ -367,7 +367,7 @@ test('Workers allow this Cloudflare Pages project without allowing lookalike hos
     'scratch/storage-proxy-worker/src/worker.js',
   ]) {
     const { worker } = await importWorker(relativePath);
-    for (const origin of [cloudflareStableOrigin, cloudflareDeploymentOrigin]) {
+    for (const origin of ['https://greatclassquest.gr', cloudflareStableOrigin, cloudflareDeploymentOrigin]) {
       const response = await worker.fetch(new Request('https://worker.example/', {
         method: 'OPTIONS',
         headers: { Origin: origin },

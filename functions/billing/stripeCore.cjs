@@ -172,6 +172,9 @@ function planChangeFromEvent(event, priceIds) {
   return null;
 }
 
+// The app's public address. The older pages.dev address keeps working beside it.
+const APP_ORIGIN = 'https://greatclassquest.gr';
+
 // Return links may only go back to this app's own sites.
 function allowedReturnUrl(value, allowedOrigins, fallback) {
   if (!value) return fallback;
@@ -187,6 +190,8 @@ function allowedReturnUrl(value, allowedOrigins, fallback) {
 
 function readAllowedOrigins(env = process.env) {
   return new Set([
+    APP_ORIGIN,
+    'https://www.greatclassquest.gr',
     'https://great-class-quest-school.pages.dev',
     'http://127.0.0.1:3000',
     'http://localhost:3000',
@@ -208,4 +213,5 @@ module.exports = {
   planChangeFromEvent,
   allowedReturnUrl,
   readAllowedOrigins,
+  APP_ORIGIN,
 };

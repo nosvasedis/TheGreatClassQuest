@@ -6,7 +6,7 @@ Every school uses the same site and the same Firebase project; each school's dat
 its own `artifacts/{schoolId}/public/data`. There is nothing to deploy for a new school.
 
 1. Sign in to the app as the operator and open `#operator` (for example
-   `https://great-class-quest-school.pages.dev/#operator`). The first time, the founding school's
+   `https://greatclassquest.gr/#operator`). The first time, the founding school's
    Secretary claims the console once.
 2. **Add a school**: name, school code (used in links and family logins; it cannot change),
    plan and optional end date.
@@ -26,7 +26,8 @@ retired on 2026-10-06 (they are in git history).
 
 ## Hosting notes
 
-- The live site is Cloudflare Pages (`great-class-quest-school.pages.dev`), built from `main` on
+- The live site is `https://greatclassquest.gr`, served by Cloudflare Pages (project address
+  `great-class-quest-school.pages.dev`, which keeps working), built from `main` on
   every push:
   - Framework preset: `None`
   - Build command: `node scripts/build-static-site.js`

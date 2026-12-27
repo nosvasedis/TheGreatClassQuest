@@ -27,6 +27,8 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const EMPTY = { classId: '', room: '', flip: false, door: 0, house: 0 };
 const readPlace = (data) => (data.hhClass ? { classId: data.hhClass, room: data.hhRoom, flip: data.hhFlip === '1', door: Number(data.hhDoor), house: Number(data.hhHouse) } : EMPTY);
 
+let pending = null; let failed = null; let shownClass = '';
+const RETRY_AFTER_MS = 4000;
 let page = null; let world = null; let at = EMPTY; let goal = EMPTY; let flying = null; let folk = null; let broken = false; let light = ''; let turnNo = 0; let restTimer = 0;
 const $ = (s) => world.querySelector(s);
 
@@ -37,7 +39,7 @@ function build() {
     world.addEventListener('hh-lost', () => { folk?.destroy(); folk = null; if (at.classId) void settleFolk(at, true); });
     window.addEventListener('gcq:sky-scene', () => { if (at.classId && !flying) void relight(); });
     window.addEventListener('resize', () => { if (at.classId && !flying) measure(); }, { passive: true });
-    seen = true; const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; rest(); }); eye.observe(world); document.addEventListener('visibilitychange', rest); setInterval(rest, 1500);
+    seen = true; const eye = new IntersectionObserver(([e]) => { seen = e.isIntersecting; rest(); }); eye.observe(world); document.addEventListener('visibilitychange', rest); window.addEventListener('online', () => retryHouse(true)); setInterval(rest, 1500);
 }
 let seen = true;
 /** The children rest while nobody can see them. */
@@ -49,7 +51,7 @@ const pictures = (home, l = lightNow()) => Promise.all([housePicture(houseFile(`
 /** The village through the windows, and what lies on either side of it. */
 const outside = (img) => [img, img.cloneNode(), img.cloneNode()];
 function hangRoom(home, [room, , , view], l) {
-    light = l; $('.hh__pics').replaceChildren(room); $('.hh__under').replaceChildren(room.cloneNode()); $('.hh__view').replaceChildren(...outside(view)); $('.hh__inside').classList.toggle('is-hh-flip', home.flip); world.dataset.room = home.room; world.dataset.light = l;
+    shownClass = home.classId; light = l; $('.hh__pics').replaceChildren(room); $('.hh__under').replaceChildren(room.cloneNode()); $('.hh__view').replaceChildren(...outside(view)); $('.hh__inside').classList.toggle('is-hh-flip', home.flip); world.dataset.room = home.room; world.dataset.light = l;
     const cls = classOf(home.classId); const master = teacherFaceHtml(cls.teacherPortrait?.uid && cls.teacherPortrait.uid === cls.createdBy?.uid ? cls.teacherPortrait.url : '', 'hh__master');
     $('.hh__crest').innerHTML = `<span class="hh__flag" data-door="${home.door}"><i>${classLogoHtml(cls.logo || '📚')}</i></span>${master ? `<span class="hh__frame">${master}</span>` : ''}`; layGround(home, l);
 }
@@ -103,11 +105,11 @@ const smooth = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3
 
 /** The first children are in the room before the door opens; the others may still come running. */
 const firstFew = (to) => warmFolk(gatherHouseFacts(to.classId), { lite: lite(), many: 4 }).catch(quietly('home house warm'));
-async function fly(from, to, near, off) {
-    const early = to.classId && !broken ? firstFew(to) : null; const mine = ++turnNo; const kind = from.classId ? (to.classId ? 'over' : 'out') : 'in'; const got = to.classId ? await Promise.race([pictures(to), wait(6000).then(() => null)]).catch(() => null) : []; if (mine !== turnNo) return;
-    if (!got) { at = EMPTY; page.classList.add('is-hh-none'); return; } // Offline and never seen: the class stands on the green.
-    page.classList.remove('is-hh-none'); const l = lightNow(); clearTimeout(rehearsal); world.classList.remove('is-hh-rehearsing');
-    if (kind === 'in') { hangRoom(to, got, l); hangFront(to, got); world.dataset.view = currentVillagePicture(); dropFolk(); void settleFolk(to); } else if (!$('.hh__wall').firstChild) { const front = await pictures(from).catch(() => null); if (front) hangFront(from, front); if (mine !== turnNo) return; }
+async function fly(from, to, near, off, mine) {
+    const early = to.classId && !broken ? firstFew(to) : null; const kind = from.classId ? (to.classId ? 'over' : 'out') : 'in'; const got = to.classId ? await Promise.race([pictures(to), wait(6000).then(() => null)]).catch(() => null) : []; if (mine !== turnNo) return;
+    if (!got) { failHouse(to); return; } // Offline and never seen: the class stands on the green.
+    failed = null; page.classList.toggle('is-hh-none', broken); const l = lightNow(); clearTimeout(rehearsal); world.classList.remove('is-hh-rehearsing');
+    if (kind === 'in') { hangRoom(to, got, l); hangFront(to, got); world.dataset.view = currentVillagePicture(); dropFolk(); void settleFolk(to); } else if (!$('.hh__wall').firstChild) { const front = await pictures(from).catch(() => null); if (mine !== turnNo) return; if (front) hangFront(from, front); }
     if (kind === 'in' && !calm()) { await Promise.race([early, wait(700)]); if (mine !== turnNo) return; }
     if (calm() || !page.offsetHeight) { if (kind === 'over') { swap(to, got, l); } land(to); world.animate([{ opacity: to.classId ? 0 : 1 }, { opacity: to.classId ? 1 : 0 }], { duration: 260 }); return; }
     page.classList.remove('is-hh-inside'); const v = village(); const ways = [from, to].map((h) => (h.classId ? flightTo({ door: doorOn(v.land, h.house), view: v.view, land: v.land }) : null));
@@ -118,7 +120,7 @@ async function fly(from, to, near, off) {
     const timing = { duration: ms, easing: 'linear', fill: 'both' }; const runs = []; const play = (el, frames) => { runs.push(el.animate(frames, timing)); };
     // Kept at their own size on the graphics card: drawn anew at the door's size, the village would cost a third of a second.
     v.parts.forEach(({ el }) => { el.style.willChange = 'transform'; }); const free = () => v.parts.forEach(({ el }) => { el.style.willChange = ''; });
-    off(); world.classList.add('is-hh-shown'); world.dataset.flying = '1';
+    flying = { runs, to, free }; off(); world.classList.add('is-hh-shown'); world.dataset.flying = '1';
     v.parts.forEach(({ el, x, y }) => play(el, poses.map((p) => ({ offset: p.offset, ...(el.matches('.hr, .hr-heavens') ? {} : { opacity: p.village.shown ? 1 : 0 }), transform: `translate3d(${(p.village.x - x + p.village.k * x).toFixed(2)}px, ${(p.village.y - y + p.village.k * y).toFixed(2)}px, 0) scale(${p.village.k.toFixed(4)})` }))));
     const room = $('.hh__room'); play(room, poses.map((p) => ({ offset: p.offset, opacity: p.room.opacity, transform: `translate3d(${(p.room.x - v.view.width / 2).toFixed(2)}px, ${(p.room.y - v.view.height / 2).toFixed(2)}px, 0) scale(${p.room.k.toFixed(4)})` })));
     play($('.hh__front'), poses.map((p) => ({ offset: p.offset, opacity: p.front.opacity, transform: `translate3d(${p.front.x.toFixed(2)}px, ${p.front.y.toFixed(2)}px, 0) scale(${p.front.k.toFixed(4)})` })));
@@ -127,7 +129,7 @@ async function fly(from, to, near, off) {
     play($('.hh__leaf'), poses.map((p) => ({ offset: p.offset, transform: `perspective(${(v.view.width * 0.5).toFixed(0)}px) rotateY(${p.leaf.toFixed(2)}deg)` })));
     const close = (p) => smooth((p.room.k - 0.86) / 0.14); const seenAt = (p) => Math.min(1, close(p) * 5); play($('.hh__eave'), poses.map((p) => ({ offset: p.offset, opacity: seenAt(p), transform: `translateY(${(-101 * (1 - close(p))).toFixed(1)}%)` }))); play($('.hh__crest'), poses.map((p) => ({ offset: p.offset, opacity: seenAt(p), transform: `translateY(${(-130 * (1 - close(p))).toFixed(1)}%)` })));
     const ground = page.querySelector('.hh-ground'); if (ground) play(ground, poses.map((p) => ({ offset: p.offset, opacity: close(p) })));
-    setTimeout(near, ms * 0.84); flying = { runs, to, free }; rest(); const middle = kind === 'over' ? wait(ms * (open[0].offset + open.at(-1).offset) / 2).then(() => { if (mine === turnNo) swap(to, got, l); }) : null;
+    setTimeout(near, ms * 0.84); rest(); const middle = kind === 'over' ? wait(ms * (open[0].offset + open.at(-1).offset) / 2).then(() => { if (mine === turnNo) swap(to, got, l); }) : null;
     await Promise.all([middle, ...runs.map((a) => a.finished.catch(() => {}))]); if (mine !== turnNo) return; land(to); runs.forEach((a) => a.cancel()); free(); flying = null; if (at.classId) { measure(); void relight(); }
 }
 /** Between two houses, while neither room is to be seen. */
@@ -135,11 +137,36 @@ function swap(to, got, l) { hangRoom(to, got, l); hangFront(to, got); dropFolk()
 function land(to) {
     at = to; delete world.dataset.flying; page.classList.toggle('is-hh-inside', Boolean(to.classId)); world.classList.toggle('is-hh-shown', Boolean(to.classId)); clearTimeout(restTimer); if (!to.classId) dropFolk(); rest();
 }
-function go(to, off = () => {}) {
-    if (goal.classId === to.classId) { goal = to; return Promise.resolve(); } const from = flying ? flying.to : at; goal = to;
-    // Pressed again on the way: the journey is finished at once, and the next one begins there.
-    if (flying) { turnNo += 1; const old = flying; flying = null; if (old.to.classId && world.dataset.room !== old.to.room) dropFolk(); land(old.to); old.runs.forEach((a) => a.cancel()); old.free(); }
-    return new Promise((near) => { void fly(from, to, near, off).catch((error) => { quietly('home house flight')(error); flying = null; land(EMPTY); goal = EMPTY; page.classList.add('is-hh-none'); }).finally(near); });
+/** A failed destination stays selected, with the ordinary village and medallions visible. */
+function failHouse(to) {
+    clearTimeout(rehearsal); world.classList.remove('is-hh-rehearsing');
+    failed = to.classId ? { classId: to.classId, after: Date.now() + RETRY_AFTER_MS } : null;
+    land(EMPTY); page.classList.toggle('is-hh-none', Boolean(failed) || broken);
+}
+/** Only the visible, still-selected failed destination may retry. A redraw or restored connection
+ * may try again; repeated redraws neither overlap loads nor form an immediate retry loop. */
+function retryHouse(online = false) {
+    if (broken || pending || !failed || failed.classId !== goal.classId || (!online && Date.now() < failed.after)) return;
+    if (!world?.isConnected || !page?.offsetHeight || document.hidden) return;
+    if (page.querySelector('.hh')?.dataset.hhClass !== failed.classId) return;
+    void go(goal, undefined, true);
+}
+function go(to, off = () => {}, retry = false) {
+    if (goal.classId === to.classId && !retry) { goal = to; return Promise.resolve(); }
+    const mine = ++turnNo;
+    if (!retry) failed = null;
+    // A previous journey can be interrupted before its pictures or animation finish.
+    // Finish the journey at its destination if that room has been installed. Otherwise
+    // return to the village rather than briefly showing the previous class as the next one.
+    if (flying) { const old = flying; flying = null; old.runs.forEach((a) => a.cancel()); old.free(); land(old.to.classId && shownClass !== old.to.classId ? EMPTY : old.to); }
+    const from = at; goal = to;
+    if (!from.classId && !to.classId) { pending = null; land(EMPTY); page.classList.toggle('is-hh-none', broken); off(); return Promise.resolve(); }
+    pending = mine;
+    return new Promise((near) => { void fly(from, to, near, off, mine).catch((error) => {
+        if (mine !== turnNo) return;
+        quietly('home house flight')(error); if (flying) { flying.runs.forEach((a) => a.cancel()); flying.free(); flying = null; }
+        failHouse(to);
+    }).finally(() => { if (pending === mine) pending = null; near(); }); });
 }
 
 function enter(root) {
@@ -151,8 +178,8 @@ export function setOff(root, data, off) { return enter(root) ? go(readPlace(data
 export function prepare(root) { if (!enter(root)) return; const to = readPlace(root.querySelector('.hh').dataset); if (to.classId) { void pictures(to).catch(() => {}); void warmFolk(gatherHouseFacts(to.classId), { lite: lite() }).catch(quietly('home house warm')); } }
 /** After a drawing of Home: into the right house if we are not there yet; else the children hear the news. */
 export function arrive(root) {
-    if (!enter(root)) return; const to = readPlace(root.querySelector('.hh').dataset); page.classList.toggle('is-hh-none', broken);
-    if (to.classId === goal.classId) { goal = to; if (at.classId) { at = to; if (!flying) { page.classList.add('is-hh-inside'); layGround(at, light || lightNow()); requestAnimationFrame(measure); } void settleFolk(at); } return; }
+    if (!enter(root)) return; const to = readPlace(root.querySelector('.hh').dataset); page.classList.toggle('is-hh-none', broken || failed?.classId === to.classId);
+    if (to.classId === goal.classId) { goal = to; if (at.classId && at.classId === to.classId) { at = to; if (!flying) { page.classList.add('is-hh-inside'); layGround(at, light || lightNow()); requestAnimationFrame(measure); } void settleFolk(at); } else retryHouse(); return; }
     go(to);
 }
 /** The graphics card draws the whole house once, unseen, so that nothing is new to it on the way in. */

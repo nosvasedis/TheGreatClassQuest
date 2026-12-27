@@ -76,7 +76,7 @@ function reframe(el, made) {
 }
 /** The words under a child written anew; what says the same stays the very same element, so nothing flickers. */
 function retell(el, k) {
-    const holder = document.createElement('div'); holder.innerHTML = tagHtml(k); const made = holder.firstChild; if (el.innerHTML === made.innerHTML && el.classList.contains('is-lead') === Boolean(k.lead)) return;
+    const holder = document.createElement('div'); holder.innerHTML = tagHtml(k); const made = holder.firstChild; if (el.innerHTML === made.innerHTML && el.classList.contains('is-lead') === Boolean(k.lead) && el.getAttribute('aria-label') === made.getAttribute('aria-label')) return;
     const [a, b] = [el, made].map((n) => [...n.firstElementChild.children]); if (a.length === b.length && a.every((n, i) => n.tagName === b[i].tagName)) a.forEach((n, i) => { if (n.tagName === 'IMG') { if (n.src !== b[i].src) n.src = b[i].src; } else if (n.innerHTML !== b[i].innerHTML) n.innerHTML = b[i].innerHTML; }); else el.innerHTML = made.innerHTML;
     el.classList.toggle('is-lead', Boolean(k.lead)); if (made.hasAttribute('aria-label')) el.setAttribute('aria-label', made.getAttribute('aria-label'));
 }
@@ -195,7 +195,7 @@ export function createFolk(host, facts, { lite = false, calm = false, light = 'd
             const old = new Map(known.kids.map((k) => [k.id, k])); const looks = looksOf(kids); const text = JSON.stringify(next); if (text === JSON.stringify(known)) return; known = next;
             const cast = castOf(next); if (looksOf(cast.alive) !== looks) { gather(); wake(); return; }
             talker.tell(toldBy(next, kids)); still = cast.still; hangPortraits(); play?.room(floor.back, floor.front, floor.near);
-            const now = new Map(next.kids.map((k) => [k.id, k])); kids.forEach((k) => { const n = now.get(k.id); const o = old.get(k.id); if (!n) return; if (n.stars !== o?.stars || n.levelUp !== o?.levelUp || n.lead !== o?.lead) { retell(k.el, { ...k, ...n }); k.wide = 0; } if (n.starsToday > (o?.starsToday || 0)) play.press(k.id, clock, 'I got a star!'); Object.assign(k, { stars: n.stars, levelUp: n.levelUp, lead: n.lead }); });
+            const now = new Map(next.kids.map((k) => [k.id, k])); kids.forEach((k) => { const n = now.get(k.id); const o = old.get(k.id); if (!n) return; if (['name', 'first', 'gentle', 'stars', 'levelUp', 'lead'].some((key) => n[key] !== o?.[key])) { retell(k.el, { ...k, ...n }); k.wide = 0; } if (n.starsToday > (o?.starsToday || 0)) play.press(k.id, clock, 'I got a star!'); Object.assign(k, { name: n.name, first: n.first, gentle: n.gentle, stars: n.stars, levelUp: n.levelUp, lead: n.lead }); });
         },
         room(next) { room = next; hangPortraits(); play?.room(floor.back, floor.front, floor.near); },
         light(name) { tint = LIGHT[name] || LIGHT.day; },

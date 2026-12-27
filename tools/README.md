@@ -32,9 +32,9 @@ retired on 2026-10-06 (they are in git history).
   - Framework preset: `None`
   - Build command: `node scripts/build-static-site.js`
   - Build output directory: `dist`
-- GitHub Pages mirrors it nightly through `.github/workflows/deploy-github-pages.yml` (repository
-  Actions secrets `GCQ_*`).
-- Both builds write one `config.json` (the shared Firebase project) from the `GCQ_*` values.
+- The build writes one `config.json` (the shared Firebase project) from the `GCQ_*` values. The
+  guidebook workflow uses the same names as repository Actions secrets.
+- The GitHub Pages mirror was removed on 2026-12-27.
 
 ## Founding school helpers
 

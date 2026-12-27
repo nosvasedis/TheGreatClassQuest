@@ -1,6 +1,6 @@
 /**
  * Writes config.json from environment variables for hosted school deployments.
- * Supported hosts include Netlify, GitHub Pages, and Cloudflare Pages.
+ * Supported hosts include Netlify and Cloudflare Pages.
  * If required values are missing, local builds may use the development fallback.
  * Hosted CI sets GCQ_REQUIRE_CONFIG=1 so a deploy can never silently target the wrong project.
  * Override the output path with GCQ_CONFIG_OUTPUT_PATH when a build should emit config.json somewhere else.

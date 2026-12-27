@@ -56,7 +56,7 @@ export function needsAiReading(note, { uid, reading = null, classmates = [], sel
     // A saved reading for these exact words (even an empty one) means it was read already.
     if (note.aiReading && note.aiReading.v === AI_READING_VERSION && note.aiReading.h === hashText(text)) return false;
     const r = reading || readNote({ ...note, text, aiReading: null }, classmates, { self });
-    if (r.themes.some((t) => PRIVATE_THEMES.has(t.id))) return false;
+    if (r.unsafe || r.themes.some((t) => PRIVATE_THEMES.has(t.id))) return false;
     if (r.corrected) return false; // the teacher already said what it is about
     const unsure = !r.themes.some((t) => t.confidence >= CONFIDENT);
     const foreign = r.lang === 'greeklish' || r.lang === 'mixed';
@@ -142,12 +142,19 @@ export function buildAiReadingPrompt(batch, { firstNames = {} } = {}) {
         'CATALOGUE (id: label [kind]):',
         themeCatalogue()
     ].join('\n');
-    const user = batch.map((note, i) => {
+    // Keep prompt numbering and the reply-to-note mapping aligned after a final
+    // privacy check. Never truncate before classification: a disclosure may be last.
+    const sent = batch.filter((note) => {
+        if (note.authorRole === 'office' || note.source === 'ember_oath') return false;
+        const r = readNote({ ...note, text: textOf(note) });
+        return !r.unsafe && !r.corrected && !r.themes.some((t) => PRIVATE_THEMES.has(t.id));
+    });
+    const user = sent.map((note, i) => {
         const sentences = sentencesOf(clip(textOf(note), MAX_NOTE_CHARS));
         const who = firstNames[note.studentId] ? ` about ${firstNames[note.studentId]}` : '';
         return `N${i + 1} (${note.category || 'General'}${who}): ${sentences.map((s, k) => `[${k}] ${s}`).join(' ')}`;
     }).join('\n');
-    return { system, user: `Read these notes:\n${user}` };
+    return { system, sent, user: `Read these notes:\n${user}` };
 }
 
 function looseJson(text) {

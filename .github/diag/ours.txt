@@ -21,6 +21,8 @@ const GIFT = '.gcq-update-ready-button:visible';
 /** On every page: the prompts of a first visit answered, and the loading valley's edges watched on every frame. */
 function watchPage() {
     try { localStorage.setItem('gcq_device_cache_choice_v1', 'shared'); } catch { /* not a page of ours */ }
+    if (window.name !== 'x' && 'VARIANT' === 'noaudio') { delete window.AudioContext; delete window.webkitAudioContext; }
+    if ('VARIANT' === 'noanim') document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.gcq-update-ready-button, .gcq-update-ready-button *, [data-gcq-update-mount], [data-gcq-update-mount] * { animation: none !important; transition: none !important; }'; document.head.append(st); });
     window.__bare = [];
     let was = '';
     setInterval(() => {
@@ -201,6 +203,11 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         const alive = await Promise.race([busy.page.evaluate(() => 'alive'), new Promise((r) => setTimeout(() => r('SILENT'), 4000))]);
         busy.say(alive);
         if (alive === 'SILENT') {
+            const { execSync } = require('node:child_process');
+            const ps = () => execSync("ps -eLo pid,tid,pcpu,stat,wchan:24,comm,args --sort=-pcpu | grep -E 'type=renderer|type=gpu' | awk '{print $1,$2,$3,$4,$5,$6}' | head -14").toString().split('\n');
+            ps().forEach((l) => busy.say('PS ' + l));
+            const pids = [...new Set(ps().map((l) => l.split(' ')[0]).filter(Boolean))].slice(0, 6);
+            for (const pid of pids) try { execSync(`sudo timeout 25 gdb -p ${pid} -batch -ex 'thread 1' -ex 'bt 28' 2>/dev/null | grep -E '^#'`).toString().split('\n').slice(0, 28).forEach((l) => busy.say(`BT ${pid} ` + l.slice(0, 150))); } catch (e) { busy.say('gdb ' + e.message.slice(0, 80)); }
             void cdp.send('Debugger.pause').then(() => busy.say('pause accepted'));
             await new Promise((r) => setTimeout(r, 2500));
             const m = await Promise.race([cdp.send('Performance.getMetrics').then((x) => JSON.stringify(x.metrics.filter((k) => /TaskDuration|ScriptDuration|JSHeapUsed|Nodes/.test(k.name)))), new Promise((r) => setTimeout(() => r('metrics silent'), 2000))]);

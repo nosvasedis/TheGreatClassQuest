@@ -1478,10 +1478,6 @@ exports.updateSecretaryCredentials = callable(async (request) => {
   return { ok: true, username: nextUsername };
 });
 
-exports.claimFoundingSchoolAdmin = callable(async () => {
-  throw new HttpsError('failed-precondition', 'Teacher administrators are retired. Activate the school Secretary/admin instead.');
-});
-
 exports.createParentAccess = callable(async (request) => {
   await requireFeatureEnabled('parentAccess');
   const studentId = String(request.data?.studentId || '').trim();
@@ -1592,17 +1588,6 @@ exports.deleteParentAccess = callable(async (request) => {
   return { ok: true, deletedUid: parentUid };
 });
 
-function rejectLegacySecretaryLifecycle() {
-  throw new HttpsError(
-    'failed-precondition',
-    'The Secretary is now the school administrator and cannot be created, disabled, or deleted from inside the app.'
-  );
-}
-
-exports.createOrReplaceSecretaryAccess = callable(rejectLegacySecretaryLifecycle);
-exports.disableSecretaryAccess = callable(rejectLegacySecretaryLifecycle);
-exports.deleteSecretaryAccess = callable(rejectLegacySecretaryLifecycle);
-
 exports.publishParentSummary = callable(async (request) => {
   await requireFeatureEnabled('parentAccess');
   const studentId = String(request.data?.studentId || '').trim();
@@ -1655,43 +1640,6 @@ exports.publishEmberOath = callable(async (request) => {
       currentStudent.data()?.createdBy?.uid !== caller.uid) throw new HttpsError('permission-denied', 'Ownership changed. Reopen the student record.');
     tx.set(parentRef, { publishedNotes: mergePublishedEmber(snapshot.data()?.publishedNotes, note), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
-  return { ok: true };
-});
-
-exports.publishParentHomework = callable(async (request) => {
-  await requireFeatureEnabled('parentAccess');
-  const studentId = String(request.data?.studentId || '').trim();
-  const classId = String(request.data?.classId || '').trim();
-  const lessonDate = String(request.data?.lessonDate || '').trim();
-  const title = String(request.data?.title || '').trim();
-  const body = String(request.data?.body || '').trim();
-  if (!studentId || !classId || !lessonDate || !title || !body) {
-    throw new HttpsError('invalid-argument', 'Student, class, date, title, and body are required.');
-  }
-  const [{ caller }, link, schoolYearKey] = await allInOrder([
-    requireStudentManager(request, studentId),
-    getParentLink(studentId),
-    getActiveSchoolYearKey()
-  ]);
-  await db.collection(`${dataRoot()}/parent_homework`).add({
-    studentId,
-    classId,
-    schoolYearKey,
-    lessonDate,
-    title,
-    body,
-    status: 'published',
-    sourceType: 'manual',
-    publishedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' },
-    publishedAt: FieldValue.serverTimestamp()
-  });
-  await Promise.all([
-    upsertParentSnapshot(studentId),
-    link?.parentUid
-      ? notifyLinkedParent({ caller, studentId, parentUid: link.parentUid, threadType: 'homework', body: `${title}\n\n${body}` })
-      : null
-  ]);
-
   return { ok: true };
 });
 
@@ -2230,7 +2178,7 @@ async function buildRolloverPreview({ closingYearKey, nextYearKey }) {
     blockers.push({
       code: 'missing-score-docs',
       label: `${missingScores.length} students need score records before close.`,
-      fix: 'Run the migration/backfill. The app can create missing score records automatically.'
+      fix: 'Contact support before closing the year: the missing score records are created with the school-year repair tool.'
     });
   }
   if (unguildedSnap.docs.length) {
@@ -2272,162 +2220,6 @@ exports.previewYearRollover = callable(async (request) => {
   const nextYearKey = String(request.data?.nextYearKey || await getPlannedSchoolYearKey()).trim();
   await ensureSchoolYears(closingYearKey, nextYearKey, 'preparing');
   return buildRolloverPreview({ closingYearKey, nextYearKey });
-});
-
-exports.ensureOpenSchoolYears = callable(async (request) => {
-  await requireYearOperator(request);
-  const stateSnap = await db.doc(`${dataRoot()}/school_year_state/current`).get();
-  const configured = stateSnap.data() || {};
-  const activeYearKey = String(configured.activeYearKey || '').trim();
-  const nextYearKey = String(configured.nextYearKey || '').trim();
-  if (!/^\d{4}-\d{4}$/.test(activeYearKey) || !/^\d{4}-\d{4}$/.test(nextYearKey)) {
-    throw new HttpsError('failed-precondition', 'Configure valid active and planned school-year keys first.');
-  }
-  const result = await ensureSchoolYears(
-    activeYearKey,
-    nextYearKey,
-    String(configured.rolloverStatus || 'preparing')
-  );
-  return { ok: true, activeYearKey, nextYearKey, ...result };
-});
-
-exports.backfillSchoolYearData = callable(async (request) => {
-  const caller = await requireYearOperator(request);
-  const closingYearKey = String(request.data?.closingYearKey || await getActiveSchoolYearKey()).trim();
-  const nextYearKey = String(request.data?.nextYearKey || await getPlannedSchoolYearKey()).trim();
-  await ensureSchoolYears(closingYearKey, nextYearKey, 'preparing');
-
-  const writes = [];
-  const classesSnap = await db.collection(`${dataRoot()}/classes`).get();
-  classesSnap.docs.forEach((docSnap) => {
-    const data = docSnap.data() || {};
-    writes.push({
-      ref: docSnap.ref,
-      payload: {
-        schoolYearKey: data.schoolYearKey || closingYearKey,
-        status: data.status || 'active',
-        updatedAt: FieldValue.serverTimestamp()
-      }
-    });
-  });
-
-  const studentsSnap = await db.collection(`${dataRoot()}/students`).get();
-  studentsSnap.docs.forEach((docSnap) => {
-    const data = docSnap.data() || {};
-    writes.push({
-      ref: docSnap.ref,
-      payload: {
-        activeSchoolYearKey: data.activeSchoolYearKey || closingYearKey,
-        enrollmentStatus: data.enrollmentStatus || 'active',
-        updatedAt: FieldValue.serverTimestamp()
-      }
-    });
-  });
-
-  const classById = new Map(classesSnap.docs.map((docSnap) => [docSnap.id, docSnap.data() || {}]));
-  const studentById = new Map(studentsSnap.docs.map((docSnap) => [docSnap.id, docSnap.data() || {}]));
-  const scoreSnap = await db.collection(`${dataRoot()}/student_scores`).get();
-  const existingScoreIds = new Set(scoreSnap.docs.map((docSnap) => docSnap.id));
-  scoreSnap.docs.forEach((docSnap) => {
-    const student = studentById.get(docSnap.id) || {};
-    writes.push({
-      ref: docSnap.ref,
-      payload: {
-        activeSchoolYearKey: docSnap.data().activeSchoolYearKey || closingYearKey,
-        createdBy: docSnap.data().createdBy || student.createdBy || null,
-        updatedAt: FieldValue.serverTimestamp()
-      }
-    });
-  });
-  studentsSnap.docs.forEach((studentDoc) => {
-    if (existingScoreIds.has(studentDoc.id)) return;
-    const student = studentDoc.data() || {};
-    writes.push({
-      ref: db.doc(`${dataRoot()}/student_scores/${studentDoc.id}`),
-      payload: withActiveYear({
-        totalStars: 0,
-        monthlyStars: 0,
-        gold: 0,
-        inventory: [],
-        starsByReason: {},
-        heroLevel: 0,
-        heroSkills: [],
-        pendingSkillChoice: false,
-        createdBy: student.createdBy || null,
-        createdAt: FieldValue.serverTimestamp()
-      }, closingYearKey)
-    });
-  });
-
-  const yearCollections = [
-    'ember_oaths',
-    'campfire_sessions',
-    'award_log',
-    'attendance',
-    'written_scores',
-    'adventure_logs',
-    'quest_events',
-    'quest_assignments',
-    'schedule_overrides',
-    'shop_items',
-    'fortune_wheel_log',
-    'quest_history',
-    'hero_chronicle_notes',
-    'parent_homework',
-    'communication_threads',
-    'communication_messages',
-    'quest_bounties',
-    'completed_stories',
-    'quiz_of_the_week'
-  ];
-
-  for (const collectionName of yearCollections) {
-    const snap = await db.collection(`${dataRoot()}/${collectionName}`).get();
-    snap.docs.forEach((docSnap) => {
-      if (docSnap.data()?.schoolYearKey) return;
-      writes.push({
-        ref: docSnap.ref,
-        payload: { schoolYearKey: closingYearKey, updatedAt: FieldValue.serverTimestamp() }
-      });
-    });
-  }
-
-  const parentLinkSnap = await db.collection(`${dataRoot()}/parent_links`).get();
-  parentLinkSnap.docs.forEach((docSnap) => {
-    const student = studentById.get(docSnap.id);
-    if (!student) return;
-    writes.push({
-      ref: docSnap.ref,
-      payload: {
-        classId: student.classId || docSnap.data().classId || null,
-        updatedAt: FieldValue.serverTimestamp()
-      }
-    });
-  });
-
-  const written = await commitBatchChunks(writes);
-  let parentSnapshotsUpdated = 0;
-  for (const studentDoc of studentsSnap.docs) {
-    await upsertParentSnapshot(studentDoc.id, {
-      activeSchoolYearKey: closingYearKey,
-      classId: studentDoc.data().classId || null,
-      className: classById.get(studentDoc.data().classId)?.name || ''
-    });
-    parentSnapshotsUpdated += 1;
-  }
-
-  await db.doc(`${dataRoot()}/rollover_jobs/backfill_${closingYearKey}`).set({
-    type: 'backfill',
-    closingYearKey,
-    nextYearKey,
-    status: 'completed',
-    startedBy: { uid: caller.uid, role: caller.profile.role || 'teacher' },
-    writeCount: written,
-    parentSnapshotsUpdated,
-    completedAt: FieldValue.serverTimestamp()
-  }, { merge: true });
-
-  return { ok: true, writeCount: written, parentSnapshotsUpdated };
 });
 
 exports.closeSchoolYear = callable(async (request) => {

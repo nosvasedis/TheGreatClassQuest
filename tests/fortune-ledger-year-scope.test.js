@@ -33,8 +33,8 @@ test('the wheel spin check stays in the active school year', () => {
 
 test('year close keeps Fortune Ledger entries in the closed year instead of deleting them', () => {
     const closeFn = closeSchoolYearSource();
-    const functions = read('functions/index.js');
-    assert.match(functions.split('const yearCollections')[1].split('];')[0], /fortune_wheel_log/);
+    // The repair tool files entries from before the year keys under their year too.
+    assert.match(read('scripts/backfill-school-year-data.cjs').split('const YEAR_COLLECTIONS')[1].split('];')[0], /fortune_wheel_log/);
     assert.match(closeFn, /today_stars/);
     assert.doesNotMatch(closeFn, /fortune_wheel_log/);
     assert.doesNotMatch(closeFn, /clearedFortuneWheelLogs/);

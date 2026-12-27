@@ -44,6 +44,12 @@ export function startLoadingLand(screen) {
     );
 }
 
+/** The view stands still at its nearest: the next page's loading screen opens on this very picture. */
+export function holdLoadingLand() {
+    view?.pause();
+    if (view) view.currentTime = 0;
+}
+
 /** Brings the view to rest within `ms` on the very place where Home shows the village (nearer when a class is open). */
 export function settleLoadingLand(screen, ms) {
     const el = screen?.querySelector('.loading-land__view');

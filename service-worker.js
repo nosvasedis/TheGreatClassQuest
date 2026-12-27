@@ -1,9 +1,10 @@
 const BUILD_ID = '__GCQ_BUILD_ID__';
 const STATIC_CACHE = `gcq-static-${BUILD_ID}`;
 const RUNTIME_CACHE = `gcq-runtime-${BUILD_ID}`;
-const MEDIA_CACHE = `gcq-media-${BUILD_ID}`;
-const GCQ_CACHE_PREFIX = 'gcq-';
+// Pictures never change under their address, so they outlive the versions of the app.
+const MEDIA_CACHE = 'gcq-pictures-1';
 const PRECACHE_URLS = __GCQ_PRECACHE_MANIFEST__;
+const BUILD_FILES_URL = './build-files.json';
 
 // Firebase Storage download URLs are immutable per token, so student portraits
 // (and other Storage images) can be served cache-first. Without this they are
@@ -44,27 +45,153 @@ async function trimMediaCache() {
   } catch { /* ignore */ }
 }
 
+// --- A new version moves in ---
+// The page shows its gift once this worker has installed, so by then the version must really be here: the page and
+// its first files (from a site that serves this very version), and today's edition of everything the device used
+// from the last one. Pressing the gift then waits for nothing.
+
+const isPage = (url) => url === './' || url === './index.html';
+const absolute = (url) => new URL(url, self.registration.scope).href;
+const HASHED = /^(.*)-[A-Za-z0-9_-]{8}(\.[a-z0-9]+)$/;
+const stemOf = (file) => file.split('/').pop().replace(HASHED, '$1$2');
+const CARRY_MAX_MS = 60 * 1000;
+
+async function fetchFresh(url) {
+  const response = await fetch(url, { cache: 'reload' });
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+}
+
+/** Runs `work` over `items`, a few at a time; stops early when `work` answers false. */
+async function inTurns(items, lanes, work) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: lanes }, async () => {
+    while (queue.length) if (await work(queue.shift()) === false) queue.length = 0;
+  }));
+}
+
+async function installVersion() {
+  // Some hosts answer index.html with a redirect, which a page load may not be given: keep the words alone.
+  const page = await (await fetchFresh('./')).text();
+  // Mid-deploy the site may still hand out the last version. Fail: the browser tries again at the next look.
+  if (!page.includes(BUILD_ID)) throw new Error('The site does not serve this version yet');
+  await Promise.all(PRECACHE_URLS.map(async (url) => {
+    const response = isPage(url)
+      ? new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+      : await fetchFresh(url);
+    if (!isPage(url) && isHtmlResponse(response)) throw new Error(`${url} is not on the site`);
+    await putSafely(STATIC_CACHE, absolute(url), response);
+  }));
+  // The rest is a kindness, not a condition.
+  let timer;
+  await Promise.race([
+    carryOver().catch(() => {}),
+    new Promise((resolve) => { timer = setTimeout(resolve, CARRY_MAX_MS); }),
+  ]);
+  clearTimeout(timer);
+}
+
+async function buildFiles() {
+  const cached = await caches.match(absolute(BUILD_FILES_URL), { cacheName: STATIC_CACHE }).catch(() => undefined);
+  const response = cached || await fetchFresh(BUILD_FILES_URL);
+  const list = await response.clone().json();
+  if (list?.build !== BUILD_ID) return [];
+  if (!cached) await putSafely(STATIC_CACHE, absolute(BUILD_FILES_URL), response);
+  return list.files;
+}
+
+/** Everything used from the last version, in this one: unchanged files are copied over, changed ones fetched. */
+async function carryOver() {
+  const files = await buildFiles();
+  const used = new Map();
+  for (const key of await caches.keys()) {
+    if (!/^gcq-(static|runtime)-/.test(key) || key === STATIC_CACHE || key === RUNTIME_CACHE) continue;
+    for (const request of await (await caches.open(key)).keys()) used.set(request.url, key);
+  }
+  const stems = new Set([...used.keys()].map((url) => stemOf(new URL(url).pathname)));
+  await inTurns(files.filter((file) => stems.has(stemOf(file))), 4, async (file) => {
+    const url = absolute(file);
+    if (await caches.match(url, { cacheName: STATIC_CACHE })) return true;
+    const cacheName = used.get(url);
+    const old = cacheName && await caches.match(url, { cacheName });
+    return keepFile(STATIC_CACHE, url, old);
+  });
+}
+
+/** Puts one file away. False: no use going on (the site has moved on, there is no more room, or `signal` says stop). */
+async function keepFile(cacheName, url, ready, signal) {
+  let response = ready;
+  try {
+    response ||= await fetch(url, { signal });
+  } catch {
+    return !signal?.aborted;
+  }
+  if (!response.ok || isHtmlResponse(response)) return false;
+  try {
+    await (await caches.open(cacheName)).put(url, response);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener('install', (event) => {
-  // Precache what fits; a quota error must not stop the new worker installing.
-  event.waitUntil(caches.open(STATIC_CACHE)
-    .then((cache) => Promise.all(PRECACHE_URLS.map((url) => cache.add(url).catch(() => {}))))
-    .catch(() => {}));
+  event.waitUntil(installVersion());
 });
 
+/** Caches of versions before this one, oldest first. (Later ones belong to a worker that is just moving in.) */
+async function olderCaches() {
+  // Others (the travelling map's painted land) are the app's own to look after.
+  const keys = (await caches.keys()).filter((key) => /^gcq-(?:static|runtime|media)-/.test(key));
+  const own = keys.indexOf(STATIC_CACHE);
+  return keys.slice(0, own < 0 ? 0 : own).filter((key) => key !== RUNTIME_CACHE);
+}
+
+const versionOf = (key) => key.replace(/^gcq-[a-z]+-/, '');
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(
-      keys
-        .filter((key) => key.startsWith(GCQ_CACHE_PREFIX) && key !== STATIC_CACHE && key !== RUNTIME_CACHE && key !== MEDIA_CACHE)
-        .map((key) => caches.delete(key)),
-    )),
-  );
+  // Pages of the last version may still be open in other tabs: it stays until they have gone (SETTLED). The last one
+  // in charge has a runtime cache; one that only ever waited, and was overtaken by this one, has none.
+  event.waitUntil(olderCaches().then((keys) => {
+    const last = versionOf(keys.filter((key) => key.startsWith('gcq-runtime-')).pop() || '');
+    return Promise.all(keys.filter((key) => versionOf(key) !== last || key.startsWith('gcq-media-')).map((key) => caches.delete(key)));
+  }));
   event.waitUntil(self.clients.claim());
 });
 
+// The browser lets the next version in only once this worker has nothing left to do, so what it was fetching for
+// later is dropped the moment the gift is pressed (STEP_ASIDE).
+const keeping = new AbortController();
+
+/** The page is open and quiet: older versions can go, and this one's remaining files come in for a staff device. */
+async function settle({ build, keep }) {
+  if (build !== BUILD_ID || keeping.signal.aborted) return;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (pages.length <= 1) await Promise.all((await olderCaches()).map((key) => caches.delete(key)));
+  if (!keep) return;
+  // Incognito windows get very little room: leave it to the portraits.
+  const { quota = 0, usage = 0 } = await self.navigator?.storage?.estimate?.().catch(() => ({})) || {};
+  if (quota - usage < 300 * 1024 * 1024) return;
+  const code = (await buildFiles()).filter((file) => /\.(?:js|css)$/.test(file));
+  await inTurns(code, 2, async (file) => {
+    const url = absolute(file);
+    if (keeping.signal.aborted) return false;
+    return await caches.match(url) ? true : keepFile(RUNTIME_CACHE, url, undefined, keeping.signal);
+  });
+}
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'STEP_ASIDE') keeping.abort();
+  if (event.data?.type === 'SETTLED') event.waitUntil(settle(event.data).catch(() => {}));
 });
+
+/** This version's own copy first: the last version's may still lie beside it. */
+async function matchOwn(request) {
+  return (await caches.match(request, { cacheName: RUNTIME_CACHE }))
+    || (await caches.match(request, { cacheName: STATIC_CACHE }))
+    || caches.match(request);
+}
 
 async function networkFirst(event, request, fallbackUrl) {
   try {
@@ -72,7 +199,7 @@ async function networkFirst(event, request, fallbackUrl) {
     if (response.ok) event.waitUntil(putSafely(RUNTIME_CACHE, request, response.clone()));
     return response;
   } catch (error) {
-    return (await caches.match(request)) || (fallbackUrl ? await caches.match(fallbackUrl) : undefined) || Promise.reject(error);
+    return (await matchOwn(request)) || (fallbackUrl ? await matchOwn(fallbackUrl) : undefined) || Promise.reject(error);
   }
 }
 
@@ -122,6 +249,9 @@ self.addEventListener('fetch', (event) => {
       && isStorageMediaRequest(url)) event.respondWith(cacheFirstMedia(event, request));
     return;
   }
+
+  // Which version the site serves: only the site can say.
+  if (url.pathname.endsWith('/version.json')) return;
 
   if (url.pathname.endsWith('/config.json')) {
     event.respondWith(networkFirst(event, new Request(request, { cache: 'no-store' })));

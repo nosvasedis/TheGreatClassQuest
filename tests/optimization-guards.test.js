@@ -98,12 +98,17 @@ test('service-worker update control mounts in the header without covering app ac
   assert.match(read('templates/roles.js'), /data-gcq-update-mount/);
   assert.match(read('mobile/templates.js'), /data-gcq-update-mount/);
   const badge = read('ui/updateBadge.js');
-  assert.match(bootstrap, /showUpdateBadge\(/);
+  const update = read('ui/appUpdate.js');
+  assert.match(bootstrap, /startAppUpdates\(\)/);
+  assert.match(update, /showUpdateBadge\(/);
   assert.match(badge, /querySelectorAll\('\[data-gcq-update-mount\]'\)/);
   assert.match(badge, /gcq-update-ready-button/);
-  assert.match(bootstrap, /watchForServiceWorkerUpdates/);
-  assert.match(bootstrap, /registration\.update\(\)/);
-  assert.match(bootstrap, /visibilitychange/);
+  assert.match(update, /watchForServiceWorkerUpdates/);
+  assert.match(update, /registration\.update\(\)/);
+  assert.match(update, /visibilitychange/);
+  // One place reloads the page for an update, and only once (tests/app-update.test.mjs lives through it).
+  assert.equal(update.match(/location\.reload\(/g).length, 1);
+  assert.doesNotMatch(bootstrap, /location\.reload\(/);
   assert.doesNotMatch(bootstrap, /fixed bottom-4 right-4/);
   assert.match(badgeStyles, /@keyframes gcqUpdateArrive/);
   assert.match(badgeStyles, /@keyframes gcqUpdatePress/);

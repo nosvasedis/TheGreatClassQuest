@@ -6,16 +6,16 @@ import { playUpdateSound } from './updateSounds.js';
 // headers): each [data-gcq-update-mount] gets its own copy. A shell injected after
 // the badge appeared asks for it with the gcq:update-mounts event.
 //
-// Save-safe reload: if star or attendance saves are still in flight when the
-// teacher taps Update, the badge shows "Saving…" and waits (up to 4s) before
-// activating the new version. A 4s safety timer also reloads if controllerchange
-// never fires so the button can never stall.
-const UPDATE_PRESS_MS = 900; // the gift opens, then the new version takes over
+// Save-safe: if star or attendance saves are still in flight when the teacher taps
+// Update, the badge shows "Saving…" and waits before the gift opens. What happens
+// then (the valley, the new worker, the one reload) is ui/appUpdate.js; should that
+// ever stall, a last timer reloads, so the button can never hang.
+const UPDATE_PRESS_MS = 620; // the star has shot out of the gift: the valley opens from there
 const PEEK_EVERY_MS = 14000;
 const PEEK_MS = 1300;
 const SAVE_WAIT_POLL_MS = 120;
-const SAVE_WAIT_MAX_MS = 4000;
-const RELOAD_FALLBACK_MS = 4000;
+const SAVE_WAIT_MAX_MS = 15000;
+const RELOAD_FALLBACK_MS = 22000;
 const SPARK_COLOURS = ['#fcd34d', '#f472b6', '#a78bfa', '#2dd4bf', '#fbbf24', '#fb7185', '#60a5fa', '#fde047'];
 const COVERED_CHECK_MS = 400;
 let updateBadge = null;
@@ -70,16 +70,23 @@ function setAllState(stateClass, ariaLabel) {
     });
 }
 
+/** The middle of the gift on screen: the valley opens from it. */
+function giftPlace() {
+    const gem = [...document.querySelectorAll('.gcq-update-ready-button .gcq-ur-gem')].find((el) => el.getClientRects().length);
+    const box = gem?.getBoundingClientRect();
+    return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: window.innerWidth - 40, y: 40 };
+}
+
 function runUpdateReload() {
+    const from = giftPlace();
     setAllState('is-pressed', 'Updating the app…');
     playUpdateSound('open');
     const reduced = isStill();
-    // Safety fallback: if the waiting worker doesn't trigger controllerchange, reload cleanly.
     window.setTimeout(() => {
         try { window.location.reload(); } catch (_) { /* ignore */ }
     }, (reduced ? 0 : UPDATE_PRESS_MS) + RELOAD_FALLBACK_MS);
     window.setTimeout(() => {
-        try { updateBadge.onPress(); } catch (_) { window.location.reload(); }
+        try { updateBadge.onPress(from); } catch (_) { window.location.reload(); }
     }, reduced ? 0 : UPDATE_PRESS_MS);
 }
 
@@ -147,6 +154,15 @@ function arriveWhenSeen() {
     const seen = [...document.querySelectorAll('.gcq-update-ready-button')].some((b) => b.getClientRects().length);
     if (seen && !isStill()) playUpdateSound('arrive');
     window.setTimeout(peek, PEEK_EVERY_MS);
+}
+
+/** Something could not open because it belongs to the version before: the gift hops, to say that it is the way on. */
+export function nudgeUpdateBadge() {
+    if (!updateBadge?.arrived || updateBadge.pressed) return;
+    document.querySelectorAll('.gcq-update-ready-button:not(.is-arriving)').forEach((button) => {
+        button.classList.add('is-nudging');
+        button.addEventListener('animationend', (event) => { if (event.animationName === 'gcqUpdatePress') button.classList.remove('is-nudging'); });
+    });
 }
 
 export function showUpdateBadge({ title, onPress }) {

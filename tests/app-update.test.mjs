@@ -1,0 +1,154 @@
+// The app lives through deploys in a real browser: the real app with an invented school (app-update-preview.vite.mjs),
+// its real service worker, and a site that changes under it like the live one (e2e/updateSite.cjs). About a minute.
+// Needs Playwright's Chromium (npx playwright install chromium); without it this file says so and is skipped.
+import test, { after, before, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+let missing = '';
+try {
+    const { chromium } = require('@playwright/test');
+    if (!existsSync(chromium.executablePath())) missing = 'Chromium is not installed: npx playwright install chromium';
+} catch { missing = 'Playwright is not installed'; }
+
+const DESKTOP = { viewport: { width: 1366, height: 650 } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const GIFT = '.gcq-update-ready-button:visible';
+
+/** On every page: the prompts of a first visit answered, and the loading valley's edges watched on every frame. */
+function watchPage() {
+    try { localStorage.setItem('gcq_device_cache_choice_v1', 'shared'); } catch { /* not a page of ours */ }
+    window.__bare = [];
+    const look = () => {
+        const screen = document.querySelector('#app-root #loading-screen:not(.hidden)');
+        const land = screen?.querySelector('.loading-land__view .story-land');
+        if (land && land.offsetWidth) {
+            const { left, right } = land.getBoundingClientRect();
+            if (left > 1 || right < window.innerWidth - 1) window.__bare.push([Math.round(left), Math.round(right)]);
+        }
+        requestAnimationFrame(look);
+    };
+    look();
+}
+
+describe('a new version reaches an open page', { skip: missing || false, concurrency: 3, timeout: 170_000 }, () => {
+    const sites = [];
+    let openSite;
+    before(async () => { ({ openSite } = require('../e2e/updateSite.cjs')); sites.push(await openSite()); });
+    after(async () => { for (const site of sites) await site.close(); });
+
+    /** A visitor with the app open and its worker in charge, on a site of their own (they deploy at different moments). */
+    async function visit(options) {
+        const site = await sites[0].another();
+        sites.unshift(site);
+        const context = await site.visitor(options);
+        await context.addInitScript(watchPage);
+        const open = async () => {
+            const page = await context.newPage();
+            const seen = { page, loads: 0 };
+            page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) seen.loads += 1; });
+            await page.goto(site.origin);
+            await opened(page);
+            return seen;
+        };
+        return { site, context, open };
+    }
+    const opened = async (page) => {
+        await page.waitForFunction(() => document.getElementById('loading-screen')?.classList.contains('hidden') && navigator.serviceWorker.controller, null, { timeout: 40_000 });
+    };
+    const look = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const build = (page) => page.evaluate(() => window.__GCQ_BUILD_ID__.slice(-1));
+    const noBareEdge = async (page) => assert.deepEqual(await page.evaluate(() => window.__bare), [], 'the valley must reach both edges of the screen on every frame');
+
+    test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async () => {
+        const { site, open } = await visit(DESKTOP);
+        const seen = await open();
+        const { page } = seen;
+        await noBareEdge(page);
+        assert.equal(seen.loads, 1, 'the first worker of a browser must not reload the page');
+        await page.locator('.nav-button[data-tab="award-stars-tab"]').first().evaluate((el) => el.click());
+        await page.waitForSelector('#award-stars-tab:not(.hidden)');
+        site.deploy(2);
+        await look(page);
+        await page.waitForSelector(GIFT, { timeout: 30_000 });
+        assert.equal(seen.loads, 1);
+        await page.waitForTimeout(2300);
+        await page.locator(GIFT).click();
+        await page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { timeout: 20_000 });
+        // The old version's valley is up before the new one has drawn its own.
+        await opened(page);
+        assert.equal(seen.loads, 2, 'one reload for one press');
+        await noBareEdge(page);
+        assert.ok(await page.locator('#award-stars-tab').isVisible(), 'back on the tab from before');
+        assert.equal(await page.locator('#gcq-held-scene').count(), 0);
+        await look(page);
+        await page.waitForTimeout(2500);
+        assert.equal(await page.locator('.gcq-update-ready-button').count(), 0, 'nothing newer: no gift');
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('gcq-update-arrival')), null);
+    });
+
+    test('a plain refresh brings the new version, on the phone: the waiting worker moves in without a gift or a reload', async () => {
+        const { site, open } = await visit(PHONE);
+        const seen = await open();
+        const { page } = seen;
+        await noBareEdge(page);
+        site.deploy(2);
+        await look(page);
+        await page.waitForSelector(GIFT, { timeout: 30_000 });
+        await page.reload();
+        await opened(page);
+        assert.equal(await build(page), '2');
+        await page.waitForTimeout(6000);
+        assert.equal(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)), false);
+        assert.equal(await page.locator('.gcq-update-ready-button').count(), 0, 'the page is the newest already');
+        assert.equal(seen.loads, 2);
+        await noBareEdge(page);
+        // The next version is offered as ever, and taken.
+        site.deploy(3);
+        await look(page);
+        await page.waitForSelector(GIFT, { timeout: 30_000 });
+        await page.waitForTimeout(2300);
+        await page.locator(GIFT).click();
+        await page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { timeout: 20_000 });
+        await opened(page);
+        assert.equal(seen.loads, 3);
+        await noBareEdge(page);
+    });
+
+    test('another tab takes the update: this one never reloads, keeps working and gets its own gift', async () => {
+        const { site, open } = await visit(DESKTOP);
+        const quiet = await open();
+        // Its version's files come in once it is quiet; what it needs later is then here although the site has moved on.
+        await quiet.page.evaluate(async () => {
+            const { active } = await navigator.serviceWorker.getRegistration();
+            active.postMessage({ type: 'SETTLED', build: window.__GCQ_BUILD_ID__, keep: true });
+        });
+        const chunk = await quiet.page.evaluate(async () => {
+            const { files } = await (await fetch('./build-files.json')).json();
+            const name = files.find((file) => /\/pdf\.min-.*\.js$/.test(file));
+            for (let i = 0; i < 80; i += 1) {
+                if (await caches.match(new URL(name, location.href).href)) return name;
+                await new Promise((resolve) => { setTimeout(resolve, 500); });
+            }
+            return 'never kept';
+        });
+        const busy = await open();
+        site.deploy(2);
+        await look(busy.page);
+        await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
+        await busy.page.waitForTimeout(2300);
+        await busy.page.locator(GIFT).click();
+        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { timeout: 20_000 });
+        await quiet.page.bringToFront();
+        await quiet.page.waitForSelector(GIFT, { timeout: 20_000 });
+        assert.equal(quiet.loads, 1, 'a page never reloads by itself under a teacher');
+        assert.equal(await build(quiet.page), '1');
+        assert.match(await quiet.page.evaluate(async (name) => (await fetch(name)).headers.get('content-type'), chunk), /javascript/, 'the old version still has its files');
+        // A file that is gone after all: still no reload.
+        await quiet.page.evaluate(() => { Promise.reject(new TypeError('Failed to fetch dynamically imported module: x')); });
+        await quiet.page.waitForTimeout(1500);
+        assert.equal(quiet.loads, 1);
+    });
+});

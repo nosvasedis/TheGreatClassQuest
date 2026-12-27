@@ -1,6 +1,7 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
-import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { updateArrival } from '../utils/updateArrival.mjs';
+import { holdLoadingLand, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
 import { LUMI_CYCLE_MS, hermiteAt } from '../ui/lumiFlight.mjs';
@@ -510,7 +511,8 @@ export function initLoadingAtmosphere() {
     if (loadingScreen) {
         loadingScreen.classList.toggle('gcq-perf-low', lowPower);
         loadingScreen.classList.toggle('gcq-loading-mobile', mobile);
-        applyFilmCut(loadingFilmCut());
+        // After an update the valley is on screen already, Lumi awake in it (openUpdateScene): the film goes on from there.
+        applyFilmCut(updateArrival()?.scene && !prefersReducedMotion() ? 'gate' : loadingFilmCut());
         revealLoadingTextWhenFontsReady(loadingScreen);
     }
     // The real time of day and weather (templates/loadingSky.js).
@@ -593,6 +595,9 @@ const TEACHER_LINES = {
     night: 'The stars are out for you',
 };
 
+/** The first Welcome of a new version (templates/loadingPhone.js says the same). */
+const UPDATED_LINE = 'New magic has arrived';
+
 // Families read their own choice, else the phone's language (utils/familyLang.js).
 function familyEnglish() {
     return getFamilyLang() === 'en';
@@ -600,6 +605,7 @@ function familyEnglish() {
 
 function welcomeLine(role, dayPart) {
     if (role === 'parent') return familyEnglish() ? 'Your hero’s story awaits' : 'Η ιστορία του ήρωά σας συνεχίζεται';
+    if (updateArrival()) return UPDATED_LINE;
     if (role === 'secretary') return 'Your School Office is ready';
     return TEACHER_LINES[dayPart] || TEACHER_LINES.afternoon;
 }
@@ -1243,4 +1249,79 @@ export function reopenLoadingScreen({ fromGate = false } = {}) {
     requestAnimationFrame(() => {
         loadingScreen.classList.remove('opacity-0', 'pointer-events-none');
     });
+}
+
+const VALLEY_OPENS_MS = 900;
+const RIM_AHEAD_MS = 14;
+
+/**
+ * An update was taken (ui/appUpdate.js): Lumi's valley opens out of the gift at `from` and covers the app. It stands
+ * still at the very picture the new version's loading screen begins with (the "gate" cut), so the reload in between
+ * goes unseen. Resolves when it covers everything.
+ */
+export async function openUpdateScene(from) {
+    const screen = document.getElementById('loading-screen');
+    if (!screen) return;
+    reopenLoadingScreen({ fromGate: true });
+    holdLoadingLand();
+    clearTimeout(_trickTimer);
+    screen.classList.add('loading-updating');
+    screen.classList.remove('opacity-0');
+    const quiet = prefersReducedMotion() || detectLowPowerTier();
+    const { x, y } = from;
+    const reach = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+    const frames = quiet
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${reach}px at ${x}px ${y}px)` }];
+    const opening = screen.animate(frames, { duration: quiet ? 320 : VALLEY_OPENS_MS, easing: quiet ? 'ease-out' : 'cubic-bezier(.5, 0, .3, 1)', fill: 'backwards' });
+    if (!quiet) {
+        // A rim of Lumi's light runs just ahead of it: the same circle, a moment earlier, under it.
+        const rim = document.createElement('div');
+        rim.className = 'loading-update-rim';
+        rim.setAttribute('aria-hidden', 'true');
+        document.body.append(rim);
+        rim.animate(frames, { duration: VALLEY_OPENS_MS, delay: -RIM_AHEAD_MS, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' }).finished.then(() => rim.remove(), () => rim.remove());
+    }
+    await Promise.all([opening.finished.catch(() => {}), leaveSceneBehind(screen)]);
+}
+
+/** The scene as it stands, for index.html to put up again before the new version has run a line of its own. */
+async function leaveSceneBehind(screen) {
+    try {
+        const still = screen.cloneNode(true);
+        still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-dust, .loading-lumi__sprinkle, .ls-weather, .ls-motes, script').forEach((el) => el.remove());
+        // The pictures go along in the note itself, so not even the first frame waits for them.
+        await Promise.all([...still.querySelectorAll('img[src]')].map(async (img) => {
+            img.removeAttribute('loading');
+            img.setAttribute('decoding', 'sync');
+            const picture = await (await fetch(img.src)).blob();
+            img.src = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(picture);
+            });
+        }));
+        const { wxLight, wxTone, wxNight } = document.documentElement.dataset;
+        window.sessionStorage.setItem('gcq-update-scene', JSON.stringify({
+            at: Date.now(),
+            head: document.documentElement.style.getPropertyValue('--hv-head'),
+            sky: Object.fromEntries(Object.entries({ wxLight, wxTone, wxNight }).filter(([, value]) => value)),
+            html: still.outerHTML,
+        }));
+    } catch { /* no room for it: the page opens plainly */ }
+}
+
+/** The new version's own loading screen is in the page: once its valley is painted, the held one goes. */
+export async function takeOverHeldScene() {
+    const held = document.getElementById('gcq-held-scene');
+    if (!held) return;
+    const screen = document.querySelector('#app-root #loading-screen');
+    screen?.classList.add('loading-from-update');
+    const land = screen?.querySelector('.story-land');
+    await Promise.race([
+        Promise.all([...(screen?.querySelectorAll('.story-land, .story-glade') || [])].map((img) => img.decode?.().catch(() => {}))),
+        new Promise((resolve) => { setTimeout(resolve, land ? 1500 : 0); }),
+    ]);
+    requestAnimationFrame(() => requestAnimationFrame(() => held.remove()));
 }

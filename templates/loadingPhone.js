@@ -17,6 +17,7 @@
 // Weak Androids and data savers get the scene without its idle motion, reduced
 // motion gets it still. styles/loading-phone.css paints it.
 
+import { updateArrival } from '../utils/updateArrival.mjs';
 import { loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { wakeHome } from '../ui/homeArrival.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
@@ -361,6 +362,8 @@ export function initPhoneLoading() {
     if (!screen) return;
     _shownAt = performance.now();
     _times = read(DAY_KEY) === todayKey() ? TIMES.again : TIMES.first;
+    // After an update the valley and Lumi are on screen already (templates/loading.js#openUpdateScene).
+    screen.classList.toggle('loading-screen-from-gate', Boolean(updateArrival()?.scene));
     startLoadingLand(screen);
     revealWordsWhenFontsReady(screen);
     startTips();
@@ -439,7 +442,7 @@ function showWelcome({ schoolName, dayPart } = {}) {
     }
     if (_welcomeAt) return Boolean(school) && !hadSchool; // already showing: only the school filled in
     _welcomeAt = performance.now();
-    swapText(screen.querySelector('.pls-title .pls-swap'), copy.welcome(dayPart || dayPartNow()));
+    swapText(screen.querySelector('.pls-title .pls-swap'), updateArrival() && _role !== 'parent' ? 'New magic has arrived' : copy.welcome(dayPart || dayPartNow()));
     screen.classList.add('pls-welcomed');
     try { storage()?.setItem(DAY_KEY, todayKey()); } catch { /* full scene again next time */ }
     return false;

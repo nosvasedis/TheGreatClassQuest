@@ -181,6 +181,11 @@ html:is([data-wx-night="1"], [data-wx-light="twilight"]) .gcq-ur-glass {
 .is-peeking .gcq-ug-lid { animation: gcqUpdateLidPeek 1.3s ease-in-out; }
 .is-peeking .gcq-ug-star { animation: gcqUpdateStarPeek 1.3s ease-in-out; }
 
+/* Asked for from elsewhere: a hop, and the star looks out */
+:where(.gcq-update-ready-button).is-nudging { animation: gcqUpdatePress 0.7s ease-out 2; }
+.is-nudging .gcq-ug-lid { animation: gcqUpdateLidPeek 1.3s ease-in-out; }
+.is-nudging .gcq-ug-star { animation: gcqUpdateStarPeek 1.3s ease-in-out; }
+
 /* Stars still being saved: the seal turns, the gift stays shut */
 :where(.gcq-update-ready-button).is-saving { cursor: wait; }
 .is-saving .gcq-ug-lid, .is-saving:hover .gcq-ug-lid { transform: none; }

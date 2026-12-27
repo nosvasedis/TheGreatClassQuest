@@ -15,6 +15,8 @@ import { leaveUpdateNote } from '../utils/updateArrival.mjs';
 const buildId = () => window.__GCQ_BUILD_ID__;
 const UPDATE_POLL_MS = 60 * 1000;
 const TAKEOVER_MAX_MS = 8000;
+const OLD_WORKER_MAX_MS = 2500;
+const INVITE_AGAIN_MS = 1000;
 const RELOAD_STUCK_MS = 6000;
 const SAVES_MAX_MS = 15 * 1000;
 const KEEP_AFTER_MS = 25 * 1000;
@@ -67,6 +69,30 @@ async function siteBuild() {
 
 // --- Taking the new version ---
 
+/**
+ * Tells the running worker to drop what it was fetching, and waits until it has answered. It is usually asleep, and any
+ * request of the page wakes it. Chrome loses a SKIP_WAITING that comes while it is still waking up: the new version
+ * then stood at the door until the old one had been idle for half a minute, with the valley on screen.
+ */
+function oldWorkerAside() {
+    const old = registration.active;
+    if (!old) return Promise.resolve();
+    const { port1, port2 } = new MessageChannel();
+    const answered = new Promise((resolve) => { port1.onmessage = resolve; });
+    old.postMessage({ type: 'STEP_ASIDE' }, [port2]);
+    return within(answered, OLD_WORKER_MAX_MS); // a worker from before the answer existed is awake by then
+}
+
+/** The one way a waiting worker is asked in: again each second until it moves, for a picture may wake the old one anew. */
+async function inviteIn(next) {
+    const until = Date.now() + TAKEOVER_MAX_MS;
+    while (next.state === 'installed' && Date.now() < until) {
+        await oldWorkerAside();
+        next.postMessage({ type: 'SKIP_WAITING' });
+        await wait(INVITE_AGAIN_MS);
+    }
+}
+
 /** Lets the waiting worker in and resolves once it is in charge. */
 async function letNewWorkerIn() {
     if (!registration || !('serviceWorker' in navigator)) return;
@@ -80,8 +106,7 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
-    registration.active?.postMessage({ type: 'STEP_ASIDE' });
-    next.postMessage({ type: 'SKIP_WAITING' });
+    void inviteIn(next);
     await within(inCharge, TAKEOVER_MAX_MS);
 }
 
@@ -225,7 +250,7 @@ async function offerUpdate() {
         if (live === buildId()) {
             // This page is the newest already: its worker steps in behind the scenes.
             cancelFamilyQueue?.();
-            registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
+            if (registration?.waiting) void inviteIn(registration.waiting);
             return;
         }
         if (isFamilyAudience()) applyUpdateForFamily();

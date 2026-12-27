@@ -60,6 +60,18 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
     };
     const look = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
     const build = (page) => page.evaluate(() => window.__GCQ_BUILD_ID__.slice(-1));
+    /** Browsers put a worker with nothing to do to sleep after half a minute, so that is how a press usually finds it. */
+    const letWorkerSleep = async (page) => {
+        const devtools = await page.context().newCDPSession(page);
+        const workers = new Map();
+        devtools.on('ServiceWorker.workerVersionUpdated', ({ versions }) => versions.forEach((version) => workers.set(version.versionId, version)));
+        await devtools.send('ServiceWorker.enable');
+        await page.waitForTimeout(300);
+        const running = [...workers.values()].filter(({ status }) => status === 'activated');
+        assert.equal(running.length, 1, 'the worker in charge was found');
+        await devtools.send('ServiceWorker.stopWorker', { versionId: running[0].versionId });
+        await devtools.detach();
+    };
     const noBareEdge = async (page) => assert.deepEqual(await page.evaluate(() => window.__bare), [], 'the valley must reach both edges of the screen on every frame');
 
     test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async () => {
@@ -100,8 +112,14 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await page.reload();
         await opened(page);
         assert.equal(await build(page), '2');
-        await page.waitForTimeout(6000);
-        assert.equal(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)), false);
+        // Soon, not after the half minute Chrome takes when it has lost the invitation (ui/appUpdate.js#oldWorkerAside).
+        let waiting = true;
+        for (let i = 0; i < 40 && waiting; i += 1) {
+            await page.waitForTimeout(500);
+            waiting = await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting));
+        }
+        assert.equal(waiting, false, 'the new worker has moved in');
+        await page.waitForTimeout(3000);
         assert.equal(await page.locator('.gcq-update-ready-button').count(), 0, 'the page is the newest already');
         assert.equal(seen.loads, 2);
         await noBareEdge(page);
@@ -143,6 +161,7 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
             null, { polling: 150, timeout: 70_000 });
         await busy.page.waitForTimeout(2300);
+        await letWorkerSleep(busy.page);
         await busy.page.locator(GIFT).click();
         await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { polling: 150, timeout: 30_000 });
         await quiet.page.bringToFront();

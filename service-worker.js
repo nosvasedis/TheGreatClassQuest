@@ -214,7 +214,10 @@ async function settle({ build, keep }) {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
-  if (event.data?.type === 'STEP_ASIDE') keeping.abort();
+  if (event.data?.type === 'STEP_ASIDE') {
+    keeping.abort();
+    event.ports[0]?.postMessage('aside');
+  }
   if (event.data?.type === 'PAGE_BUILD' || event.data?.type === 'SETTLED') {
     event.waitUntil(cleanForWindows(event.source, event.data.build));
     if (event.data.type === 'SETTLED') event.waitUntil(settle(event.data).catch(() => {}));

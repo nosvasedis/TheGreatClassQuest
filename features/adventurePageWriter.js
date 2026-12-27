@@ -39,6 +39,8 @@ import {
 import { dataPath } from '../utils/tenant.mjs';
 
 const OVERLAY_ID = 'adventure-log-new-modal';
+let activeWriter = null;
+let openRequest = 0;
 const draftKey = logId => `gcq_diary_draft_${logId}`;
 
 function readDraft(logId) {
@@ -76,10 +78,16 @@ function friendlyError(message) {
     return error;
 }
 
-function closeWriter() {
-    const overlay = document.getElementById(OVERLAY_ID);
-    if (!overlay) return;
-    overlay._cleanup?.();
+// A retiring sheet stays visible for its fold; it is no longer an editor.
+function retireWriter(owner, { keepDraft = true } = {}) {
+    if (!owner || activeWriter !== owner) return;
+    activeWriter = null;
+    owner.cleanup(keepDraft);
+    const { overlay } = owner;
+    overlay.inert = true;
+    overlay.removeAttribute('id');
+    // Free label/heading/input IDs before another copy of this form is mounted.
+    overlay.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
     popAway(overlay);
     if (!document.getElementById('adventure-log-editor-modal')) {
         document.body.classList.remove('adventure-log-editor-open');
@@ -125,7 +133,15 @@ export async function openAdventurePageWriter(logId) {
         showToast('The Adventure Log diary is part of the Pro plan.', 'info');
         return;
     }
+    const request = ++openRequest;
+    const uid = state.get('currentUserId');
+    const year = state.getActiveSchoolYearKey();
+    const path = dataPath('adventure_logs');
+    const sameScope = () => uid === state.get('currentUserId') && year === state.getActiveSchoolYearKey()
+        && path === dataPath('adventure_logs');
+    const latestRequest = () => request === openRequest && sameScope();
     const log = await loadLog(logId);
+    if (!latestRequest()) return;
     if (!log) {
         showToast('This diary page could not be found.', 'error');
         return;
@@ -144,6 +160,7 @@ export async function openAdventurePageWriter(logId) {
     if (isToday) {
         // The lesson may have moved on since the crowning (a quiz, a story line): collect again.
         const fresh = await gatherLearnedToday(log.classId);
+        if (!latestRequest()) return;
         if (fresh.items.length || fresh.words.length) learned = fresh;
     }
 
@@ -152,8 +169,11 @@ export async function openAdventurePageWriter(logId) {
     const dateObj = utils.parseFlexibleDate(log.date);
     const canPaint = canUseFeature('eliteAI');
 
-    closeWriter();
+    retireWriter(activeWriter);
     const overlay = document.createElement('div');
+    const owner = { overlay, cleanup: null };
+    activeWriter = owner;
+    const isCurrent = () => activeWriter === owner;
     overlay.id = OVERLAY_ID;
     overlay.className = 'adventure-log-editor-overlay adventure-log-editor-overlay--new';
     overlay.innerHTML = diaryPageEditorHtml({
@@ -227,26 +247,22 @@ export async function openAdventurePageWriter(logId) {
         const words = storyInput.value.trim() ? storyInput.value.trim().split(/\s+/).length : 0;
         if (storyCount) storyCount.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
     };
+    const currentDraft = () => ({ title: titleInput.value, text: storyInput.value, highlights: highlightsInput.value });
     let draftTimer = null;
     const queueDraft = () => {
+        if (!isCurrent()) return;
         clearTimeout(draftTimer);
-        draftTimer = setTimeout(() => writeDraft(logId, {
-            title: titleInput.value,
-            text: storyInput.value,
-            highlights: highlightsInput.value
-        }), 350);
+        draftTimer = setTimeout(() => { if (isCurrent() && sameScope()) writeDraft(logId, currentDraft()); }, 350);
     };
     const hasWords = () => Boolean(titleInput.value.trim() || storyInput.value.trim());
     const close = () => {
-        if (saving) return;
-        clearTimeout(draftTimer);
-        writeDraft(logId, { title: titleInput.value, text: storyInput.value, highlights: highlightsInput.value });
+        if (saving || !isCurrent()) return;
         if (hasWords()) showToast('Your words are kept on this device. Write Today\'s Page picks up where you left off.', 'info');
-        closeWriter();
+        retireWriter(owner);
     };
 
     const onKey = (event) => {
-        if (saving) return;
+        if (saving || !isCurrent()) return;
         if (event.key === 'Escape') {
             event.preventDefault();
             close();
@@ -256,7 +272,8 @@ export async function openAdventurePageWriter(logId) {
             saveBtn.click();
         }
     };
-    overlay._cleanup = () => {
+    owner.cleanup = (keepDraft) => {
+        if (keepDraft && sameScope()) writeDraft(logId, currentDraft());
         clearTimeout(draftTimer);
         document.removeEventListener('keydown', onKey);
         pictureControls.dispose();
@@ -264,6 +281,7 @@ export async function openAdventurePageWriter(logId) {
     document.addEventListener('keydown', onKey);
 
     overlay.addEventListener('click', (event) => {
+        if (!isCurrent()) return;
         if (event.target === overlay && !saving && !pictureBusy) { close(); return; }
         const idea = event.target.closest('[data-title-idea]');
         if (idea) {
@@ -293,7 +311,7 @@ export async function openAdventurePageWriter(logId) {
     updateCounters();
 
     saveBtn.addEventListener('click', async () => {
-        if (saving || pictureBusy) return;
+        if (!isCurrent() || !sameScope() || saving || pictureBusy) return;
         const title = titleInput.value.trim();
         const text = storyInput.value.trim();
         if (!title || !text) {
@@ -305,33 +323,39 @@ export async function openAdventurePageWriter(logId) {
         saveBtn.disabled = true; cancelBtn.disabled = true; closeBtn.disabled = true;
         pictureControls.setDisabled(true);
         saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i><span>Binding the page…</span>';
-        const ok = await savePage(log, overlay, { title, text, learned, pictureDraft: pictureControls.getDraft() });
+        const failure = await savePage(log, {
+            title, text, highlights: splitHighlights(highlightsInput.value),
+            learnedToday: readLearnedTodayPicks(overlay, learned, 'learned', '#manual-log-learned-extra'),
+            pictureDraft: pictureControls.getDraft(), writtenBy: { uid, name: state.get('currentTeacherName') },
+            logRef: doc(db, path, log.id), year, sameScope
+        });
+        if (!isCurrent()) return;
+        if (!sameScope()) { retireWriter(owner, { keepDraft: false }); return; }
         saving = false;
-        if (ok) {
+        if (!failure) {
             clearDraft(logId);
-            closeWriter();
+            retireWriter(owner, { keepDraft: false });
             showToast('Your page is in the diary! 📖', 'success');
-            import('../ui/tabs/log.js').then(m => m.focusDiaryPage(logId)).catch(quietly('features/adventurePageWriter.js'));
+            import('../ui/tabs/log.js').then(m => { if (latestRequest() && !activeWriter) m.focusDiaryPage(logId); }).catch(quietly('features/adventurePageWriter.js'));
             return;
         }
-        if (document.body.contains(overlay)) {
+        showToast(failure, 'error');
+        if (overlay.isConnected) {
             saveBtn.disabled = false; cancelBtn.disabled = false; closeBtn.disabled = false;
             pictureControls.setDisabled(false);
             saveBtn.innerHTML = `<i class="fas fa-feather-alt" aria-hidden="true"></i><span>${isToday ? "Save today's page" : 'Save this page'}</span>`;
         }
     });
 
-    requestAnimationFrame(() => (titleInput.value ? storyInput : titleInput).focus());
+    requestAnimationFrame(() => { if (isCurrent()) (titleInput.value ? storyInput : titleInput).focus(); });
 }
 
-/** Writes the whole page in one transaction, only while it is still blank. Returns true when saved. */
-async function savePage(log, overlay, { title, text, learned, pictureDraft }) {
+/** Writes the whole page in one transaction, only while it is still blank. Returns an error message on failure. */
+async function savePage(log, { title, text, highlights, learnedToday, pictureDraft, writtenBy, logRef, year, sameScope }) {
     let pictureUpdate = {};
     try {
         pictureUpdate = await prepareAdventurePictureSave(log, pictureDraft);
         const storyText = syncHeroLine(text, log.hero);
-        const highlights = splitHighlights(overlay.querySelector('#manual-log-highlights')?.value);
-        const learnedToday = readLearnedTodayPicks(overlay, learned, 'learned', '#manual-log-learned-extra');
         const updates = {
             pageStatus: PAGE_WRITTEN,
             entryMode: 'manual',
@@ -343,14 +367,13 @@ async function savePage(log, overlay, { title, text, learned, pictureDraft }) {
             learnedToday,
             ...pictureUpdate,
             writtenAt: serverTimestamp(),
-            writtenBy: { uid: state.get('currentUserId'), name: state.get('currentTeacherName') }
+            writtenBy
         };
         await runTransaction(db, async tx => {
-            const logRef = doc(db, dataPath('adventure_logs'), log.id);
             const snap = await tx.get(logRef);
             if (!snap.exists()) throw friendlyError('This diary page could not be found.');
             const data = snap.data();
-            if (data.createdBy?.uid !== state.get('currentUserId') || data.schoolYearKey !== state.getActiveSchoolYearKey()) {
+            if (!sameScope() || data.createdBy?.uid !== writtenBy.uid || data.schoolYearKey !== year) {
                 throw friendlyError('This diary page belongs to another teacher or school year.');
             }
             if (!isAwaitingAdventurePage(data)) {
@@ -358,11 +381,10 @@ async function savePage(log, overlay, { title, text, learned, pictureDraft }) {
             }
             tx.update(logRef, updates);
         });
-        return true;
+        return null;
     } catch (error) {
         if (pictureUpdate.artworkStoragePath) await discardAdventurePictureObject(pictureUpdate.artworkStoragePath, log);
         console.error('Saving the diary page failed:', error);
-        showToast(error.friendly ? error.message : 'The page could not be saved. Please try again.', 'error');
-        return false;
+        return error.friendly ? error.message : 'The page could not be saved. Please try again.';
     }
 }

@@ -1047,15 +1047,17 @@ function renderTestDesk(classId) {
 
 // --- NEW MODAL LOGIC ---
 
-let _pendingPromptCleanup = null;
+let activePendingPrompt = null;
 
-function closePendingTestPrompt() {
-    if (_pendingPromptCleanup) {
-        _pendingPromptCleanup();
-        _pendingPromptCleanup = null;
-    }
-    const existing = document.getElementById('pending-test-prompt-modal');
-    if (existing) popAway(existing);
+function retirePendingPrompt(owner) {
+    if (!owner || activePendingPrompt !== owner) return;
+    activePendingPrompt = null;
+    owner.cleanup();
+    const { overlay } = owner;
+    overlay.inert = true;
+    overlay.removeAttribute('id');
+    overlay.querySelector('.ptp-title')?.removeAttribute('id');
+    popAway(overlay);
 }
 
 /**
@@ -1063,11 +1065,14 @@ function closePendingTestPrompt() {
  * the class has pending (ungraded) tests from an earlier lesson or today.
  */
 function openPendingTestPrompt({ classData, pendingTests, hasDictations, onLogPending, onLogOther }) {
-    closePendingTestPrompt();
+    retirePendingPrompt(activePendingPrompt);
     if (!Array.isArray(pendingTests) || pendingTests.length === 0) return;
 
     let selectedIndex = 0;
     const overlay = document.createElement('div');
+    const owner = { overlay, cleanup: null };
+    activePendingPrompt = owner;
+    const isCurrent = () => activePendingPrompt === owner;
     overlay.id = 'pending-test-prompt-modal';
     overlay.className = 'ptp-overlay fixed inset-0 z-[74] flex items-center justify-center p-3 sm:p-4';
     overlay.innerHTML = pendingTestPromptHtml({ classData, pendingTests, hasDictations, selectedIndex });
@@ -1075,17 +1080,22 @@ function openPendingTestPrompt({ classData, pendingTests, hasDictations, onLogPe
     popIn(overlay);
 
     const onKeyDown = (e) => {
-        if (e.key === 'Escape') {
+        if (isCurrent() && e.key === 'Escape') {
             e.preventDefault();
-            closePendingTestPrompt();
+            retirePendingPrompt(owner);
         }
     };
     document.addEventListener('keydown', onKeyDown, true);
-    _pendingPromptCleanup = () => document.removeEventListener('keydown', onKeyDown, true);
+    let focusTimer;
+    owner.cleanup = () => {
+        clearTimeout(focusTimer);
+        document.removeEventListener('keydown', onKeyDown, true);
+    };
 
     overlay.addEventListener('click', (e) => {
+        if (!isCurrent()) return;
         if (e.target === overlay) {
-            closePendingTestPrompt();
+            retirePendingPrompt(owner);
             return;
         }
         const pick = e.target.closest('[data-ptp-index]');
@@ -1105,23 +1115,23 @@ function openPendingTestPrompt({ classData, pendingTests, hasDictations, onLogPe
         if (!actionEl) return;
         const action = actionEl.dataset.ptpAction;
         if (action === 'dismiss') {
-            closePendingTestPrompt();
+            retirePendingPrompt(owner);
             return;
         }
         if (action === 'log') {
             const chosen = pendingTests[selectedIndex] || pendingTests[0];
-            closePendingTestPrompt();
+            retirePendingPrompt(owner);
             onLogPending?.(chosen);
             return;
         }
         if (action === 'other') {
-            closePendingTestPrompt();
+            retirePendingPrompt(owner);
             onLogOther?.();
         }
     });
 
     const primaryBtn = overlay.querySelector('[data-ptp-action="log"]');
-    if (primaryBtn) setTimeout(() => primaryBtn.focus({ preventScroll: true }), 40);
+    if (primaryBtn) focusTimer = setTimeout(() => { if (isCurrent()) primaryBtn.focus({ preventScroll: true }); }, 40);
 }
 
 /** Log New Trial: asks first when a pending test is waiting; otherwise opens the marking board directly. */

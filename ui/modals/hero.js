@@ -77,7 +77,7 @@ function openHeroChronicleModalContent(studentId, student) {
     showAnimatedModal('hero-chronicle-modal');
 }
 
-/** Closes the Chronicle and shows this child's plant in the Class Greenhouse (stepping it forward when it waits behind). */
+/** Closes the Chronicle and shows this child's lantern in the Class Chronicle (stepping it forward when it waits behind). */
 export function showChildInGreenhouse(studentId) {
     const student = state.get('allStudents').find(s => s.id === studentId);
     if (!student?.classId) return;

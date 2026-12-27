@@ -1,5 +1,5 @@
 // Served by greenhouse-chronicle-preview.vite.mjs. Dev-only preview: the real Hero's Chronicle with a made-up child. Notes written here stay in this page, no AI is called.
-// /hero-chronicle-preview.html?child=nikos&tab=notes|oracle|oaths&data=full|sparse&plan=elite|pro|starter&page=1&old=1
+// /hero-chronicle-preview.html?child=nikos&tab=notes|oracle|oaths&data=full|sparse&plan=elite|pro|starter&lang=en|el&page=1&old=1
 import * as state from './state.js';
 import { params, seedSample, ORACLE_PAGE } from './greenhouse-chronicle-sample.js';
 import { heroModalsHTML } from './templates/modals/hero.js';

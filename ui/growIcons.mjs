@@ -1,5 +1,5 @@
 /**
- * Small storybook drawings for the Class Greenhouse and the Hero's Chronicle, one 48x48 box each.
+ * Small storybook drawings for the Class Chronicle and the Hero's Chronicle, one 48x48 box each.
  * They use the light-and-shade gradients of ui/deskIcons.mjs (call ensureDeskIcons() once), so
  * there is no outline and no icon font.
  *
@@ -63,6 +63,7 @@ const ART = {
     shoe: `${ground(24, 18, 40)}<path d="M5 15c5 3 9 2 12-2l11 11c3 3 7 4 12 4 3 0 4 2 4 5v4H5z" ${f('red')}/><path d="M4 34h40v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" ${f('paper')} stroke="#c9b48a" stroke-width=".6"/>${line('M19 19l4-3M23 23l4-3M27 26l3-3', '#fff', 2)}`,
     repeat: `${tube('M9 26a15 15 0 0 1 26-11', 'teal', 5)}<path d="M39 6l1 13-12-3z" ${f('teal')}/>${tube('M39 22a15 15 0 0 1-26 11', 'sun', 5)}<path d="M9 42L8 29l12 3z" ${f('sun')}/>`,
     rocket: `<path d="M12 30c-5 2-6 8-6 12 4 0 10-1 12-6z" ${f('sun')}/><path d="M13 21l-8 5 7 4zM27 35l-5 8-4-7z" ${f('blue')}/><path d="M42 5c-15 0-24 9-30 23l8 8C34 30 43 21 42 5z" ${f('red')}/><path d="M42 5c-5 0-9 1-12.5 2.800L39.5 17.500C41.5 14 42.2 10 42 5z" ${f('paper')}/><circle cx="28" cy="20" r="4.5" ${f('sky')}/>`,
+    lantern: `${ground(24, 11, 45)}${tube('M24 3a3.500 3.500 0 1 1-.1 0', 'gold', 2.4)}<path d="M24 9c3 0 5 4 13 8 1.600 1 1 3-1 3H12c-2 0-2.600-2-1-3 8-4 10-8 13-8z" ${f('gold')}/><path d="M14 20h20c5 6 5 13 0 19H14c-5-6-5-13 0-19z" ${f('sun')}/><path d="M24 24c4 4 5 6 5 8.500a5 5 0 0 1-10 0C19 30 20 28 24 24z" ${f('red')}/><path d="M24 29c2 2 2.300 3 2.300 4.200a2.300 2.300 0 0 1-4.600 0C21.700 32 22 31 24 29z" fill="#fff3b8"/><path d="M14 20c-5 6-5 13 0 19h3c-4-6-4-13 0-19zM34 20c5 6 5 13 0 19h-3c4-6 4-13 0-19zM13 38h22l-2.500 5h-17z" ${f('gold')}/>`,
     sprout: `${ground(24, 13)}<path d="M11 42c1-7 6-10 13-10s12 3 13 10z" ${f('wood')}/>${tube('M23.5 35C25 28 23 23 24.5 16', 'green', 3.4)}<path d="M24 21C12 22 7 16 6 7c11-1 18 4 18 14z" ${f('green')}/><path d="M24 17c0-8 6-13 18-12 0 9-6 15-18 15z" ${f('green')}/>${line('M11 11c5 2 9 5 12 9M37 9c-5 2-9 4-12 8', '#eaffd0', 1.5, 0.7)}`,
     sign: `${ground(24, 9)}${tube('M24 5l.6 38', 'wood', 4)}<path d="M9 9h26l6 5-6 5H9z" ${f('gold')}/><path d="M39 23H15l-6 5 6 5h24z" ${f('teal')}/>${glow('M9 10h25l2 1.800H9z', 0.5)}`,
     star: `${ground(24, 11)}<path d="${STAR}" ${f('sun')}/>${glow('M24 5.500l5.4 11.2-5.4 6.3-5.4-6.300z', 0.5)}`,

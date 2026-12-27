@@ -120,7 +120,7 @@ export const YEAR_STAGES = [
       {
         plan: 'starter', icon: 'fa-pen-to-square',
         name: { en: 'Hero’s Chronicle notes', el: 'Σημειώσεις στο Hero’s Chronicle' },
-        what: { en: 'One short note when something matters. Months later these notes become the Class Greenhouse and the Oracle’s reading.', el: 'Μια μικρή σημείωση όταν κάτι έχει σημασία. Σε λίγους μήνες αυτές γίνονται το Class Greenhouse και η ανάγνωση του Oracle.' },
+        what: { en: 'One short note when something matters. Months later these notes become the Class Chronicle and the Oracle’s reading.', el: 'Μια μικρή σημείωση όταν κάτι έχει σημασία. Σε λίγους μήνες αυτές γίνονται το Class Chronicle και η ανάγνωση του Oracle.' },
         go: { chapter: 'settings', en: 'Hero’s Chronicle', el: 'Hero’s Chronicle' }
       },
       {
@@ -315,9 +315,9 @@ export const YEAR_STAGES = [
       },
       {
         plan: 'starter', icon: 'fa-seedling',
-        name: { en: 'The Class Greenhouse', el: 'Το Class Greenhouse' },
-        what: { en: 'Your Chronicle notes, read as a map of the class: who needs you first, and one plan for next lesson.', el: 'Οι σημειώσεις του Chronicle ως χάρτης της τάξης: ποιος σε χρειάζεται πρώτος και ένα σχέδιο για το επόμενο μάθημα.' },
-        go: { chapter: 'settings', en: 'Class Greenhouse', el: 'Class Greenhouse' }
+        name: { en: 'The Class Chronicle', el: 'Το Class Chronicle' },
+        what: { en: 'Your Chronicle notes, read across the class: who needs you first, and one plan for next lesson.', el: 'Οι σημειώσεις του Chronicle για όλη την τάξη: ποιο παιδί σε χρειάζεται πρώτο και ένα σχέδιο για το επόμενο μάθημα.' },
+        go: { chapter: 'settings', en: 'Class Chronicle', el: 'Class Chronicle' }
       },
       {
         plan: 'starter', icon: 'fa-stamp',

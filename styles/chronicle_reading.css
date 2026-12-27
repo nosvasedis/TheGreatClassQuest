@@ -4,6 +4,7 @@
 
 .hc-read { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .35rem; margin-top: .45rem; color: var(--hc-soft); font-size: .95rem; }
 .hc-read__label { font-weight: 600; }
+.hc-read__slip { font-size: .92em; font-weight: 500; opacity: .85; }
 .hc-read__chip { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.75rem; padding: .05rem .65rem .1rem; border-radius: .9rem; color: #574a55; background: #f1e9e2; font-weight: 600; line-height: 1.2; --i: 1.05rem; }
 .hc-read__chip--worry { color: #8a3a12; background: #ffe6cf; }
 .hc-read__chip--worry.is-strong { background: #ffd0aa; }

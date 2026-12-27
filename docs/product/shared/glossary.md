@@ -85,13 +85,13 @@ Use these names exactly, in the classroom and when you talk to parents. Mixing t
 | **Hero Seal** | A wax-seal milestone in a child's Seal Book (Scholar's Folio → Seals, Trophy Room); worth no stars or Gold | Hero Path seals (the stages of a Hero Path); Map Journal stamps |
 | **Class constellation** | The Campfire sky: one star per oath kept this year. The telescope zooms those same stars; each promise kind has its own figure | Team Quest map; Hall of Heroes |
 | **League topics** | The built-in word topics and grammar of each league, used by the Quiz plan, the Campfire, the Showdown’s Topic words and Ember Oaths | A coursebook: the app does not know your books or pages |
-| **Class Greenhouse** | Your private view of the whole class: growth map, next-lesson rounds and (Elite) the Gardener’s Almanac. No ranks, never changes a guild | Hero’s Chronicle (one child); Team Quest (class vs class); the Weekly report |
-| **Wild growth** | A Greenhouse stage: few stars, and your notes describe the child as restless, loud or rough | *Hidden roots* (good papers, few stars, no such notes); *Needs tending* (low effort and low papers) |
-| **Hidden roots** | A Greenhouse stage: good papers, few stars; capable but rarely noticed (formerly *Quiet roots*) | *Wild growth*; *Reaching for light* (trying hard, papers low) |
+| **Class Chronicle** (formerly *Class Greenhouse*) | Your private view of the whole class: a lantern for every child, the plan for the next lesson, 66 ideas and (Elite) the Oracle’s class pages, in English or Greek. No ranks, never changes a guild | Hero’s Chronicle (one child); Team Quest (class vs class); the Weekly report |
+| **Wild sparks** | A light in the Class Chronicle: few stars, and your notes describe the child as restless, loud or rough | *Hidden light* (good papers, few stars, no such notes); *Needs warmth* (low effort and low papers) |
+| **Hidden light** | A light in the Class Chronicle: good papers, few stars; capable but rarely noticed (formerly *Hidden roots*) | *Wild sparks*; *Reaching higher* (trying hard, papers low) |
 | **Read as** | The line under each Chronicle note showing what the reading took from it; × and + Add correct it | The Oracle’s counsels (Elite AI pages); *The Oracle hears* (live, while you type) |
-| **Deep reading** | Elite: once a week the Oracle reads the notes the automatic reading was unsure of, and saves the result on the note | The Oracle’s counsels; the Gardener’s Almanac |
-| **Gardener’s Almanac** | Elite AI counsel pages for a class, written once and shared by every computer in the school | The Oracle (one child) |
-| **The Oracle** | In a child’s Chronicle: a reading of your own notes on every plan, plus (Elite) Teaching Plan, Deep Reading, Hero’s Goal and Parent Summary | Gardener’s Almanac; the Oracle’s reading in the Weekly report |
+| **Deep reading** | Elite: once a week the Oracle reads the notes the automatic reading was unsure of, and saves the result on the note | The Oracle’s counsels, for one child or for the class |
+| **Ask the Oracle** (Class Chronicle; formerly *Gardener’s Almanac*) | Elite AI pages for a class, written once and shared by every computer in the school | The Oracle in one child’s Chronicle |
+| **The Oracle** | In a child’s Chronicle: a reading of your own notes on every plan, plus (Elite) Teaching Plan, Deep Reading, Hero’s Goal and Parent Summary | The Oracle’s class pages in the Class Chronicle; the Oracle’s reading in the Weekly report |
 | **Lantern** | A child’s place in the Ember Oaths window: unlit without a promise, brighter with every ember, with a star when the promise is ready to keep | Class constellation (the kept promises in the sky) |
 | **Today’s Page notice** | The teal notice after Huzzah! that asks Auto or Manual | The Today’s Page chooser sheet; the Chronicle’s page |
 | **Keeper’s Parcel** | The wrapped parcel and receipt that close a Market purchase | Trophy Room; Hero of the Day reveal |

@@ -70,7 +70,11 @@ export const SPIRITS = Object.freeze({
 // ─── Passions ──────────────────────────────────────────────────────────────────
 // topic reads after "about"; person is a famous someone in that world; practice is what they already
 // practise (null when it is not a practised activity). Words are child-friendly English.
-const I = (id, icon, label, title, re, topic, person, practice, words, virtue, special = []) => ({ id, icon, label, title, re, topic, person, practice, words, virtue, special });
+/** Greek names of the interests, for screens where the teacher reads Greek. */
+const INTEREST_EL = {
+    football: 'Ποδόσφαιρο', basketball: 'Μπάσκετ', dance: 'Χορός', music: 'Μουσική', art: 'Ζωγραφική', reading: 'Βιβλία & ιστορίες', animals: 'Ζώα', gaming: 'Βιντεοπαιχνίδια', building: 'Lego & κατασκευές', space: 'Διάστημα & επιστήμη', dinosaurs: 'Δεινόσαυροι', cooking: 'Μαγειρική', swimming: 'Κολύμπι', martial: 'Πολεμικές τέχνες', gymnastics: 'Γυμναστική', tennis: 'Τένις', cycling: 'Ποδήλατο & πατίνια', theatre: 'Θέατρο', nature: 'Φύση & εξοχή', coding: 'Υπολογιστές', chess: 'Σκάκι', cars: 'Αυτοκίνητα', films: 'Ταινίες & καρτούν', travel: 'Ταξίδια', superheroes: 'Υπερήρωες'
+};
+const I = (id, icon, label, title, re, topic, person, practice, words, virtue, special = []) => ({ id, icon, label, labelEl: INTEREST_EL[id], title, re, topic, person, practice, words, virtue, special });
 export const INTERESTS = Object.freeze([
     I('football', '⚽', 'Football', 'The Captain’s Promise', /football|soccer|ποδοσφαιρ|μπαλα\b|μπαλιτσα/, 'football', 'football player', 'football training', ['goal', 'team', 'kick', 'score', 'match', 'coach'],
         { reason: 'Teamwork', e: 'I clap for my friends when they try. 👏', y: 'I cheer for my classmates like a good teammate. 📣', o: 'I cheer my classmates on like a good teammate, even when we lose.', u: 'I congratulate the other team in English, win or lose, like a real captain.' },

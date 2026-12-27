@@ -282,7 +282,7 @@ test('the Almanac counsels are whole-class and questions carry the teacher\'s wo
     assert.match(task, /quiet ones speaking/);
 });
 
-test('a child with few stars and lively notes is wild growth, not quiet', async () => {
+test('a child with few stars and lively notes has wild sparks, not a hidden light', async () => {
     const { mapScale, spreadDots, profileWhy } = await import('../features/classGreenhouseCore.mjs');
     const base = makeClass();
     const notes = [...base.notes,
@@ -292,9 +292,9 @@ test('a child with few stars and lively notes is wild growth, not quiet', async 
     assert.equal(chris.profile, 'wild');
     assert.equal(chris.baseProfile, 'tending');
     assert.match(chris.profileWhy, /very lively/);
-    assert.ok(PROFILES.wild && PROFILES.roots.label === 'Hidden roots');
+    assert.ok(PROFILES.wild && PROFILES.roots.label === 'Hidden light');
     assert.ok(g.classReading.profiles.wild >= 1);
-    assert.match(classRoleBrief(classRoleOf(g, 's2')), /Wild growth/);
+    assert.match(classRoleBrief(classRoleOf(g, 's2')), /Wild sparks/);
     assert.doesNotMatch(classRoleBrief(classRoleOf(g, 's2')), /ΖΩΗΡΟΣ|θέση/, 'no note text in the brief');
     assert.equal(typeof profileWhy, 'function');
 

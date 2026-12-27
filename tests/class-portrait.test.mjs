@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstTurn, MOODS, planGroup, poseFor, SHAPES, shortNames, swapPlaces, winged } from '../features/classPortrait/portraitPlan.mjs';
+import { firstTurn, FRAME, frameFor, MOODS, planGroup, poseFor, SHAPES, shortNames, swapPlaces, winged } from '../features/classPortrait/portraitPlan.mjs';
 import { airOf, PLACES, villageAt } from '../features/classPortrait/portraitPlaces.mjs';
 import { heroFromPreset } from '../features/heroArt/recipe.mjs';
 import { GM_READY, normalizeTeacher } from '../functions/livingHero/teacher.mjs';
@@ -38,6 +38,15 @@ test('poses: a full hand is never raised, nobody weeps, and the next press gives
         for (const hero of [knight, teacher]) { const { pose } = poseFor(hero, mood, i); assert.ok(!String(pose.up || '').includes('R')); assert.ok(!(pose.right < 0)); assert.notDeepEqual(poseFor(hero, mood, i + 1).pose, pose); }
     }
     assert.equal(poseFor({ ...knight, mood: 'touched' }, 'classic', 0).hero.mood, 'kind'); assert.equal(poseFor(teacher, 'cheer', 0).air, 0); assert.ok(firstTurn(3, 9) >= 0);
+});
+test('painted portraits: the next press gives another frame, and no frame hides the one behind it', () => {
+    for (const mood of Object.keys(MOODS)) for (let i = 0; i < 50; i++) { const one = frameFor(mood, i); assert.ok(['crown', 'star', 'gem', 'bow'].includes(one.top)); assert.ok(one.jewel >= 0 && one.jewel < 6); assert.notDeepEqual(frameFor(mood, i + 1), one); }
+    const framed = (all) => (h, i) => ({ ...h, framed: all || i % 2 === 0 });
+    for (const shape of Object.keys(SHAPES)) for (const all of [true, false]) for (let n = 1; n <= 32; n++) {
+        const plan = planGroup({ heroes: some(n).map(framed(all)), teacher: true, shape, seed: 3 }); assert.ok(plan.frame > 0.33 && plan.frame <= FRAME.alone);
+        const kids = plan.people.filter((p) => p.id !== 'teacher'); const mid = (p) => [p.x, p.y - p.paper * FRAME.up];
+        for (const a of kids) for (const b of kids) if (a !== b) { const [ax, ay] = mid(a); const [bx, by] = mid(b); assert.ok(Math.hypot(ax - bx, ay - by) > a.paper * plan.frame * 0.9, `${shape} ${n}: ${a.id} on ${b.id}`); }
+    }
 });
 test('first names, with a letter more only when two share one', () => {
     const names = shortNames([{ id: 'a', name: 'Maria Vale' }, { id: 'b', name: 'maria Pine' }, { id: 'c', name: 'Leo Oak' }, { id: 'd', name: '' }]);

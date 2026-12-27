@@ -444,7 +444,7 @@ const TEACHER_CHAPTERS = [
                 line: 'Every child gets a small hero who moves and has feelings.',
                 how: [
                     'Choose a ready hero, change what you like, and save.',
-                    'Class portrait puts the whole class and you on one picture, to save, print or share.',
+                    'Class portrait puts the whole class and you on one picture. Heroes strike a pose, painted portraits stand in golden frames.',
                     'With a Hero Class the hero wears its clothes, and they grow with every level.',
                     'The Mystic Market sells new clothes and accessories every month and for every festival.',
                     'Painted portraits are still there: press Enchanted Portraits.'

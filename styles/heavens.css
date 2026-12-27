@@ -16,7 +16,7 @@
     --hill-share: 0.33;
     top: calc(var(--head) * -1);
 }
-#loading-screen.loading-from-update .gcq-heavens, #gcq-held-scene .gcq-heavens { animation: none; }
+#loading-screen:is(.loading-updating, .loading-from-update) .gcq-heavens, #gcq-held-scene .gcq-heavens { animation: none; }
 @keyframes gcq-heavens-in { from { opacity: 0; } }
 
 /* ---------- The stars ---------- */

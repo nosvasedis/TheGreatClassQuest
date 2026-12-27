@@ -32,12 +32,15 @@
 }
 
 .ls-weather > * {
-    animation: ls-fade-in 1.6s ease 0.4s backwards;
+    animation: ls-fade-in var(--ls-weather-in, 1.6s) ease var(--ls-weather-wait, 0.4s) backwards;
 }
 
 .ls-weather.is-rolling-in > * {
     animation: ls-fade-in 3s ease backwards;
 }
+
+/* An update: it is there already (templates/loading.js#takeOverHeldScene). */
+#gcq-held-scene .ls-weather, #loading-screen:is(.loading-updating, .loading-from-update) .ls-weather { --ls-weather-in: 0s; --ls-weather-wait: 0s; }
 
 /* A falling layer: the same tile twice, one above the other, sliding down
    by one tile per loop, tilted by the wind. */
@@ -99,11 +102,11 @@
 }
 
 .ls-weather > .ls-fog {
-    animation: ls-fog-drift 38s ease-in-out infinite alternate, ls-fade-in 1.6s ease 0.4s backwards;
+    animation: ls-fog-drift 38s ease-in-out infinite alternate, ls-fade-in var(--ls-weather-in, 1.6s) ease var(--ls-weather-wait, 0.4s) backwards;
 }
 
 .ls-weather > .ls-fog--near {
-    animation: ls-fog-drift 29s ease-in-out infinite alternate-reverse, ls-fade-in 1.6s ease 0.4s backwards;
+    animation: ls-fog-drift 29s ease-in-out infinite alternate-reverse, ls-fade-in var(--ls-weather-in, 1.6s) ease var(--ls-weather-wait, 0.4s) backwards;
 }
 
 @keyframes ls-fog-drift {

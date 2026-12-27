@@ -264,7 +264,7 @@ test('failed text attempts do not poison retries and all errors retain CORS', as
   assert.equal(calls, 2);
 });
 
-const allowedOrigin = 'https://nosvasedis.github.io';
+const allowedOrigin = 'https://greatclassquest.gr';
 const cloudflareStableOrigin = 'https://great-class-quest-school.pages.dev';
 const cloudflareDeploymentOrigin = 'https://975cfd79.great-class-quest-school.pages.dev';
 

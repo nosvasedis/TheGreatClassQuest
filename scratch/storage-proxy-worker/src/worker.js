@@ -3,7 +3,6 @@ const APP_CHECK_JWKS_URL = 'https://firebaseappcheck.googleapis.com/v1/jwks';
 const DEFAULT_ORIGINS = [
   'https://greatclassquest.gr',
   'https://www.greatclassquest.gr',
-  'https://nosvasedis.github.io',
   'https://great-class-quest-school.pages.dev',
   'https://the-great-class-quest.web.app',
   'https://the-great-class-quest.firebaseapp.com',

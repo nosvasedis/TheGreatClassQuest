@@ -59,7 +59,6 @@ const MAX_TEXT_REPLAYS = 128;
 const DEFAULT_ORIGINS = [
   'https://greatclassquest.gr',
   'https://www.greatclassquest.gr',
-  'https://nosvasedis.github.io',
   'https://great-class-quest-school.pages.dev',
   'https://the-great-class-quest.web.app',
   'https://the-great-class-quest.firebaseapp.com',

@@ -87,6 +87,29 @@ export function describeRoadSpot(progress, party = null) {
     return { ...spot, party: party.name, passed: false, starsAway, starsLabel: `${formatQuestStars(starsAway)}★` };
 }
 
+/** The spot of a road drawn on the screen (`points`: { at, x, y }) nearest to a hand: on the line itself, not only at its points. */
+export function nearestOnLine(points, px, py) {
+    let near = { d: Infinity };
+    for (let i = 1; i < points.length; i += 1) {
+        const a = points[i - 1]; const b = points[i]; const dx = b.x - a.x; const dy = b.y - a.y;
+        const k = clamp(((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); const x = a.x + dx * k; const y = a.y + dy * k; const d = Math.hypot(px - x, py - y);
+        if (d < near.d) near = { d, x, y, at: a.at + (b.at - a.at) * k };
+    }
+    return near;
+}
+
+/**
+ * The same for a spot on the Starward Way, beyond the Portal (`reach` 101 to 200% of the goal). A class still on the
+ * land (`up` false) has passed nothing up here, however many stars it holds: it must step through the Portal first.
+ */
+export function describeWaySpot(reach, party = null) {
+    const spot = { progress: clamp(Number(reach) || 0, 100, 200), realm: 'The Starward Way', zone: 'sky' };
+    if (!party) return spot;
+    if (party.up && (Number(party.reach) || 0) >= spot.progress - 0.25) return { ...spot, party: party.name, passed: true, starsAway: 0 };
+    const left = starsToReachPercent(party.stars, party.goal, spot.progress); const starsAway = party.up ? Math.max(1, left) : left;
+    return { ...spot, party: party.name, passed: false, gate: !party.up, starsAway, starsLabel: starsAway ? `${formatQuestStars(starsAway)}★` : '' };
+}
+
 /**
  * Footsteps along a walk from `from` to `to`: where each falls, which way it
  * points (degrees), which foot (side) and when (0–1 of the walk's distance).

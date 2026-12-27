@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { evaluatePortal } from '../features/questRanksCore.mjs';
 import { PLACE_IDS, dressPlace, placeSpot } from '../features/questWorld/land/placePlan.mjs';
-import { FOLK_SPOTS, gateStory, keepersOf, placeInfo, rankRoad, runeStory, standing } from '../features/questWorld/places/placeCore.mjs';
+import { FOLK_SPOTS, gateSteps, gateStory, keepersOf, placeInfo, rankRoad, runeStory, standing } from '../features/questWorld/places/placeCore.mjs';
 import { folkHtml, keepersHtml, placeNavHtml, placeSheetHtml, placeSignHtml, postcardHtml } from '../features/questWorld/places/placeView.mjs';
 import { MILESTONES, cardPlace } from '../features/questWorld/travel/travelMilestones.mjs';
+import { describeWaySpot, nearestOnLine } from '../features/questWorld/mapJourney.mjs';
 import { pinHtml, pinModel } from '../features/questWorld/travel/travelPin.js';
 import { medalCrown, medalSeal, medalSrc } from '../features/questArt/classMedal.mjs';
 
@@ -47,6 +48,14 @@ test('the gate keeps the order of the days, and only the owner can call the Guar
     assert.match(placeSheetHtml(placeInfo('portal', [ready]), [ready], { monthKey: '2026-10' }), /data-face-guardian="Bees"/);
 });
 
+test('the gate says what to do, and how far the class is with it', () => {
+    const steps = gateStory(league, '2026-10').steps; assert.deepEqual(steps.map((s) => s.id), ['stars', 'virtues', 'lanterns', 'guardian']); assert.deepEqual(steps.map((s) => s.lit), [true, false, true, false]);
+    assert.match(steps[1].now, /^Still needed: Focus \d+$/); const words = spoken(placeSheetHtml(placeInfo('portal', league), league, { monthKey: '2026-10' }));
+    assert.match(words, /How to open the Portal/); assert.match(words, /2 of 4 done/); assert.match(words, /See it at Silver Peaks/);
+    const five = gateSteps(party('E', 50, { mine: true, level: 5, portal: status(5) })); assert.equal(five.at(-1).id, 'guardian', 'the Guardian is always last');
+    const all = spoken(placeSheetHtml(placeInfo('portal', [party('Owls', 40)]), [party('Owls', 40)], { monthKey: '2026-10' })); assert.match(all, /Level 2\+/); assert.match(all, /Level 5\+/); assert.doesNotMatch(all, /To do|undefined/);
+});
+
 test('each class wears one rank, and yours is the marked one', () => {
     const road = rankRoad(league); assert.equal(road.length, 7); assert.equal(road.flatMap((r) => r.classes).length, league.length); assert.deepEqual(road.filter((r) => r.current).map((r) => r.level), [4]);
 });
@@ -73,6 +82,21 @@ test('the card of the road tells the stretch, and speaks gently to the youngest'
     assert.deepEqual([ahead.from, ahead.to, ahead.big], ['silver', 'gold', '30 stars to here']); assert.ok(ahead.here > ahead.walked); assert.equal(pinModel(50, { realm: '', starsLabel: '1★' }, who).big, '1 star to here');
     assert.equal(pinModel(100, { realm: 'Crystal Realm', starsLabel: '9★' }, who).to, 'portal'); assert.equal(pinModel(10, { realm: 'Bronze Meadows' }, null).big, 'Bronze Meadows');
     assert.doesNotMatch(spoken(pinHtml(pinModel(50, { realm: 'Silver Peaks', starsLabel: '30★' }, who, true))), /\d/);
+});
+
+test('beyond the Portal the card of the road tells the stretch between two landmarks of the sky', () => {
+    const up = { name: 'Bees', logo: '🐝', at: 118, reach: 118, stars: 118, goal: 100, up: true }; const card = (at, who, quiet) => pinModel(at, describeWaySpot(at, who), who, quiet);
+    const ahead = card(130, up); assert.deepEqual([ahead.from, ahead.to, ahead.scene, ahead.big, ahead.small], ['comet', 'crown', 'comet', '12 stars to here', 'Bees · Starward Way']);
+    const own = card(120, up); assert.ok(own.on && own.here > own.walked && !own.passed); assert.equal(card(112, up).big, 'Been here!');
+    const first = card(104, up); assert.deepEqual([first.from, first.to, first.scene], ['portal', 'moonstep', 'moonstep']); assert.equal(card(200, up).to, 'palace');
+    // Still on the land: nothing is passed up here, not even with a full goal behind a sealed Portal.
+    const below = { ...up, at: 40, reach: 40, stars: 40, up: false }; assert.deepEqual([card(110, below).big, card(110, below).small, card(110, below).on], ['70 stars to here', 'Bees · beyond the Portal', false]);
+    const sealedUp = card(103, { ...up, at: 100, reach: 106, stars: 106, up: false }); assert.deepEqual([sealedUp.big, sealedUp.passed], ['Open the Portal first', false]);
+    assert.equal(card(130, null).big, 'The Starward Way'); assert.doesNotMatch(spoken(pinHtml(card(130, up, true))), /\d/);
+});
+
+test('the hand finds the road between its points too', () => {
+    const near = nearestOnLine([{ at: 110, x: 0, y: 0 }, { at: 111, x: 100, y: 0 }, { at: 112, x: 100, y: 80 }], 50, 6); assert.deepEqual(near, { d: 6, x: 50, y: 0, at: 110.5 });
 });
 
 test('a badge per colour, drawn once', () => {

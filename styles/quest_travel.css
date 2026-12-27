@@ -214,6 +214,9 @@
 .tv-pin__words b { color: #55310f; font-size: 1.22rem; font-weight: 600; }
 .tv-pin::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% + 11px); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle, #fff 0 32%, #ffcf5a 36% 100%); box-shadow: 0 1px 4px rgba(45, 22, 4, 0.5); }
 .tv-pin--below::after { top: auto; bottom: calc(100% + 13px); }
+.tv-pin--aside::after { top: calc(var(--tip-y, 50%) - 8px); }
+/* No picture on a weak machine: only the stretch of road, on a low strip of sky. */
+.tv-pin__view--plain { height: 3.6rem; }
 .tv.is-on-kid { cursor: pointer; }
 .tv.is-on-kid .tv-mark { cursor: pointer; }
 

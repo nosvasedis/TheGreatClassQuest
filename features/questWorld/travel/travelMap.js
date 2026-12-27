@@ -23,13 +23,13 @@ import { currentLightSpan, moonPhase } from '../../../utils/dayCycle.mjs';
 import { escapeHtml } from '../../../utils/html.mjs';
 import { quietly } from '../../../utils/runtimeMetrics.js';
 import { isMapFull, setMapFull, syncMapStage } from '../mapStage.js';
-import { describeRoadSpot } from '../mapJourney.mjs';
+import { describeRoadSpot, describeWaySpot, nearestOnLine } from '../mapJourney.mjs';
 import { lookOf, monthLookFor } from '../monthLook.mjs';
 import { mountQuestScroll } from '../questScroll.js';
 import { mountCord } from '../scrollCord.mjs';
 import { scrollRolls } from '../scrollGeometry.mjs';
 import { CLOSING, OPENING, closingAt, openingAt } from '../scrollShow.mjs';
-import { BEYOND_MAX, beyondFoot, beyondLanes, beyondPoint } from '../starwardWay.mjs';
+import { BEYOND_FROM, BEYOND_MAX, beyondFoot, beyondLanes, beyondPoint } from '../starwardWay.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from '../raceMemory.mjs';
 import { planJourney } from '../journeyPlan.mjs';
 import { PORTAL, REALM_LANDMARKS, REALM_PLACES, furthestRealm, pointAtProgress } from '../worldGeometry.mjs';
@@ -339,6 +339,8 @@ export function mountTravel(root, { memory, story, fail }) {
     let handAt = null;
     on(root, 'pointermove', (e) => { if (e.pointerType === 'mouse' && canMove() && !dragging) { handAt = e.target === landEl || e.target.classList.contains('tv-mark') ? spotOf(e) : null; if (!handAt) { if (!kidWords) kidOff(); } else wake(); } });
     on(root, 'pointerleave', () => { handAt = null; if (!kidWords) kidOff(); });
+    /** The road under the hand, in steps of half a percent: on the land, or beyond the Portal. */
+    const roadSteps = () => Array.from({ length: inSky() ? (BEYOND_MAX - BEYOND_FROM) * 2 + 1 : 201 }, (_, i) => (inSky() ? BEYOND_FROM : 0) + i / 2);
     /** Once a frame at most: who or what is under the hand. */
     function feel() {
         if (!handAt || !seen || kidWords) return;
@@ -346,12 +348,12 @@ export function mountTravel(root, { memory, story, fail }) {
         const found = heroes?.under(seen, place.id, px, py); root.classList.toggle('is-on-kid', Boolean(found) || Boolean(campUnder(px, py)));
         if (found) { showKid(found); pinEl.hidden = true; return; }
         if (kidNow) { kidNow = null; kidEl.hidden = true; }
-        if (inSky() || options.peeking || document.elementFromPoint?.(...toPage(px, py))?.closest?.('.tv-mark')) { pinEl.hidden = true; return; }
+        if (options.peeking || document.elementFromPoint?.(...toPage(px, py))?.closest?.('.tv-mark')) { pinEl.hidden = true; return; }
         // On the road itself: how far this spot is, and what the class still needs to stand here.
-        let near = null; for (let at = 0; at <= 100; at += 0.5) { const w = pointAtProgress(at); const s = onScreen(seen, w.x, w.y, relief.at(w.x, w.y)); const d = Math.hypot(s.x - px, s.y - py); if (!near || d < near.d) near = { d, at, s }; }
+        const near = nearestOnLine(roadSteps().map((at) => { const w = inSky() ? beyondPoint(at) : pointAtProgress(at); return { at, ...onScreen(seen, w.x, w.y, depthAt(w.x, w.y)) }; }), px, py);
         if (near.d > 20) { pinEl.hidden = true; return; }
-        const who = heading(); const spot = describeRoadSpot(near.at, who && { name: who.name, progress: Math.min(100, who.at), stars: who.stars, goal: who.goal });
-        pin.show(pinModel(near.at, spot, who && { name: who.name, logo: who.logo, at: who.at }, quietNumbers), near.s, view);
+        const who = heading(); const spot = inSky() ? describeWaySpot(near.at, who && { ...who, reach: Math.max(who.at, who.reach) }) : describeRoadSpot(near.at, who && { name: who.name, progress: Math.min(100, who.at), stars: who.stars, goal: who.goal });
+        pin.show(pinModel(near.at, spot, who && { name: who.name, logo: who.logo, at: who.at }, quietNumbers), near, view);
     }
     const toPage = (px, py) => { const box = root.getBoundingClientRect(); return [px + box.left, py + box.top]; };
     on(root, 'click', (e) => {

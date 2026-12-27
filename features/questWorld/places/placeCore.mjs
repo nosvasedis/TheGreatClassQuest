@@ -6,6 +6,7 @@
  * A party is one of travelMilestones.mjs with, besides, { level, portal, reach, completedAt, owned }.
  */
 import { PORTAL_RUNES, QUEST_RANKS, guardianTestFor, newAtLevel, portalSpoilsGold, rankForLevel } from '../../questRanksCore.mjs';
+import { formatQuestStars } from '../../teamQuestRace.mjs';
 import { milestoneInfo } from '../travel/travelMilestones.mjs';
 import { buildKeepers, orderThroughPortal } from '../../crystalPortalCore.mjs';
 
@@ -48,14 +49,34 @@ export function rankRoad(parties) {
     });
 }
 
+const some = (n) => formatQuestStars(Math.round(n * 10) / 10);
+const counted = (n, word = 'star') => `${some(n)} ${Number(n) === 1 ? word : `${word}s`}`;
+/** What wakes each rune, said as something a class can do. Without a rune of its own (`rune` null) only the rule is told. */
+const DEEDS = {
+    virtues: { deed: 'Win stars in all four virtues', mine: (r) => `Win ${counted(r.parts[0].need)} in each virtue`, gentle: 'Shine in Teamwork, Creativity, Respect and Focus', rule: 'Teamwork, Creativity, Respect and Focus.', now: (r) => { const left = r.parts.filter((v) => !v.met); return `Still needed: ${left.map((v) => `${v.label} ${some(v.need - v.have)}`).join(', ')}`; }, share: (r) => r.parts.reduce((sum, v) => sum + Math.min(1, v.have / v.need), 0) / 4 },
+    lanterns: { deed: 'Almost every hero wins stars', mine: (r) => `${counted(r.need, 'hero').replace('heros', 'heroes')} with ${counted(r.each)} each`, gentle: 'Every hero wins stars of their own', rule: 'With stars of their own. One hero in five may rest.', now: (r) => `${counted(r.have, 'hero').replace('heros', 'heroes')} so far`, share: (r) => r.have / Math.max(1, r.need) },
+    ownLight: { deed: 'Win the stars yourselves', mine: (r) => `Win ${counted(r.need)} yourselves`, gentle: 'The heroes win the stars themselves', rule: 'The heroes’ own stars fill 90% of the goal. Bonus stars do not count here.', now: (r) => `${some(r.have)} so far. Bonus stars do not count here.`, share: (r) => r.have / Math.max(1, r.need) },
+    guardian: { deed: 'Answer the Portal Guardian', gentle: 'Answer the Portal Guardian', rule: 'It asks its riddles at the gate, when everything else is ready.', now: () => '', share: () => 0 }
+};
+/**
+ * Everything that opens the Portal, as a list of things to do: the full road first, then the runes this class is
+ * asked for, the Guardian last. With no class in view: the rule, and from which level each is asked.
+ */
+export function gateSteps(mine) {
+    const portal = mine?.portal || null; const step = (id, rune, more) => ({ id, deed: (rune && DEEDS[id].mine?.(rune)) || DEEDS[id].deed, gentle: DEEDS[id].gentle, rule: DEEDS[id].rule, place: id === 'guardian' ? '' : PLACE_OF_RUNE[id], now: rune ? DEEDS[id].now(rune) : '', share: rune ? Math.min(1, DEEDS[id].share(rune)) : 0, ...more });
+    const last = (list) => [...list.filter((r) => r.id !== 'guardian'), ...list.filter((r) => r.id === 'guardian')];
+    const road = { id: 'stars', deed: 'Fill the road with stars', gentle: 'Fill the road with stars', rule: 'The class reaches its goal for the month.', place: '' };
+    if (!portal) return [{ ...road, lit: false, from: 1, now: '', share: 0 }, ...last(PORTAL_RUNES).map((r) => step(r.id, null, { lit: false, from: r.from }))];
+    return [{ ...road, deed: `Fill the road with ${counted(portal.goal)}`, lit: Boolean(portal.open || portal.starsMet), now: `${some(portal.totalStars)} so far`, share: Math.min(1, portal.totalStars / Math.max(1, portal.goal)) }, ...last(portal.runes).map((r) => step(r.id, r, { lit: litFor(mine, r) }))];
+}
+
 /** The gate: what it asks of your class, its Guardian, who has stepped through and what waits behind it. */
 export function gateStory(parties, monthKey) {
     const mine = parties.find((p) => p.mine) || null; const portal = mine?.portal || null; const open = Boolean(portal?.open);
-    const stones = portal ? [{ id: 'stars', name: 'Stars', lit: open || portal.starsMet, place: '' }, ...portal.runes.map((r) => ({ id: r.id, name: r.id === 'guardian' ? 'Guardian' : r.short, lit: litFor(mine, r), place: r.id === 'guardian' ? '' : PLACE_OF_RUNE[r.id] }))] : [];
     const through = orderThroughPortal(parties.map((p) => ({ ...p, progress: p.reach })), monthKey);
     const next = mine && !open ? mine.level + 1 : null;
     return {
-        mine, open, stones, through, guardian: portal?.guardian ? { ...portal.guardian, passed: portal.guardian.passed || open } : null, canFace: Boolean(portal?.guardian?.canTry && mine.owned),
+        mine, open, steps: gateSteps(mine), through, guardian: portal?.guardian ? { ...portal.guardian, passed: portal.guardian.passed || open } : null, canFace: Boolean(portal?.guardian?.canTry && mine.owned),
         gold: portal && !open ? portal.spoils : null, next: next ? { ...rankForLevel(next), adds: newAtLevel(next) } : null
     };
 }

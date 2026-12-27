@@ -15,6 +15,7 @@ import { leaveUpdateNote } from '../utils/updateArrival.mjs';
 const buildId = () => window.__GCQ_BUILD_ID__;
 const UPDATE_POLL_MS = 60 * 1000;
 const TAKEOVER_MAX_MS = 8000;
+const STEP_ASIDE_AFTER_MS = 700;
 const RELOAD_STUCK_MS = 6000;
 const SAVES_MAX_MS = 15 * 1000;
 const KEEP_AFTER_MS = 25 * 1000;
@@ -76,8 +77,11 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
-    registration.active?.postMessage({ type: 'STEP_ASIDE' });
     next.postMessage({ type: 'SKIP_WAITING' });
+    // Only an old worker still at work holds the new one up. Most are asleep, and a word to one of those wakes it: on
+    // a busy device the new version then waited up to 20 seconds for it to nod off again.
+    await within(inCharge, STEP_ASIDE_AFTER_MS);
+    if (registration.active !== next) registration.active?.postMessage({ type: 'STEP_ASIDE' });
     await within(inCharge, TAKEOVER_MAX_MS);
 }
 

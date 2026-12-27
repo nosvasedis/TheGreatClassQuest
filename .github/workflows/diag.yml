@@ -8,11 +8,13 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { matrix: { mode: [base, base2, base3, base4] } }
+    strategy: { matrix: { fix: ['no', 'yes'], copy: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund --loglevel=error
       - run: npx playwright install --with-deps chromium
-      - run: for i in 1 2 3; do timeout 200 node .github/diag/diag.cjs 3 || true; done
+      - run: git fetch -q --depth=1 origin main && git checkout FETCH_HEAD -- ui/appUpdate.js
+        if: matrix.fix == 'no'
+      - run: for i in 1 2 3; do SLEEP=1 MODE="fix-${{ matrix.fix }}" timeout 200 node .github/diag/diag.cjs 3 || true; done

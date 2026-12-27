@@ -2,7 +2,7 @@
 // school's records say about every child, and saves the guest heroes a teacher wants to give away.
 import * as state from '../../state.js';
 import { showToast } from '../../ui/effects.js';
-import { dealHeroes, fitting } from '../heroForge/forgeCore.mjs';
+import { dealHeroes, fitting, livingHeroOf } from '../heroForge/forgeCore.mjs';
 import { standingOf } from '../heroForge/heroFacts.mjs';
 import { heroPicture } from '../heroArt/element.js';
 import { normalizeHero, withStanding } from '../heroArt/recipe.mjs';
@@ -21,11 +21,11 @@ export function openClassPortrait(classId, { refresh }) {
     const cls = (state.get('allTeachersClasses') || []).find((c) => c.id === classId); const students = (state.get('allStudents') || []).filter((s) => s.classId === classId).sort((a, b) => String(a.name).localeCompare(String(b.name)));
     if (!cls || !students.length) { showToast('Add your students first.', 'info'); return; }
     const scores = new Map((state.get('allStudentScores') || []).map((s) => [s.id, s])); const seed = hashOf(classId) % 100003;
-    // Children without a Living Hero borrow one: always the same for a class, dressed like everybody by class, level and guild.
+    // A child with a painted portrait stands there as that portrait. One with neither borrows a hero: always the same for a class, dressed like everybody by class, level and guild.
     const each = students.map((s) => ({ stars: Number(scores.get(s.id)?.totalStars) || 0, kept: null })); const guests = dealHeroes(students.length, seeded(seed), each);
     const kids = students.map((s, i) => {
-        const score = scores.get(s.id); const pet = score?.familiar; const hero = normalizeHero(withStanding(s.livingHero ? normalizeHero(s.livingHero) : fitting(guests[i], each[i]), standingOf(s, score)));
-        return { id: s.id, name: s.name, hero, guest: !s.livingHero, bare: !s.livingHero && !s.avatar, pet: pet?.state === 'alive' && pet.typeId ? familiar(pet, s.id) : null };
+        const score = scores.get(s.id); const pet = score?.familiar; const own = livingHeroOf(s); const picture = own ? '' : s.avatar || ''; const hero = picture ? null : normalizeHero(withStanding(own || fitting(guests[i], each[i]), standingOf(s, score)));
+        return { id: s.id, name: s.name, hero, picture, guest: !own && !picture, pet: pet?.state === 'alive' && pet.typeId ? familiar(pet, s.id) : null };
     });
     const today = new Date();
     openPortraitRoom({

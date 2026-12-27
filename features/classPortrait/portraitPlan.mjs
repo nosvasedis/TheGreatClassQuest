@@ -13,6 +13,8 @@ export const MOODS = Object.freeze({ classic: { name: 'Classic' }, brave: { name
 
 /** Shares of a hero's paper: how wide one stands, how tall one is, and where the feet are. */
 const WIDE = 0.36; const TALL = 0.74; export const FEET = 0.94;
+/** A framed portrait on its stand: the widest a frame may be (beside heroes, and among portraits only), and how far its middle is above the feet (where the heroes' faces are). */
+export const FRAME = Object.freeze({ wide: 0.42, alone: 0.5, up: 0.46 });
 /** Each row behind is a little smaller and stands this much higher. */
 const BEHIND = 0.95; const STEP = 0.385;
 /** A grown-up beside the children; they take one place in the middle of the last row. */
@@ -43,8 +45,8 @@ export function rowsFor(many, teacher, { w, h, foot, top }) {
 }
 
 /**
- * The whole group. heroes: [{ id, winged }], pets: [{ id }] (id of the child they belong to).
- * @returns {{ people: {id,x,y,paper,row,air,flip}[], pets: {id,x,y,paper}[] }} x, y: the feet
+ * The whole group. heroes: [{ id, winged, framed }] (framed: a painted portrait), pets: [{ id }] (id of the child they belong to).
+ * @returns {{ frame: number, people: {id,x,y,paper,row,air,flip}[], pets: {id,x,y,paper}[] }} x, y: the feet; frame: how wide the frames are, in shares of the paper
  */
 export function planGroup({ heroes, teacher = false, pets = [], shape = 'wide', seed = 1 }) {
     const S = SHAPES[shape] || SHAPES.wide; const { w, h, foot } = S; const rnd = seeded(seed); const known = new Map(heroes.map((x) => [x.id, x]));
@@ -55,7 +57,8 @@ export function planGroup({ heroes, teacher = false, pets = [], shape = 'wide', 
     const slots = []; let y = h - foot; let mid = w / 2; const count = rows.map((k, r) => k + (teacher && r === rows.length - 1 ? 1 : 0)); const widest = Math.max(...count); 
     // With room to spare above, the rows stand further apart and hats hide less.
     let ups = 0; for (let r = 1; r < rows.length; r++) ups += BEHIND ** r; const step = ups ? Math.max(STEP, Math.min(0.48, ((h - foot - h * S.top) / paper - TALL * (teacher ? GROWN : 1) * BEHIND ** (rows.length - 1)) / ups)) : STEP;
-    const one = WIDE * paper * Math.min(1.14, (w * 0.93) / ((widest + (count.some((k, r) => r && (k + count[r - 1]) % 2 === 0) ? 0.5 : 0)) * WIDE * paper));
+    const alone = heroes.length > 0 && heroes.every((x) => x.framed);
+    const one = WIDE * paper * Math.min(alone ? 1.42 : 1.14, (w * 0.93) / ((widest + (count.some((k, r) => r && (k + count[r - 1]) % 2 === 0) ? 0.5 : 0)) * WIDE * paper));
     const aside = [0]; for (let r = 1; r < count.length; r++) aside.push((count[r] + count[r - 1]) % 2 ? aside[r - 1] : aside[r - 1] ? 0 : 0.5); const middle = (Math.max(...aside) + Math.min(...aside)) / 2;
     rows.forEach((k, r) => {
         const size = paper * BEHIND ** r; if (r) y -= step * size; const last = teacher && r === rows.length - 1; const all = k + (last ? 1 : 0); const seat = last ? Math.floor(all / 2) : -1;
@@ -68,7 +71,9 @@ export function planGroup({ heroes, teacher = false, pets = [], shape = 'wide', 
     flying.forEach((id, i) => { const side = i % 2 ? 1 : -1; const far = i > 1; const p = size * (far ? 0.68 : 0.8); byId[id] = { x: w / 2 + side * w * (far ? 0.235 : 0.385), y: Math.max(p * 0.86, sky + p * (far ? 0.1 : 0.3)), paper: p, row: rows.length, air: 1 }; });
     const people = line.map((id) => { const { side: _side, ...at } = byId[id]; return { id, ...at, flip: at.x > w * 0.54 }; });
     if (teacher) people.push({ id: 'teacher', x: mid, y: y - 0.02 * size, paper: size * GROWN, row: rows.length - 0.5, air: 0, flip: false });
-    return { people: people.sort((a, b) => b.row - a.row || a.y - b.y), pets: planPets(pets, people, paper, S) };
+    // As large as the neighbours allow: beside it, and in the row behind (half a place aside, a little smaller).
+    const frame = Math.min(alone ? FRAME.alone : FRAME.wide, (one / paper) * 0.96, Math.hypot(one / 2 / paper, step * BEHIND) * 0.96);
+    return { frame, people: people.sort((a, b) => b.row - a.row || a.y - b.y), pets: planPets(pets, people, paper, S) };
 }
 /** The teacher moved somebody: each pair [a, b] changes places. */
 export function swapPlaces(plan, pairs) {
@@ -110,6 +115,15 @@ export function poseFor(hero, mood, turn = 0) {
     if (full && pose.right < 0) delete pose.right;
     const wears = feels || AWAKE[hero.mood] || hero.mood; const calm = hero.gm ? { ...hero, mood: hero.look ? hero.mood : wears, look: { ...hero.look, mood: feels === 'proud' ? 'proud' : hero.look?.mood } } : { ...hero, mood: wears };
     return { hero: calm, pose: { gaze: [0, 0], ...pose }, air: hero.gm ? 0 : air };
+}
+/** The frame of a painted portrait, where a hero would have a pose: every turn another enamel, top and lean. */
+const FRAMES = {
+    classic: [['gem', -2], ['star', 2], ['bow', -3], ['crown', 0], ['gem', 3, true], ['star', -2, true], ['bow', 2]],
+    brave: [['crown', 0, true], ['star', -2, true], ['gem', 2, true], ['crown', 3], ['star', 0, true]],
+    cheer: [['bow', -7], ['star', 6], ['crown', -5], ['bow', 8], ['star', -8, true], ['gem', 6], ['crown', 7]]
+};
+export function frameFor(mood, turn = 0) {
+    const all = FRAMES[mood] || FRAMES.classic; const at = Math.abs(Math.trunc(turn)); const [top, tilt, laurel = false] = all[at % all.length]; return { top, tilt, laurel, jewel: at % 6 };
 }
 /** Neighbours never strike the same pose: every place starts at another one. */
 export const firstTurn = (place, seed) => (place * 3 + (Number(seed) || 0) * 5) % 840;

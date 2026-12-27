@@ -60,6 +60,18 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
     };
     const look = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
     const build = (page) => page.evaluate(() => window.__GCQ_BUILD_ID__.slice(-1));
+    /** Browsers put a worker with nothing to do to sleep after half a minute, so that is how a press usually finds it. */
+    const letWorkerSleep = async (page) => {
+        const devtools = await page.context().newCDPSession(page);
+        const workers = new Map();
+        devtools.on('ServiceWorker.workerVersionUpdated', ({ versions }) => versions.forEach((version) => workers.set(version.versionId, version)));
+        await devtools.send('ServiceWorker.enable');
+        await page.waitForTimeout(300);
+        const running = [...workers.values()].filter(({ status }) => status === 'activated');
+        assert.equal(running.length, 1, 'the worker in charge was found');
+        await devtools.send('ServiceWorker.stopWorker', { versionId: running[0].versionId });
+        await devtools.detach();
+    };
     const noBareEdge = async (page) => assert.deepEqual(await page.evaluate(() => window.__bare), [], 'the valley must reach both edges of the screen on every frame');
 
     test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async () => {
@@ -139,6 +151,7 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await look(busy.page);
         await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
         await busy.page.waitForTimeout(2300);
+        await letWorkerSleep(busy.page);
         await busy.page.locator(GIFT).click();
         await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { timeout: 20_000 });
         await quiet.page.bringToFront();

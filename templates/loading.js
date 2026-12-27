@@ -1,6 +1,7 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
 import { updateArrival } from '../utils/updateArrival.mjs';
+import { keepBeat } from '../utils/wallBeat.mjs';
 import { loadingLandHTML, restLoadingLand, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { alignHeavens } from '../ui/heavens.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
@@ -1073,7 +1074,7 @@ export async function openUpdateScene(from, signal) {
     restLoadingLand(screen);
     clearTimeout(_trickTimer);
     screen.classList.add('loading-updating');
-    window.gcqKeepBeat?.(screen);
+    keepBeat(screen);
     signal?.addEventListener('abort', () => {
         if (!screen.classList.contains('loading-updating')) return;
         screen.classList.remove('loading-updating');
@@ -1140,7 +1141,7 @@ export async function takeOverHeldScene() {
             if (mine && theirs) mine.innerHTML = theirs.innerHTML;
         });
     }
-    window.gcqKeepBeat?.(screen);
+    keepBeat(screen);
     const land = screen?.querySelector('.story-land');
     await Promise.race([
         Promise.all([...(screen?.querySelectorAll('.story-land, .story-glade') || [])].map((img) => img.decode?.().catch(() => {}))),

@@ -8,9 +8,10 @@
 //   blink  it could be seen, faded, and came back (or was gone and came back)
 //   pop    it was not there and stood there whole one frame later
 //   early  it showed while the page should still be empty (`emptyWhile()`), and it is not `scenery`
-//   jump   it could be seen and stood somewhere else one frame later
+//   jump   it could be seen and stood somewhere else one frame later. What a camera carries along (`camera()`, a
+//          selector while one flies) may move fast, but must not lurch: go far more than twice as fast from one frame to the next
 /** `stepped`: whoever moves the page's clock calls `tick()` once per frame (e2e/steppedPage.cjs). */
-export function startSmoothWatch({ roots, ignore = '', cover = '#loading-screen', stepped = false, scenery = '', emptyWhile = () => false }) {
+export function startSmoothWatch({ roots, ignore = '', cover = '#loading-screen', stepped = false, scenery = '', emptyWhile = () => false, camera = () => '' }) {
     const SEEN = 0.55; const DIP = 0.22; const POP = 0.6; const POP_PER_MS = 1 / 45; const JUMP_PX = 14;
     const faults = []; const known = new Map(); const ids = new WeakMap(); const keys = new WeakMap();
     const began = performance.now(); let last = began; let frames = 0; let slowest = 0; let running = true;
@@ -92,12 +93,13 @@ export function startSmoothWatch({ roots, ignore = '', cover = '#loading-screen'
             one.early = early;
             if (veil < 0.02 && piece.inside && one.inside !== false) {
                 if (!one.clipped && !piece.clipped && shown - one.shown > POP && (shown - one.shown) / gap > POP_PER_MS) tell('pop', { from: +one.shown.toFixed(2), to: +shown.toFixed(2), gap: Math.round(gap) });
-                if (one.shown > SEEN && shown > SEEN) {
+                if (one.box && (one.shown > 0 || shown > 0)) {
                     // Growing at one side is no jump: the edge that moved least counts.
                     const least = (...ways) => Math.min(...ways.map(Math.abs));
                     const a = one.box; const b = piece.box;
                     const far = Math.hypot(least(a.left - b.left, a.right - b.right, piece.x - one.x), least(a.top - b.top, a.bottom - b.bottom, piece.y - one.y));
-                    if (far > JUMP_PX && far / gap > 0.9) tell('jump', { px: Math.round(far), gap: Math.round(gap) });
+                    const carried = camera(); const rides = carried && el.closest(carried); const before = one.far || 0; one.far = far / gap;
+                    if (one.shown > SEEN && shown > SEEN && far > JUMP_PX && far / gap > 0.9 && !(rides && far / gap < before * 2.2 + 0.9)) tell('jump', { px: Math.round(far), gap: Math.round(gap) });
                 }
             }
             if (one.peak > SEEN && piece.inside) {

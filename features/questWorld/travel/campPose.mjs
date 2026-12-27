@@ -6,6 +6,9 @@
 import { about, HANG, JOINT as HERO } from './heroPose.mjs';
 
 const JOINT = { feet: [0.5, 0.94], sway: [0.5, 0.63], look: [0.5, 0.6], tail: [0.46, 0.78], armL: HERO.armL, armR: HERO.armR, back: [0.5, 0.62] };
+/** A teacher's own figure (functions/livingHero/teacher.mjs): longer legs, higher joints. */
+const GROWN = { sway: [0.5, 0.49], look: [0.5, 0.475], armL: [0.4333, 0.5417], armR: [0.5648, 0.538], elbowL: [0.3731, 0.5213], elbowR: [0.6306, 0.5148] };
+const GROWN_HANG = { L: [87, 65], R: [88, 60] };
 const TAU = Math.PI * 2;
 const then = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -51,7 +54,8 @@ export const RESTING = 'rest';
  * The hero's pictures from back to front: [[name, place]]. `acts` = [{ act, s, long, side }] (one, or two that overlap);
  * `face` one of rest, joy, wow, fierce, tender, blink; `gaze` −1 … 1; `talk`: the mouth moves; `ease`: how lively it breathes.
  */
-export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0, 0], talk = false, holds = false, wings = false, still = false } = {}) {
+export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0, 0], talk = false, holds = false, wings = false, still = false, grown = false } = {}) {
+    const J = grown ? { ...JOINT, ...GROWN } : JOINT; const limb = grown ? GROWN : HERO; const hang = grown ? GROWN_HANG : HANG;
     const late = seed * 5.7; const time = still ? 0 : t;
     const b = { turn: 0, dx: 0, dy: 0, sx: 1, sy: 1, lean: 0, headTurn: 0, headY: 0, armL: 0, armR: 0, swingL: beat(time, 3.6, late + 0.1) * 2.6, swingR: -beat(time, 3.6, late + 0.1) * 2.6, hold: 0, merry: 0, flip: 1 };
     acts.forEach(({ act, s, long = 2, side = 1 }) => {
@@ -60,26 +64,28 @@ export function poseCamp({ t = 0, seed = 0, acts = [], face = 'rest', gaze = [0,
         const k = Math.min(smooth(s / 0.26), smooth((long - s) / 0.34)); if (k <= 0) return;
         Object.keys(b).forEach((name) => { if (['armL', 'armR', 'hold', 'merry'].includes(name)) b[name] = Math.max(b[name], own[name] * k); else if (name === 'flip') b.flip = own.flip === 1 ? b.flip : own.flip; else b[name] += (own[name] - b[name]) * k; });
     });
+    // A grown-up moves with less bounce.
+    if (grown) { b.dy *= 0.4; b.turn *= 0.6; b.headTurn *= 0.7; b.headY *= 0.7; b.sy = 1 + (b.sy - 1) * 0.5; b.sx = 1 + (b.sx - 1) * 0.5; }
     const rig = about(JOINT.feet, { turn: b.turn, dx: b.dx, dy: b.dy, sx: b.sx * b.flip, sy: b.sy });
     const up = then(rig, about(JOINT.feet, { sy: 1 + beat(time, 3.6, late) * 0.011, sx: 1 - beat(time, 3.6, late) * 0.004 }));
-    const sway = then(up, about(JOINT.sway, { turn: beat(time, 6.4, late) * 1.2 + b.lean }));
-    const head = then(sway, about(JOINT.look, { turn: b.headTurn + gaze[0] * 2.4, dx: gaze[0] * 0.011, dy: b.headY + gaze[1] * 0.007 }));
+    const sway = then(up, about(J.sway, { turn: beat(time, 6.4, late) * 1.2 + b.lean }));
+    const head = then(sway, about(J.look, { turn: b.headTurn + gaze[0] * 2.4, dx: gaze[0] * 0.011, dy: b.headY + gaze[1] * 0.007 }));
     const features = then(head, [1, 0, 0, 1, gaze[0] * 0.005, gaze[1] * 0.0035]); const front = then(head, [1, 0, 0, 1, gaze[0] * 0.002, gaze[1] * 0.0012]);
     // Unfold the same two joints as the walking figure. Only the hand
     // waves at full extension. Wings turn as one piece.
     const arm = (letter, way) => {
         const lift = clamp(b[`arm${letter}`]);
         const swing = b[`swing${letter}`];
-        const pivot = HERO[`arm${letter}`];
+        const pivot = limb[`arm${letter}`];
         if (!lift) return [`arm${letter}`, then(up, about(pivot, { turn: swing }))];
-        const [drop, fold] = HANG[wings ? 'wing' : letter];
+        const [drop, fold] = hang[wings ? 'wing' : letter];
         const wrist = wings ? 0 : swing * lift * 0.6;
         const upper = then(up, about(pivot, { turn: swing - wrist - way * drop * (1 - lift) }));
-        const fore = wings ? null : then(upper, about(HERO[`elbow${letter}`], { turn: wrist - way * fold * (1 - lift) }));
+        const fore = wings ? null : then(upper, about(limb[`elbow${letter}`], { turn: wrist - way * fold * (1 - lift) }));
         return [`up${letter}`, upper, fore];
     };
     const left = arm('L', 1); const right = holds ? null : arm('R', -1); const lift = Math.max(b.hold, b.armR);
-    const carry = then(up, about(JOINT.armR, { turn: -lift * 22 + b.swingR * (1 - lift) * 0.5 }));
+    const carry = then(up, about(J.armR, { turn: -lift * 22 + b.swingR * (1 - lift) * 0.5 }));
     const flap = then(rig, about(JOINT.back, { sx: 1 + beat(time, 2.2 - b.merry * 1.7, late) * 0.05 }));
     const blinks = face === 'rest' && !still && ((time + late * 3) % (3.6 + seed * 2.6)) < 0.13;
     const mouth = talk && !still && beat(time, 0.31, late) + beat(time, 0.47, late) * 0.7 > -0.15;

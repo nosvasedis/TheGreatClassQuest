@@ -14,7 +14,7 @@ import { normalizeTeacher } from '../../functions/livingHero/teacher.mjs';
 import css from './element.css?inline';
 
 /** Goes up when the pictures or the painting change. */
-const ART = 12;
+export const ART = 12;
 /** A child's hero, or a Quest Master (a teacher's own figure). */
 const whole = (raw) => (raw.gm ? normalizeTeacher(raw) : normalizeHero(raw));
 const waiting = new Map(); let worker = null; let composer = null; let asked = 0;

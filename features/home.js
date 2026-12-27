@@ -24,6 +24,8 @@ import { schoolCardsHtml, classCardsHtml, wakeCards } from './homeCards.js';
 import { noteHtml } from './homeNotes.mjs';
 import { charmHtml } from './homeCharms.mjs';
 import { canTurnHome, glide, glideCamera, homeOpening, turnHome, TURN_SCRIPT_CLASSES } from './homeTurn.js';
+import { homeOf, housePlaceHtml, keepHouse, HOUSE_SCRIPT_CLASSES } from './homeHouse/houseMark.mjs';
+import { wakeHouse } from './homeHouse/houseDoor.js';
 import { currentLandHtml, currentCardLandHtml, syncVillage, wakeVillage } from './homeScene.js';
 import { wakeDiaryText } from '../ui/diaryPageLive.js';
 import { writeQuoteWithQuill } from '../ui/quoteWriter.js';
@@ -57,7 +59,7 @@ import {
     playGreetingIntro, followSkyWithGreeting, keepGreetingPart, GREETING_SCRIPT_CLASSES
 } from './homeGreeting.js';
 import { weatherThemeForReading } from './weatherTheme.js';
-import { formatPillDate, gatherSchoolHome, gatherClassHome } from './homeFacts.js';
+import { formatPillDate, gatherSchoolHome, gatherClassHome, todaysLessons } from './homeFacts.js';
 import { fetchLiveWeather, applyLiveSky, isWeatherForActiveLocation } from './liveWeather.js';
 import { getSkyScene, getLastSkyReading } from './skyWeatherStage.js';
 import { getWeatherCardHtml, refreshWeatherCardInPlace } from './weatherCard.js';
@@ -386,6 +388,7 @@ async function executeRenderHome() {
     followSkyWithGreeting();
     wakeVillage();
     wakeRealm(container);
+    wakeHouse(container);
     void syncVillage();
 
     // The coherent dashboard is now visible. Everything below enhances it and
@@ -415,7 +418,7 @@ async function executeRenderHome() {
 }
 
 /** Classes Home's scripts add for a while (an unfolded Chronicle page, its ink bloom): a patch keeps them. */
-const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES];
+const HOME_SCRIPT_CLASSES = ['is-open', 'has-open', 'is-inking', 'date-pill--quest-tone-shift', 'date-pill--quest-exit', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES, ...HOUSE_SCRIPT_CLASSES];
 
 function hashMarkup(text) {
     let h = 0;
@@ -458,7 +461,7 @@ function patchHomeDashboard(wrapper, fragment, theme) {
             if (from.id === 'home-notes-more' && to.id === from.id) return true;
             // The land melts from one picture to the next by itself (features/homeScene.js).
             if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
-            if (keepGreetingPart(from, to)) return true;
+            if (keepHouse(from, to) || keepGreetingPart(from, to)) return true;
             if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
             return false;
         },
@@ -564,6 +567,7 @@ function getActiveDashboard(classData, theme) {
         kind: 'class', lessons: home.lessons, mineIds: new Set([classId]), realm: home.realm,
         words: `${foldHtml('road', buildRoadPlaqueHtml(home.road))}<div class="hv-do">${nextStepHtml(home.step, classId)}<div id="weather-card-footer" class="hv-quiz" data-quiz-class="${escapeHtml(classId)}"></div></div>`,
         ...edges,
+        houseHtml: housePlaceHtml(homeOf(classData, state.get('allSchoolClasses') || [], todaysLessons(now))),
         stage: currentRealmHtml(home.realm) + buildVillageHeroesHtml({ students: home.heroes, absentIds: home.absentIds }),
         cards: `
             <div id="grand-guild-ceremony-btn-class" class="hidden hv-wide">

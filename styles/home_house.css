@@ -1,0 +1,107 @@
+/*
+ * home_house.css: a class at home (features/homeHouse/house.js): the room behind the front door of its house, the
+ * children in it, the flight there, and the room's floor under Home's cards. Loaded with the house, not with Home.
+ * Only transform and opacity move.
+ */
+.hh { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: clip; }
+.hh__world { position: absolute; inset: 0; visibility: hidden; }
+.hh__world.is-hh-shown { visibility: visible; }
+/* Drawn once, unseen, before the first flight. */
+.hh__world.is-hh-rehearsing { visibility: visible; opacity: 0.004; will-change: opacity; }
+/* The room's picture is as wide as the page, and stands on the scene's lower edge. */
+.hh__room { --hh-w: max(100cqw, calc(var(--hv-h) * 2.1005)); position: absolute; inset: 0; will-change: transform; }
+.hh__inside, .hh__folk { position: absolute; left: 50%; bottom: 0; width: var(--hh-w); aspect-ratio: 2048 / 975; margin-left: calc(var(--hh-w) / -2); }
+.hh__inside.is-hh-flip { transform: scaleX(-1); }
+/* The floor goes on below the picture (its own mirror image), for the moment when the doorway shows more than the page does. */
+.hh__under { position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 40%; overflow: hidden; opacity: 0; }
+.hh__under > img { position: absolute; left: 0; top: 0; width: 100%; height: 250%; max-width: none; transform: scaleY(-1); }
+.hh__pics, .hh__pics > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+/* What the windows look out on: the village under the real sky (the scene's own, behind everything). */
+.hh__view { position: absolute; left: 1%; right: 1%; top: 3%; height: 57%; overflow: hidden; filter: var(--hv-land-light, none); }
+.hh__view > div { position: absolute; inset: 0; }
+.hh__view img { position: absolute; left: 24%; bottom: -17%; width: 52%; height: auto; max-width: none; }
+.hh__view img:nth-child(2) { left: -28%; transform: scaleX(-1); }
+.hh__view img:nth-child(3) { left: 76%; transform: scaleX(-1); }
+/* As much of the floor as the cloud bar covers. */
+.hh__foot { position: absolute; left: 0; bottom: 0; width: 1px; height: max(0px, var(--hv-foot)); visibility: hidden; }
+
+/* The corner where the greeting stands lies in soft shadow, so its white words are easy to read in every room. */
+.hh__room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 46% 46% at 12% 14%, #1c0f2e94, #1c0f2e4d 52%, transparent 100%); pointer-events: none; }
+.hh__front { position: absolute; left: 0; top: 0; width: 100cqw; aspect-ratio: 1.6; transform-origin: 0 0; will-change: transform; -webkit-mask-image: radial-gradient(ellipse 50% 50%, #000 76%, transparent 99%); mask-image: radial-gradient(ellipse 50% 50%, #000 76%, transparent 99%); }
+.hh__world:not(.is-hh-shown, .is-hh-rehearsing) .hh__front { display: none; }
+.hv-page.is-hh-inside .hh__front { display: none; }
+.hh__wall > img, .hh__board > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.hh__leaf { position: absolute; left: 41.905%; top: 43.67%; width: 16.19%; height: 38.74%; transform-origin: 0 50%; }
+.hh__logo { position: absolute; left: 50%; top: 19%; width: 34%; aspect-ratio: 1; translate: -50% 0; display: grid; place-items: center; border-radius: 50%; font-size: 3cqw; background: radial-gradient(circle at 36% 28%, #fffdf4, #ffe9b8 70%, #f0c66e); box-shadow: 0 0 0 0.16cqw #d9a441, 0 0.3cqw 0.6cqw #2a180773; }
+.hh__logo :is(svg, img, .gcq-cico) { width: 74%; height: 74%; }
+
+/* The roof's edge closes the room under the header's sky. */
+.hh__eave { position: absolute; z-index: 3; left: 0; right: 0; top: -1px; height: clamp(2rem, 2.95cqw, 3.6rem); clip-path: inset(0 0 -1rem); filter: drop-shadow(0 6px 7px #2a180766); }
+.hh__eave > i { position: absolute; inset: 0; clip-path: inset(0 0 2px); background: url('../assets/home-house/eave-roof.avif') center bottom / auto 100% repeat-x; }
+.hh__world[data-light="golden"] .hh__eave > i { filter: brightness(0.93) saturate(1.05); }
+.hh__world[data-light="night"] .hh__eave > i { filter: brightness(0.42) saturate(0.85); }
+
+/* The class's own silk and its teacher's picture hang from the beam. */
+.hh__crest { position: absolute; z-index: 2; left: 50%; top: clamp(1.5rem, 2.3cqw, 2.8rem); translate: -50% 0; display: flex; align-items: flex-start; gap: 1.1rem; }
+.hh__flag { position: relative; display: grid; place-items: center; width: clamp(3.6rem, 5.4cqw, 6rem); height: clamp(4.7rem, 7cqw, 7.8rem); padding-bottom: 14%; clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%); background: linear-gradient(90deg, #0000 0 6%, #fff3 14%, #0000 30%, #0002 46%, #fff2 62%, #0000 78%, #0002), var(--hh-silk, #7b5bd0); transform-origin: 50% 0; animation: hh-sway 6.5s ease-in-out infinite alternate; }
+.hh__flag::after { content: ''; position: absolute; inset: 4% 6% 4%; clip-path: polygon(0 0, 100% 0, 100% 83.5%, 50% 100%, 0 83.5%, 0 0, 3% 2%, 3% 81%, 50% 96%, 97% 81%, 97% 2%, 3% 2%); background: linear-gradient(#ffe7a6, #d59b38); }
+.hh__flag[data-door="0"] { --hh-silk: #d65a4c; } .hh__flag[data-door="1"] { --hh-silk: #4a86c5; } .hh__flag[data-door="2"] { --hh-silk: #57a05c; } .hh__flag[data-door="3"] { --hh-silk: #dc9a35; } .hh__flag[data-door="4"] { --hh-silk: #8d63bf; } .hh__flag[data-door="5"] { --hh-silk: #3f9c8c; }
+.hh__flag > i { display: grid; place-items: center; width: 64%; aspect-ratio: 1; border-radius: 50%; font-style: normal; font-size: clamp(1.6rem, 2.5cqw, 2.8rem); background: radial-gradient(circle at 36% 28%, #fffdf4, #ffeec4 72%, #f2cd7c); box-shadow: 0 2px 5px #2a180759; }
+.hh__flag > i :is(svg, img, .gcq-cico) { width: 80%; height: 80%; }
+.hh__frame { width: clamp(3.4rem, 4.9cqw, 5.4rem); padding: 0.3rem; margin-top: 0.7rem; border-radius: 50%; background: linear-gradient(150deg, #ffe7a6, #c98f2f 60%, #f3cf80); box-shadow: 0 6px 10px -3px #2a180799; }
+.hh__master { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+.hh__world[data-light="night"] .hh__crest { filter: brightness(0.86); }
+@keyframes hh-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+
+/* ---------- The children ---------- */
+.hh-folk__canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hh-folk__kids, .hh-folk__words { position: absolute; inset: 0; }
+.hh-kid { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; pointer-events: none; transition: opacity 0.3s ease; }
+/* The hand finds the whole child, not only its name. */
+.hh-kid::before { content: ''; position: absolute; left: calc(var(--hh-u, 80px) * -0.5); bottom: 0; width: var(--hh-u, 80px); height: calc(var(--hh-u, 80px) * 1.5); border-radius: 40%; pointer-events: auto; cursor: pointer; }
+.hv-page:not(.is-hh-inside) .hh-kid::before { pointer-events: none; }
+.hh-kid__tag { position: absolute; left: 0; top: 0.1rem; translate: calc(-50% + var(--aside, 0px)) 0; display: inline-flex; align-items: center; gap: 0.28rem; padding: 0.1rem 0.55rem 0.14rem; border-radius: 99px; white-space: nowrap; font-family: var(--gcq-font-title); font-size: clamp(0.8rem, calc(var(--hh-u, 80px) * 0.155), 1.15rem); line-height: 1.25; color: #43285c; background: linear-gradient(#fffdf6, #ffefcd); box-shadow: 0 0 0 1px #e2b45c, 0 4px 7px -3px #2a1807a6; }
+.hh-kid__tag { transition: opacity 0.35s ease; }
+.hh-kid.is-hh-behind:not(:hover, :focus-visible) .hh-kid__tag { opacity: 0; }
+.hh-kid__tag > img { width: 1.5em; height: 1.5em; margin: -0.2em 0 -0.2em -0.38em; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px #d9a441; pointer-events: none; }
+.hh-kid__tag > b { font-weight: 400; color: #96550a; }
+.hh-kid.is-lead .hh-kid__tag { background: linear-gradient(#fff6d6, #ffd978); box-shadow: 0 0 0 1.5px #c98a1e, 0 4px 8px -3px #2a1807a6; }
+.hh-kid--teacher .hh-kid__tag { background: linear-gradient(#8a55b8, #63358e); color: #fff3d6; box-shadow: 0 0 0 1.5px #e8bd57, 0 4px 8px -3px #2a1807a6; }
+.hh-kid--teacher::before { height: calc(var(--hh-u, 80px) * 1.9); }
+.hh-kid__up { width: 1.35em; height: 1.35em; margin-right: -0.35em; } .hh-kid__up svg { width: 100%; height: 100%; }
+.hh-kid:focus-visible { outline: none; } .hh-kid:focus-visible .hh-kid__tag { box-shadow: 0 0 0 3px #7c3aed, 0 0 0 5px #fff; }
+
+.hh-says { position: absolute; left: 0; top: 0; z-index: 2; max-width: 15rem; margin: 0; }
+.hh-says > span { display: block; padding: 0.42rem 0.95rem 0.5rem; border-radius: 1.25rem; text-align: center; text-wrap: balance; font-family: var(--gcq-font-title); font-size: clamp(0.98rem, 1.25cqw, 1.35rem); line-height: 1.22; color: #3b2458; background: linear-gradient(#ffffff, #fff4dd); box-shadow: 0 0 0 1px #ecc97f, 0 9px 16px -7px #2a1807b3; transform-origin: var(--tail, 50%) 115%; animation: hh-says-in 0.34s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.hh-says::after { content: ''; position: absolute; left: clamp(1rem, var(--tail, 50%), calc(100% - 1rem)); top: calc(100% - 0.36rem); width: 0.8rem; height: 0.8rem; margin-left: -0.4rem; rotate: 45deg; border-radius: 0 0 0.25rem; background: #fff4dd; box-shadow: 1px 1px 0 #ecc97f; }
+.hh-says.is-hh-said { opacity: 0; transition: opacity 0.22s ease-in; }
+@keyframes hh-says-in { from { opacity: 0; transform: scale(0.5); } }
+
+/* ---------- Inside: the village has stepped aside, the room's floor runs on ---------- */
+.hv-page.is-hh-inside .hv :is(.greeting-sky > .hv-box, .hr-heavens, .hv-life, .hr) { visibility: hidden; }
+.hv-page.is-hh-inside :is(.hv-more, .hv-earth) { visibility: hidden; }
+.hh-ground { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--hv-h) - 1px); bottom: 0; opacity: 0; pointer-events: none; background-color: var(--hh-tone, #fff); background-image: var(--hh-tile, none); background-size: 100% auto; background-blend-mode: multiply; }
+/* A long woven rug in the room's own colour lies under the cards. */
+.hh-ground::before { content: ''; position: absolute; inset: 1.1rem 0.7rem 4.5cqw; border-radius: 2.6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%23fff3cf'%3E%3Cpath opacity='.17' d='M30 14c2 9 6 13 15 15-9 2-13 6-15 15-2-9-6-13-15-15 9-2 13-6 15-15z'/%3E%3Cpath opacity='.12' d='M90 76c1.500 7 4.500 10 11 11.500-6.500 1.500-9.500 4.500-11 11.500-1.500-7-4.500-10-11-11.500 6.500-1.500 9.500-4.500 11-11.500z'/%3E%3Ccircle opacity='.13' cx='88' cy='30' r='3'/%3E%3Ccircle opacity='.1' cx='32' cy='90' r='4'/%3E%3C/svg%3E") center top / 7.5rem, linear-gradient(#ffffff1f, #ffffff00 9rem), var(--hh-rug, #6d4a9c); box-shadow: inset 0 0 0 0.4rem #0000001f, inset 0 0 0 0.62rem #f0cd7c, inset 0 0 0 1.25rem #0000001a, inset 0 0 0 1.36rem #f0cd7c8c, 0 0.7rem 1.4rem -0.4rem #1d0f2ea6; }
+.hh-ground::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; aspect-ratio: 1920 / 366; background: var(--hh-cushions, none) center bottom / 130% auto no-repeat; }
+.hh-ground:is([data-light="golden"])::before { filter: brightness(0.95) saturate(1.05); }
+.hh-ground[data-light="night"]::before { filter: brightness(0.74) saturate(0.95); }
+.hh-ground[data-light="night"]::after { filter: brightness(0.82); }
+.hh-ground[data-room="hearth"] { --hh-rug: #2f8071; } .hh-ground[data-room="library"] { --hh-rug: #a5444a; } .hh-ground[data-room="garden"] { --hh-rug: #5f9f78; } .hh-ground[data-room="workshop"] { --hh-rug: #35898e; }
+.hh-ground[data-room="observatory"] { --hh-rug: #47509f; } .hh-ground[data-room="treehouse"] { --hh-rug: #5a8f4a; } .hh-ground[data-room="music"] { --hh-rug: #7f56b3; } .hh-ground[data-room="ship"] { --hh-rug: #35698f; }
+.hv-page.is-hh-inside .hh-ground { opacity: 1; }
+.hv-page > .horizons-grid { position: relative; z-index: 2; }
+
+/* ---------- The phone ---------- */
+/* The page goes on far below the scene here: on the way in the house's front and floor reach down to the screen's end. */
+.hv-page--phone:not(.is-hh-inside) .hh:has(> .hh__world[data-flying]) { overflow: visible; }
+.hv-page--phone .hh__under { height: 34%; } .hv-page--phone .hh__under > img { height: 294.1%; }
+.hv-page--phone .hh-ground::before { inset: 0.4rem 0.3rem 12cqw; border-radius: 2rem; }
+.hv-page--phone .hh-ground::after { aspect-ratio: 390 / 132; background-size: 230% auto; }
+.hv-page--phone .hh__crest { left: auto; right: 1.1rem; translate: none; top: 1.35rem; }
+.hv-page--phone .hh__frame { display: none; }
+.hv-page--phone.is-hh-inside .greeting-line { display: none; }
+.hv-page--phone .hh-says { max-width: 12rem; }
+.hv-page--phone .hh-says > span { font-size: 0.98rem; padding: 0.34rem 0.8rem 0.4rem; }
+
+@media (prefers-reduced-motion: reduce) { .hh__flag, .hh-says > span { animation: none; } }

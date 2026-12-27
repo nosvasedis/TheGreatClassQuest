@@ -101,7 +101,6 @@ html[data-wx-night="0"][data-wx-tone="storm"] .hv { --hv-cloud-light: brightness
 }
 /* Long pages: the meadow's lower half again and again, each one melting out of the one above. */
 .hv-more { --g: 1cqw; position: absolute; z-index: 0; left: 0; width: 100%; top: calc(var(--hv-box-top) + var(--hv-pic-h) + 41 * var(--g)); pointer-events: none; transform-origin: 65.6% calc(-41cqw - 0.943 * var(--hv-pic-h)); }
-.hv-page--class .hv-more { transform: scale(1.16); }
 .hv-more .hv-land { position: absolute; left: 0; width: 100%; top: calc(var(--i) * 27 * var(--g)); height: calc(34 * var(--g)); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 21%); mask-image: linear-gradient(transparent, #000 21%); }
 .hv-more .hv-pic { inset: auto 0 0; height: calc(60 * var(--g)); }
 /* The nearest treetops close the page. */
@@ -119,10 +118,8 @@ html:is([data-wx-tone="rain"], [data-wx-tone="ice"]) :is(.hv-page, .wall-horizon
 html[data-wx-tone="storm"] :is(.hv-page, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.6) brightness(0.72); }
 html[data-wx-tone="fog"] :is(.hv-page, .wall-horizon, .wp-land) { --hv-land-light: saturate(0.55) brightness(1.06) contrast(0.82); }
 
-/* The class view steps a little closer to the green. */
 .hv .hv-box { transform-origin: 65.6% 5.7%; }
 .hv .hv-box[data-hv-land="glade"] { transform-origin: 65.6% calc(4cqw - 0.943 * var(--hv-pic-h)); }
-.hv[data-hv-near] .hv-box { transform: scale(1.16); }
 /* The camera's glide between the school and a class (features/homeTurn.js). */
 .hv.is-home-turning .hv-box { transition: transform 1.5s cubic-bezier(.4, 0, .15, 1); will-change: transform; }
 
@@ -469,6 +466,8 @@ html[data-wx-night="1"] .hv-clear:not(.is-on) { color: #eef2ff; --pane-1: #4a56a
 
 /* ---------- The class on the green ---------- */
 .hv-heroes { position: absolute; inset: auto 0 calc(var(--hv-foot) + 0.2rem); z-index: 4; display: grid; justify-items: center; pointer-events: none; }
+/* The class is at home in its house (styles/home_house.css); it only stands on the green where the room cannot be drawn. */
+.hv-page--class:not(.is-hh-none) .hv .hv-heroes:not(.hv-heroes--empty) { display: none; }
 .hv-heroes__row { display: flex; justify-content: center; }
 .hv-heroes__row + .hv-heroes__row { margin-top: -0.9cqw; }
 .hv:not([data-no-names]) .hv-heroes__row + .hv-heroes__row { margin-top: 0.5rem; }
@@ -1005,12 +1004,10 @@ html[data-wx-lite="1"] .hv-flag { animation: none; filter: none; }
 .hv-page :is(button, [tabindex="0"]):focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #4a5fd0; }
 .hv.is-greeting-await :is(.hv-sign, .hv-heroes .home-party__hero, .hv-road, .hv-weather) { opacity: 0; }
 .hv.is-greeting-intro .hv-land { animation: hv-land-in 1.5s var(--gcq-ease-out) both; }
-.hv--class.is-greeting-intro .hv-land { animation-name: hv-land-near; }
 .hv.is-greeting-intro .hv-sign { animation: hv-sign-in 0.6s var(--gcq-ease-spring) calc(0.45s + var(--i, 0) * 70ms) both; }
 .hv.is-greeting-intro .hv-heroes .home-party__avatar { animation: hv-hero-in 0.65s var(--gcq-ease-spring) calc(0.35s + var(--i, 0) * 45ms) both; }
 .hv.is-greeting-intro :is(.hv-road, .hv-weather) { animation: hv-plaque-in 0.7s var(--gcq-ease-out) 0.35s both; }
 @keyframes hv-land-in { from { transform: scale(1.05) translateY(1.5%); } }
-@keyframes hv-land-near { from { transform: scale(1); } }
 @keyframes hv-sign-in { from { opacity: 0; transform: translateY(-14px) rotate(-3deg); } }
 @keyframes hv-hero-in { from { opacity: 0; transform: translateY(35%) scale(0.6); } }
 @keyframes hv-plaque-in { from { opacity: 0; transform: translateY(12px); } }

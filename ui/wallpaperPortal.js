@@ -169,10 +169,11 @@ const unpacked = (pictures) => Promise.race([
 
 /**
  * Home's village on screen, in viewport pixels, or null when Home isn't showing (or is scrolled
- * away): then the flight fades in over the village instead of leaving from it.
+ * away, or a class is in view and Home shows its house from the inside): then the flight fades in
+ * over it instead of leaving from the village.
  */
 function measureVillage(vh) {
-    const panel = document.querySelector('#about-tab:not(.hidden) .greeting-panel');
+    const panel = document.querySelector('#about-tab:not(.hidden) .hv-page:not(.is-hh-inside) .greeting-panel');
     const land = panel?.querySelector('[data-hv-land="wide"] .hv-pic:last-of-type');
     const box = land?.getBoundingClientRect();
     if (!box || box.width < 300 || box.top > vh * 0.4 || box.bottom + box.height * FOOT < vh) return null;

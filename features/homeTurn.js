@@ -1,12 +1,13 @@
 // Home changes from one view to another (the school, a class, another class) as one movement
-// instead of being drawn again: the sky and the land stay where they are while the camera glides
-// nearer or back, what belongs to the old view steps aside, the page is changed underneath, and
-// what belongs to the new view arrives piece by piece. Parts that say the same in both views (the
+// instead of being drawn again: the sky and the land stay where they are while the camera flies into the
+// class's house, over to another or back out (features/homeHouse/house.js), what belongs to the old view steps aside, the page is
+// changed underneath, and what belongs to the new view arrives piece by piece. Parts that say the same in both views (the
 // weather, the ribbon, notes and tools that stay) are never touched.
 // Used by features/home.js and mobile/home.js. Only transform, translate, scale and opacity move,
 // off the main thread; only what is on screen moves at all; reduced motion gets a short cross-fade.
 
 import { skyIsCovered } from './skyWeatherStage.js';
+import { houseSetsOff } from './homeHouse/houseDoor.js';
 
 const LEAVE_MS = 230;
 const ARRIVE_MS = 620;
@@ -88,7 +89,6 @@ export function glideCamera(panel) {
  */
 export async function turnHome({ page, next, apply }) {
     const panel = page.querySelector('.greeting-panel');
-    const nextPanel = next.querySelector('.greeting-panel');
     page.closest('.home-fade')?.classList.remove('home-fade');
     panel.classList.remove('is-greeting-intro', 'is-greeting-await');
 
@@ -98,7 +98,8 @@ export async function turnHome({ page, next, apply }) {
 
     // 1. The camera sets off, and what belongs to the old view steps aside.
     glideCamera(panel);
-    panel.toggleAttribute('data-hv-near', nextPanel.hasAttribute('data-hv-near'));
+    // The old view stays whole until the class's house is ready and the camera really leaves.
+    const { off, near: nearlyThere } = houseSetsOff(page, next); await off;
     scrollerOf(page)?.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
 
     const leaving = pieces(page).filter((el) => !steady.has(el));
@@ -118,12 +119,15 @@ export async function turnHome({ page, next, apply }) {
     const face = panel.querySelector('.greeting-emblem__face');
     const nextFace = next.querySelector('.greeting-emblem__face');
     const newFace = face && nextFace && face.textContent !== nextFace.textContent;
-    if (newFace) goodbyes.push(move(face, { show: false, to: [0, 0, 0.5], ms: LEAVE_MS, easing: 'ease-in' }));
+    // On the way to a class's house the old crest stays in its ring until the new one takes its place.
+    if (newFace) goodbyes.push({ finished: nearlyThere.then(() => { const out = move(face, { show: false, to: [0, 0, 0.5], ms: 150, easing: 'ease-in' }); goodbyes.push(out); return out.finished; }), cancel() {} });
+    const ribbon = next.classList.contains('hv-page--class') !== page.classList.contains('hv-page--class') && panel.querySelector('.hv-ribbon'); if (ribbon) goodbyes.push(move(ribbon, { show: false, to: [0, -10, 1], ms: LEAVE_MS, easing: 'ease-in' }));
     const notes = [...page.querySelectorAll(NOTES)].filter((n) => !n.closest('.hv-flow'));
     notes.filter((n) => !nextNotes.has(n.textContent.trim()) && !n.classList.contains('campfire-entry'))
         .forEach((n) => goodbyes.push(move(n, { show: false, to: [18, 0, 1], ms: LEAVE_MS, easing: 'ease-in' })));
 
-    await Promise.all([unpacked(next), ...goodbyes.map((a) => a.finished.catch(() => {}))]);
+    // The flight has the screen to itself: the new view's words come as the camera arrives.
+    await Promise.all([unpacked(next), nearlyThere, ...goodbyes.map((a) => a.finished.catch(() => {}))]);
 
     // 2. The page is changed while nothing of the old view is to be seen.
     leaving.forEach((el) => el.remove());

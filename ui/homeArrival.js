@@ -15,7 +15,7 @@ const ALONE = [
     '.hv-orb', '.hv-tray', '.home-party__hero', '.hv-sign', '.hv-flag', '.hv-bunting svg', '.hv-cards > *', '.hv-flow > :not(.hv-notes)', '.hv-notes > *'
 ].join(',');
 // The painted land and its life, and the greeting's words, which write themselves (styles/home_greeting.css).
-const NOT_WOKEN = '.greeting-sky, .hv-life, .hr, .greeting-glint, .hv-more, .hv-earth, .greeting-title, .greeting-line, .hidden, [hidden], script, style';
+const NOT_WOKEN = '.greeting-sky, .hv-life, .hh, .hh-ground, .hr, .greeting-glint, .hv-more, .hv-earth, .greeting-title, .greeting-line, .hidden, [hidden], script, style';
 const SPRING = 'cubic-bezier(.3, 1.45, .5, 1)';
 const WAKING = 'is-lumi-waking';
 /** On <html> while Home still waits for Lumi to settle. */

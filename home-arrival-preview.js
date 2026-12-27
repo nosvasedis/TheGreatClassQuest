@@ -23,12 +23,14 @@ const dmy = (n = 0) => { const d = new Date(Date.now() + n * 86400000); return `
 const cls = (id, name, logo, questLevel, timeStart, timeEnd, mine) => ({ id, name, logo, questLevel, timeStart, timeEnd, scheduleDays: ['1', '2', '3', '4', '5'], schoolYearKey: year, createdBy: { uid: mine ? uid : 'other', name: mine ? 'Ms. Papadaki' : 'Mr. Reed' } });
 const classes = [cls('c1', 'Sky Foxes', '🦊', 'A', '16:00', '17:00', true), cls('c2', 'River Owls', '🦉', 'B', '17:00', '18:00', true), cls('c3', 'Star Lions', '🦁', 'Junior B', '18:00', '19:00', true), cls('c4', 'Little Bears', '🐻', 'A', '17:00', '18:00', false)];
 const names = ['Alex Vale', 'Maria Moss', 'Nikos Reed', 'Eleni Brook', 'Robin Hale', 'Sofia Lane', 'Zoe Marsh', 'Kostas Field'];
+if (new URLSearchParams(location.search).get('many')) names.splice(0, names.length, ...Array.from({ length: Number(new URLSearchParams(location.search).get('many')) }, (_, i) => `${['Alex', 'Maria', 'Nikos', 'Eleni', 'Robin', 'Sofia', 'Zoe', 'Kostas', 'Iris', 'Petros', 'Dafne', 'Leo', 'Anna', 'Marko', 'Vera', 'Theo', 'Lydia', 'Stefanos', 'Nora', 'Pavlos', 'Rania', 'Orestis'][i % 22]} ${String.fromCharCode(65 + i)}`)); // ?many=20: a big class
 const students = classes.flatMap((c) => names.map((name, i) => ({ id: `${c.id}-s${i}`, name, classId: c.id, schoolYearKey: year, activeSchoolYearKey: year, createdBy: c.createdBy })));
 const monthKey = new Date().toISOString().slice(0, 7);
 const scores = (more = 0) => students.map((s, i) => ({ id: s.id, monthlyStars: 6 + (i % 5) + more, totalStars: 30 + i + more, gold: 20 + i, schoolYearKey: year, lastMonthlyResetDate: `${monthKey}-01`, createdBy: s.createdBy }));
 const award = (n) => ({ id: `a${n}`, studentId: students[n % 24].id, classId: students[n % 24].classId, teacherId: uid, reason: ['teamwork', 'creativity', 'respect', 'focus'][n % 4], stars: 1 + (n % 3), date: dmy(), schoolYearKey: year, createdBy: { uid } });
 
-state.set('currentUserId', uid); state.set('currentUserRole', 'teacher'); state.set('currentTeacherName', 'Ms. Papadaki'); state.set('schoolName', 'The Great Class Quest');
+state.set('currentUserId', uid); state.set('currentUserRole', 'teacher'); if (new URLSearchParams(location.search).get('master')) state.set('teacherHero', { v: 1, gm: true, look: { outfit: 'story', hair: 'wavy', hairColour: 2, skin: 2, eye: 2, glasses: 'round_glasses', lash: true, cloth: 'wine', thing: new URLSearchParams(location.search).get('master') === 'book' ? 'book' : '', mood: 'happy' } }); // ?master=1: the teacher has a figure of their own
+state.set('currentTeacherName', 'Ms. Papadaki'); state.set('schoolName', 'The Great Class Quest');
 state.set('schoolYearState', { activeYearKey: year, rolloverStatus: 'active', openedAt: '2026-09-07' }); state.set('allSchoolYears', [{ id: year, startsAt: '2026-09-07' }]);
 applySubscriptionPreview({ tier: 'elite' });
 state.setAllSchoolClasses(classes); state.setAllTeachersClasses(classes.filter((c) => c.createdBy.uid === uid));

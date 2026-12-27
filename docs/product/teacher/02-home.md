@@ -76,14 +76,23 @@ You are looking at **this group**:
 - **Bounty** button in the greeting panel: opens the **Post a Bounty** poster for this class (below)
 - **Notes** on the right: birthdays, namedays, scheduled tests, a glowing **Ceremony of the Month** waiting to be run (never for August — school is closed), active bounty, Pathfinder bonus, and similar “do this today” notes
 - **Quest progress**: this class’s monthly stars versus the Team Quest goal (the goal already allows for holidays and cancelled lessons), drawn as a road through the four Team Quest realms (Bronze Meadows, Silver Peaks, Golden Citadel, Crystal Realm) to the goal flag. The class emblem stands where the class is now, realms already reached light up, and a line says how many stars remain to the next realm. Any Pathfinder bonus is counted and shown under the goal.
-- **Class virtue and class photo**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), a ribbon showing how the stars split between virtues, and every hero standing on the meadow for a class photo. Hover a hero for their first name and stars this month; tap to open their Hero Stage. A small arrow marks a Hero Path skill waiting, and a gold star marks who has the most stars this month.
+- **The class at home**: every class lives in one of the houses of the village, behind a front door of its own colour. Inside, the children stand on the rug as their Living Heroes, talk and play together (see **Inside the class's house** below). A child without a Living Hero is there as a friendly creature. Absent children are not in the room.
+- **Class virtue**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), and a ribbon showing how the stars split between virtues.
 - **The Chronicle** — latest homework, Training Grounds wins, or Adventure Log sentence
 - **Class actions** — the same launcher tiles as Global Tools, for this class only and never a repeat of the bottom bar: **Roll Call** (shows who is away today), **Team Maker** (shows today's teams, or how many are here to split), **Fair Picker** (shows how many are still waiting for a turn this round), **Hero Duels** (a projector game where heroes face off a few at a time; not on the phone's home, but the Wand can run it), **Class Roster** (heroes, stars and Gold), **Class Report** (AI progress report), **Edit Class** and **Prodigies** (past Prodigies of the Month). In the last week of the month **Teacher Boon** comes first and shows who received it.
 - **Quiz of the Week** on the weather card when the class is eligible (Elite)
 
 **Calm refreshes.** When another teacher awards a star, someone is marked present or the school’s settings change, Home updates only the card that changed. The other cards, the weather window and the sky stay still instead of replaying their entrance, so the page no longer flashes while you teach. Opening the Home tab still plays the entrance.
 
-**Changing class.** When you pick another class in the header, Home turns to it in one calm movement: the children, the greeting and the cards of the old view step aside, the village comes a little closer (or further away for General view), and the new class arrives one child after another. If your computer is set to reduced motion, you see a short, quiet fade instead.
+**Changing class.** When you pick a class in the header, you fly to its house in the village. The front door opens and you are in the room with the children. Pick another class and you fly out and over the roofs to the next house. Pick General view and you are back above the village. If you open the app during a lesson, the loading screen leads you straight into the house of that class. If your computer is set to reduced motion, you see a short, quiet fade instead.
+
+### Inside the class's house
+
+- **Every teacher has a room of their own**: a fireside, a library, a garden room, a workshop, an observatory, a treehouse, a music room or a ship's cabin. All your classes meet in your room. The windows show the village outside, and the light follows the hour.
+- **The children talk about real things**: stars they won, the latest Hero of the Day, homework, the next test, the Team Quest road, the weather and the days ahead. They also wave, dance, whisper, laugh and tease each other kindly. In Pre-Junior nobody mentions numbers or places.
+- **Point at a child** and they greet you. **Press a child** to open their Hero Stage.
+- **You can visit too.** If you made your own figure (Settings › My profile › Make my figure), it looks in from time to time in your own classes, talks with the children and joins their games. Press it and it waves.
+- The children rest while a window covers them or another tab is open, so the room does not slow your computer down.
 
 ## What you can do
 

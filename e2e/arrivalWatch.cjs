@@ -23,6 +23,7 @@ async function watchArrival(origin, { query = '', width = 1366, height = 650 } =
       if (!watching && await has('exit')) {
         watching = true;
         await page.ask(`window.__watch = startSmoothWatch({ stepped: true, roots: ['#app-screen'], ignore: '${ALIVE}', scenery: '${SCENERY}',
+          camera: () => (document.querySelector('.hh__world[data-flying]') ? '.hh, .hv-land, .hv-box, .hr' : ''),
           emptyWhile: () => document.documentElement.classList.contains('is-lumi-on-her-way') }); 1`);
       }
     }

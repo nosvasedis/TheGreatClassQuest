@@ -22,7 +22,6 @@ html[data-wx-light="dawn"] .hr-heavens { --hr-light: sepia(0.2) saturate(0.6) br
 html[data-wx-light="golden"] .hr-heavens { --hr-light: sepia(0.35) saturate(0.65) brightness(1.06) hue-rotate(0deg); --glint: #fff0c4; }
 html:is([data-wx-light="twilight"], [data-wx-light="night"]) .hr-heavens { --hr-light: sepia(0) saturate(0.65) brightness(0.78) hue-rotate(8deg); --glint: #fff4cf; --air: 0.1; }
 /* Seen from nearer, the land comes closer and the distance hardly moves. */
-.hv[data-hv-near] .hr-heavens { transform: scale(1.05); }
 .hv-page--phone .hv .hr-heavens { transform: none; }
 
 /* The isle stands on the horizon, its foot lost in the haze behind the last mountains. Far things keep still. */

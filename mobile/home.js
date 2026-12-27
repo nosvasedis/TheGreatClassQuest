@@ -33,6 +33,8 @@ import { nextStepHtml, schoolMedalsHtml, toolGridHtml, raceCardHtml, storyCardHt
 import { dayTaleHtml } from '../features/homeTale.mjs';
 import { getCuratedDailyQuote, isCuratedDailyQuote } from '../utils/dailyQuote.mjs';
 import { buildRoadPlaqueHtml } from '../features/homeQuestRoadCard.mjs';
+import { homeOf, houseGroundHtml, housePlaceHtml, keepHouse, HOUSE_SCRIPT_CLASSES } from '../features/homeHouse/houseMark.mjs';
+import { wakeHouse } from '../features/homeHouse/houseDoor.js';
 import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../features/homePartyCard.mjs';
 
 let subscribed = false;
@@ -53,11 +55,11 @@ const MOBILE_HOME_MORPH = {
         if (from.classList.contains('greeting-sky') && to.classList.contains('greeting-sky')) { syncFarRealm(from, to); return true; }
         if (from.hasAttribute('data-home-weather') && to.hasAttribute('data-home-weather')) return true;
         if (from.hasAttribute('data-hv-land') && to.hasAttribute('data-hv-land')) return true;
-        if (keepGreetingPart(from, to)) return true;
+        if (keepHouse(from, to) || keepGreetingPart(from, to)) return true;
         if (from.hasAttribute('data-day-ring') && to.hasAttribute('data-day-ring')) return syncDayRing(from, to);
         return false;
     },
-    keepClasses: ['is-open', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES],
+    keepClasses: ['is-open', ...GREETING_SCRIPT_CLASSES, ...REALM_SCRIPT_CLASSES, ...TURN_SCRIPT_CLASSES, ...HOUSE_SCRIPT_CLASSES],
 };
 let cachedQuote = '';
 let cachedQuoteDay = null;
@@ -97,7 +99,7 @@ function ensureDailyQuoteFetched() {
 }
 
 /** The village under the header's sky, with the greeting, the weather and what hangs on the green. */
-function sceneHtml(kind, logo, stage, home) {
+function sceneHtml(kind, logo, stage, home, houseHtml = housePlaceHtml()) {
     const words = currentHomeGreeting();
     const reading = getLastSkyReading();
     const { part, isNight } = utils.getCurrentDayPart();
@@ -114,6 +116,7 @@ function sceneHtml(kind, logo, stage, home) {
                 ${getWeatherCardHtml(weatherThemeForReading(reading, isNight), getSkyScene(), { reading, sun: utils.getSolarTimes() })}
             </div>
             ${stage}
+            ${houseHtml}
         </section>`;
 }
 
@@ -155,7 +158,7 @@ function renderClassView(classData) {
     const boon = tools.find((t) => t.id === 'teacher-boon');
     if (boon) boon.shine = !home.boonGiven;
     return `
-        ${sceneHtml('class', classData.logo || '✨', currentRealmHtml(home.realm, 'tall'), home)}
+        ${sceneHtml('class', classData.logo || '✨', currentRealmHtml(home.realm, 'tall'), home, housePlaceHtml(homeOf(classData, state.get('allSchoolClasses') || [], todaysLessons())))}
         <div class="hv-flow">
             ${nextStepHtml(home.step, classData.id)}
             ${buildRoadPlaqueHtml(home.road)}
@@ -218,7 +221,7 @@ async function render() {
     const viewKey = classData ? `class:${classData.id}` : 'general';
     if (viewKey !== lastViewKey) toolsOpen = false;
 
-    const html = `<div class="hv-page hv-page--phone hv-page--${classData ? 'class' : 'school'}">${currentLandHtml('tall').earth}${classData ? renderClassView(classData) : renderGeneralView()}</div>`;
+    const html = `<div class="hv-page hv-page--phone hv-page--${classData ? 'class' : 'school'}">${currentLandHtml('tall').earth}${houseGroundHtml()}${classData ? renderClassView(classData) : renderGeneralView()}</div>`;
     wakeVillage();
     if (html === lastHtml) return;
     lastHtml = html;
@@ -244,6 +247,7 @@ async function render() {
     }
     followSkyWithGreeting();
     wakeRealm(container);
+    wakeHouse(container);
     void syncVillage();
     startDayRingClock(container);
 }

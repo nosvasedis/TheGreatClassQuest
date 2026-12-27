@@ -8,7 +8,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { matrix: { who: [ours], copy: [1, 2] } }
+    strategy: { matrix: { who: [ours], audio: ['on', 'off'], copy: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 20 }
@@ -20,4 +20,5 @@ jobs:
         run: git checkout 2cd6878 -- ui service-worker.js e2e tests/browser
       - run: |
           cp .github/diag/${{ matrix.who }}.txt tests/browser/app-update.test.mjs
-          for i in 1 2; do node --test tests/browser/app-update.test.mjs 2>&1 | grep -E 'ℹ pass |ℹ fail |✖ (a |an|the)|TestContext|exceeded|DUMP' | sed 's/^/rror: ${{ matrix.who }} /' ; done
+          [ ${{ matrix.audio }} = off ] && sed -i "s/args: \['/args: ['--disable-audio-output', '/" e2e/updateSite.cjs; grep -c disable-audio e2e/updateSite.cjs || true
+          for i in 1 2 3; do node --test tests/browser/app-update.test.mjs 2>&1 | grep -E 'ℹ pass |ℹ fail |✖ (a |an|the)|TestContext|exceeded|DUMP' | sed 's/^/rror: audio-${{ matrix.audio }} /' ; done

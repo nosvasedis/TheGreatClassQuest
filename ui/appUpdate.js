@@ -9,14 +9,12 @@
 //     the new version's own loading film goes on in that same valley (templates/loading.js#openUpdateScene).
 //   * The worker keeps the running version's files on the device (service-worker.js), so an open page goes on
 //     working after a deploy has taken them off the site.
-import { showUpdateBadge, nudgeUpdateBadge } from './updateBadge.js';
+import { showUpdateBadge, nudgeUpdateBadge, readyToRetry } from './updateBadge.js';
 import { leaveUpdateNote } from '../utils/updateArrival.mjs';
 
 const buildId = () => window.__GCQ_BUILD_ID__;
 const UPDATE_POLL_MS = 60 * 1000;
 const TAKEOVER_MAX_MS = 8000;
-const OLD_WORKER_MAX_MS = 2500;
-const INVITE_AGAIN_MS = 1000;
 const RELOAD_STUCK_MS = 6000;
 const SAVES_MAX_MS = 15 * 1000;
 const KEEP_AFTER_MS = 25 * 1000;
@@ -32,13 +30,17 @@ export function setUpdateHooks(next) { hooks = { ...hooks, ...next }; }
 const wait = (ms) => new Promise((resolve) => { window.setTimeout(resolve, ms); });
 const within = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), wait(ms)]);
 
-function reloadOnce() {
-    if (reloading) return;
+function reloadOnce(safe = () => true, deferred = () => {}) {
+    if (reloading || !safe()) return false;
     reloading = true;
     const reload = () => window.location.reload();
     reload();
     // Asked for in the very moment two workers change places, a reload can hang in Chrome. A second one goes through.
-    window.setTimeout(reload, RELOAD_STUCK_MS);
+    window.setTimeout(() => {
+        if (safe()) reload();
+        else { reloading = false; deferred(); }
+    }, RELOAD_STUCK_MS);
+    return true;
 }
 
 // Star and attendance saves still running (features/awardPending.mjs keeps the count).
@@ -65,30 +67,6 @@ async function siteBuild() {
 
 // --- Taking the new version ---
 
-/**
- * Tells the running worker to drop what it was fetching, and waits until it has answered. It is usually asleep, and any
- * request of the page wakes it. Chrome loses a SKIP_WAITING that comes while it is still waking up: the new version
- * then stood at the door until the old one had been idle for half a minute, with the valley on screen.
- */
-function oldWorkerAside() {
-    const old = registration.active;
-    if (!old) return Promise.resolve();
-    const { port1, port2 } = new MessageChannel();
-    const answered = new Promise((resolve) => { port1.onmessage = resolve; });
-    old.postMessage({ type: 'STEP_ASIDE' }, [port2]);
-    return within(answered, OLD_WORKER_MAX_MS); // a worker from before the answer existed is awake by then
-}
-
-/** The one way a waiting worker is asked in: again each second until it moves, for a picture may wake the old one anew. */
-async function inviteIn(next) {
-    const until = Date.now() + TAKEOVER_MAX_MS;
-    while (next.state === 'installed' && Date.now() < until) {
-        await oldWorkerAside();
-        next.postMessage({ type: 'SKIP_WAITING' });
-        await wait(INVITE_AGAIN_MS);
-    }
-}
-
 /** Lets the waiting worker in and resolves once it is in charge. */
 async function letNewWorkerIn() {
     if (!registration || !('serviceWorker' in navigator)) return;
@@ -102,19 +80,56 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
-    void inviteIn(next);
+    registration.active?.postMessage({ type: 'STEP_ASIDE' });
+    next.postMessage({ type: 'SKIP_WAITING' });
     await within(inCharge, TAKEOVER_MAX_MS);
 }
 
 /** The gift was pressed. `from`: its middle on the screen, where the valley opens. */
-async function takeUpdate(from) {
-    if (pressed) return;
+function updateSession() {
+    return JSON.stringify([isFamilyAudience(), hooks.session?.() ?? null,
+        ['parent-screen', 'app-screen', 'secretary-screen', 'setup-screen', 'auth-screen'].find(isShown) || '',
+        document.getElementById('auth-screen')?.dataset.authRole || '']);
+}
+
+// A half-written message/edited form stays on screen. Only watch fields actually
+// edited by the visitor; controls filled by the app are not drafts.
+const edited = new WeakSet();
+const editableFields = 'textarea,input:not([type]),input[type="text"],input[type="password"],input[type="email"],input[type="number"],input[type="date"],input[type="time"],input[type="tel"],input[type="url"],input[type="datetime-local"],select,[contenteditable="true"]';
+document.addEventListener('input', ({ target }) => {
+    if (target?.matches?.(editableFields)) edited.add(target);
+}, true);
+function hasOpenDraft() {
+    // The browser may have autofilled or pasted on the staff gate before our handler loaded.
+    if (isShown('auth-screen') && (document.getElementById('login-password')?.value ||
+        document.querySelector('#auth-screen button[type="submit"][disabled], #auth-screen [aria-busy="true"]'))) return true;
+    return Array.from(document.querySelectorAll(editableFields)).some((el) => {
+        if (!edited.has(el) || !el.getClientRects().length || el.closest?.('[role="search"]')) return false;
+        if (el.isContentEditable) return Boolean(el.textContent.trim());
+        if (el.tagName === 'SELECT') return Array.from(el.options).some((o) => o.selected !== o.defaultSelected);
+        return el.value !== el.defaultValue;
+    });
+}
+
+async function takeUpdate(from, session) {
+    if (pressed || !session || session !== updateSession() || isFamilyAudience()) return false;
     pressed = true;
-    const place = (() => { try { return hooks.place?.() || {}; } catch { return {}; } })();
-    // Something pressed a moment before the gift may still be on its way: the reload waits for it.
-    await Promise.all([within(hooks.scene?.(from), 4000), letNewWorkerIn(), savesDone(SAVES_MAX_MS)]);
-    leaveUpdateNote({ ...place, scene: Boolean(hooks.scene) });
-    reloadOnce();
+    const scene = new AbortController();
+    const sameVisit = () => session === updateSession() && !isFamilyAudience();
+    const safe = () => sameVisit() && !savesInFlight() && !hasOpenDraft();
+    const deferred = () => { pressed = false; scene.abort(); };
+    let requested = false;
+    try {
+        if (!await savesDone(SAVES_MAX_MS) || !safe()) return false;
+        const place = hooks.place?.() || {};
+        await letNewWorkerIn();
+        if (!safe()) return false;
+        await within(hooks.scene?.(from, scene.signal), 4000);
+        if (!safe()) return false;
+        leaveUpdateNote({ ...place, scene: Boolean(hooks.scene) });
+        requested = reloadOnce(safe, () => { deferred(); readyToRetry(); });
+        return requested;
+    } finally { if (!requested) deferred(); }
 }
 
 // --- Families never see an update button ---
@@ -164,28 +179,34 @@ function keepFamilyDoorOverReload() {
     } catch { /* the gate opens on the remembered door instead */ }
 }
 
-let familyUpdateQueued = false;
+let cancelFamilyQueue;
 function applyUpdateForFamily() {
+    if (!isFamilyAudience()) return;
+    const session = updateSession();
+    const sameVisit = () => isFamilyAudience() && updateSession() === session;
+    const safe = () => sameVisit() && !familyIsMidTask() && !hasOpenDraft() &&
+        (document.visibilityState === 'hidden' || Date.now() - BOOTED_AT < OPENING_WINDOW_MS);
     const apply = async () => {
-        if (pressed) return;
+        if (pressed || !safe()) return;
         pressed = true;
-        await letNewWorkerIn();
-        await savesDone(SAVES_MAX_MS);
-        keepFamilyDoorOverReload();
-        reloadOnce();
+        let requested = false;
+        try {
+            await letNewWorkerIn();
+            if (!safe()) return;
+            keepFamilyDoorOverReload();
+            requested = reloadOnce(safe, () => { pressed = false; });
+        } catch { /* the next check retries */ }
+        finally { if (!requested) pressed = false; }
     };
-    const opening = Date.now() - BOOTED_AT < OPENING_WINDOW_MS;
-    if (document.visibilityState === 'hidden' || (opening && !familyIsMidTask())) {
-        void apply();
-        return;
-    }
-    if (familyUpdateQueued) return;
-    familyUpdateQueued = true;
-    document.addEventListener('visibilitychange', function onHidden() {
+    cancelFamilyQueue?.();
+    if (safe()) { void apply(); return; }
+    const onHidden = () => {
         if (document.visibilityState !== 'hidden') return;
-        document.removeEventListener('visibilitychange', onHidden);
-        void apply();
-    });
+        cancelFamilyQueue();
+        if (sameVisit()) void apply();
+    };
+    cancelFamilyQueue = () => { document.removeEventListener('visibilitychange', onHidden); cancelFamilyQueue = null; };
+    document.addEventListener('visibilitychange', onHidden);
 }
 
 // --- Offering it ---
@@ -203,11 +224,12 @@ async function offerUpdate() {
         if (!live || pressed) return; // the next look asks again
         if (live === buildId()) {
             // This page is the newest already: its worker steps in behind the scenes.
-            if (registration?.waiting) void inviteIn(registration.waiting);
+            cancelFamilyQueue?.();
+            registration?.waiting?.postMessage({ type: 'SKIP_WAITING' });
             return;
         }
         if (isFamilyAudience()) applyUpdateForFamily();
-        else showUpdateBadge({ title: 'A new version is ready', onPress: takeUpdate });
+        else showUpdateBadge({ title: 'A new version is ready', onPress: takeUpdate, session: updateSession });
     } finally {
         asking = false;
     }
@@ -241,7 +263,7 @@ function retryOpening() {
         sessionStorage.setItem(STALE_RELOAD_KEY, `${buildId()}|${tries + 1}`);
     } catch { return; /* storage blocked: without a count this could go round for ever */ }
     bootRetry = true;
-    window.setTimeout(reloadOnce, BOOT_RETRY_MS[tries]);
+    window.setTimeout(() => { if (isBlank() || filmIsRunning()) reloadOnce(() => (isBlank() || filmIsRunning()) && !savesInFlight() && !hasOpenDraft()); }, BOOT_RETRY_MS[tries]);
 }
 
 let recovering = false;
@@ -256,7 +278,7 @@ export async function recoverFromStaleBuild() {
         if (!live || live === buildId() || pressed) return;
         if (filmIsRunning()) { retryOpening(); return; }
         if (isFamilyAudience()) { applyUpdateForFamily(); return; }
-        showUpdateBadge({ title: 'A new version is ready', onPress: takeUpdate });
+        showUpdateBadge({ title: 'A new version is ready', onPress: takeUpdate, session: updateSession });
         nudgeUpdateBadge();
     } finally {
         recovering = false;
@@ -266,11 +288,14 @@ export async function recoverFromStaleBuild() {
 // --- Watching for it ---
 
 function watchForServiceWorkerUpdates() {
+    let lastPoll = -Infinity;
     const checkForUpdate = () => {
+        if (document.visibilityState === 'hidden' || Date.now() - lastPoll < 5000) return;
+        lastPoll = Date.now();
         // Browsers do not push SW updates; we must poll. Failures are expected offline.
         registration.update().catch(() => {});
         // One that came in while the site could not be asked.
-        if (registration.waiting) void offerUpdate();
+        void offerUpdate();
     };
 
     // Recheck when the teacher returns to the tab after a deploy.
@@ -300,6 +325,11 @@ function keepThisVersion() {
 export async function startAppUpdates() {
     if (!('serviceWorker' in navigator)) return;
     registration = await navigator.serviceWorker.register('./service-worker.js', { scope: './' });
+    const reportBuild = (worker) => worker?.postMessage({ type: 'PAGE_BUILD', build: buildId() });
+    navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'WHICH_BUILD') reportBuild(event.source);
+    });
+    reportBuild(navigator.serviceWorker.controller);
     if (registration.waiting) void offerUpdate();
     registration.addEventListener('updatefound', () => {
         const installing = registration.installing;
@@ -309,6 +339,7 @@ export async function startAppUpdates() {
     });
     // Another tab took the update, or this is the first worker this browser has had. Neither may reload this page.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        reportBuild(navigator.serviceWorker.controller);
         if (pressed) return;
         void offerUpdate();
         window.setTimeout(keepThisVersion, KEEP_AFTER_MS);

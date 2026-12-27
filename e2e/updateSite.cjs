@@ -53,17 +53,17 @@ async function openSite(built) {
   await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
   // A secure address, as workers need, but not plain "localhost", where the app never registers one.
   const origin = `http://gcq.localhost:${server.address().port}`;
-  // Nothing but this site can be reached. Not with context.route(): having every request stopped and let go again by the
-  // test held up one reload in three for some 14 seconds.
-  const browser = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE gcq.localhost'] });
+  const browser = await chromium.launch();
   return {
     origin,
     /** The same builds on a site of its own, at version 1. */
     another: () => openSite({ dir, versions }),
     deploy(n) { live = versions[n - 1]; },
     /** A new browser profile. */
-    visitor(options) {
-      return browser.newContext(options);
+    async visitor(options) {
+      const context = await browser.newContext(options);
+      await context.route((url) => url.hostname !== 'gcq.localhost', (route) => route.abort());
+      return context;
     },
     async close() {
       await browser.close();

@@ -1,5 +1,5 @@
 // Dev-only: the whole way from the loading screen into Home, with the app's own modules in the app's own order
-// (app.js#openMainAppForTeacher) and made-up school data. tests/home-arrival-smooth.test.mjs watches every frame of it.
+// (app.js#openMainAppForTeacher) and made-up school data. tests/browser/home-arrival-smooth.test.mjs watches every frame of it.
 //   ?cls=1 a class is open   ?late=0 no data after the first drawing   ?time=21:30   ?day=6 (a free day)
 //   ?sky=1500 when the first live weather lands (ms after the lift-off)
 //   ?wx=0 that weather (a WMO code; 3, overcast, without it)

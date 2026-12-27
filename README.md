@@ -436,7 +436,7 @@ The app opens at `http://127.0.0.1:3000`. It needs a `config.json` with the Fire
 | Command | What it does |
 |---------|--------------|
 | `npm run lint` | Real mistakes and unused code. Must be clean: every rule is an error. |
-| `npm test` | All the tests, about two minutes. The browser ones need `npx playwright install chromium` once, and are skipped without it. |
+| `npm test` | All the tests: `test:unit` (rules and markup), then `test:browser` (Home's opening and an app update in a real browser, one at a time so they are not starved). The browser ones need `npx playwright install chromium` once, and are skipped without it. |
 | `npm run build` | The production build in `dist/`, with a limit on how much the first page may load. |
 | `npm run test:rules`, `npm run test:platform` | The database rules, against the Firebase emulator (needs Java). |
 | `npm run deploy:functions` | Deploys the Cloud Functions. A push to `main` deploys the site only. |

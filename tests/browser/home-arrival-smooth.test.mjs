@@ -30,10 +30,10 @@ const ARRIVALS = [
 describe('Lumi opens Home without a flicker', { skip: missing || false, concurrency: 3, timeout: 280_000 }, () => {
     let server; let origin; let watch;
     before(async () => {
-        watch = require('../e2e/arrivalWatch.cjs');
+        watch = require('../../e2e/arrivalWatch.cjs');
         const { createServer } = await import('vite');
-        const root = fileURLToPath(new URL('..', import.meta.url));
-        server = await createServer({ root, configFile: fileURLToPath(new URL('../previews/home-arrival-preview.vite.mjs', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: 5320, strictPort: false } });
+        const root = fileURLToPath(new URL('../..', import.meta.url));
+        server = await createServer({ root, configFile: fileURLToPath(new URL('../../previews/home-arrival-preview.vite.mjs', import.meta.url)), logLevel: 'silent', server: { host: '127.0.0.1', port: 5320, strictPort: false } });
         await server.listen();
         origin = `http://127.0.0.1:${server.httpServer.address().port}`;
         await server.warmupRequest('/previews/home-arrival-preview.js');
@@ -56,7 +56,7 @@ describe('Lumi opens Home without a flicker', { skip: missing || false, concurre
         ['the moon and stars, on the phone', 'time=21:45&date=2026-11-24', 'moon', PHONE],
     ]) {
         test(`${name}: they stay where they are as the loading screen melts`, async () => {
-            const { openSteppedPage } = require('../e2e/steppedPage.cjs');
+            const { openSteppedPage } = require('../../e2e/steppedPage.cjs');
             const page = await openSteppedPage({ width, height });
             try {
                 await page.goto(`${origin}/home-arrival-preview.html?late=0&${query}`);
@@ -80,7 +80,7 @@ describe('Lumi opens Home without a flicker', { skip: missing || false, concurre
     }
 
     test('the watch itself sees a blink, a pop, a jump and an early piece, and leaves a soft entrance alone', async () => {
-        const { openSteppedPage } = require('../e2e/steppedPage.cjs');
+        const { openSteppedPage } = require('../../e2e/steppedPage.cjs');
         const page = await openSteppedPage({ width: 600, height: 400, init: watch.WATCH });
         try {
             await page.goto('data:text/html,<main style="position:relative"><p>blinks</p><p>jumps</p><p style="opacity:0">pops</p><p style="opacity:0">soft</p></main>');

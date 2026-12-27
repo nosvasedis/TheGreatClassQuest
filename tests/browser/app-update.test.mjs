@@ -36,7 +36,7 @@ function watchPage() {
 describe('a new version reaches an open page', { skip: missing || false, concurrency: 3, timeout: 170_000 }, () => {
     const sites = [];
     let openSite;
-    before(async () => { ({ openSite } = require('../e2e/updateSite.cjs')); sites.push(await openSite()); });
+    before(async () => { ({ openSite } = require('../../e2e/updateSite.cjs')); sites.push(await openSite()); });
     after(async () => { for (const site of sites) await site.close(); });
 
     /** A visitor with the app open and its worker in charge, on a site of their own (they deploy at different moments). */

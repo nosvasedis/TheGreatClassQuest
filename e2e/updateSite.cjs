@@ -1,4 +1,4 @@
-// A site that behaves like the live one through a deploy, for tests/app-update.test.mjs: the app is built once with an
+// A site that behaves like the live one through a deploy, for tests/browser/app-update.test.mjs: the app is built once with an
 // invented school (app-update-preview.vite.mjs), and every next version is the same build under another build id and
 // with every hashed file renamed. Like the host, it serves one version at a time, answers a file it no longer has with
 // index.html and a 200, and sends /index.html to /.

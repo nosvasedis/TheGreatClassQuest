@@ -1,5 +1,5 @@
 // Plays home-arrival-preview.html frame by frame (e2e/steppedPage.cjs) with the watch of tools/smoothWatch.js on it.
-// Used by tests/home-arrival-smooth.test.mjs. By hand, with the preview served on 5197:
+// Used by tests/browser/home-arrival-smooth.test.mjs. By hand, with the preview served on 5197:
 //   node e2e/arrivalWatch.cjs "cls=1" 390 844
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');

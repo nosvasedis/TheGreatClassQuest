@@ -5,7 +5,7 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-// tests/app-update.test.mjs finishes a build of its own elsewhere.
+// tests/browser/app-update.test.mjs finishes a build of its own elsewhere.
 const dist = path.resolve(root, process.env.GCQ_DIST_DIR || 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 

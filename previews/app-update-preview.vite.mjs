@@ -1,6 +1,6 @@
 // The whole real app with an invented school (tools/invented-school.js) in place of the database and the sign-in,
 // built rather than served, because the service worker and the update only exist in a build.
-// tests/app-update.test.mjs builds it and lives through an update in a real browser.
+// tests/browser/app-update.test.mjs builds it and lives through an update in a real browser.
 import base from '../vite.config.mjs';
 import { previewStubs, realFile, SHARED_FIREBASE } from '../tools/previewStubs.mjs';
 

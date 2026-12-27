@@ -1,5 +1,5 @@
 // Dev and test only: watches what a page shows, frame by frame, and says where something blinked, popped or jumped.
-// Runs inside the page (tests/home-arrival-smooth.test.mjs, or by hand in the console of home-arrival-preview.html):
+// Runs inside the page (tests/browser/home-arrival-smooth.test.mjs, or by hand in the console of home-arrival-preview.html):
 //   const watch = startSmoothWatch({ roots: ['#app-screen'] }); … ; watch.stop() → { frames, faults: [...] }
 //
 // A *piece* is anything with a look of its own: words, a picture, a drawing, a painted box. For each one the watch

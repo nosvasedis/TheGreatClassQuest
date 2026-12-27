@@ -15,4 +15,5 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund --loglevel=error
       - run: npx playwright install --with-deps chromium
-      - run: for i in 1 2; do node --test tests/browser/app-update.test.mjs 2>&1 | grep -E '✔|✖|ℹ (pass|fail|duration)|exceeded|moved in|mjs:' | sed 's/^/rror: /'; done
+      - run: |
+          for i in 1 2; do node --test tests/browser/app-update.test.mjs 2>&1 | grep -E '✔|✖|ℹ (pass|fail|duration)|exceeded|moved in|mjs:' | sed 's/^/rror- /'; done

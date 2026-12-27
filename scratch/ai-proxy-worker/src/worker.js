@@ -57,7 +57,8 @@ const TEXT_REPLAY_PENDING_MS = 60_000;
 const TEXT_REPLAY_TTL_MS = 30_000;
 const MAX_TEXT_REPLAYS = 128;
 const DEFAULT_ORIGINS = [
-  'https://nosvasedis.github.io',
+  'https://greatclassquest.gr',
+  'https://www.greatclassquest.gr',
   'https://great-class-quest-school.pages.dev',
   'https://the-great-class-quest.web.app',
   'https://the-great-class-quest.firebaseapp.com',
@@ -623,7 +624,7 @@ async function handleTextFallback(outbound, env, corsHeaders, jsonMode = false, 
         headers: {
           Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://great-class-quest-school.pages.dev',
+          'HTTP-Referer': 'https://greatclassquest.gr',
           'X-Title': 'The Great Class Quest',
         },
         body: JSON.stringify(body),

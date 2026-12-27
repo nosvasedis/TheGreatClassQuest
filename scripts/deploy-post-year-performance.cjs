@@ -53,7 +53,7 @@ async function main() {
   runNpmScript('build:static', 'Build static app into dist/');
   console.log('\nDeploy pipeline finished.');
   console.log('Firestore indexes and Cloud Functions are live on Firebase.');
-  console.log('Static files are prepared in dist/. Publish dist/ through your normal host (Netlify/GitHub Pages).');
+  console.log('Static files are prepared in dist/. Publish dist/ through your normal host (Cloudflare Pages/Netlify).');
 }
 
 main().catch((error) => {

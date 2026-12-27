@@ -1,7 +1,8 @@
 const GOOGLE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const APP_CHECK_JWKS_URL = 'https://firebaseappcheck.googleapis.com/v1/jwks';
 const DEFAULT_ORIGINS = [
-  'https://nosvasedis.github.io',
+  'https://greatclassquest.gr',
+  'https://www.greatclassquest.gr',
   'https://great-class-quest-school.pages.dev',
   'https://the-great-class-quest.web.app',
   'https://the-great-class-quest.firebaseapp.com',

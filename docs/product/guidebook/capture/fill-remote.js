@@ -148,7 +148,7 @@ export async function showProjectorRemote(view = 'bind') {
     let qr = '';
     try {
       const { renderQrSvg } = await import('../../../../features/familyAccessKit.js');
-      qr = await renderQrSvg('https://great-class-quest-school.pages.dev/#wand=wguidebook0000', { color: '#1e1b4b', accent: '#d97706', title: 'Quest Remote', emblem: true });
+      qr = await renderQrSvg('https://greatclassquest.gr/#wand=wguidebook0000', { color: '#1e1b4b', accent: '#d97706', title: 'Quest Remote', emblem: true });
     } catch { /* the circle still shows */ }
     mount(`<div class="qr-bind is-open" style="position:relative;inset:auto;width:1100px;height:820px">${landHtml({ lite: true })}${bindingHtml({ qrSvg: qr, code: 'KM4R' })}</div>`, 'capture-qr');
     return;

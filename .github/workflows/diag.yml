@@ -15,6 +15,6 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund --loglevel=error
       - run: npx playwright install --with-deps chromium
-      - run: git fetch -q --depth=1 origin main && git checkout FETCH_HEAD -- ui/appUpdate.js
+      - run: cp .github/diag/old-appUpdate.js ui/appUpdate.js
         if: matrix.fix == 'no'
       - run: for i in 1 2 3; do SLEEP=1 MODE="fix-${{ matrix.fix }}" timeout 200 node .github/diag/diag.cjs 3 || true; done

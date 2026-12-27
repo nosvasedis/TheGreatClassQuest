@@ -118,7 +118,7 @@ export function placeHeavens({ root = document, scene = null, now = 0 } = {}) {
 /** All copies twinkle as one: called as the loading screen begins to melt into the next. */
 export function alignHeavens() {
     placeHeavens();
-    document.querySelectorAll('.gcq-stars svg').forEach((svg) => svg.getAnimations?.().forEach((a) => { if (a.playState === 'running') a.startTime = 0; }));
+    document.querySelectorAll('.gcq-stars').forEach((stars) => window.gcqKeepBeat?.(stars)); // index.html
 }
 
 if (typeof window !== 'undefined') {

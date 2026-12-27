@@ -86,6 +86,7 @@
 /* The new version's own screen, while the held one still covers it: it is simply there. */
 #gcq-held-scene { position: relative; z-index: 1102; }
 #gcq-held-scene #loading-screen, #gcq-held-scene #loading-screen * { transition: none; }
+#loading-screen:is(.loading-updating, .loading-from-update) { --orbit-in: 0s; --orbit-wait: 0s; }
 #loading-screen.loading-from-update .loading-land__view > img { transition: none; }
 @keyframes loading-update-line { from { opacity: 0; } }
 .loading-update-rim {

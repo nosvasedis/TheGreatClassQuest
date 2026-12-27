@@ -17,10 +17,16 @@ const DESKTOP = { viewport: { width: 1366, height: 650 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const GIFT = '.gcq-update-ready-button:visible';
 
-/** On every page: the prompts of a first visit answered, and the loading valley's edges watched on every frame. */
+/**
+ * On every page: the prompts of a first visit answered, the loading valley's edges watched on every frame, and, while
+ * an update is taken, where its village stands (kept across the reload).
+ */
 function watchPage() {
     try { localStorage.setItem('gcq_device_cache_choice_v1', 'shared'); } catch { /* not a page of ours */ }
     window.__bare = [];
+    let awaited = Boolean(sessionStorage.getItem('gcq-update-scene'));
+    const places = JSON.parse(sessionStorage.getItem('test-places') || '[]');
+    const note = (place) => { if (JSON.stringify(places.at(-1)) !== JSON.stringify(place)) { places.push(place); sessionStorage.setItem('test-places', JSON.stringify(places)); } };
     const look = () => {
         const screen = document.querySelector('#app-root #loading-screen:not(.hidden)');
         const land = screen?.querySelector('.loading-land__view .story-land');
@@ -28,9 +34,18 @@ function watchPage() {
             const { left, right } = land.getBoundingClientRect();
             if (left > 1 || right < window.innerWidth - 1) window.__bare.push([Math.round(left), Math.round(right)]);
         }
+        const held = document.querySelector('#gcq-held-scene .story-land');
+        const taken = held || (screen?.matches('.loading-updating, .loading-from-update') && land);
+        if (taken) {
+            for (const el of new Set([taken, screen && land].filter(Boolean))) {
+                const { left, top, width } = el.getBoundingClientRect();
+                note([left, top, width].map((n) => Math.round(n * 10) / 10));
+            }
+            awaited = false;
+        } else if (awaited) note('a frame without the valley');
         requestAnimationFrame(look);
     };
-    look();
+    requestAnimationFrame(look);
 }
 
 describe('a new version reaches an open page', { skip: missing || false, concurrency: 3, timeout: 170_000 }, () => {
@@ -74,6 +89,16 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
     };
     const noBareEdge = async (page) => assert.deepEqual(await page.evaluate(() => window.__bare), [], 'the valley must reach both edges of the screen on every frame');
 
+    /** From the press until the app is back, through the reload, the village never moves or changes size. */
+    const villageStoodStill = async (page) => {
+        const places = await page.evaluate(() => { const all = JSON.parse(sessionStorage.getItem('test-places') || '[]'); sessionStorage.removeItem('test-places'); return all; });
+        assert.ok(places.length, 'the valley was watched');
+        assert.ok(!places.includes('a frame without the valley'), 'the new page paints nothing before the valley is there');
+        const spread = [0, 1, 2].map((i) => Math.max(...places.map((p) => p[i])) - Math.min(...places.map((p) => p[i])));
+        assert.ok(Math.max(...spread) <= 1, `the village moved: ${JSON.stringify(places.slice(0, 12))}`);
+        return places.at(-1);
+    };
+
     test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async () => {
         const { site, open } = await visit(DESKTOP);
         const seen = await open();
@@ -93,12 +118,39 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await opened(page);
         assert.equal(seen.loads, 2, 'one reload for one press');
         await noBareEdge(page);
+        await villageStoodStill(page);
         assert.ok(await page.locator('#award-stars-tab').isVisible(), 'back on the tab from before');
         assert.equal(await page.locator('#gcq-held-scene').count(), 0);
         await look(page);
         await page.waitForTimeout(2500);
         assert.equal(await page.locator('.gcq-update-ready-button').count(), 0, 'nothing newer: no gift');
         assert.equal(await page.evaluate(() => sessionStorage.getItem('gcq-update-arrival')), null);
+        // Once more from Home, at the very moment it flies into a class's house: the valley must not take up that zoom.
+        await page.locator('.nav-button[data-tab="about-tab"]').first().evaluate((el) => el.click());
+        const choose = async (name) => {
+            await page.locator('#header-class-selector-btn').click();
+            await page.locator('#header-class-selector-panel').getByText(name).first().click();
+        };
+        const zoomed = () => [...document.querySelectorAll('.hv .hv-land')].some((el) => el.offsetWidth && new DOMMatrix(getComputedStyle(el).transform).a > 1.2);
+        // Once before the deploy, so the house's own files are here.
+        await choose('Sky Foxes');
+        await page.waitForFunction(zoomed, null, { timeout: 15_000 });
+        await page.waitForTimeout(3500);
+        await choose('General');
+        await page.waitForTimeout(3500);
+        site.deploy(3);
+        await look(page);
+        await page.waitForSelector(GIFT, { timeout: 30_000 });
+        await page.waitForTimeout(2300);
+        await choose('Sky Foxes');
+        await page.waitForFunction(zoomed, null, { timeout: 10_000 });
+        await page.locator(GIFT).evaluate((el) => el.click());
+        await page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { timeout: 20_000 });
+        await opened(page);
+        await noBareEdge(page);
+        const [, , width] = await villageStoodStill(page);
+        assert.equal(Math.round(width), DESKTOP.viewport.width);
+        assert.match(await page.locator('#header-class-selector-text').innerText(), /Sky Foxes/, 'the class chosen before is open again');
     });
 
     test('a plain refresh brings the new version, on the phone: the waiting worker moves in without a gift or a reload', async () => {
@@ -133,6 +185,7 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         await opened(page);
         assert.equal(seen.loads, 3);
         await noBareEdge(page);
+        await villageStoodStill(page);
     });
 
     test('another tab takes the update: this one never reloads, keeps working and gets its own gift', async () => {

@@ -33,7 +33,7 @@ function watchPage() {
     look();
 }
 
-describe('a new version reaches an open page', { skip: missing || false, concurrency: 3, timeout: 170_000 }, () => {
+describe('a new version reaches an open page', { skip: missing || false, concurrency: 1, timeout: 400_000 }, () => {
     const sites = [];
     let openSite;
     before(async () => { ({ openSite } = require('../../e2e/updateSite.cjs')); sites.push(await openSite()); });

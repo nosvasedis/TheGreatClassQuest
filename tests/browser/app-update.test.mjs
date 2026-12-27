@@ -128,22 +128,28 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         // Once more from Home, at the very moment it flies into a class's house: the valley must not take up that zoom.
         await page.locator('.nav-button[data-tab="about-tab"]').first().evaluate((el) => el.click());
         const choose = async (name) => {
-            await page.locator('#header-class-selector-btn').click();
-            await page.locator('#header-class-selector-panel').getByText(name).first().click();
+            // Not by the mouse: the clouds bob, and on a slow machine they never stand still long enough for it.
+            await page.locator('#header-class-selector-btn').evaluate((el) => el.click());
+            await page.waitForFunction((words) => {
+                const panel = document.getElementById('header-class-selector-panel');
+                [...panel.querySelectorAll('.csky-tile, .csky-bead')].find((el) => el.textContent.includes(words))?.click();
+                return panel.classList.contains('is-picking');
+            }, name, { timeout: 20_000, polling: 100 });
         };
-        const zoomed = () => [...document.querySelectorAll('.hv .hv-land')].some((el) => el.offsetWidth && new DOMMatrix(getComputedStyle(el).transform).a > 1.2);
+        const flying = (yes) => page.waitForFunction((want) => Boolean(document.querySelector('.hh__world[data-flying]')) === want, yes, { timeout: 20_000, polling: 50 });
         // Once before the deploy, so the house's own files are here.
         await choose('Sky Foxes');
-        await page.waitForFunction(zoomed, null, { timeout: 15_000 });
-        await page.waitForTimeout(3500);
+        await flying(true);
+        await flying(false);
         await choose('General');
-        await page.waitForTimeout(3500);
+        await flying(true);
+        await flying(false);
         site.deploy(3);
         await look(page);
         await page.waitForSelector(GIFT, { timeout: 30_000 });
         await page.waitForTimeout(2300);
         await choose('Sky Foxes');
-        await page.waitForFunction(zoomed, null, { timeout: 10_000 });
+        await flying(true);
         await page.locator(GIFT).evaluate((el) => el.click());
         await page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { timeout: 20_000 });
         await opened(page);

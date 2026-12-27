@@ -118,13 +118,13 @@ async function carryOver() {
   });
 }
 
-/** Puts one file away. False: no use going on (the site has moved on, or there is no more room). */
-async function keepFile(cacheName, url, ready) {
+/** Puts one file away. False: no use going on (the site has moved on, there is no more room, or `signal` says stop). */
+async function keepFile(cacheName, url, ready, signal) {
   let response = ready;
   try {
-    response ||= await fetch(url);
+    response ||= await fetch(url, { signal });
   } catch {
-    return true;
+    return !signal?.aborted;
   }
   if (!response.ok || isHtmlResponse(response)) return false;
   try {
@@ -159,9 +159,13 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// The browser lets the next version in only once this worker has nothing left to do, so what it was fetching for
+// later is dropped the moment the gift is pressed (STEP_ASIDE).
+const keeping = new AbortController();
+
 /** The page is open and quiet: older versions can go, and this one's remaining files come in for a staff device. */
 async function settle({ build, keep }) {
-  if (build !== BUILD_ID) return;
+  if (build !== BUILD_ID || keeping.signal.aborted) return;
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   if (pages.length <= 1) await Promise.all((await olderCaches()).map((key) => caches.delete(key)));
   if (!keep) return;
@@ -171,12 +175,14 @@ async function settle({ build, keep }) {
   const code = (await buildFiles()).filter((file) => /\.(?:js|css)$/.test(file));
   await inTurns(code, 2, async (file) => {
     const url = absolute(file);
-    return await caches.match(url) ? true : keepFile(RUNTIME_CACHE, url);
+    if (keeping.signal.aborted) return false;
+    return await caches.match(url) ? true : keepFile(RUNTIME_CACHE, url, undefined, keeping.signal);
   });
 }
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'STEP_ASIDE') keeping.abort();
   if (event.data?.type === 'SETTLED') event.waitUntil(settle(event.data).catch(() => {}));
 });
 

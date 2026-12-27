@@ -14,7 +14,8 @@ import { leaveUpdateNote } from '../utils/updateArrival.mjs';
 
 const buildId = () => window.__GCQ_BUILD_ID__;
 const UPDATE_POLL_MS = 60 * 1000;
-const TAKEOVER_MAX_MS = 5000;
+const TAKEOVER_MAX_MS = 8000;
+const RELOAD_STUCK_MS = 6000;
 const SAVES_MAX_MS = 15 * 1000;
 const KEEP_AFTER_MS = 25 * 1000;
 
@@ -32,7 +33,10 @@ const within = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() 
 function reloadOnce() {
     if (reloading) return;
     reloading = true;
-    window.location.reload();
+    const reload = () => window.location.reload();
+    reload();
+    // Asked for in the very moment two workers change places, a reload can hang in Chrome. A second one goes through.
+    window.setTimeout(reload, RELOAD_STUCK_MS);
 }
 
 // Star and attendance saves still running (features/awardPending.mjs keeps the count).
@@ -72,6 +76,7 @@ async function letNewWorkerIn() {
     const next = registration.waiting;
     if (!next) return;
     const inCharge = new Promise((resolve) => { navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }); });
+    registration.active?.postMessage({ type: 'STEP_ASIDE' });
     next.postMessage({ type: 'SKIP_WAITING' });
     await within(inCharge, TAKEOVER_MAX_MS);
 }
@@ -222,7 +227,8 @@ export async function recoverFromStaleBuild() {
     try {
         const live = await siteBuild();
         // The same version is still there: the network stumbled, and the feature's own message says so.
-        if (!live || live === buildId()) return;
+        // Or the gift was pressed meanwhile: its own reload is on the way, and the valley on screen is no stuck film.
+        if (!live || live === buildId() || pressed) return;
         if (filmIsRunning()) { retryOpening(); return; }
         if (isFamilyAudience()) { applyUpdateForFamily(); return; }
         showUpdateBadge({ title: 'A new version is ready', onPress: takeUpdate });
@@ -258,6 +264,7 @@ function watchForServiceWorkerUpdates() {
 
 /** Once the app is open and quiet: keep all of this version's files here, and clear away older versions'. */
 function keepThisVersion() {
+    if (pressed) return; // work for the old worker now would hold up the new one
     const saving = Boolean(navigator.connection?.saveData) || /2g|3g/.test(navigator.connection?.effectiveType || '');
     const staff = isShown('app-screen') || isShown('secretary-screen');
     if (!staff && !isShown('parent-screen')) { window.setTimeout(keepThisVersion, KEEP_AFTER_MS); return; }

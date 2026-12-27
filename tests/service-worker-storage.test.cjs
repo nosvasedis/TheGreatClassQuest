@@ -14,7 +14,7 @@ function worker() {
     return new Response(allowed ? 'picture' : 'denied', { status: allowed ? 200 : 403 });
   };
   vm.runInNewContext(source, {
-    URL, Request, Response, Set, Promise, fetch,
+    URL, Request, Response, AbortController, Set, Promise, fetch,
     self: { location: { origin: 'https://app.example' }, addEventListener: (name, fn) => { handlers[name] = fn; } },
     caches: {
       match: async request => saved.get(request.url)?.clone(),

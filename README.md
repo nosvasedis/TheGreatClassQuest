@@ -64,6 +64,8 @@
 - **Live display:** **Projector Mode** turns a classroom PC into a real-time quest dashboard with day/night, weather-aware sky, rotating Director cards, and celebrations.
 - **Quest Remote (Pro):** the teacher's phone becomes a **Wand** for the projector. Scan a rune circle, then flick stars to heroes, hold to crown Today's Hero, slingshot Fortune's Wheel, shake for the Fair Picker, run timers and an **Eyes on me** curtain, press any on-screen button from the phone, and host a Kahoot-style **Showdown Arena** team race (no student devices). The PC runs every action through the app's own buttons, so the usual rules apply.
 
+Support: [repair missing school-year score records for one school](scripts/SCHOOL_YEAR_REPAIR.md).
+
 Teachers in the app can open **The Adventurer's Guide** (information button) for a short classroom explainer.
 
 ---

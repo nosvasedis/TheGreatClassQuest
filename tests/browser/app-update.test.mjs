@@ -71,7 +71,7 @@ describe('a new version reaches an open page', { skip: missing || false, timeout
         return { site, context, open };
     }
     const opened = async (page) => {
-        await page.waitForFunction(() => document.getElementById('loading-screen')?.classList.contains('hidden') && navigator.serviceWorker.controller, null, { timeout: 40_000 });
+        await page.waitForFunction(() => document.getElementById('loading-screen')?.classList.contains('hidden') && navigator.serviceWorker.controller, null, { polling: 150, timeout: 40_000 });
     };
     const look = (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
     const build = (page) => page.evaluate(() => window.__GCQ_BUILD_ID__.slice(-1));
@@ -201,9 +201,9 @@ describe('a new version reaches an open page', { skip: missing || false, timeout
             assert.match(await quiet.page.evaluate(async (name) => (await fetch(name)).headers.get('content-type'), chunk), /javascript/, 'the old version still has its files');
             // A second deployment while the original v1 teacher keeps working. A
             // synthetic focus event alone does not make a background page visible.
+            await busy.page.bringToFront();
             await opened(busy.page);
             site.deploy(3);
-            await busy.page.bringToFront();
             // Wait for a real scheduled check if an earlier focus was coalesced.
             await busy.page.waitForTimeout(5100);
             await look(busy.page);

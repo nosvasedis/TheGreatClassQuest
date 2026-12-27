@@ -1028,6 +1028,7 @@ export function playLoadingExit(loadingScreen, { schoolName = '', dayPart = '', 
 export function reopenLoadingScreen({ fromGate = false } = {}) {
     const loadingScreen = document.getElementById('loading-screen');
     if (!loadingScreen) return;
+    loadingScreen.classList.remove('loading-updating');
     if (isPhoneLoading()) { phoneReopen({ fromGate }); return; }
     clearExitTimers();
     _revealAt = 0;
@@ -1065,13 +1066,19 @@ const RIM_AHEAD_MS = 14;
  * still at the very picture the new version's loading screen begins with (the "gate" cut), so the reload in between
  * goes unseen. Resolves when it covers everything.
  */
-export async function openUpdateScene(from) {
+export async function openUpdateScene(from, signal) {
     const screen = document.getElementById('loading-screen');
     if (!screen) return;
     reopenLoadingScreen({ fromGate: true });
     holdLoadingLand();
     clearTimeout(_trickTimer);
     screen.classList.add('loading-updating');
+    signal?.addEventListener('abort', () => {
+        if (!screen.classList.contains('loading-updating')) return;
+        screen.classList.remove('loading-updating');
+        screen.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+        try { sessionStorage.removeItem('gcq-update-scene'); } catch { /* storage disabled */ }
+    }, { once: true });
     screen.classList.remove('opacity-0');
     const quiet = prefersReducedMotion() || detectLowPowerTier();
     const { x, y } = from;
@@ -1088,11 +1095,11 @@ export async function openUpdateScene(from) {
         document.body.append(rim);
         rim.animate(frames, { duration: VALLEY_OPENS_MS, delay: -RIM_AHEAD_MS, easing: 'cubic-bezier(.5, 0, .3, 1)', fill: 'both' }).finished.then(() => rim.remove(), () => rim.remove());
     }
-    await Promise.all([opening.finished.catch(() => {}), leaveSceneBehind(screen)]);
+    await Promise.all([opening.finished.catch(() => {}), leaveSceneBehind(screen, signal)]);
 }
 
 /** The scene as it stands, for index.html to put up again before the new version has run a line of its own. */
-async function leaveSceneBehind(screen) {
+async function leaveSceneBehind(screen, signal) {
     try {
         const still = screen.cloneNode(true);
         still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-lumi__sprinkle, .ls-weather, .ls-motes, script').forEach((el) => el.remove());
@@ -1109,6 +1116,7 @@ async function leaveSceneBehind(screen) {
             });
         }));
         const { wxLight, wxTone, wxNight } = document.documentElement.dataset;
+        if (signal?.aborted) return;
         window.sessionStorage.setItem('gcq-update-scene', JSON.stringify({
             at: Date.now(),
             head: document.documentElement.style.getPropertyValue('--hv-head'),

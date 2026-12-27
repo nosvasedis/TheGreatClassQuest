@@ -137,15 +137,43 @@ describe('a new version reaches an open page', { skip: missing || false, concurr
         const busy = await open();
         site.deploy(2);
         await look(busy.page);
+        // Delivery and installation are independent. This scenario targets
+        // cross-version cache retention, so explicitly finish installing the worker.
         await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
+        await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
+            null, { polling: 150, timeout: 70_000 });
         await busy.page.waitForTimeout(2300);
         await busy.page.locator(GIFT).click();
-        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { timeout: 20_000 });
+        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { polling: 150, timeout: 30_000 });
         await quiet.page.bringToFront();
         await quiet.page.waitForSelector(GIFT, { timeout: 20_000 });
         assert.equal(quiet.loads, 1, 'a page never reloads by itself under a teacher');
         assert.equal(await build(quiet.page), '1');
         assert.match(await quiet.page.evaluate(async (name) => (await fetch(name)).headers.get('content-type'), chunk), /javascript/, 'the old version still has its files');
+        // A second deployment while the original v1 teacher keeps working. A
+        // synthetic focus event alone does not make a background page visible.
+        await opened(busy.page);
+        site.deploy(3);
+        await busy.page.bringToFront();
+        // Wait for a real scheduled check if an earlier focus was coalesced.
+        await busy.page.waitForTimeout(5100);
+        await look(busy.page);
+        // Delivery and installation are independent. This scenario targets
+        // cross-version cache retention, so explicitly finish installing the worker.
+        await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
+        await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
+            null, { polling: 150, timeout: 70_000 });
+        await busy.page.waitForTimeout(2300);
+        await busy.page.locator(GIFT).click();
+        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { polling: 150, timeout: 30_000 });
+        assert.equal(await build(quiet.page), '1');
+        assert.match(await quiet.page.evaluate(async (file) => (await fetch(file)).headers.get('content-type'), chunk), /javascript/);
+        const missing = await quiet.page.evaluate(async () => {
+            const r = await fetch('./assets/absent-12345678.js');
+            return [r.status, r.headers.get('content-type')];
+        });
+        assert.equal(missing[0], 404);
+        assert.doesNotMatch(missing[1] || '', /html/);
         // A file that is gone after all: still no reload.
         await quiet.page.evaluate(() => { Promise.reject(new TypeError('Failed to fetch dynamically imported module: x')); });
         await quiet.page.waitForTimeout(1500);

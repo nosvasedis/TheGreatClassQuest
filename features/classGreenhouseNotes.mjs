@@ -37,7 +37,7 @@ const FACET_THEME = new Map(FACETS.map((f) => [f.id, f.theme]));
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Bumped whenever the reading changes, so cached AI pages and saved AI readings refresh once. */
-export const READER_VERSION = 4;
+export const READER_VERSION = 5;
 /** The AI reading format saved on notes: { v, h, t: ["id|code|intensity|sentence"], at }. */
 export const AI_READING_VERSION = 1;
 /** A theme read with less confidence than this may be corrected by the AI reading. */

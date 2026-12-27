@@ -139,24 +139,58 @@ self.addEventListener('install', (event) => {
   event.waitUntil(installVersion());
 });
 
-/** Caches of versions before this one, oldest first. (Later ones belong to a worker that is just moving in.) */
-async function olderCaches() {
-  // Others (the travelling map's painted land) are the app's own to look after.
-  const keys = (await caches.keys()).filter((key) => /^gcq-(?:static|runtime|media)-/.test(key));
-  const own = keys.indexOf(STATIC_CACHE);
-  return keys.slice(0, own < 0 ? 0 : own).filter((key) => key !== RUNTIME_CACHE);
+// Pin code by the window that is actually running it, not by the number of
+// deploys since it opened. Worker globals are disposable: keep the evidence in
+// a small separate cache. Only browser-issued WindowClient IDs name a record.
+const CLIENT_BUILDS = 'gcq-window-builds-1';
+const versionOf = (key) => key.replace(/^gcq-[a-z]+-/, '');
+const pinKey = (id) => absolute('./.gcq-window/' + encodeURIComponent(id));
+let cleaning = Promise.resolve();
+function cleanForWindows(source, reportedBuild) {
+  const clean = async () => {
+    const keys = (await caches.keys()).filter((k) => /^gcq-(?:static|runtime|media)-/.test(k));
+    const own = keys.indexOf(STATIC_CACHE);
+    if (own < 0) return; // under quota pressure the current shell may not be here
+    // Date the *build* by its static cache. A lazy runtime cache can be created later.
+    const older = new Set(keys.slice(0, own).map(versionOf));
+    for (const key of keys.slice(own).filter((k) => k.startsWith('gcq-static-'))) older.delete(versionOf(key));
+    const oldKeys = keys.filter((k) => older.has(versionOf(k)));
+    const windows = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .filter((w) => w.url.startsWith(self.registration.scope));
+    const pins = await caches.open(CLIENT_BUILDS);
+    const live = new Set(windows.map((w) => pinKey(w.id)));
+    const needed = new Set([BUILD_ID]);
+    for (const w of windows) {
+      const key = pinKey(w.id);
+      const known = w.id === source?.id && typeof reportedBuild === 'string' && reportedBuild.length > 0 && reportedBuild.length <= 160;
+      let builds;
+      if (known) {
+        builds = [reportedBuild];
+        await pins.put(key, new Response(JSON.stringify(builds)));
+      } else {
+        const saved = await pins.match(key);
+        if (saved) builds = await saved.json();
+        else {
+          // A frozen or pre-handshake page cannot answer. It can only be running
+          // a build already present today; later deploys need not pile up for it.
+          builds = [...new Set(keys.map(versionOf))];
+          await pins.put(key, new Response(JSON.stringify(builds)));
+          w.postMessage({ type: 'WHICH_BUILD' });
+        }
+      }
+      for (const build of builds) needed.add(build);
+    }
+    await Promise.all(oldKeys.filter((k) => !needed.has(versionOf(k))).map((k) => caches.delete(k)));
+    for (const request of await pins.keys()) if (!live.has(request.url)) await pins.delete(request);
+  };
+  // Serialize snapshots and replies within this worker. On any failure, skip
+  // deletion; an offline teacher's files matter more than eager collection.
+  cleaning = cleaning.then(clean).catch(() => {});
+  return cleaning;
 }
 
-const versionOf = (key) => key.replace(/^gcq-[a-z]+-/, '');
-
 self.addEventListener('activate', (event) => {
-  // Pages of the last version may still be open in other tabs: it stays until they have gone (SETTLED). The last one
-  // in charge has a runtime cache; one that only ever waited, and was overtaken by this one, has none.
-  event.waitUntil(olderCaches().then((keys) => {
-    const last = versionOf(keys.filter((key) => key.startsWith('gcq-runtime-')).pop() || '');
-    return Promise.all(keys.filter((key) => versionOf(key) !== last || key.startsWith('gcq-media-')).map((key) => caches.delete(key)));
-  }));
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(self.clients.claim().then(() => cleanForWindows()));
 });
 
 // The browser lets the next version in only once this worker has nothing left to do, so what it was fetching for
@@ -166,8 +200,6 @@ const keeping = new AbortController();
 /** The page is open and quiet: older versions can go, and this one's remaining files come in for a staff device. */
 async function settle({ build, keep }) {
   if (build !== BUILD_ID || keeping.signal.aborted) return;
-  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  if (pages.length <= 1) await Promise.all((await olderCaches()).map((key) => caches.delete(key)));
   if (!keep) return;
   // Incognito windows get very little room: leave it to the portraits.
   const { quota = 0, usage = 0 } = await self.navigator?.storage?.estimate?.().catch(() => ({})) || {};
@@ -183,7 +215,10 @@ async function settle({ build, keep }) {
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
   if (event.data?.type === 'STEP_ASIDE') keeping.abort();
-  if (event.data?.type === 'SETTLED') event.waitUntil(settle(event.data).catch(() => {}));
+  if (event.data?.type === 'PAGE_BUILD' || event.data?.type === 'SETTLED') {
+    event.waitUntil(cleanForWindows(event.source, event.data.build));
+    if (event.data.type === 'SETTLED') event.waitUntil(settle(event.data).catch(() => {}));
+  }
 });
 
 /** This version's own copy first: the last version's may still lie beside it. */
@@ -213,7 +248,8 @@ async function cacheFirst(event, request) {
   const cached = await caches.match(request).catch(() => undefined);
   if (cached && !isHtmlResponse(cached)) return cached;
   const response = await fetch(request);
-  if (response.ok && !isHtmlResponse(response)) {
+  if (isHtmlResponse(response)) return new Response(null, { status: 404, statusText: 'Build asset unavailable' });
+  if (response.ok) {
     event.waitUntil(putSafely(RUNTIME_CACHE, request, response.clone()));
   }
   return response;

@@ -23,14 +23,14 @@ import '../../styles/chronicle.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { db, doc, getDoc, setDoc } from '../../firebase.js';
-import { dataPath } from '../../utils/tenant.mjs';
+import { dataPath, getSchoolId } from '../../utils/tenant.mjs';
 import { callGeminiApi } from '../../api.js';
 import { getQuestLeagueDefinition } from '../../constants.js';
 import { getClassAssessmentUsage, getNormalizedPercentForScore } from '../../features/assessmentConfig.js';
 import { TRIAL_TYPE_GUIDE, normalizeTrialType } from '../../features/trialTypesCore.mjs';
 import { buildFolio, oracleMarkdown } from '../../features/scholarFolioCore.mjs';
 import { esc } from '../../features/scholarScrollCore.mjs';
-import { themeAction } from '../../features/classGreenhouseNotes.mjs';
+import { readNote, themeAction } from '../../features/classGreenhouseNotes.mjs';
 import { tr, labelOf, inSentence, adviceLanguage, adviceLocale, answerLanguageLine } from '../../features/adviceLanguage.mjs';
 import { guidanceFor, GUIDANCE_PARTS } from '../../features/chroniclePedagogy.mjs';
 import { facetText } from '../../features/chronicleFacets.mjs';
@@ -149,6 +149,7 @@ function collectNumbers(student, classmates) {
         });
         const recentNotes = logs
             .filter((l) => String(l.note || '').trim() && VIRTUE_IDS.includes(l.reason))
+            .filter((l) => !readNote({ text: l.note }).unsafe)
             .sort((a, b) => (utils.parseFlexibleDate(b.date)?.getTime() || 0) - (utils.parseFlexibleDate(a.date)?.getTime() || 0))
             .slice(0, 5)
             .map((l) => `${l.reason}: ${String(l.note).trim().slice(0, 90)}`);
@@ -157,14 +158,19 @@ function collectNumbers(student, classmates) {
     return numbers;
 }
 
-let oathsPromise = null;
+const oracleScope = () => JSON.stringify([state.get('currentUserId'), state.get('currentUserRole'), getSchoolId()]);
+const assertScope = (scope) => { if (scope !== oracleScope()) throw new Error('Oracle session changed'); };
+let oathsRequest = null;
 async function oathsFor(studentId) {
     if (!canUseFeature('heroCampfire')) return [];
+    const scope = oracleScope();
     try {
         let all = state.get('allEmberOaths');
         if (!Array.isArray(all) || !all.length) {
-            oathsPromise = oathsPromise || import('../../db/actions/emberOaths.js').then((m) => m.loadEmberOaths());
-            all = await oathsPromise;
+            if (oathsRequest?.scope !== scope) oathsRequest = { scope, data: import('../../db/actions/emberOaths.js').then((m) => m.loadEmberOaths()) };
+            const request = oathsRequest;
+            try { all = await request.data; } finally { if (request === oathsRequest) oathsRequest = null; }
+            assertScope(scope);
         }
         return (all || []).filter((o) => o.studentId === studentId);
     } catch {
@@ -458,7 +464,7 @@ function failed(text) {
         </div>`;
 }
 
-async function writeCounsel(model, counsel) {
+async function writeCounsel(model, counsel, scope) {
     const brief = oracleBrief(model.reading, {
         audience: counsel.audience || 'teacher',
         league: model.league,
@@ -467,7 +473,8 @@ async function writeCounsel(model, counsel) {
         oaths: model.oaths
     });
     // Teacher counsels also see the child's place in the class plan; the parent summary never does.
-    const classLines = counsel.audience === 'parent' ? '' : await classBriefFor(model.student.id);
+    const classLines = counsel.audience === 'parent' || model.reading.unsafe.length ? '' : await classBriefFor(model.student.id);
+    assertScope(scope);
     const system = counsel.audience === 'parent' ? ORACLE_PARENT_PROMPT : `${ORACLE_SYSTEM_PROMPT}\n\n${TRIAL_TYPE_GUIDE}`;
     const content = String(await callGeminiApi(
         system,
@@ -481,16 +488,20 @@ async function writeCounsel(model, counsel) {
 /** Opens a counsel: the stored page when there is one, otherwise a new one (shared by every computer). */
 async function getCounselPage(studentId, counselId, { fresh = false } = {}) {
     const counsel = getCounsel(counselId);
+    const scope = oracleScope();
     const model = buildModel(studentId, await oathsFor(studentId));
+    assertScope(scope);
     if (!counsel || !model) throw new Error('This hero could not be found.');
     view.model = model;
     const ref = counselRef(studentId, counselId);
     if (!fresh) {
         const snap = await getDoc(ref).catch(() => null);
+        assertScope(scope);
         const data = snap?.exists?.() ? snap.data() : null;
-        if (data?.content) return { content: data.content, createdAt: data.createdAt, noteCount: data.noteCount, stale: data.fingerprint !== model.fingerprint, counsel, model };
+        if (data?.content && (!model.reading.unsafe.length || data.fingerprint === model.fingerprint)) return { content: data.content, createdAt: data.createdAt, noteCount: data.noteCount, stale: data.fingerprint !== model.fingerprint, counsel, model };
     }
-    const content = await writeCounsel(model, counsel);
+    const content = await writeCounsel(model, counsel, scope);
+    assertScope(scope);
     const createdAt = Date.now();
     await setDoc(ref, {
         type: 'hero_oracle', studentId, counsel: counselId, content, fingerprint: model.fingerprint, createdAt,
@@ -563,19 +574,24 @@ export async function askOracleQuestion(studentId, question) {
     if (!q) return;
     if (!requireEliteAI({ feature: 'The Oracle' })) return;
     if (view.busy) return;
+    if (readNote({ text: q }).unsafe) { failed(safeguardText().lead); return; }
+    const scope = oracleScope();
     view.busy = true;
     markChosen(null);
     thinking(tr('The Oracle is thinking about your question…', 'Το Oracle σκέφτεται την ερώτησή σου…'));
     try {
         const model = buildModel(studentId, await oathsFor(studentId));
+        assertScope(scope);
         if (!model) throw new Error('missing student');
         const brief = oracleBrief(model.reading, { league: model.league, ageGroup: model.ageGroup, heroClass: model.heroClass, oaths: model.oaths });
-        const classLines = await classBriefFor(studentId);
+        const classLines = model.reading.unsafe.length ? '' : await classBriefFor(studentId);
+        assertScope(scope);
         const text = String(await callGeminiApi(
             `${ORACLE_SYSTEM_PROMPT}\n\n${TRIAL_TYPE_GUIDE}`,
             `Here is ${model.first}'s record.\n\n${brief}${classLines ? `\n\n${classLines}` : ''}\n\n---\n${questionTask(model.first, q)}${answerLanguageLine()}`,
             { maxTokens: 800, timeoutMs: 45000 }
         ) || '').trim();
+        assertScope(scope);
         const list = view.answers.get(studentId) || [];
         list.unshift({ question: q, text: text || tr('The Oracle had nothing to say. Try asking another way.', 'Το Oracle δεν είχε κάτι να πει. Ρώτα το αλλιώς.') });
         view.answers.set(studentId, list.slice(0, 6));

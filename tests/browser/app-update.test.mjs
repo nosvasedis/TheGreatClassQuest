@@ -49,15 +49,19 @@ function watchPage() {
 }
 
 describe('a new version reaches an open page', { skip: missing || false, timeout: 300_000 }, () => {
-    const sites = [];
-    let openSite;
-    before(async () => { ({ openSite } = require('../../e2e/updateSite.cjs')); sites.push(await openSite()); });
-    after(async () => { for (const site of sites) await site.close(); });
+    let sharedSite;
+    before(async () => {
+        const { openSite } = require('../../e2e/updateSite.cjs');
+        sharedSite = await openSite();
+    });
+    after(() => sharedSite?.close());
 
     /** A visitor with the app open and its worker in charge, on a site of their own (they deploy at different moments). */
-    async function visit(options) {
-        const site = await sites[0].another();
-        sites.unshift(site);
+    async function visit(t, options) {
+        const site = await sharedSite.another();
+        // Otherwise previous visitors keep animating until the whole suite ends, stealing
+        // compositor frames from the next foreground tab (particularly on software-rendered CI).
+        t.after(() => site.close());
         const context = await site.visitor(options);
         await context.addInitScript(watchPage);
         const open = async () => {
@@ -99,9 +103,9 @@ describe('a new version reaches an open page', { skip: missing || false, timeout
         return places.at(-1);
     };
 
-    describe('three visitors side by side', { concurrency: 3 }, () => {
-        test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async () => {
-            const { site, open } = await visit(DESKTOP);
+    describe('two visitors side by side', { concurrency: 2 }, () => {
+        test('the gift is pressed once, on the computer: one reload, the same tab, no bare edge, no gift left', async (t) => {
+            const { site, open } = await visit(t, DESKTOP);
             const seen = await open();
             const { page } = seen;
             await noBareEdge(page);
@@ -128,8 +132,8 @@ describe('a new version reaches an open page', { skip: missing || false, timeout
             assert.equal(await page.evaluate(() => sessionStorage.getItem('gcq-update-arrival')), null);
         });
 
-        test('a plain refresh brings the new version, on the phone: the waiting worker moves in without a gift or a reload', async () => {
-            const { site, open } = await visit(PHONE);
+        test('a plain refresh brings the new version, on the phone: the waiting worker moves in without a gift or a reload', async (t) => {
+            const { site, open } = await visit(t, PHONE);
             const seen = await open();
             const { page } = seen;
             await noBareEdge(page);
@@ -163,76 +167,85 @@ describe('a new version reaches an open page', { skip: missing || false, timeout
             await villageStoodStill(page);
         });
 
-        test('another tab takes the update: this one never reloads, keeps working and gets its own gift', async () => {
-            // Calm motion: this is about files that outlive two deploys. Without a graphics card (GitHub's machines) the full
-            // scenery on several tabs froze the browser's software drawing. The first test above keeps the full motion.
-            const { site, open } = await visit({ ...DESKTOP, reducedMotion: 'reduce' });
-            const quiet = await open();
-            // Its version's files come in once it is quiet; what it needs later is then here although the site has moved on.
-            await quiet.page.evaluate(async () => {
-                const { active } = await navigator.serviceWorker.getRegistration();
-                active.postMessage({ type: 'SETTLED', build: window.__GCQ_BUILD_ID__, keep: true });
-            });
-            const chunk = await quiet.page.evaluate(async () => {
-                const { files } = await (await fetch('./build-files.json')).json();
-                const name = files.find((file) => /\/pdf\.min-.*\.js$/.test(file));
-                for (let i = 0; i < 80; i += 1) {
-                    if (await caches.match(new URL(name, location.href).href)) return name;
-                    await new Promise((resolve) => { setTimeout(resolve, 500); });
-                }
-                return 'never kept';
-            });
-            const busy = await open();
-            site.deploy(2);
-            await look(busy.page);
-            // Delivery and installation are independent. This scenario targets
-            // cross-version cache retention, so explicitly finish installing the worker.
-            await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
-            await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
-                null, { polling: 150, timeout: 70_000 });
-            await busy.page.waitForTimeout(2300);
-            await letWorkerSleep(busy.page);
-            await busy.page.locator(GIFT).click();
-            await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { polling: 150, timeout: 30_000 });
-            await quiet.page.bringToFront();
-            await quiet.page.waitForSelector(GIFT, { timeout: 20_000 });
-            assert.equal(quiet.loads, 1, 'a page never reloads by itself under a teacher');
-            assert.equal(await build(quiet.page), '1');
-            assert.match(await quiet.page.evaluate(async (name) => (await fetch(name)).headers.get('content-type'), chunk), /javascript/, 'the old version still has its files');
-            // A second deployment while the original v1 teacher keeps working. A
-            // synthetic focus event alone does not make a background page visible.
-            await busy.page.bringToFront();
-            await opened(busy.page);
-            site.deploy(3);
-            // Wait for a real scheduled check if an earlier focus was coalesced.
-            await busy.page.waitForTimeout(5100);
-            await look(busy.page);
-            // Delivery and installation are independent. This scenario targets
-            // cross-version cache retention, so explicitly finish installing the worker.
-            await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
-            await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
-                null, { polling: 150, timeout: 70_000 });
-            await busy.page.waitForTimeout(2300);
-            await busy.page.locator(GIFT).click();
-            await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { polling: 150, timeout: 30_000 });
-            assert.equal(await build(quiet.page), '1');
-            assert.match(await quiet.page.evaluate(async (file) => (await fetch(file)).headers.get('content-type'), chunk), /javascript/);
-            const missing = await quiet.page.evaluate(async () => {
-                const r = await fetch('./assets/absent-12345678.js');
-                return [r.status, r.headers.get('content-type')];
-            });
-            assert.equal(missing[0], 404);
-            assert.doesNotMatch(missing[1] || '', /html/);
-            // A file that is gone after all: still no reload.
-            await quiet.page.evaluate(() => { Promise.reject(new TypeError('Failed to fetch dynamically imported module: x')); });
-            await quiet.page.waitForTimeout(1500);
-            assert.equal(quiet.loads, 1);
+    });
+
+    // Keep the two-tab retention scenario separate from the animated visitors above. It
+    // needs both genuine tabs, but not unrelated browsers competing for compositor frames.
+    test('another tab takes the update: this one never reloads, keeps working and gets its own gift', async (t) => {
+        // Calm motion: this is about files that outlive two deploys. Without a graphics card (GitHub's machines) the full
+        // scenery on several tabs froze the browser's software drawing. The first test above keeps the full motion.
+        const { site, open } = await visit(t, { ...DESKTOP, reducedMotion: 'reduce' });
+        const bringForward = async (page) => {
+            await page.bringToFront();
+            await page.waitForFunction(() => document.visibilityState === 'visible' && document.hasFocus(), null, { polling: 150 });
+        };
+        const quiet = await open();
+        // Its version's files come in once it is quiet; what it needs later is then here although the site has moved on.
+        await quiet.page.evaluate(async () => {
+            const { active } = await navigator.serviceWorker.getRegistration();
+            active.postMessage({ type: 'SETTLED', build: window.__GCQ_BUILD_ID__, keep: true });
         });
+        const chunk = await quiet.page.evaluate(async () => {
+            const { files } = await (await fetch('./build-files.json')).json();
+            const name = files.find((file) => /\/pdf\.min-.*\.js$/.test(file));
+            for (let i = 0; i < 80; i += 1) {
+                if (await caches.match(new URL(name, location.href).href)) return name;
+                await new Promise((resolve) => { setTimeout(resolve, 500); });
+            }
+            return 'never kept';
+        });
+        const busy = await open();
+        site.deploy(2);
+        await look(busy.page);
+        // Delivery and installation are independent. This scenario targets
+        // cross-version cache retention, so explicitly finish installing the worker.
+        await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
+        await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
+            null, { polling: 150, timeout: 70_000 });
+        await busy.page.waitForTimeout(2300);
+        await letWorkerSleep(busy.page);
+        await bringForward(busy.page);
+        await busy.page.locator(GIFT).click();
+        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('2'), null, { polling: 150, timeout: 30_000 });
+        await bringForward(quiet.page);
+        await quiet.page.waitForSelector(GIFT, { timeout: 20_000 });
+        assert.equal(quiet.loads, 1, 'a page never reloads by itself under a teacher');
+        assert.equal(await build(quiet.page), '1');
+        assert.match(await quiet.page.evaluate(async (name) => (await fetch(name)).headers.get('content-type'), chunk), /javascript/, 'the old version still has its files');
+        // A second deployment while the original v1 teacher keeps working. A
+        // synthetic focus event alone does not make a background page visible.
+        await bringForward(busy.page);
+        await opened(busy.page);
+        site.deploy(3);
+        // Wait for a real scheduled check if an earlier focus was coalesced.
+        await busy.page.waitForTimeout(5100);
+        await look(busy.page);
+        // Delivery and installation are independent. This scenario targets
+        // cross-version cache retention, so explicitly finish installing the worker.
+        await busy.page.waitForSelector(GIFT, { timeout: 40_000 });
+        await busy.page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting),
+            null, { polling: 150, timeout: 70_000 });
+        await busy.page.waitForTimeout(2300);
+        await bringForward(busy.page);
+        await busy.page.locator(GIFT).click();
+        await busy.page.waitForFunction(() => window.__GCQ_BUILD_ID__?.endsWith('3'), null, { polling: 150, timeout: 30_000 });
+        assert.equal(await build(quiet.page), '1');
+        assert.match(await quiet.page.evaluate(async (file) => (await fetch(file)).headers.get('content-type'), chunk), /javascript/);
+        const missing = await quiet.page.evaluate(async () => {
+            const r = await fetch('./assets/absent-12345678.js');
+            return [r.status, r.headers.get('content-type')];
+        });
+        assert.equal(missing[0], 404);
+        assert.doesNotMatch(missing[1] || '', /html/);
+        // A file that is gone after all: still no reload.
+        await quiet.page.evaluate(() => { Promise.reject(new TypeError('Failed to fetch dynamically imported module: x')); });
+        await quiet.page.waitForTimeout(1500);
+        assert.equal(quiet.loads, 1);
     });
 
     // Alone, after the others: the flight draws the whole village, and machines without a graphics card have no room for more.
-    test("the gift is pressed as Home flies into a class's house: the valley does not take up that zoom", async () => {
-        const { site, open } = await visit(DESKTOP);
+    test("the gift is pressed as Home flies into a class's house: the valley does not take up that zoom", async (t) => {
+        const { site, open } = await visit(t, DESKTOP);
         const { page } = await open();
         const choose = async (name) => {
             // Not by the mouse: the clouds bob, and on a slow machine they never stand still long enough for it.

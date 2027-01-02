@@ -1,10 +1,7 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./appTest.cjs');
 const axe = require('axe-core');
 const fs = require('node:fs');
 const path = require('node:path');
-const { routeForecast } = require('./forecast.cjs');
-
-test.beforeEach(routeForecast);
 
 const screenshotDir = path.resolve(__dirname, '..', 'artifacts', 'screenshots');
 
@@ -15,21 +12,24 @@ test.beforeAll(() => {
 test('authentication shell is fast, clean, accessible, and signup remains available', async ({ page }, testInfo) => {
   const consoleErrors = [];
   const warnings = [];
-  const requests = [];
+  const code = [];
+  const pictures = [];
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
     if (message.type() === 'warning') warnings.push(message.text());
   });
-  page.on('request', (request) => requests.push(request.url()));
-  await page.route(/cloudfunctions\.net\/getSecretaryBootstrapStatus$/, async (route) => {
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { state: 'active', requiresToken: false } }) });
+  page.on('request', (request) => {
+    if (!request.url().startsWith('http://127.0.0.1')) return;
+    (['script', 'stylesheet'].includes(request.resourceType()) ? code : pictures).push(request.url());
   });
 
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.locator('#auth-screen')).toBeVisible();
   await expect(page.locator('#login-form')).toBeVisible();
   await expect(page.locator('#signup-form')).toBeHidden();
-  expect(requests.length, requests.join('\n')).toBeLessThanOrEqual(40);
+  // Counted apart, because the pictures change with the hour, the season and the weather and the code does not.
+  expect(code.length, code.join('\n')).toBeLessThanOrEqual(26);
+  expect(pictures.length, pictures.join('\n')).toBeLessThanOrEqual(16);
   expect(consoleErrors).toEqual([]);
   expect(warnings.filter((text) => /tailwind.*cdn|production.*tailwind/i.test(text))).toEqual([]);
 

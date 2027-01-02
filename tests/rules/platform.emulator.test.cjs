@@ -1,5 +1,5 @@
 // Runs the real operator / join-code handlers (functions/platform.js) against the Firestore
-// emulator with the Admin SDK. Run: npm run test:platform
+// emulator with the Admin SDK. Run: npm run test:emulator
 const { test, before, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const { createPlatformHandlers } = require(path.join(FUNCTIONS, 'platform.js'));
 const { runInSchool } = require(path.join(FUNCTIONS, 'tenant.js'));
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
-const platformTest = emulated ? test : () => {};
+const platformTest = emulated ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 const ROOT = 'artifacts/great-class-quest/public/data';
 
 class HttpsError extends Error {
@@ -22,7 +22,7 @@ let db;
 let handlers;
 
 if (emulated) before(() => {
-  initializeApp({ projectId: 'demo-gcq' });
+  initializeApp({ projectId: 'demo-gcq-platform' });
   db = getFirestore();
   // The real handlers, with simple stand-ins for the caller checks that live in index.js.
   handlers = createPlatformHandlers({
@@ -44,7 +44,7 @@ if (emulated) before(() => {
 });
 
 if (emulated) beforeEach(async () => {
-  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/demo-gcq/databases/(default)/documents`, { method: 'DELETE' });
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/demo-gcq-platform/databases/(default)/documents`, { method: 'DELETE' });
   await Promise.all([
     db.doc('user_profiles/office').set({ role: 'secretary', status: 'active' }),
     db.doc('user_profiles/teacher').set({ role: 'teacher', status: 'active' }),

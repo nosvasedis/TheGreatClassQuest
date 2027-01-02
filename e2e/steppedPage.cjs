@@ -7,8 +7,9 @@ const FLAGS = ['--enable-begin-frame-control', '--run-all-compositor-stages-befo
   '--disable-threaded-animation', '--disable-threaded-scrolling', '--disable-checker-imaging', '--disable-image-animation-resync'];
 
 async function openSteppedPage({ width, height, init }) {
+  // The school's own time zone: the sky is drawn for Athens, and on a computer set to UTC its sun would be down by 17:20.
   const browser = await chromium.launch({ args: FLAGS });
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, timezoneId: 'Europe/Athens' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error.message)));
   // Fonts come from the web: without them the measured widths only differ a little.

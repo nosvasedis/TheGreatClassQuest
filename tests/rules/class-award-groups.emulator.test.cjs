@@ -13,13 +13,13 @@ const DATA = 'artifacts/great-class-quest/public/data';
 const YEAR = '2026-2027';
 const CLASS_SIZE = 14;
 const ids = Array.from({ length: CLASS_SIZE }, (_, i) => `hero-${i + 1}`);
-const rulesTest = process.env.FIRESTORE_EMULATOR_HOST ? test : () => {};
+const rulesTest = process.env.FIRESTORE_EMULATOR_HOST ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 let env;
 setLogLevel('silent');
 
 if (process.env.FIRESTORE_EMULATOR_HOST) before(async () => {
   env = await initializeTestEnvironment({
-    projectId: 'demo-gcq',
+    projectId: 'demo-gcq-awards',
     firestore: { rules: fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8') },
   });
 });

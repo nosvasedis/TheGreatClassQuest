@@ -1,10 +1,8 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./appTest.cjs');
 
 const QUEST_URL = /url\("data:image\/webp;base64,[^)]*gcq-quest-cursor/;
 
 async function openLogin(page) {
-  await page.route(/cloudfunctions\.net\/getSecretaryBootstrapStatus$/, route =>
-    route.fulfill({ json: { data: { state: 'active', requiresToken: false } } }));
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.locator('#login-form')).toBeVisible();
 }
@@ -25,12 +23,10 @@ test.beforeEach(async ({ page }, testInfo) => {
   await openLogin(page);
   await addSurface(page);
   // The in-betweens and rarer forms arrive once the page has settled; a touch screen fetches none.
-  if (testInfo.project.name === 'mobile') return;
-  await page.waitForFunction(() => document.getElementById('gcq-quest-cursor-more')?.sheet?.cssRules.length > 0);
+  if (testInfo.project.name !== 'mobile') await page.waitForFunction(() => document.getElementById('gcq-quest-cursor-more')?.sheet?.cssRules.length > 0);
 });
 
-test('cursor art is always a real native cursor, never a DOM image chasing the mouse', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Native cursor states require a mouse');
+test('cursor art is always a real native cursor, never a DOM image chasing the mouse', { tag: '@mouse' }, async ({ page }) => {
   const surface = page.locator('#cursor-test-surface');
   await surface.evaluate(button => {
     const area = document.createElement('div');
@@ -54,8 +50,7 @@ test('cursor art is always a real native cursor, never a DOM image chasing the m
   await expect(surface).toHaveCSS('cursor', 'ew-resize');
 });
 
-test('the hourglass turns smoothly while the mouse rests or moves, without restarting', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Native cursor animation requires a mouse');
+test('the hourglass turns smoothly while the mouse rests or moves, without restarting', { tag: '@mouse' }, async ({ page }) => {
   await page.locator('#cursor-test-surface').evaluate(element => { element.style.cursor = 'wait'; });
   await page.mouse.move(420, 320);
   await expect(page.locator('#cursor-test-surface')).toHaveAttribute('data-gcq-cursor', 'wait');
@@ -81,15 +76,22 @@ test('the hourglass turns smoothly while the mouse rests or moves, without resta
   const backwards = order.filter((value, i) => i > 0 && value < order[i - 1]);
   expect(backwards.length).toBeLessThanOrEqual(2);
 
-  // Movement does not reset the animation to its first frame.
-  const before = Number((await page.locator('#cursor-test-surface').getAttribute('data-gcq-frame')).split('.')[1]);
-  for (let i = 0; i < 10; i++) await page.mouse.move(420 + i * 6, 320 + i * 2);
-  const after = Number((await page.locator('#cursor-test-surface').getAttribute('data-gcq-frame')).split('.')[1]);
-  if (before > 2 && before < 10) expect(after).not.toBe(0);
+  // Movement does not reset the animation: the first frame only ever follows the last ones. Judged between neighbouring
+  // pictures on the screen, since ten slow moves on a busy computer may take the hourglass all the way round.
+  await page.evaluate(() => {
+    const surface = document.getElementById('cursor-test-surface');
+    window.hourglass = [];
+    const look = (at) => { window.hourglass.push([at, Number(surface.dataset.gcqFrame.split('.')[1])]); window.hourglassWatch = requestAnimationFrame(look); };
+    window.hourglassWatch = requestAnimationFrame(look);
+  });
+  for (let i = 0; i < 30; i++) await page.mouse.move(420 + i * 6, 320 + i * 2);
+  const turning = await page.evaluate(() => { cancelAnimationFrame(window.hourglassWatch); return window.hourglass; });
+  const last = Math.max(...order);
+  const restarts = turning.filter(([at, frame], i) => i > 0 && at - turning[i - 1][0] < 70 && frame < turning[i - 1][1] && turning[i - 1][1] < last - 2);
+  expect(restarts).toEqual([]);
 });
 
-test('the loading screen shows the hourglass and hands over without a gap', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Native cursor animation requires a mouse');
+test('the loading screen shows the hourglass and hands over without a gap', { tag: '@mouse' }, async ({ page }) => {
   await page.evaluate(() => document.getElementById('cursor-test-surface').remove());
   // The real loading screen must have finished its own farewell, or it hides itself again mid-test.
   await expect(page.locator('#loading-screen')).toHaveClass(/(^|\s)hidden(\s|$)/);
@@ -121,8 +123,7 @@ test('the loading screen shows the hourglass and hands over without a gap', asyn
   await expect(page.locator('[data-gcq-cursor="wait"]')).toHaveCount(0);
 });
 
-test('one form melts into the next and presses respond instantly', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Mouse cursor poses require a mouse');
+test('one form melts into the next and presses respond instantly', { tag: '@mouse' }, async ({ page }) => {
   const surface = page.locator('#cursor-test-surface');
   await page.mouse.move(420, 320);
   await expect(surface).toHaveAttribute('data-gcq-cursor', 'pointer');
@@ -160,8 +161,7 @@ test('one form melts into the next and presses respond instantly', async ({ page
   await expect(surface).not.toHaveAttribute('data-gcq-frame');
 });
 
-test('at the edge of the window the browser is offered pictures that fit there', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Window edges matter to a mouse');
+test('at the edge of the window the browser is offered pictures that fit there', { tag: '@mouse' }, async ({ page }) => {
   const surface = page.locator('#cursor-test-surface');
   const pictures = () => surface.evaluate(element => getComputedStyle(element).cursor.match(/gcq-quest-cursor/g)?.length || 0);
   await page.mouse.move(420, 320);
@@ -178,8 +178,7 @@ test('at the edge of the window the browser is offered pictures that fit there',
   await expect(surface).not.toHaveAttribute('data-gcq-edge');
 });
 
-test('leaving a button, or a window opening under the mouse, never shows another form first', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Changes of form need a mouse');
+test('leaving a button, or a window opening under the mouse, never shows another form first', { tag: '@mouse' }, async ({ page }) => {
   await page.evaluate(() => {
     document.getElementById('cursor-test-surface').remove();
     const field = document.createElement('div');
@@ -217,8 +216,7 @@ test('leaving a button, or a window opening under the mouse, never shows another
   expect(await now(page.locator('#cursor-sheet'))).toBeGreaterThan(0);
 });
 
-test('a pane sliding over its own button on the way in does not change the cursor of a resting mouse', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Changes of form need a mouse');
+test('a pane sliding over its own button on the way in does not change the cursor of a resting mouse', { tag: '@mouse' }, async ({ page }) => {
   await page.evaluate(() => {
     document.getElementById('cursor-test-surface').remove();
     const field = document.createElement('div');
@@ -248,8 +246,7 @@ test('a pane sliding over its own button on the way in does not change the curso
   await expect(button).toHaveAttribute('data-gcq-cursor', 'pointer');
 });
 
-test('busy controls, reduced motion, contrast and preference keep usable cursors', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Native cursor preferences require a mouse');
+test('busy controls, reduced motion, contrast and preference keep usable cursors', { tag: '@mouse' }, async ({ page }) => {
   const surface = page.locator('#cursor-test-surface');
   await page.mouse.move(420, 320);
   await surface.evaluate(element => { element.disabled = true; });
@@ -281,8 +278,7 @@ test('busy controls, reduced motion, contrast and preference keep usable cursors
   await expect(surface).not.toHaveCSS('cursor', QUEST_URL);
 });
 
-test('touch input never applies Quest cursors', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'Touch behavior is checked in the mobile project');
+test('touch input never applies Quest cursors', { tag: '@touch' }, async ({ page }) => {
   const surface = page.locator('#cursor-test-surface');
   await surface.evaluate(element => { element.setAttribute('aria-busy', 'true'); });
   await surface.tap();
@@ -290,8 +286,7 @@ test('touch input never applies Quest cursors', async ({ page }, testInfo) => {
   await expect(surface).not.toHaveAttribute('data-gcq-cursor');
 });
 
-test('steady pointer movement never queries styles', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Native pointer movement requires a mouse');
+test('steady pointer movement never queries styles', { tag: '@mouse' }, async ({ page }) => {
   await page.mouse.move(100, 100);
   for (const state of ['default', 'wait']) {
     await page.locator('#cursor-test-surface').evaluate((element, cursor) => { element.style.cursor = cursor; }, state);
@@ -313,8 +308,7 @@ test('steady pointer movement never queries styles', async ({ page }, testInfo) 
   }
 });
 
-test('sweeping over many buttons stays calm: no in-betweens, no lasting timers', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Sweeping needs a mouse');
+test('sweeping over many buttons stays calm: no in-betweens, no lasting timers', { tag: '@mouse' }, async ({ page }) => {
   await page.evaluate(() => {
     const field = document.createElement('div');
     field.style.cssText = 'position:fixed;inset:0;z-index:2000000001;display:flex;gap:10px;background:#fff';
@@ -332,8 +326,7 @@ test('sweeping over many buttons stays calm: no in-betweens, no lasting timers',
   expect(await page.evaluate(() => window.cursorFrames.length)).toBeLessThanOrEqual(12);
 });
 
-test('native images match regular and high-DPI displays', async ({ page, browser }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile', 'Mouse artwork is checked at desktop DPI scales');
+test('native images match regular and high-DPI displays', { tag: '@mouse' }, async ({ page, browser }) => {
   const check = async (candidate, expectedDpr) => {
     await candidate.locator('#cursor-test-surface').evaluate(element => { element.style.cursor = 'wait'; });
     await candidate.mouse.move(420.25, 320.75);

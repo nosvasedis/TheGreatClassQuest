@@ -1,16 +1,14 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { FAMILIAR_SOUND_NAMES, FORMS, MOMENT, MOODS, SPECIES, SPECIES_SOUNDS, callSound, denSounds, isFamiliarSound, momentSounds } from '../utils/familiarSound/cues.mjs';
-import { familiarScore, renderFamiliarSound } from '../utils/familiarSound/scores.mjs';
-import { INSTRUMENTS } from '../utils/awardSound/synth.mjs';
-import { THROATS } from '../utils/familiarSound/throat.mjs';
 import { FAMILIAR_FORMS } from '../features/familiarForge.mjs';
+import { INSTRUMENTS } from '../utils/awardSound/synth.mjs';
+import { callSound, denSounds, FAMILIAR_SOUND_NAMES, FORMS, isFamiliarSound, MOMENT, momentSounds, MOODS, SPECIES, SPECIES_SOUNDS } from '../utils/familiarSound/cues.mjs';
+import { familiarScore, renderFamiliarSound } from '../utils/familiarSound/scores.mjs';
+import { THROATS } from '../utils/familiarSound/throat.mjs';
 
 const RATE = 11000; // plenty for measuring, a quarter of the work
 const cache = new Map();
 const rendered = (name) => cache.get(name) || cache.set(name, renderFamiliarSound(name, RATE)).get(name);
-const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 /** The loudest tenth of a second, in decibels. */
 function loudness({ left, right }) {
@@ -92,7 +90,3 @@ test('the build-up strikes exactly when the picture flashes', () => {
     assert.ok(MOMENT.morph < MOMENT.flash && MOMENT.flash < MOMENT.reveal);
 });
 
-test('the page only loads names; voices and music stay in the worker', () => {
-    assert.doesNotMatch(read('utils/familiarSound/player.js'), /^import .*(scores|voices|throat|synth)\.mjs/m);
-    assert.doesNotMatch(read('utils/familiarSound/cues.mjs'), /^import /m);
-});

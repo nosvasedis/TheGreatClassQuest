@@ -9,5 +9,9 @@
   "functions": {
     "source": "functions",
     "predeploy": ["node tools/hero-forge/server-art.cjs"]
+  },
+  "emulators": {
+    "auth": {},
+    "singleProjectMode": false
   }
 }

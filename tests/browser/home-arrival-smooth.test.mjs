@@ -7,6 +7,7 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
@@ -27,7 +28,10 @@ const ARRIVALS = [
     ['a free day at night, on the phone', 'day=6&time=21:30&sky=2300', PHONE],
 ];
 
-describe('Lumi opens Home without a flicker', { skip: missing || false, concurrency: 3, timeout: 280_000 }, () => {
+// Each arrival has a browser of its own and its own clock, so how many run at once changes the minutes, never the frames.
+const AT_ONCE = Math.max(3, Math.min(6, Math.floor(availableParallelism() / 3)));
+
+describe('Lumi opens Home without a flicker', { skip: missing || false, concurrency: AT_ONCE, timeout: 280_000 }, () => {
     let server; let origin; let watch;
     before(async () => {
         watch = require('../../e2e/arrivalWatch.cjs');

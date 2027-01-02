@@ -1,4 +1,4 @@
-/** The real db/actions/heroWardrobe.js against the emulator and the real rules: Gold and clothes change together or not at all. Part of `npm run test:rules`. */
+/** The real db/actions/heroWardrobe.js against the emulator and the real rules: Gold and clothes change together or not at all. Part of `npm run test:emulator`. */
 const { after, before, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,7 +10,7 @@ const sdk = require('firebase/firestore');
 const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = 'artifacts/great-class-quest/public/data';
 const YEAR = '2026-2027';
-const run = process.env.FIRESTORE_EMULATOR_HOST ? test : () => {};
+const run = process.env.FIRESTORE_EMULATOR_HOST ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 const load = (file) => import(pathToFileURL(path.join(ROOT, file)).href);
 let env; let app; let sold; let said;
 

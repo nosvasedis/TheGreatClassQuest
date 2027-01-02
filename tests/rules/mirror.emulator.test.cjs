@@ -1,5 +1,5 @@
 // The Mirror of Many Faces (functions/livingHero/mirror.js) with real Firestore transactions: exactly one Mirror
-// is spent, whatever happens to the phone. Run: npm run test:platform
+// is spent, whatever happens to the phone. Run: npm run test:emulator
 const { test, before, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -10,13 +10,13 @@ const { getFirestore, FieldValue } = require(require.resolve('firebase-admin/fir
 const { createMirrorHandlers } = require(path.join(FUNCTIONS, 'livingHero', 'mirror.js'));
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
-const mirrorTest = emulated ? test : () => {};
+const mirrorTest = emulated ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 const ROOT = 'artifacts/mirror-school/public/data';
 class HttpsError extends Error { constructor(code, message, details) { super(message); this.code = code; this.details = details; } }
 
 let db; let handlers; let recipe; let elite = true; let paint = null; let painted = 0; const kept = new Set();
 if (emulated) before(async () => {
-  initializeApp({ projectId: 'demo-gcq' }, 'mirror'); db = getFirestore(require(require.resolve('firebase-admin/app', { paths: [FUNCTIONS] })).getApp('mirror')); recipe = await import('../../functions/livingHero/recipe.mjs');
+  initializeApp({ projectId: 'demo-gcq-mirror' }, 'mirror'); db = getFirestore(require(require.resolve('firebase-admin/app', { paths: [FUNCTIONS] })).getApp('mirror')); recipe = await import('../../functions/livingHero/recipe.mjs');
   handlers = createMirrorHandlers({
     db, FieldValue, HttpsError, dataRoot: () => ROOT,
     requireLinkedParent: async (request) => { const child = { mum: 'anna', dad: 'anna', other: 'leo' }[request.auth?.uid]; if (!child) throw new HttpsError('permission-denied', 'No child is linked.'); return { studentId: child }; },

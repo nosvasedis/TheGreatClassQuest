@@ -1,22 +1,36 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parse } from 'espree';
+import { parse, VisitorKeys } from 'espree';
+import { parseSync } from 'vite';
+import { readFileSync, ROOT } from './helpers/source.mjs';
 
 // Most windows load their code only when they are opened, and the previews, the tools and the guidebook are not part
 // of the build. So a renamed or removed function can stay unnoticed until somebody presses the button. This reads
 // every script and checks that each file it imports is there and really offers the names asked of it.
-const root = fileURLToPath(new URL('..', import.meta.url));
-const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.js', '*.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 })
-    .split('\n').filter((file) => file && !file.startsWith('assets/') && existsSync(join(root, file)));
+const known = new Map();
+const isFile = (file) => {
+    if (!known.has(file)) known.set(file, !!statSync(join(ROOT, file), { throwIfNoEntry: false })?.isFile());
+    return known.get(file);
+};
+const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.js', '*.mjs'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 })
+    .split('\n').filter((file) => file && !file.startsWith('assets/') && isFile(file));
 
 const names = (pattern) => (!pattern ? [] : pattern.type === 'Identifier' ? [pattern.name]
     : pattern.type === 'ObjectPattern' ? pattern.properties.flatMap((p) => names(p.value || p.argument))
         : pattern.type === 'ArrayPattern' ? pattern.elements.flatMap(names)
             : names(pattern.left || pattern.argument));
+
+function childrenOf(node) {
+    const children = [];
+    for (const key of VisitorKeys[node.type] || []) {
+        const value = node[key];
+        if (Array.isArray(value)) { for (const child of value) if (child) children.push(child); } else if (value) children.push(value);
+    }
+    return children;
+}
 
 /** The names read from `object` anywhere in `node`: object.name. Not where another thing of that name is made. */
 function membersOf(object, node) {
@@ -25,10 +39,29 @@ function membersOf(object, node) {
         if (/Function/.test(at.type) && at.params.flatMap(names).includes(object)) return;
         if (at.type === 'BlockStatement' && at.body.some((n) => n.type === 'VariableDeclaration' && n.declarations.flatMap((d) => names(d.id)).includes(object))) return;
         if (at.type === 'MemberExpression' && !at.computed && at.object.type === 'Identifier' && at.object.name === object) found.add(at.property.name);
-        for (const value of Object.values(at)) for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child.type === 'string') visit(child);
+        for (const child of childrenOf(at)) visit(child);
     };
     visit(node);
     return [...found];
+}
+
+const isCommonJs = (source) => /\b(?:module\.exports|exports\.\w+)\s*=/.test(source);
+
+/** The same answer as `read`, from the list of imports the bundler's own fast parser gives. It knows nothing of how a name
+ * is used further down, so a script with import() or `import * as` is read in full below. */
+function readQuickly(file, source) {
+    const { module, errors } = parseSync(file, source, { sourceType: 'module' });
+    if (errors.length) return null;
+    const at = (request) => source.slice(request.start + 1, request.end - 1);
+    const given = module.staticExports.flatMap((e) => e.entries);
+    const passed = given.filter((e) => e.moduleRequest);
+    const offers = new Set(given.map((e) => (e.exportName.kind === 'Default' ? 'default' : e.exportName.name)).filter(Boolean));
+    const passes = passed.filter((e) => e.importName.kind === 'AllButDefault').map((e) => at(e.moduleRequest));
+    const asks = [
+        ...module.staticImports.map((i) => [at(i.moduleRequest), i.entries.map((e) => (e.importName.kind === 'Default' ? 'default' : e.importName.name)).filter(Boolean)]),
+        ...passed.map((e) => [at(e.moduleRequest), e.importName.kind === 'Name' ? [e.importName.name] : []])
+    ];
+    return { asks, offers, passes, commonjs: !offers.size && !passes.length && isCommonJs(source) };
 }
 
 /** What a script asks of others and what it offers. Null for a CommonJS file (it offers whatever it likes). */
@@ -56,22 +89,22 @@ function read(source) {
             if (into?.type === 'Identifier') asks.push([node.callee.object.source.value, membersOf(into.name, node.arguments[0].body)]);
             if (into?.type === 'ObjectPattern') asks.push([node.callee.object.source.value, into.properties.filter((p) => p.type === 'Property' && !p.computed).map((p) => p.key.name)]);
         }
-        for (const [key, value] of Object.entries(node)) {
-            if (key === 'type') continue;
-            for (const child of Array.isArray(value) ? value : [value]) if (child && typeof child.type === 'string') visit(child, node, parent);
-        }
+        for (const child of childrenOf(node)) visit(child, node, parent);
     };
     visit(ast, null, null);
     // import * as actions from './x.js' ... actions.save()
     for (const node of ast.body.filter((n) => n.type === 'ImportDeclaration')) {
         for (const all of node.specifiers.filter((s) => s.type === 'ImportNamespaceSpecifier')) asks.push([node.source.value, membersOf(all.local.name, ast)]);
     }
-    return { asks, offers, passes, commonjs: !offers.size && !passes.length && /\b(?:module\.exports|exports\.\w+)\s*=/.test(source) };
+    return { asks, offers, passes, commonjs: !offers.size && !passes.length && isCommonJs(source) };
 }
 
 const cache = new Map();
 const scriptAt = (file) => {
-    if (!cache.has(file)) cache.set(file, read(readFileSync(join(root, file), 'utf8')));
+    if (!cache.has(file)) {
+        const source = readFileSync(join(ROOT, file), 'utf8');
+        cache.set(file, /\bimport\s*(?:\(|\*)/.test(source) ? read(source) : readQuickly(file, source));
+    }
     return cache.get(file);
 };
 const target = (from, spec) => {
@@ -100,7 +133,7 @@ test('every import finds its file, and the names it asks for', () => {
         for (const [spec, wanted] of scriptAt(file)?.asks || []) {
             if (typeof spec !== 'string' || !/^\.{0,2}\//.test(spec) || spec.startsWith('/@')) continue;
             const to = target(file, spec);
-            if (!existsSync(join(root, to)) || !statSync(join(root, to)).isFile()) { broken.push(`${file}: no file ${spec}`); continue; }
+            if (!isFile(to)) { broken.push(`${file}: no file ${spec}`); continue; }
             const offered = wanted.length && !/\?(?:raw|url)/.test(spec) ? offeredBy(to) : null;
             if (offered) wanted.filter((name) => !offered.has(name)).forEach((name) => broken.push(`${file}: ${to} has no ${name}`));
         }

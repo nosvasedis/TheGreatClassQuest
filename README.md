@@ -438,12 +438,13 @@ The app opens at `http://127.0.0.1:3000`. It needs a `config.json` with the Fire
 | Command | What it does |
 |---------|--------------|
 | `npm run lint` | Real mistakes and unused code. Must be clean: every rule is an error. |
-| `npm test` | All the tests: `test:unit` (rules and markup), then `test:browser` (Home's opening and an app update in a real browser, one at a time so they are not starved). The browser ones need `npx playwright install chromium` once, and are skipped without it. |
+| `npm test` | All the tests: `test:unit` (about ten seconds), then `test:browser` (Home's opening and an app update in a real browser, about two minutes). The browser ones need `npx playwright install chromium` once, and are skipped without it. |
 | `npm run build` | The production build in `dist/`, with a limit on how much the first page may load. |
-| `npm run test:rules`, `npm run test:platform` | The database rules, against the Firebase emulator (needs Java 25). |
+| `npm run test:emulator` | The security rules, the Cloud Functions and the app's own saving (stars, classes, guilds, closing a year) against the Firebase emulators, with invented data only. Needs Java 25 or newer (it finds one installed beside an older default) and `npm ci` in `functions/`. |
+| `npm run test:e2e` | The sign-in page, the phone layout and the cursor in a real browser. Run `npm run build` first. |
 | `npm run deploy:functions` | Deploys the Cloud Functions. A push to `main` deploys the site only. A function removed from the code stays live until `npx firebase functions:delete <name> --region europe-west1`; until then the deploy stops and names it. |
 
-The first three also run on GitHub for every push to `main` and every pull request (`.github/workflows/checks.yml`).
+All but the deploy also run on GitHub for every push to `main` and every pull request (`.github/workflows/checks.yml`).
 
 | Where | What lives there |
 |-------|------------------|

@@ -1,6 +1,6 @@
 /**
  * Runs the real features/rescue/rescue.js against the emulator and the real rules: missions of two teachers' classes,
- * the shared record, and the Gold of a class of 24. Part of `npm run test:rules`.
+ * the shared record, and the Gold of a class of 24. Part of `npm run test:emulator`.
  */
 const { after, before, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,7 +14,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = 'artifacts/great-class-quest/public/data';
 const YEAR = '2026-2027';
 const ID = 'carnival_2026';
-const run = process.env.FIRESTORE_EMULATOR_HOST ? test : () => {};
+const run = process.env.FIRESTORE_EMULATOR_HOST ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 const kids = (classId, n) => Array.from({ length: n }, (_, i) => ({ id: `${classId}-kid-${i}`, name: `Kid ${i}`, classId }));
 const students = [...kids('c1', 24), ...kids('c2', 3), ...kids('c3', 1)];
 const owner = { c1: 'anna', c2: 'ben', c3: 'ben' };

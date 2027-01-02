@@ -1,15 +1,6 @@
-const { test, expect } = require('@playwright/test');
-const { routeForecast } = require('./forecast.cjs');
-
-test.beforeEach(routeForecast);
+const { test, expect } = require('./appTest.cjs');
 
 test.describe('mobile experience layer', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.route(/cloudfunctions\.net\/getSecretaryBootstrapStatus$/, async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { state: 'active', requiresToken: false } }) });
-    });
-  });
-
   test('swaps the shell according to viewport and keeps tab wiring valid', async ({ page }, testInfo) => {
     const consoleErrors = [];
     page.on('console', (message) => {
@@ -80,8 +71,7 @@ test.describe('mobile experience layer', () => {
     expect(consoleErrors).toEqual([]);
   });
 
-  test('more sheet and class picker sheets open and close cleanly', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
+  test('more sheet and class picker sheets open and close cleanly', { tag: '@touch' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     await page.evaluate(() => {
@@ -117,8 +107,7 @@ test.describe('mobile experience layer', () => {
     expect(clockRunning).toBe(true);
   });
 
-  test('home has no duplicate class pill, displays daily quote chip, and follow schedule marks header pill', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
+  test('home has no duplicate class pill, displays daily quote chip, and follow schedule marks header pill', { tag: '@touch' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     await page.evaluate(() => {
@@ -140,8 +129,7 @@ test.describe('mobile experience layer', () => {
     await expect(page.locator('#m-class-selector-btn')).toHaveClass(/m-class-pill--follow/);
   });
 
-  test('SW update badge has a seat in the phone headers that stays empty until an update', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
+  test('SW update badge has a seat in the phone headers that stays empty until an update', { tag: '@touch' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     const mounts = await page.evaluate(() => {
@@ -160,8 +148,7 @@ test.describe('mobile experience layer', () => {
     expect(mounts.hidden).toBe(true);
   });
 
-  test('the floating island keeps five accessible controls below the scrolling page', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
+  test('the floating island keeps five accessible controls below the scrolling page', { tag: '@touch' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.evaluate(() => {
       document.getElementById('auth-screen').classList.add('hidden');
@@ -188,8 +175,7 @@ test.describe('mobile experience layer', () => {
     expect(layout.targets.every(Boolean)).toBe(true);
   });
 
-  test('settings subtab dropdown sheet opens and switches sections cleanly', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'Mobile shell interactions only exist in the mobile project');
+  test('settings subtab dropdown sheet opens and switches sections cleanly', { tag: '@touch' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
     await page.evaluate(() => {

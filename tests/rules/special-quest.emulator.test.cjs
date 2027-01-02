@@ -1,7 +1,7 @@
 /**
  * Runs the real features/specialQuestService.js against the emulator and the real rules:
  * start → play → reward → undo. Only app state and the Guild / Familiar follow-ups are stand-ins.
- * Part of `npm run test:rules`.
+ * Part of `npm run test:emulator`.
  */
 const { after, before, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +15,10 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = 'artifacts/great-class-quest/public/data';
 const YEAR = '2026-2027';
 const DAY = '2026-12-22';
-const run = process.env.FIRESTORE_EMULATOR_HOST ? test : () => {};
+// The emulator stamps every award with the real time of today, so the scores' month has to be the real one too: with a
+// month written here the undo checks began to fail on the first day of the next one.
+const MONTH = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
+const run = process.env.FIRESTORE_EMULATOR_HOST ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 const students = Array.from({ length: 16 }, (_, i) => ({ id: `kid-${i}`, name: `Kid ${i}`, classId: 'c1', enrollmentStatus: 'active' }));
 const event = { id: 'ev1', type: 'vocabulary_vault', classId: 'c1', dateKey: DAY, status: 'scheduled', schemaVersion: 2, goalSpec: { target: 5 }, rewardSpec: { starsPerRecipient: 1 } };
 
@@ -38,13 +41,13 @@ async function loadService(connection = db, tag = '', overrides = {}) {
     },
     dataPath: (sub) => `${DATA}/${sub}`,
     datesMatch: (a, b) => String(a) === String(b),
-    getStartOfMonthString: () => '2026-12-01',
+    getStartOfMonthString: () => MONTH,
     getLiveYearGold: (data) => Number(data.gold) || 0,
     getLiveYearGoldContextFromState: () => ({}),
     updateGuildScores: async () => {},
     reconcileFamiliarLifecycle: async () => {},
     monthlyStarsChange: (_tx, _id, score, delta) => {
-      const plan = planMonthlyRollover(score, '2026-12-01');
+      const plan = planMonthlyRollover(score, MONTH);
       return { ...plan.stamp, monthlyStars: plan.stale ? plan.base + delta : sdk.increment(delta) };
     },
     ...overrides,
@@ -78,7 +81,7 @@ if (process.env.FIRESTORE_EMULATOR_HOST) {
         sdk.setDoc(sdk.doc(admin, `${DATA}/classes/c1`), { createdBy, schoolYearKey: YEAR }),
         ...students.flatMap((s) => [
           sdk.setDoc(sdk.doc(admin, `${DATA}/students/${s.id}`), { ...s, createdBy, schoolYearKey: YEAR, activeSchoolYearKey: YEAR }),
-          sdk.setDoc(sdk.doc(admin, `${DATA}/student_scores/${s.id}`), { totalStars: 10, monthlyStars: 4, gold: 6, lastMonthlyResetDate: '2026-12-01', inventory: [], createdBy, schoolYearKey: YEAR, activeSchoolYearKey: YEAR }),
+          sdk.setDoc(sdk.doc(admin, `${DATA}/student_scores/${s.id}`), { totalStars: 10, monthlyStars: 4, gold: 6, lastMonthlyResetDate: MONTH, inventory: [], createdBy, schoolYearKey: YEAR, activeSchoolYearKey: YEAR }),
         ]),
       ]);
     });

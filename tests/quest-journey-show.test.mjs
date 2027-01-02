@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAT, findOvertakes, journeyNotes, planJourney, raceCalls, raceCurve, shareAt, startGrid } from '../features/questWorld/journeyPlan.mjs';
-import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
 import { lastSeen, raceStory, rememberSeen, whatHappened } from '../features/questWorld/raceMemory.mjs';
+import { pointAtProgress } from '../features/questWorld/worldGeometry.mjs';
 
 const party = (key, reach, more = {}) => ({ key, name: key.toUpperCase(), reach, up: reach >= 101, stars: reach, rank: 1, mine: false, ...more });
 const seenFrom = (at, reaches) => ({ at, parties: Object.fromEntries(Object.entries(reaches).map(([k, r]) => [k, { reach: r, stars: r, rank: 1 }])) });

@@ -31,7 +31,7 @@ const {
 const ROOT = path.resolve(__dirname, '..', '..');
 const DATA = 'artifacts/great-class-quest/public/data';
 let env;
-const rulesTest = process.env.FIRESTORE_EMULATOR_HOST ? test : () => {};
+const rulesTest = process.env.FIRESTORE_EMULATOR_HOST ? test : (name) => test(name, { skip: 'needs the emulators: npm run test:emulator' });
 
 setLogLevel('silent');
 
@@ -495,6 +495,24 @@ rulesTest('browser avatar saves and quiz pictures upload into the teacher\'s own
   await assertSucceeds(getBytes(quizPicture));
   await assertFails(uploadBytes(ref(teacherStorage, 'quiz_images/another-teacher/q1_1.jpg'), jpeg, { contentType: 'image/jpeg' }));
   await assertFails(uploadBytes(ref(teacherStorage, 'quiz_images/teacher/large.jpg'), new Uint8Array(1024 * 1024 + 1), { contentType: 'image/jpeg' }));
+});
+
+rulesTest('homework photocopies upload into the teacher\'s own folder, as pictures, PDFs or Word files of a sensible size', async () => {
+  const teacherStorage = env.authenticatedContext('teacher').storage();
+  const sheet = (name) => ref(teacherStorage, `homework_sheets/teacher/${name}`);
+  const bytes = new Uint8Array([255, 216, 255]);
+  const word = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  await assertSucceeds(uploadBytes(sheet('a.jpg'), bytes, { contentType: 'image/jpeg' }));
+  await assertSucceeds(uploadBytes(sheet('a.pdf'), new Uint8Array(3 * 1024 * 1024), { contentType: 'application/pdf' }));
+  await assertSucceeds(uploadBytes(sheet('a.docx'), bytes, { contentType: word }));
+  await assertSucceeds(getBytes(ref(env.authenticatedContext('parent').storage(), 'homework_sheets/teacher/a.jpg')));
+  await assertFails(getBytes(ref(env.authenticatedContext('orphan').storage(), 'homework_sheets/teacher/a.jpg')));
+  await assertFails(uploadBytes(sheet('large.jpg'), new Uint8Array(2 * 1024 * 1024 + 1), { contentType: 'image/jpeg' }));
+  await assertFails(uploadBytes(sheet('a.html'), bytes, { contentType: 'text/html' }));
+  await assertFails(uploadBytes(ref(teacherStorage, 'homework_sheets/another-teacher/a.jpg'), bytes, { contentType: 'image/jpeg' }));
+  // A teacher with no profile yet can still save: proof that writing needs no database lookup.
+  await assertSucceeds(uploadBytes(ref(env.authenticatedContext('orphan').storage(), 'homework_sheets/orphan/a.jpg'), bytes, { contentType: 'image/jpeg' }));
+  await assertSucceeds(deleteObject(sheet('a.jpg')));
 });
 
 // ---- Two schools in one project: every school sees and changes only its own data. ----

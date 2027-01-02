@@ -41,5 +41,40 @@ jobs:
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 
+      # One file at a time here: this machine has few cores, and a starved browser drops frames.
       - name: Browser tests
-        run: npm run test:browser
+        run: node --test --test-concurrency=1 "tests/browser/*.test.mjs"
+
+      - name: Sign-in, phone layout and cursor in a browser
+        run: npm run test:e2e
+
+  # The security rules, the Cloud Functions and the app's own saving, on local emulators with invented data.
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Set up Java for the emulators
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Install dependencies
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          npm ci --prefix functions --no-audit --no-fund --loglevel=error
+
+      - name: Emulator tests
+        run: npm run test:emulator

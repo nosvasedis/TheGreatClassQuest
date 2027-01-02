@@ -1,7 +1,7 @@
-import test from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchLiveWeather, getCachedWeather, LIVE_WEATHER_TTL_MS } from '../features/liveWeather.js';
-import { setWeatherCoordinates, getActiveWeatherLocation, getWeatherCacheKey, normalizeWeatherLocation } from '../utils.js';
+import { getActiveWeatherLocation, getWeatherCacheKey, normalizeWeatherLocation, setWeatherCoordinates } from '../utils.js';
 
 function mockStorage(t, value) {
     const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');

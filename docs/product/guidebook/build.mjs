@@ -1001,10 +1001,10 @@ function page(chaptersHtml, payload) {
       </div>
     </header>
     <div class="page-tools" hidden>
-      <a class="page-prev"><i class="fas fa-chevron-left"></i></a>
-      <span class="page-count"></span>
-      <select class="section-picker"></select>
-      <a class="page-next"><i class="fas fa-chevron-right"></i></a>
+      <a class="page-prev"><i class="fas fa-arrow-left" aria-hidden="true"></i><span data-i18n="previousPage">Previous</span></a>
+      <span class="page-index"><i class="fas fa-book-open" aria-hidden="true"></i><span class="page-count"></span></span>
+      <label class="picker-shell"><i class="fas fa-list-ul" aria-hidden="true"></i><select class="section-picker"></select><i class="fas fa-chevron-down" aria-hidden="true"></i></label>
+      <a class="page-next"><span data-i18n="nextPage">Next</span><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
     </div>
     ${chaptersHtml}
     <nav class="page-turn" hidden><a class="page-prev"></a><a class="page-next"></a></nav>

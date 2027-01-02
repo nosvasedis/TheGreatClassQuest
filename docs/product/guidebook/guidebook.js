@@ -687,7 +687,17 @@
           a.href = '#' + dest.id;
           a.setAttribute('aria-label', label);
           a.title = label;
-          if (a.closest('.page-turn')) a.textContent = offset < 0 ? '← ' + title : title + ' →';
+          if (a.closest('.page-turn')) {
+            const arrow = document.createElement('i');
+            arrow.className = 'fas fa-arrow-' + (offset < 0 ? 'left' : 'right');
+            arrow.setAttribute('aria-hidden', 'true');
+            const caption = document.createElement('span');
+            const hint = document.createElement('small');
+            hint.textContent = offset < 0 ? t('previousPage') : t('nextPage');
+            const shortTitle = dest === pages[0] ? title : G.kickers[dest.id]?.[lang()] || title;
+            caption.append(hint, shortTitle.replace(/^Tab · /, ''));
+            a.replaceChildren(arrow, caption);
+          }
         });
       }
     }

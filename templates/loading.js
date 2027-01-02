@@ -1,7 +1,8 @@
 import { detectLowPowerTier as sharedLowPowerTier } from '../utils/devicePerformance.mjs';
 import { paintLoadingSky } from './loadingSky.js';
 import { updateArrival } from '../utils/updateArrival.mjs';
-import { holdLoadingLand, loadingLandHTML, settleLoadingLand, startLoadingLand } from './loadingLand.js';
+import { keepBeat } from '../utils/wallBeat.mjs';
+import { loadingLandHTML, restLoadingLand, settleLoadingLand, startLoadingLand } from './loadingLand.js';
 import { alignHeavens } from '../ui/heavens.js';
 import { lumiSvg } from '../ui/lumiArt.mjs';
 import { getFamilyLang } from '../utils/familyLang.js';
@@ -1063,16 +1064,17 @@ const RIM_AHEAD_MS = 14;
 
 /**
  * An update was taken (ui/appUpdate.js): Lumi's valley opens out of the gift at `from` and covers the app. It stands
- * still at the very picture the new version's loading screen begins with (the "gate" cut), so the reload in between
- * goes unseen. Resolves when it covers everything.
+ * exactly over Home's village and stays there, through the reload and the new version's film (the "gate" cut), until
+ * the app is back. Resolves when it covers everything.
  */
 export async function openUpdateScene(from, signal) {
     const screen = document.getElementById('loading-screen');
     if (!screen) return;
     reopenLoadingScreen({ fromGate: true });
-    holdLoadingLand();
+    restLoadingLand(screen);
     clearTimeout(_trickTimer);
     screen.classList.add('loading-updating');
+    keepBeat(screen);
     signal?.addEventListener('abort', () => {
         if (!screen.classList.contains('loading-updating')) return;
         screen.classList.remove('loading-updating');
@@ -1102,7 +1104,7 @@ export async function openUpdateScene(from, signal) {
 async function leaveSceneBehind(screen, signal) {
     try {
         const still = screen.cloneNode(true);
-        still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-lumi__sprinkle, .ls-weather, .ls-motes, script').forEach((el) => el.remove());
+        still.querySelectorAll('.loading-heading, .loading-lower, .pls-head, .pls-lower, .loading-lumi__sprinkle, script').forEach((el) => el.remove());
         // The pictures go along in the note itself, so not even the first frame waits for them.
         await Promise.all([...still.querySelectorAll('img[src]')].map(async (img) => {
             img.removeAttribute('loading');
@@ -1132,6 +1134,14 @@ export async function takeOverHeldScene() {
     if (!held) return;
     const screen = document.querySelector('#app-root #loading-screen');
     screen?.classList.add('loading-from-update');
+    // The same flakes and fireflies go on falling and rising, if the weather is still the same.
+    if (screen?.dataset.lsWx === held.firstElementChild?.dataset.lsWx) {
+        ['.ls-weather', '.ls-motes'].forEach((layer) => {
+            const [mine, theirs] = [screen, held].map((at) => at.querySelector(layer));
+            if (mine && theirs) mine.innerHTML = theirs.innerHTML;
+        });
+    }
+    keepBeat(screen);
     const land = screen?.querySelector('.story-land');
     await Promise.race([
         Promise.all([...(screen?.querySelectorAll('.story-land, .story-glade') || [])].map((img) => img.decode?.().catch(() => {}))),

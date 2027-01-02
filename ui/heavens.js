@@ -8,6 +8,7 @@ import { resolveSkyScene } from '../features/skyWeather.mjs';
 import { loadingSkyPlan } from '../features/skyMemory.mjs';
 import { moonLitPath, moonPhase } from '../utils/dayCycle.mjs';
 import { detectLowPowerTier } from '../utils/devicePerformance.mjs';
+import { keepBeat } from '../utils/wallBeat.mjs';
 
 const TICK_MS = 15000;
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -118,7 +119,7 @@ export function placeHeavens({ root = document, scene = null, now = 0 } = {}) {
 /** All copies twinkle as one: called as the loading screen begins to melt into the next. */
 export function alignHeavens() {
     placeHeavens();
-    document.querySelectorAll('.gcq-stars svg').forEach((svg) => svg.getAnimations?.().forEach((a) => { if (a.playState === 'running') a.startTime = 0; }));
+    document.querySelectorAll('.gcq-stars').forEach((stars) => keepBeat(stars));
 }
 
 if (typeof window !== 'undefined') {

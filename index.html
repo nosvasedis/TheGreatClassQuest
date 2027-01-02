@@ -24,6 +24,8 @@
 
     <!-- Link to your external stylesheet -->
     <link rel="stylesheet" href="style.css">
+    <!-- Nothing is painted before the held valley (below) is in the page: not even one frame of bare background. -->
+    <link rel="expect" href="#app-root" blocking="render">
 </head>
 
 <body class="flex flex-col h-screen"
@@ -43,6 +45,14 @@
                 hold.setAttribute('aria-hidden', 'true');
                 hold.innerHTML = held.html;
                 document.body.prepend(hold);
+                // The stars, clouds and Lumi go on from where they were: utils/wallBeat.mjs, change both together.
+                var now = Number(document.timeline.currentTime) || 0;
+                hold.getAnimations({ subtree: true }).forEach(function (a) {
+                    var t = a.effect.getTiming();
+                    if (t.iterations !== Infinity || !(t.duration > 0) || a.playState !== 'running') return;
+                    var round = t.duration * (/alternate/.test(t.direction) ? 2 : 1);
+                    a.startTime = now - (performance.timeOrigin + now) % round - Math.max(0, Math.ceil(t.delay / round)) * round;
+                });
                 setTimeout(function () { hold.remove(); }, 10000);
             }
         } catch (error) { /* an ordinary opening */ }

@@ -4,12 +4,16 @@
 //
 // The view opens a little nearer to the castle and draws back slowly. At the hand-over it comes to
 // rest on Home's frame, so the loading screen fades and the very same valley is still there.
+//
+// While an update is taken it never moves at all: it opens on Home's frame, is left there for the new version
+// (index.html#gcq-held-scene) and stands there until Home is back.
 import { heavensHtml } from '../ui/heavens.js';
 import { homeLandFrame } from '../ui/homeArrival.js';
 import { VALLEY_NEAR, dressStoryScene, storyGladeHtml, storyLandHtml, storySkyHtml, storyView } from '../ui/storyScene.js';
 
 const DRIFT_MS = 11000;
 let view = null; // the running camera move
+let resting = false; // an update: the view already stands where Home shows the village
 
 const still = () => {
     try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches); } catch { return false; }
@@ -37,7 +41,11 @@ export function startLoadingLand(screen) {
     });
     view?.cancel();
     view = null;
-    if (still() || typeof el.animate !== 'function') return;
+    // The place the old version left it in, when this page was opened by an update.
+    const held = document.querySelector('#gcq-held-scene .loading-land__view');
+    resting = Boolean(held);
+    el.style.transform = held?.style.transform || '';
+    if (resting || still() || typeof el.animate !== 'function') return;
     const near = VALLEY_NEAR[storyView()];
     view = el.animate(
         [{ transform: `scale(${near})` }, { transform: `scale(${1 + (near - 1) * 0.45})` }],
@@ -45,18 +53,24 @@ export function startLoadingLand(screen) {
     );
 }
 
-/** The view stands still at its nearest: the next page's loading screen opens on this very picture. */
-export function holdLoadingLand() {
-    view?.pause();
-    if (view) view.currentTime = 0;
+/** An update: the view stands exactly over Home's village, and its place is written on it for the next page. */
+export function restLoadingLand(screen) {
+    const el = screen?.querySelector('.loading-land__view');
+    if (!el) return;
+    view?.cancel();
+    view = null;
+    resting = true;
+    el.style.transform = homeLandFrame(el, el.querySelector('.story-land')) || '';
 }
 
-/** Brings the view to rest within `ms` on the very place where Home shows the village (nearer when a class is open). */
+/** Brings the view to rest within `ms` on the very place where Home shows the village (ui/homeArrival.js). */
 export function settleLoadingLand(screen, ms) {
     const el = screen?.querySelector('.loading-land__view');
-    if (!el || !view) return;
+    if (!el || !(view || resting) || still()) return;
     const now = getComputedStyle(el).transform;
     const last = view;
-    view = el.animate([{ transform: now }, { transform: homeLandFrame(el, el.querySelector('.story-land')) || 'matrix(1, 0, 0, 1, 0, 0)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
-    last.cancel();
+    const home = homeLandFrame(el, el.querySelector('.story-land'));
+    if (resting && !home) return; // back to another page: there is no village to meet
+    view = el.animate([{ transform: now }, { transform: home || 'matrix(1, 0, 0, 1, 0, 0)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' });
+    last?.cancel();
 }

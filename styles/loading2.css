@@ -324,7 +324,7 @@
     inset: -34%;
     animation:
         lumi-orbit 9s linear infinite,
-        ls-fade-in 0.8s ease calc(var(--t-landed) + 0.4s) backwards;
+        ls-fade-in var(--orbit-in, 0.8s) ease var(--orbit-wait, calc(var(--t-landed) + 0.4s)) backwards;
 }
 
 @keyframes lumi-orbit {

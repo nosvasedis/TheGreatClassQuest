@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -78,6 +77,67 @@ async function shot(locator, file) {
     animations: 'disabled',
     type: 'png'
   });
+}
+
+// The interactive app deliberately selects the scroll map on GPU-less hosts.
+// Give only this local preview a software WebGL2 renderer when it needs one.
+async function captureQuestWorld(browser, port, out) {
+  const origin = `http://127.0.0.1:${port}`;
+  const options = { viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2 };
+  const supportsTravel = page => page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    const limit = gl?.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return limit >= 4096;
+  });
+  let software;
+  let page = await browser.newPage(options);
+  try {
+    const supported = await supportsTravel(page);
+    if (!supported || process.env.GITHUB_ACTIONS === 'true') {
+      console.log('Quest World: default WebGL2 suitable:', supported, 'using isolated SwiftShader');
+      await page.close();
+      software = await chromium.launch({
+        channel: 'chrome',
+        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+      });
+      page = await software.newPage(options);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === origin || ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'].includes(url.origin)) return route.continue();
+        return route.abort();
+      });
+      if (!(await supportsTravel(page))) throw new Error('Quest World requires WebGL2 with 4096px textures');
+    }
+    page.on('pageerror', err => console.warn('Quest World preview:', err.message));
+    page.on('console', msg => {
+      if (/travelling map|travelMap/i.test(msg.text())) console.warn(msg.text());
+    });
+    await page.goto(`${origin}/previews/quest-travel-preview.html?race=0&light=morning&weather=partly&mine=books&month=5`, { waitUntil: 'load', timeout: 90000 });
+    await page.waitForFunction(() => window.__travel, null, { timeout: 30000 });
+    const map = page.locator('[data-travel]');
+    if (!await map.count()) throw new Error('Quest World preview selected the scroll map');
+    await page.waitForFunction(() => {
+      const root = document.querySelector('[data-travel]');
+      if (!root) throw new Error('Quest World renderer switched to the scroll map');
+      const land = root.querySelector('.tv__land');
+      return root.matches('.is-settled.is-underway') && land?.width > 300 && land.height > 150;
+    }, null, { timeout: 60000 });
+    await page.evaluate(async () => {
+      const { setQuestHeaderMonth } = await import('/ui/tabs/questHeader.mjs');
+      const { monthSprigSvg } = await import('/features/questArt/mapTitle.mjs');
+      setQuestHeaderMonth(document.getElementById('quest-month-name'), 'May', monthSprigSvg('may'));
+      await document.fonts.ready;
+    });
+    await page.mouse.move(0, 0);
+    // Allow the seated heroes and full-resolution painting to finish fading in.
+    await page.waitForTimeout(7000);
+    const bytes = await map.screenshot({ path: path.join(out, 'quest-world.png'), type: 'png' });
+    console.log('Quest World: captured fresh travelling map', bytes.length, 'bytes');
+  } finally {
+    if (software) await software.close();
+    else await page.close();
+  }
 }
 
 const { vite, port } = await startVite();
@@ -319,37 +379,8 @@ try {
     await mapPage.waitForSelector('living-hero');
     await mapPage.waitForTimeout(5000);
     await mapPage.screenshot({ path: path.join(OUT, 'living-heroes.png'), type: 'png' });
-    mapPage.on('pageerror', err => console.warn('Quest World preview:', err.message));
-    await mapPage.goto(`http://127.0.0.1:${port}/previews/quest-travel-preview.html?race=0&light=morning&weather=partly&mine=books&month=5`, { waitUntil: 'load', timeout: 90000 });
-    try {
-      await mapPage.waitForSelector('[data-travel].is-underway', { timeout: 60000 });
-    } catch (error) {
-      if (error.name !== 'TimeoutError' || process.env.GITHUB_ACTIONS !== 'true') throw error;
-      // Only the reviewed map may substitute for a timed-out CI animation.
-      const response = await fetch('https://guidebook.greatclassquest.gr/media/ui/quest-world.png', {
-        signal: AbortSignal.timeout(30000)
-      });
-      if (!response.ok) throw new Error('Cannot fetch reviewed Quest World image');
-      const bytes = Buffer.from(await response.arrayBuffer());
-      const hash = createHash('sha256').update(bytes).digest('hex');
-      if (hash !== 'a36d17be63692fb7991229e9739325dddbad23da4df3ac15f20c63dc28289676') {
-        throw new Error('Live Quest World image changed. Review before reuse.');
-      }
-      fs.writeFileSync(path.join(OUT, 'quest-world.png'), bytes);
-      console.warn('::warning::Quest World timed out. Reused the verified map image from release 662cdfd0.');
-    }
-    if (!fs.existsSync(path.join(OUT, 'quest-world.png'))) {
-      await mapPage.evaluate(async () => {
-        const { setQuestHeaderMonth } = await import('/ui/tabs/questHeader.mjs');
-        const { monthSprigSvg } = await import('/features/questArt/mapTitle.mjs');
-        setQuestHeaderMonth(document.getElementById('quest-month-name'), 'May', monthSprigSvg('may'));
-      });
-      await mapPage.mouse.move(0, 0);
-      // The heroes take their seats round the fires and the fine painting arrives.
-      await mapPage.waitForTimeout(7000);
-      await mapPage.locator('[data-travel]').first().screenshot({ path: path.join(OUT, 'quest-world.png'), type: 'png' });
-    }
     await mapPage.close();
+    await captureQuestWorld(browser, port, OUT);
   } catch (err) {
     failures.push(err);
     console.warn('Quest World capture skipped:', err.message);

@@ -83,7 +83,7 @@ async function shot(locator, file) {
 // Give only this local preview a software WebGL2 renderer when it needs one.
 async function captureQuestWorld(browser, port, out) {
   const origin = `http://127.0.0.1:${port}`;
-  const options = { viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2 };
+  const options = { viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2, reducedMotion: 'reduce' };
   const supportsTravel = page => page.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
     const limit = gl?.getParameter(gl.MAX_TEXTURE_SIZE) || 0;
@@ -94,7 +94,7 @@ async function captureQuestWorld(browser, port, out) {
   let page = await browser.newPage(options);
   try {
     const supported = await supportsTravel(page);
-    if (!supported || process.env.GITHUB_ACTIONS === 'true') {
+    if (!supported) {
       console.log('Quest World: default WebGL2 suitable:', supported, 'using isolated SwiftShader');
       await page.close();
       software = await chromium.launch({
@@ -117,12 +117,30 @@ async function captureQuestWorld(browser, port, out) {
     await page.waitForFunction(() => window.__travel, null, { timeout: 30000 });
     const map = page.locator('[data-travel]');
     if (!await map.count()) throw new Error('Quest World preview selected the scroll map');
+    // The terrain is painted in a worker. On CPU renderers it can take
+    // longer than the opening itself. Wait for the app's two distinct stages.
+    const started = Date.now();
+    const ready = async (stage, timeout) => {
+      try {
+        await page.waitForFunction(name => {
+          const root = document.querySelector('[data-travel]');
+          if (!root) throw new Error('Quest World renderer switched to the scroll map');
+          return root.classList.contains(name);
+        }, stage, { timeout, polling: 500 });
+      } catch (error) {
+        const state = await map.evaluate(el => [el.className, el.dataset.scroll, el.clientWidth, el.clientHeight, document.visibilityState]);
+        throw new Error('Quest World waiting for ' + stage + ' at ' + state.join(' '), { cause: error });
+      }
+      console.log('Quest World:', stage, Date.now() - started, 'ms');
+    };
+    await ready('is-art-ready', 210000);
+    await ready('is-underway', 30000);
     await page.waitForFunction(() => {
       const root = document.querySelector('[data-travel]');
       if (!root) throw new Error('Quest World renderer switched to the scroll map');
       const land = root.querySelector('.tv__land');
       return root.matches('.is-settled.is-underway') && land?.width > 300 && land.height > 150;
-    }, null, { timeout: 60000 });
+    }, null, { timeout: 30000 });
     await page.evaluate(async () => {
       const { setQuestHeaderMonth } = await import('/ui/tabs/questHeader.mjs');
       const { monthSprigSvg } = await import('/features/questArt/mapTitle.mjs');

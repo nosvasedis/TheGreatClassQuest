@@ -1,7 +1,10 @@
 import {
+    browserLocalPersistence,
+    browserSessionPersistence,
     createUserWithEmailAndPassword,
     EmailAuthProvider,
-    getAuth,
+    indexedDBLocalPersistence,
+    initializeAuth,
     onAuthStateChanged,
     reauthenticateWithCredential,
     sendPasswordResetEmail,
@@ -11,7 +14,11 @@ import {
 } from 'firebase/auth';
 import { app } from './firebaseApp.js';
 
-export const auth = getAuth(app);
+// The same places getAuth() keeps a sign-in, so nobody is signed out. Left out is its helper for pop-up sign-in (Google,
+// Facebook), which the app does not offer: on a phone the sign-in page waited for that helper's file from Google.
+export const auth = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 export {
     createUserWithEmailAndPassword,
     EmailAuthProvider,

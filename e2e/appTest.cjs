@@ -15,11 +15,6 @@ const ANSWERS = [
   [/^https:\/\/fonts\.googleapis\.com\//, { contentType: 'text/css', body: '' }],
   [/^https:\/\/api\.open-meteo\.com\/v1\/forecast/, () => ({ json: forecast() })],
   [/cloudfunctions\.net\/getSecretaryBootstrapStatus$/, { json: { data: { state: 'active', requiresToken: false } } }],
-  // Firebase's own helper for signing in with Google, which it fetches ahead on a phone and can do without. An empty
-  // one, so Firebase gives up on it at once instead of waiting.
-  [/^https:\/\/apis\.google\.com\/js\/api\.js/, (url) => ({
-    contentType: 'text/javascript', body: `window.gapi = {}; window[${JSON.stringify(new URL(url).searchParams.get('onload'))}]?.();`
-  })],
 ];
 
 const test = base.extend({

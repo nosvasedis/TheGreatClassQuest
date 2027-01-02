@@ -34,51 +34,11 @@ const SCORE_DEFAULTS = {
 let listenersAttached = false;
 let stylesReady = null; // the setup look loads only when a teacher needs this screen
 let renderedDraftCount = 0;
-let locationSearchResults = [];
-let selectedSchoolWeatherLocation = null;
 let setupDraftClasses = [];
 let setupContext = {
     onComplete: null,
     user: null
 };
-
-function formatLocationLabel(location) {
-    if (!location) return '';
-    const parts = [location.name, location.admin1 || location.country].filter(Boolean);
-    return parts.join(', ');
-}
-
-function sanitizeLocationCandidate(raw) {
-    if (!raw) return null;
-    const latitude = Number(raw.latitude);
-    const longitude = Number(raw.longitude);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    const name = (raw.name || '').trim();
-    if (!name) return null;
-    return {
-        name,
-        admin1: raw.admin1 || '',
-        country: raw.country || '',
-        countryCode: raw.country_code || raw.countryCode || '',
-        timezone: raw.timezone || 'auto',
-        latitude,
-        longitude
-    };
-}
-
-function setSetupLocationStatus(location) {
-    const statusEl = document.getElementById('setup-location-status');
-    if (!statusEl) return;
-
-    if (location) {
-        const label = formatLocationLabel(location);
-        statusEl.textContent = `Selected: ${label} (${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)})`;
-        statusEl.className = 'text-xs text-emerald-700 mt-2';
-    } else {
-        statusEl.textContent = 'No location selected yet. Weather will use the default Athens area until you choose one.';
-        statusEl.className = 'text-xs text-slate-500 mt-2';
-    }
-}
 
 function populateSetupSelectors() {
     const levelSelect = document.getElementById('setup-class-level');
@@ -95,12 +55,6 @@ function populateSetupSelectors() {
 
 function hasAssessmentAccess() {
     return canUseFeature('scholarScroll');
-}
-
-function syncSetupAssessmentVisibility() {
-    const section = document.getElementById('setup-assessment-section');
-    if (!section) return;
-    section.classList.add('hidden');
 }
 
 function getSelectedSetupLogo() {
@@ -200,13 +154,7 @@ function resetClassDraftForm() {
 function renderSetupCopy() {
     const title = document.getElementById('setup-title');
     const subtitle = document.getElementById('setup-subtitle');
-    const schoolSection = document.getElementById('setup-school-section');
-    const schoolCopy = document.getElementById('setup-school-copy');
     const enterCopy = document.getElementById('setup-enter-copy');
-    const schoolInput = document.getElementById('setup-school-name');
-    const aiNote = document.getElementById('setup-ai-note');
-    const rolesSection = document.getElementById('setup-roles-section');
-    const secretaryCard = document.getElementById('setup-secretary-card');
 
     if (title) {
         title.textContent = 'Set up your own teacher adventure';
@@ -214,28 +162,8 @@ function renderSetupCopy() {
     if (subtitle) {
         subtitle.textContent = 'Welcome to this school. Add your own classes and students before you enter the app.';
     }
-    if (schoolSection) {
-        schoolSection.classList.add('hidden');
-    }
-    if (schoolCopy) {
-        schoolCopy.textContent = 'School identity is managed by the Secretary/admin.';
-    }
-    if (schoolInput) {
-        schoolInput.value = state.get('schoolName') || '';
-    }
     if (enterCopy) {
         enterCopy.textContent = 'GCQ will create your classes, add the students, and open the app for you.';
-    }
-    if (rolesSection) {
-        rolesSection.classList.add('hidden');
-    }
-    if (secretaryCard) {
-        secretaryCard.classList.add('hidden');
-    }
-    if (aiNote) {
-        aiNote.innerHTML = canUseFeature('eliteAI')
-            ? '<strong class="text-amber-800">Elite unlocked:</strong> AI class-name suggestions are ready for you.'
-            : '<strong class="text-amber-800">Elite only:</strong> AI class-name suggestions wake up automatically on the Elite plan.';
     }
 
     renderSetupClassCapacity();
@@ -316,73 +244,6 @@ function setSetupButtonLoading(buttonId, isLoading, idleHtml, loadingHtml) {
     if (!button) return;
     button.disabled = isLoading;
     button.innerHTML = isLoading ? loadingHtml : idleHtml;
-}
-
-async function searchSetupLocations(queryText) {
-    const query = queryText.trim();
-    if (!query) {
-        showToast('Type a city or area first.', 'info');
-        return;
-    }
-
-    const resultsSelect = document.getElementById('setup-location-results');
-    const statusEl = document.getElementById('setup-location-status');
-    setSetupButtonLoading(
-        'setup-search-location-btn',
-        true,
-        '<i class="fas fa-search mr-2"></i>Search',
-        '<i class="fas fa-spinner fa-spin mr-2"></i>Searching'
-    );
-    if (statusEl) {
-        statusEl.textContent = 'Searching locations...';
-        statusEl.className = 'text-xs text-sky-700 mt-2';
-    }
-
-    try {
-        const encoded = encodeURIComponent(query);
-        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encoded}&count=8&language=el&format=json`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error('Location API request failed');
-
-        const payload = await response.json();
-        const matches = (payload.results || [])
-            .map(sanitizeLocationCandidate)
-            .filter((item) => item && (item.countryCode === 'GR' || item.country === 'Greece'));
-
-        locationSearchResults = matches;
-
-        if (!resultsSelect) return;
-
-        if (matches.length === 0) {
-            resultsSelect.classList.add('hidden');
-            resultsSelect.innerHTML = '';
-            setSetupLocationStatus(selectedSchoolWeatherLocation);
-            showToast('No Greek locations found. Try a nearby city name.', 'info');
-            return;
-        }
-
-        resultsSelect.innerHTML = matches.map((loc, index) => {
-            const label = formatLocationLabel(loc);
-            return `<option value="${index}">${label} (${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)})</option>`;
-        }).join('');
-        resultsSelect.classList.remove('hidden');
-        resultsSelect.selectedIndex = 0;
-
-        selectedSchoolWeatherLocation = matches[0];
-        setSetupLocationStatus(selectedSchoolWeatherLocation);
-        showToast('Location found. Keep the correct one.', 'success');
-    } catch (e) {
-        console.error('Location search failed:', e);
-        setSetupLocationStatus(selectedSchoolWeatherLocation);
-        showToast('Could not search locations right now.', 'error');
-    } finally {
-        setSetupButtonLoading(
-            'setup-search-location-btn',
-            false,
-            '<i class="fas fa-search mr-2"></i>Search',
-            '<i class="fas fa-spinner fa-spin mr-2"></i>Searching'
-        );
-    }
 }
 
 async function handleGenerateSetupClassName() {
@@ -535,7 +396,6 @@ export function showSetupScreen(options = {}) {
 
     populateSetupSelectors();
     renderSetupCopy();
-    syncSetupAssessmentVisibility();
     renderSetupDraftClassesList();
     setInviteLink();
     resetClassDraftForm();
@@ -629,29 +489,6 @@ function setupSetupListeners() {
 
     document.getElementById('setup-enter-quest-btn')?.addEventListener('click', async () => {
         await finishSetupAndEnterApp();
-    });
-
-    document.getElementById('setup-search-location-btn')?.addEventListener('click', async () => {
-        const locationInput = document.getElementById('setup-school-location-search');
-        await searchSetupLocations(locationInput?.value || '');
-    });
-
-    document.getElementById('setup-school-location-search')?.addEventListener('keydown', async (event) => {
-        if (event.key !== 'Enter') return;
-        event.preventDefault();
-        await searchSetupLocations(event.currentTarget?.value || '');
-    });
-
-    document.getElementById('setup-location-results')?.addEventListener('change', (event) => {
-        const idx = Number(event.target.value);
-        const selected = Number.isInteger(idx) ? locationSearchResults[idx] : null;
-        selectedSchoolWeatherLocation = selected || selectedSchoolWeatherLocation;
-
-        const locationInput = document.getElementById('setup-school-location-search');
-        if (locationInput && selectedSchoolWeatherLocation) {
-            locationInput.value = formatLocationLabel(selectedSchoolWeatherLocation);
-        }
-        setSetupLocationStatus(selectedSchoolWeatherLocation);
     });
 
     window.addEventListener('gcq-subscription-updated', () => {

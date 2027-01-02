@@ -37,9 +37,6 @@ test('historical monthly reads include an explicit school-year constraint', () =
 test('every element the app looks up by id is drawn somewhere', () => {
   // Given to the markup by a helper or a choice between two names, so no plain id="…" shows them.
   const COMPOSED = ['school-year-preview-body', 'family-key-password', 'trigger-ceremony-btn', 'ceremony-seen-pill'];
-  // Left over from retired screens; each lookup allows for nothing being there. Remove the lookup, then the name.
-  const LEFTOVER = ['setup-ai-note', 'setup-assessment-section', 'setup-location-results', 'setup-location-status', 'setup-roles-section',
-    'setup-school-copy', 'setup-school-location-search', 'setup-school-name', 'setup-school-section', 'setup-search-location-btn', 'setup-secretary-card', 'shop-modal'];
   const app = ['app.js', 'bootstrap.js', 'state.js', 'audio.js', 'index.html'];
   for (const dir of ['db', 'features', 'ui', 'utils', 'mobile', 'templates']) {
     for (const file of fs.readdirSync(path.join(root, dir), { recursive: true })) if (/\.m?js$/.test(file)) app.push(path.join(dir, file));
@@ -54,8 +51,7 @@ test('every element the app looks up by id is drawn somewhere', () => {
     if (/templates/.test(file)) for (const [, id] of text.matchAll(/['"`]([\w-]+)(?=['"`])/g)) written.add(id);
   }
   assert.ok(wanted.size > 800, 'the lookups were found');
-  assert.deepEqual([...wanted].filter(([id]) => !written.has(id) && !COMPOSED.includes(id) && !LEFTOVER.includes(id)).map(([id, file]) => `${id} (${file})`), []);
-  assert.deepEqual(LEFTOVER.filter((id) => !wanted.has(id) || written.has(id)), [], 'these no longer need a place on the list');
+  assert.deepEqual([...wanted].filter(([id]) => !written.has(id) && !COMPOSED.includes(id)).map(([id, file]) => `${id} (${file})`), []);
 });
 
 test('all application Firebase calls go through the shared adapters', () => {

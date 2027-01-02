@@ -177,7 +177,6 @@ run('every function keeps inside the free allowance, and the nightly jobs run wh
   for (const [name, { __endpoint: endpoint }] of Object.entries(api)) {
     assert.equal(endpoint.platform, 'gcfv2', name);
     assert.ok(!(Number(endpoint.minInstances) > 0), `${name}: nothing is kept warm`);
-    if (name === 'reconcileSpecialQuestEffects') continue; // one short write per finished Special Quest; on the defaults
     assert.ok(endpoint.maxInstances >= 1 && endpoint.maxInstances <= 20, `${name}: a runaway browser must never run up a bill`);
     assert.equal(endpoint.cpu, 1, name);
     const heavy = endpoint.timeoutSeconds > 60 || endpoint.scheduleTrigger;

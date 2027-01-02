@@ -412,12 +412,8 @@ export function ensureShopItemsListener() {
                 // The first Market render must use the listener's real stock, even
                 // when this snapshot lands while the tab transition is still hidden.
                 settleShopItemsReady(true);
-                const shopModal = document.getElementById("shop-modal");
                 const shopTab = document.getElementById("shop-tab");
-                const shopVisible =
-                    (shopModal && !shopModal.classList.contains("hidden")) ||
-                    (shopTab && !shopTab.classList.contains("hidden"));
-                if (shopVisible) {
+                if (shopTab && !shopTab.classList.contains("hidden")) {
                     const { renderShopUI } = await import("../ui/core/shop.js");
                     renderShopUI();
                 }

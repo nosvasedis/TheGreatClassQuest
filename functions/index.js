@@ -47,38 +47,6 @@ const secretaryRoleDoc = () => `${dataRoot()}/school_roles/secretary`;
 const secretaryBootstrapDoc = () => `${dataRoot()}/admin_bootstrap/secretary`;
 const RECENT_AUTH_WINDOW_SECONDS = 10 * 60;
 
-/**
- * Non-blocking Special Quest effect observer. Core Stars/Gold are committed
- * by the teacher transaction; the browser applies the existing Guild/Familiar
- * adapters immediately, while this 2nd-gen trigger records that a retryable
- * action reached the backend without falsely marking failed effects complete.
- */
-exports.reconcileSpecialQuestEffects = onDocumentCreated({
-  document: 'artifacts/{schoolId}/public/data/quest_event_actions/{actionId}',
-  region: FUNCTIONS_REGION,
-}, (event) => runInSchool(event.params.schoolId, async () => {
-  const action = event.data?.data();
-  if (!action || action.coreStatus !== 'applied') return null;
-  const actionRef = db.doc(`${dataRoot()}/quest_event_actions/${event.params.actionId}`);
-  const receiptRef = db.doc(`${dataRoot()}/quest_effect_receipts/${event.params.actionId}`);
-  await db.runTransaction(async (transaction) => {
-    const receipt = await transaction.get(receiptRef);
-    if (receipt.exists) return;
-    transaction.set(receiptRef, {
-      schemaVersion: 1,
-      actionId: event.params.actionId,
-      eventId: action.eventId,
-      recipientIds: action.recipientIds || [],
-      effectType: action.type === 'reversal' ? 'reversal' : 'completion',
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    transaction.update(actionRef, {
-      workerObservedAt: FieldValue.serverTimestamp(),
-    });
-  });
-  return null;
-}));
-
 function getProjectId() {
   return getApp().options.projectId || process.env.GCLOUD_PROJECT || 'gcq-school';
 }
@@ -1788,6 +1756,38 @@ async function syncSavedHomework(assignmentRef, { force = false } = {}) {
   }
   return result;
 }
+
+/**
+ * Non-blocking Special Quest effect observer. Core Stars/Gold are committed
+ * by the teacher transaction; the browser applies the existing Guild/Familiar
+ * adapters immediately, while this 2nd-gen trigger records that a retryable
+ * action reached the backend without falsely marking failed effects complete.
+ */
+exports.reconcileSpecialQuestEffects = onDocumentCreated({
+  ...functionOptions(),
+  document: 'artifacts/{schoolId}/public/data/quest_event_actions/{actionId}',
+}, (event) => runInSchool(event.params.schoolId, async () => {
+  const action = event.data?.data();
+  if (!action || action.coreStatus !== 'applied') return null;
+  const actionRef = db.doc(`${dataRoot()}/quest_event_actions/${event.params.actionId}`);
+  const receiptRef = db.doc(`${dataRoot()}/quest_effect_receipts/${event.params.actionId}`);
+  await db.runTransaction(async (transaction) => {
+    const receipt = await transaction.get(receiptRef);
+    if (receipt.exists) return;
+    transaction.set(receiptRef, {
+      schemaVersion: 1,
+      actionId: event.params.actionId,
+      eventId: action.eventId,
+      recipientIds: action.recipientIds || [],
+      effectType: action.type === 'reversal' ? 'reversal' : 'completion',
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    transaction.update(actionRef, {
+      workerObservedAt: FieldValue.serverTimestamp(),
+    });
+  });
+  return null;
+}));
 
 exports.syncHomeworkToFamiliesOnSave = onDocumentCreated({
   ...functionOptions({ timeoutSeconds: 300 }),

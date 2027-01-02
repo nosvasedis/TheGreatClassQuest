@@ -1,11 +1,11 @@
-// /ui/modals/lessonChange.js — the Lesson Change slip: a lesson that didn't happen and its make-up.
+// /ui/modals/lessonChange.js — the Lesson Change slip: a lesson that didn't (or won't) happen and its make-up.
 // Lazy: opened from the Day Planner, the Quest Log, the Attendance register and Award Stars.
 import '../../styles/lesson_change.css';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
 import { showToast } from '../effects.js';
 import {
-    LESSON_CHANGE_REASONS, describeLessonChange, findMakeupFor, lessonsAwaitingMakeup,
+    LESSON_CHANGE_REASONS, isLessonAhead, describeLessonChange, findMakeupFor, lessonsAwaitingMakeup,
     dmyToDate, dateToDmy, dmyToIso, isoToDmy, lessonDayLabel, monthKeyOfDmy, crossesMonth,
 } from '../../features/lessonChangesCore.mjs';
 import { saveLessonChange, previewLessonChange, hasRegularLesson, restoreLesson, removeOneTimeLesson } from '../../db/actions/lessonChanges.js';
@@ -41,6 +41,13 @@ function relLabel(dmy) {
     return n < 0 ? `${-n} days ago` : `In ${n} days`;
 }
 
+/** The slip talks about a lesson still to come: it is moved or called off, not missed. */
+function missedIsAhead() {
+    if (!slip?.missedDate) return false;
+    const change = describeLessonChange(slip.classId, slip.missedDate, overrides());
+    return isLessonAhead(slip.missedDate, change?.timeStart || classById(slip.classId)?.timeStart);
+}
+
 function overrides() {
     return state.get('allScheduleOverrides') || [];
 }
@@ -65,8 +72,9 @@ function missedChoices(classId) {
         if (regular || change?.kind === 'makeup' || change?.kind === 'extra') out.push({ dmy, change, regular });
     }
     // The nearest past days first, then what's ahead.
-    const past = out.filter((c) => dayOffset(c.dmy) <= 0).reverse().slice(0, 6).reverse();
-    const ahead = out.filter((c) => dayOffset(c.dmy) > 0).slice(0, 3);
+    // Opened to plan ahead: only the lessons still to come.
+    const past = slip?.planning ? out.filter((c) => dayOffset(c.dmy) === 0) : out.filter((c) => dayOffset(c.dmy) <= 0).reverse().slice(0, 6).reverse();
+    const ahead = out.filter((c) => dayOffset(c.dmy) > 0).slice(0, slip?.planning ? 6 : 3);
     if (slip?.missedDate && ![...past, ...ahead].some((c) => c.dmy === slip.missedDate)) {
         const extra = out.find((c) => c.dmy === slip.missedDate) || { dmy: slip.missedDate, change: describeLessonChange(classId, slip.missedDate, overrides()), regular: true };
         return [...past, extra, ...ahead].sort((a, b) => dmyToDate(a.dmy) - dmyToDate(b.dmy));
@@ -81,7 +89,9 @@ function makeupChoices(classId, missedDate) {
     // A make-up can also come first (the teacher knows the lesson will be missed).
     const missed = missedDate ? dmyToDate(missedDate) : null;
     if (missed && missed < start) start.setTime(Math.max(missed.getTime() + 86400000, start.getTime()));
-    for (let i = 0; i <= 28 && out.length < 6; i += 1) {
+    // A lesson still to come can move earlier or later: offer the free days closest to it.
+    const lead = missed && missed > start ? Math.round((missed - start) / 86400000) : 0;
+    for (let i = 0; i <= 28 + lead && (lead || out.length < 6); i += 1) {
         const d = new Date(start); d.setDate(start.getDate() + i);
         const dmy = dateToDmy(d);
         if (dmy === missedDate) continue;
@@ -90,6 +100,11 @@ function makeupChoices(classId, missedDate) {
         if (hasRegularLesson(classId, dmy) && change?.kind !== 'cancelled') continue;
         if (change && change.kind !== 'cancelled' && change.override?.makeupFor !== missedDate) continue;
         out.push(dmy);
+    }
+    if (lead) {
+        const gap = (dmy) => Math.abs(dmyToDate(dmy) - missed);
+        const near = new Set([...out].sort((a, b) => gap(a) - gap(b)).slice(0, 6));
+        out.splice(0, out.length, ...out.filter((dmy) => near.has(dmy)));
     }
     if (slip?.makeupDate && !out.includes(slip.makeupDate)) out.unshift(slip.makeupDate);
     return out;
@@ -108,9 +123,9 @@ function onKey(e) {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
 }
 
-function ticketHtml(kind, dmy, sub, fresh = false) {
+function ticketHtml(kind, dmy, sub, fresh = false, ahead = false) {
     const d = dmy ? dmyToDate(dmy) : null;
-    const word = kind === 'missed' ? "Didn't happen" : 'Make-up';
+    const word = kind === 'missed' ? "Didn't happen" : ahead ? 'New day' : 'Make-up';
     if (!d) {
         return `<div class="lc-ticket lc-ticket--${kind} is-empty">
             <span class="lc-ticket__day" aria-hidden="true">${kind === 'missed' ? '+' : '?'}</span>
@@ -120,7 +135,7 @@ function ticketHtml(kind, dmy, sub, fresh = false) {
     return `<div class="lc-ticket lc-ticket--${kind}${fresh ? ' is-fresh' : ''}">
         <span class="lc-ticket__leaf"><span class="lc-ticket__month">${esc(d.toLocaleDateString('en-GB', { month: 'short' }))}</span><span class="lc-ticket__day">${d.getDate()}</span></span>
         <span class="lc-ticket__text"><strong>${esc(d.toLocaleDateString('en-GB', { weekday: 'long' }))}</strong><span>${esc(sub)}</span></span>
-        <span class="lc-ticket__stamp" aria-hidden="true">${kind === 'missed' ? 'No lesson' : 'Make-up'}</span>
+        <span class="lc-ticket__stamp" aria-hidden="true">${kind === 'missed' ? (ahead ? 'Called off' : 'No lesson') : 'Make-up'}</span>
     </div>`;
 }
 
@@ -166,11 +181,12 @@ function goalRows(goals = []) {
     return rows;
 }
 
-function previewHtml(cls) {
+function previewHtml(cls, ahead) {
     const p = previewLessonChange({ classId: slip.classId, missedDate: slip.missedDate, reason: slip.reason, makeup: slip.makeupDate ? { date: slip.makeupDate } : null });
     const rows = [];
     if (slip.missedDate) {
-        rows.push(['fa-user-check', `Nobody is absent on ${lessonDayLabel(slip.missedDate)}${p.absences ? ` (${p.absences} absence mark${p.absences === 1 ? '' : 's'} cleared)` : ''}, and no stars are expected that day.`]);
+        if (ahead) rows.push(['fa-user-check', `${lessonDayLabel(slip.missedDate)} is not a lesson day any more, so no stars are expected and nobody counts as absent.`]);
+        else rows.push(['fa-user-check', `Nobody is absent on ${lessonDayLabel(slip.missedDate)}${p.absences ? ` (${p.absences} absence mark${p.absences === 1 ? '' : 's'} cleared)` : ''}, and no stars are expected that day.`]);
         if (p.stars) rows.push(['fa-star', `${p.stars} star award${p.stars === 1 ? ' is' : 's are'} already in that day's log. ${p.stars === 1 ? 'It stays' : 'They stay'}; fix ${p.stars === 1 ? 'it' : 'them'} in the Star Manager if needed.`, 'warn']);
         if (slip.reason === 'school') rows.push(['fa-school-lock', 'Every class with a lesson that day is marked the same way.']);
     }
@@ -182,7 +198,7 @@ function previewHtml(cls) {
     if (p.test && slip.missedDate) {
         rows.push(['fa-pen-clip', slip.makeupDate
             ? `The test "${p.test.testData.title || 'Test'}" moves to ${lessonDayLabel(slip.makeupDate)}.`
-            : `The test "${p.test.testData.title || 'Test'}" was set for that day. Book a make-up to move it, or pick a new date on the Quest Board.`, slip.makeupDate ? '' : 'warn']);
+            : `The test "${p.test.testData.title || 'Test'}" ${ahead ? 'is set for that day. Move the lesson to take it along' : 'was set for that day. Book a make-up to move it'}, or pick a new date on the Quest Board.`, slip.makeupDate ? '' : 'warn']);
     }
     rows.push(['fa-house-chimney-user', slip.makeupDate
         ? `Families see ${slip.missedDate ? `"No lesson ${lessonDayLabel(slip.missedDate)}" and ` : ''}"Make-up lesson ${lessonDayLabel(slip.makeupDate)}" on their calendar.`
@@ -195,15 +211,16 @@ function render() {
     if (!root || !slip) return;
     const cls = classById(slip.classId);
     const classes = myClasses();
+    const ahead = missedIsAhead();
     const missed = missedChoices(slip.classId);
     const makeups = makeupChoices(slip.classId, slip.missedDate);
     const missedChange = slip.missedDate ? describeLessonChange(slip.classId, slip.missedDate, overrides()) : null;
     const alreadyCancelled = missedChange?.kind === 'cancelled';
     const awaiting = lessonsAwaitingMakeup(slip.classId, overrides());
-    const missedSub = slip.missedDate ? (alreadyCancelled ? 'Already marked' : relLabel(slip.missedDate)) : 'An extra lesson';
+    const missedSub = slip.missedDate ? (alreadyCancelled ? (ahead ? 'Already called off' : 'Already marked') : relLabel(slip.missedDate)) : 'An extra lesson';
     const makeupSub = slip.makeupDate
         ? `${slip.timeStart || cls?.timeStart || ''}${slip.timeEnd || cls?.timeEnd ? `–${slip.timeEnd || cls?.timeEnd}` : ''}` || relLabel(slip.makeupDate)
-        : 'Not booked yet';
+        : (ahead ? 'Not picked yet' : 'Not booked yet');
     const ready = Boolean(slip.missedDate || slip.makeupDate);
 
     const shell = root.querySelector('.lc-slip');
@@ -224,13 +241,13 @@ function render() {
                 </div>
             </header>
             <div class="lc-tickets">
-                ${ticketHtml('missed', slip.missedDate, missedSub, slip.missedDate !== oldMissed)}
+                ${ticketHtml('missed', slip.missedDate, missedSub, slip.missedDate !== oldMissed, ahead)}
                 <span class="lc-tickets__road${slip.makeupDate ? ' is-open' : ''}" aria-hidden="true"><i class="fas fa-arrow-down"></i></span>
-                ${ticketHtml('makeup', slip.makeupDate, makeupSub, slip.makeupDate !== oldMakeup)}
+                ${ticketHtml('makeup', slip.makeupDate, makeupSub, slip.makeupDate !== oldMakeup, ahead)}
             </div>
             <section class="lc-effects-box" aria-live="polite">
                 <h3 class="lc-effects-box__title">What the app does</h3>
-                ${ready ? previewHtml(cls) : '<p class="lc-hint">Pick the lesson that didn\'t happen, or a make-up day.</p>'}
+                ${ready ? previewHtml(cls, ahead) : '<p class="lc-hint">Pick the lesson that changes, or a make-up day.</p>'}
             </section>
         </div>
         <div class="lc-form">
@@ -239,8 +256,8 @@ function render() {
                 <span aria-hidden="true">${esc(c.logo || '🏫')}</span>${esc(c.name)}</button>`).join('')}</div>` : ''}
 
         <section class="lc-step">
-            <h3 class="lc-step__title"><span>1</span> Which lesson didn't happen?</h3>
-            <div class="lc-days" role="group" aria-label="Lesson that didn't happen">
+            <h3 class="lc-step__title"><span>1</span> ${ahead ? "Which lesson can't happen?" : "Which lesson didn't happen?"}</h3>
+            <div class="lc-days" role="group" aria-label="${ahead ? "Lesson that can't happen" : "Lesson that didn't happen"}">
                 ${missed.map((c) => {
                     const d = dmyToDate(c.dmy);
                     const tag = c.change?.kind === 'cancelled' ? (c.change.makeupDate ? 'made up' : 'no lesson') : c.change?.kind === 'makeup' ? 'make-up' : c.change?.kind === 'extra' ? 'extra' : relLabel(c.dmy);
@@ -258,25 +275,25 @@ function render() {
 
         ${slip.missedDate ? `
         <section class="lc-step">
-            <h3 class="lc-step__title"><span>2</span> What happened?</h3>
-            <div class="lc-reasons" role="radiogroup" aria-label="Why the lesson didn't happen">
+            <h3 class="lc-step__title"><span>2</span> ${ahead ? 'Why not?' : 'What happened?'}</h3>
+            <div class="lc-reasons" role="radiogroup" aria-label="${ahead ? "Why the lesson can't happen" : "Why the lesson didn't happen"}">
                 ${Object.values(LESSON_CHANGE_REASONS).map((r) => `
                     <button type="button" role="radio" class="lc-reason lc-reason--${r.key}${slip.reason === r.key ? ' is-on' : ''}" data-lc-reason="${r.key}" aria-checked="${slip.reason === r.key}">
                         <i class="fas ${r.icon}" aria-hidden="true"></i>
-                        <span class="lc-reason__label">${esc(r.label)}</span>
-                        <span class="lc-reason__hint">${esc(r.hint)}</span>
+                        <span class="lc-reason__label">${esc(ahead ? r.aheadLabel : r.label)}</span>
+                        <span class="lc-reason__hint">${esc(ahead ? r.aheadHint : r.hint)}</span>
                     </button>`).join('')}
             </div>
             <label class="lc-note"><span>Note for yourself (optional)</span>
-                <input type="text" maxlength="160" data-lc-note value="${esc(slip.note)}" placeholder="e.g. I was ill">
+                <input type="text" maxlength="160" data-lc-note value="${esc(slip.note)}" placeholder="${ahead ? 'e.g. I have a seminar' : 'e.g. I was ill'}">
             </label>
         </section>` : ''}
 
         <section class="lc-step">
-            <h3 class="lc-step__title"><span>${slip.missedDate ? 3 : 2}</span> Make it up?</h3>
+            <h3 class="lc-step__title"><span>${slip.missedDate ? 3 : 2}</span> ${ahead ? 'Move it to another day?' : 'Make it up?'}</h3>
             <div class="lc-days" role="group" aria-label="Make-up day">
                 ${slip.mode !== 'makeup' ? `<button type="button" class="lc-day lc-day--none${!slip.makeupDate ? ' is-on' : ''}" data-lc-makeup="" aria-pressed="${!slip.makeupDate}">
-                    <span class="lc-day__wd"><i class="fas fa-minus" aria-hidden="true"></i></span><span class="lc-day__num">Later</span><span class="lc-day__tag">no make-up yet</span></button>` : ''}
+                    <span class="lc-day__wd"><i class="fas fa-minus" aria-hidden="true"></i></span><span class="lc-day__num">${ahead ? 'No' : 'Later'}</span><span class="lc-day__tag">${ahead ? 'just call it off' : 'no make-up yet'}</span></button>` : ''}
                 ${makeups.map((dmy) => {
                     const d = dmyToDate(dmy);
                     // A make-up in another month than the lesson it replaces says its month.
@@ -299,12 +316,12 @@ function render() {
         </section>
 
         <footer class="lc-foot">
-            ${alreadyCancelled ? `<button type="button" class="lc-btn lc-btn--ghost" data-lc="restore"><i class="fas fa-rotate-left" aria-hidden="true"></i> It happened after all</button>` : ''}
+            ${alreadyCancelled ? `<button type="button" class="lc-btn lc-btn--ghost" data-lc="restore"><i class="fas fa-rotate-left" aria-hidden="true"></i> ${ahead ? 'Put the lesson back' : 'It happened after all'}</button>` : ''}
             ${slip.missedDate && missedChange?.kind === 'cancelled' && missedChange.makeupDate && !slip.makeupDate ? `<button type="button" class="lc-btn lc-btn--ghost" data-lc="drop-makeup"><i class="fas fa-calendar-minus" aria-hidden="true"></i> Cancel the make-up</button>` : ''}
             <span class="lc-foot__space"></span>
             <button type="button" class="lc-btn lc-btn--ghost" data-lc="close">Not now</button>
             <button type="button" class="lc-btn lc-btn--go" data-lc="save" ${ready && !slip.saving ? '' : 'disabled'}>
-                ${slip.saving ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Saving' : '<i class="fas fa-check" aria-hidden="true"></i> Save'}
+                ${slip.saving ? '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Saving' : '<i class="fas fa-check" aria-hidden="true"></i> ' + (!ahead || alreadyCancelled ? 'Save' : slip.makeupDate ? 'Move the lesson' : 'Call it off')}
             </button>
         </footer>
         </div>`;
@@ -441,6 +458,7 @@ export function openLessonChange(options = {}) {
         saving: false,
         onSaved: options.onSaved || null,
     };
+    slip.planning = missedIsAhead();
     preselect();
     if (slip.makeupDate) {
         const existing = describeLessonChange(classId, slip.makeupDate, overrides());

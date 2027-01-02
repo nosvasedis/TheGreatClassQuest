@@ -19,6 +19,8 @@ export const LESSON_CHANGE_REASONS = {
         label: "I couldn't hold it",
         short: 'Teacher away',
         hint: 'Ill, a meeting, an emergency…',
+        aheadLabel: "I can't hold it",
+        aheadHint: 'A trip, a seminar, an appointment…',
         familyEn: 'The lesson did not take place',
         familyEl: 'Το μάθημα δεν έγινε',
     },
@@ -28,6 +30,8 @@ export const LESSON_CHANGE_REASONS = {
         label: "The class didn't meet",
         short: 'Class away',
         hint: 'A school trip, a school event, an exam…',
+        aheadLabel: "The class can't come",
+        aheadHint: 'A school trip, a school event, an exam…',
         familyEn: 'The lesson did not take place',
         familyEl: 'Το μάθημα δεν έγινε',
     },
@@ -37,6 +41,8 @@ export const LESSON_CHANGE_REASONS = {
         label: 'The whole school was closed',
         short: 'School closed',
         hint: 'Snow, a strike, a power cut… (every class)',
+        aheadLabel: 'The whole school will be closed',
+        aheadHint: 'A strike, works, a local day off… (every class)',
         familyEn: 'The school was closed',
         familyEl: 'Το σχολείο ήταν κλειστό',
     },
@@ -67,6 +73,20 @@ export function dmyToIso(value) {
 export function isoToDmy(value) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
     return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
+/**
+ * True while a lesson is still to come: a later day, or today before its start time. Such a lesson
+ * is called off or moved; only one whose time has come can be said not to have happened.
+ */
+export function isLessonAhead(dmy, timeStart = '', now = new Date()) {
+    const day = dmyToDate(dmy);
+    if (!day) return false;
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    if (day.getTime() !== today.getTime()) return day > today;
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(timeStart || ''));
+    return Boolean(m) && now.getHours() * 60 + now.getMinutes() < Number(m[1]) * 60 + Number(m[2]);
 }
 
 export function reasonInfo(reason) {

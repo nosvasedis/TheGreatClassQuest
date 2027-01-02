@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     describeLessonChange,
+    isLessonAhead,
+    LESSON_CHANGE_REASONS,
     findMakeupFor,
     lessonsAwaitingMakeup,
     lessonDayLabel,
@@ -159,3 +161,21 @@ test('the slip can show the goal change before saving', () => {
 import familyLessons from '../functions/familyLessons.cjs';
 
 const { familyLessonChangesFrom } = familyLessons;
+
+test('a lesson is ahead until its own start time, then it can be one that did not happen', () => {
+    const now = new Date(2026, 10, 23, 16, 0);
+    assert.equal(isLessonAhead('24-11-2026', '17:00', now), true);
+    assert.equal(isLessonAhead('22-11-2026', '17:00', now), false);
+    assert.equal(isLessonAhead('23-11-2026', '17:00', now), true);
+    assert.equal(isLessonAhead('23-11-2026', '16:00', now), false);
+    // Today with no known time: it is today's lesson, not a coming one.
+    assert.equal(isLessonAhead('23-11-2026', '', now), false);
+    assert.equal(isLessonAhead('', '17:00', now), false);
+});
+
+test('every reason has its own words for a lesson still to come', () => {
+    Object.values(LESSON_CHANGE_REASONS).forEach((r) => {
+        assert.ok(r.aheadLabel && r.aheadHint);
+        assert.notEqual(r.aheadLabel, r.label);
+    });
+});

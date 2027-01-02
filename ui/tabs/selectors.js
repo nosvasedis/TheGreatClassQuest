@@ -1,6 +1,6 @@
 // /ui/tabs/selectors.js
 import { noLessonStampHtml, makeupTagHtml, lessonReasonHtml, lessonRouteHtml } from '../lessonChangeMarks.js';
-import { lessonShortLabel, lessonDayLabel } from '../../features/lessonChangesCore.mjs';
+import { isLessonAhead, lessonShortLabel, lessonDayLabel } from '../../features/lessonChangesCore.mjs';
 import { quietly } from '../../utils/runtimeMetrics.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
@@ -138,7 +138,7 @@ function renderMobileCalendarDay(customLogs = null) {
             <span class="lcx-ticket__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
             <div class="lcx-ticket__body">
                 <p class="lcx-ticket__name">${escapeHtml(c.name || 'Class')}</p>
-                ${lessonReasonHtml(c.reason)}
+                ${lessonReasonHtml(c.reason, { ahead: isLessonAhead(dateString, c.timeStart) })}
                 ${lessonRouteHtml({ from: dateString, to: c.makeupDate, school: c.reason === 'school' })}
             </div>
             ${noLessonStampHtml('No lesson')}
@@ -288,7 +288,7 @@ function renderLessonChip(c) {
 function renderCancelledLessonChip(c) {
     const note = c.makeupDate ? `made up ${lessonDayLabel(c.makeupDate)}` : (c.reason === 'school' ? 'school closed' : 'no make-up yet');
     return `
-        <div class="qc-lesson-off" title="${escapeHtml(c.name)}: didn't happen · ${escapeHtml(note)}">
+        <div class="qc-lesson-off" title="${escapeHtml(c.name)}: ${isLessonAhead(c.missedDate, c.timeStart) ? 'called off' : "didn't happen"} · ${escapeHtml(note)}">
             <div class="qc-lesson qc-lesson--off ${c.color?.text || ''} ${c.color?.border || ''}">
                 <span class="qc-lesson__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
                 <span class="qc-lesson__name">${escapeHtml(c.name)}</span>

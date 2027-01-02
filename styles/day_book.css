@@ -181,6 +181,16 @@
 .schedule-lesson-card--done { background: #f7f2e3; }
 .schedule-lesson-cancel { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.8rem; border: 1.5px solid #e2a9b6; border-radius: 0.8rem; background: #fff; color: #97304a; font-size: 0.98rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 0.15s ease; }
 .schedule-lesson-cancel:hover { background: #ffe0e5; }
+.schedule-lesson-actions { display: inline-flex; align-items: center; gap: 0.45rem; }
+.schedule-lesson-cancel--move { border-color: #9fd3cb; color: #0b6f62; }
+.schedule-lesson-cancel--move:hover { background: #dcf5f1; }
+.schedule-lesson-x { position: relative; flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1.5px solid rgba(151, 48, 74, 0.32); border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff, #fde6ec 70%, #f9d3dd); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 4px -2px rgba(96, 26, 46, 0.35); color: #97304a; font-size: 1rem; cursor: pointer; transition: transform 0.16s ease, background-color 0.16s ease; }
+.schedule-lesson-x::after { content: ''; position: absolute; inset: -0.4rem; } /* a fingertip's room */
+.schedule-lesson-x:focus-visible { outline: 3px solid var(--gcq-ring); outline-offset: 2px; }
+.schedule-lesson-x:active { transform: scale(0.9); }
+.schedule-lesson-x:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) { .schedule-lesson-x:not(:disabled):hover { background: linear-gradient(180deg, #f25774, #c21b40); color: #fff; transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .schedule-lesson-x { transition: none; transform: none !important; } }
 .schedule-lesson-foreign { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--qd-soft); font-family: var(--qd-names); font-size: 0.98rem; }
 .schedule-empty { display: grid; justify-items: center; gap: 0.2rem; padding: 1.6rem 1rem; border: 2px dashed var(--qd-edge); border-radius: 1.2rem; font-size: 1.02rem; text-align: center; }
 .schedule-empty__icon { font-size: 3rem; line-height: 1.1; color: #aab4dd; }

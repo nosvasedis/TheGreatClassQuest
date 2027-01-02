@@ -198,17 +198,28 @@ export function lessonShortLabel(dmy, refDmy = null) {
     return refDmy && monthKeyOfDmy(refDmy) !== monthKeyOfDmy(dmy) ? `${label} ${MONTHS_EN[d.getMonth()]}` : label;
 }
 
+/** When the missed date selected on the slip is itself a booked make-up,
+ * the replacement still belongs to the original cancellation, not its interim date. */
+export function makeupOrigin(classId, missedDate, overrides) {
+    if (!missedDate) return null;
+    const source = describeLessonChange(classId, missedDate, overrides);
+    return source?.kind === 'makeup' ? source.makeupFor : missedDate;
+}
+
 /**
  * The class's overrides as saving the slip would leave them (this class only), so the goal
  * change can be shown before anything is written. Mirrors db/actions/lessonChanges.js.
  */
-export function overridesAfterLessonChange(overrides = [], { classId, missedDate = null, reason = 'teacher', makeupDate = null } = {}) {
+export function overridesAfterLessonChange(overrides = [], { classId, missedDate = null, reason = 'teacher', makeupDate = null, missedHasRegularLesson = false } = {}) {
+    const origin = makeupOrigin(classId, missedDate, overrides);
     const gone = new Set();
     const added = [];
     const mine = (o) => o?.classId === classId;
     if (missedDate) {
         overrides.forEach((o) => { if (mine(o) && o.date === missedDate) gone.add(o); });
-        added.push({ classId, date: missedDate, type: 'cancelled', reason });
+        if (!findOneTime(classId, missedDate, overrides) || missedHasRegularLesson) {
+            added.push({ classId, date: missedDate, type: 'cancelled', reason });
+        }
     }
     if (makeupDate) {
         overrides.forEach((o) => {
@@ -216,7 +227,7 @@ export function overridesAfterLessonChange(overrides = [], { classId, missedDate
             if (o.date === makeupDate) gone.add(o);
             if (missedDate && o.type === 'one-time' && o.makeupFor === missedDate) gone.add(o);
         });
-        added.push({ classId, date: makeupDate, type: 'one-time', ...(missedDate ? { makeupFor: missedDate } : {}) });
+        added.push({ classId, date: makeupDate, type: 'one-time', ...(origin ? { makeupFor: origin } : {}) });
     }
     return overrides.filter((o) => !gone.has(o)).concat(added);
 }

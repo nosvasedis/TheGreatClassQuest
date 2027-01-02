@@ -355,13 +355,20 @@ export async function startAppUpdates() {
         if (event.data?.type === 'WHICH_BUILD') reportBuild(event.source);
     });
     reportBuild(navigator.serviceWorker.controller);
-    if (registration.waiting) void offerUpdate();
-    registration.addEventListener('updatefound', () => {
-        const installing = registration.installing;
-        installing?.addEventListener('statechange', () => {
-            if (installing.state === 'installed' && navigator.serviceWorker.controller) void offerUpdate();
+    // Navigation itself can start an update. register() may resolve after updatefound
+    // but before installed: subscribe first, then inspect the worker already in flight.
+    const watched = new WeakSet();
+    const watchInstalling = () => {
+        const worker = registration.installing;
+        if (!worker || watched.has(worker)) return;
+        watched.add(worker);
+        worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) void offerUpdate();
         });
-    });
+    };
+    registration.addEventListener('updatefound', watchInstalling);
+    watchInstalling();
+    if (registration.waiting) void offerUpdate();
     // Another tab took the update, or this is the first worker this browser has had. Neither may reload this page.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
         reportBuild(navigator.serviceWorker.controller);

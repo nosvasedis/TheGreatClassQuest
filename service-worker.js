@@ -213,7 +213,7 @@ async function settle({ build, keep }) {
 }
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
   if (event.data?.type === 'STEP_ASIDE') {
     keeping.abort();
     event.ports[0]?.postMessage('aside');

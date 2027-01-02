@@ -124,8 +124,11 @@ async function registerServiceWorker() {
 }
 
 void bootApplication();
-window.addEventListener('load', () => {
-    const register = () => void registerServiceWorker().catch((error) => console.warn('Service worker registration failed:', error));
+const register = () => void registerServiceWorker().catch((error) => console.warn('Service worker registration failed:', error));
+// On a controlled navigation the next worker may already be waiting. Don't leave
+// its handoff behind unrelated images, the load event, or an idle callback.
+if (navigator.serviceWorker?.controller && !isLocalHost()) register();
+else window.addEventListener('load', () => {
     if ('requestIdleCallback' in window) window.requestIdleCallback(register, { timeout: 5000 });
     else setTimeout(register, 3000);
 }, { once: true });

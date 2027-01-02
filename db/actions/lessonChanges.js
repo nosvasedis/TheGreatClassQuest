@@ -8,7 +8,7 @@ import { showToast, showUndoToast } from '../../ui/effects.js';
 import { withSchoolYear } from '../../utils/schoolYear.js';
 import { PUBLIC_DATA_PATH } from '../../utils/tenant.mjs';
 import { datesMatch, doesClassMeetOnDate, calculateMonthlyClassGoalForDate, getMonthlyLessonBalanceForDate } from '../../utils.js';
-import { isLessonAhead, findCancellation, findOneTime, findMakeupFor, dmyToIso, lessonDayLabel, reasonInfo, overridesAfterLessonChange, monthsTouchedByLessonChange } from '../../features/lessonChangesCore.mjs';
+import { makeupOrigin, isLessonAhead, findCancellation, findOneTime, findMakeupFor, dmyToIso, lessonDayLabel, reasonInfo, overridesAfterLessonChange, monthsTouchedByLessonChange } from '../../features/lessonChangesCore.mjs';
 import { moveTestInHistory } from '../../features/scheduledTestsCore.mjs';
 
 const overridesPath = () => `${PUBLIC_DATA_PATH}/schedule_overrides`;
@@ -66,7 +66,8 @@ export function goalShiftForLessonChange({ classId, missedDate = null, reason = 
     const students = (state.get('allStudents') || []).filter((s) => s.classId === classId).length;
     const ranges = state.get('schoolHolidayRanges') || [];
     const before = overrides();
-    const after = overridesAfterLessonChange(before, { classId, missedDate, reason, makeupDate });
+    const after = overridesAfterLessonChange(before, { classId, missedDate, reason, makeupDate,
+        missedHasRegularLesson: Boolean(missedDate && hasRegularLesson(classId, missedDate)) });
     return monthsTouchedByLessonChange(before, { classId, missedDate, makeupDate }).map((key) => {
         const [y, m] = key.split('-').map(Number);
         const month = new Date(y, m - 1, 1);
@@ -106,6 +107,20 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
     const yearKey = state.getActiveSchoolYearKey();
     const batch = writeBatch(db);
     const createdBy = me();
+    const origin = makeupOrigin(classId, missedDate, list);
+    if (makeup?.date && origin && origin !== missedDate) {
+        if (makeup.date === origin) throw new Error('To hold the original lesson instead, restore it first.');
+        const old = findOneTime(classId, missedDate, list);
+        if (old?.createdBy?.uid && old.createdBy.uid !== createdBy.uid) {
+            throw new Error('Only the teacher who booked this make-up can move it.');
+        }
+        // A manually picked date must not overwrite an unrelated booking or shadow
+        // another teacher's cancellation when the original make-up is removed.
+        if (findOneTime(classId, makeup.date, list) || list.some((o) => o.classId === classId &&
+            o.date === makeup.date && o.type === 'cancelled' && o.createdBy?.uid && o.createdBy.uid !== createdBy.uid)) {
+            throw new Error('That day already has a booking or cancellation. Pick another make-up day.');
+        }
+    }
     const stamp = () => serverTimestamp();
     const removed = new Set();
     // Only your own overrides can be deleted (Firestore rules); another teacher's stays, and a
@@ -156,7 +171,7 @@ export async function saveLessonChange({ classId, missedDate = null, reason = 't
         if (previous && previous.date !== makeup.date) drop(previous);
         batch.set(doc(collection(db, overridesPath())), withSchoolYear({
             date: makeup.date, classId, type: 'one-time',
-            ...(missedDate ? { makeupFor: missedDate } : {}),
+            ...(origin ? { makeupFor: origin } : {}),
             ...(makeup.timeStart ? { timeStart: makeup.timeStart } : {}),
             ...(makeup.timeEnd ? { timeEnd: makeup.timeEnd } : {}),
             createdBy, createdAt: stamp(),

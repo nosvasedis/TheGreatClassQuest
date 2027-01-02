@@ -14,13 +14,14 @@ test('pages and settings come from the school site first, and from this version\
     const origin = 'https://school.test', scope = origin + '/demo/';
     const shelf = new Map(), asked = [], events = {};
     let online = true, skipped = 0;
+    const activation = Promise.resolve();
     const keyOf = (x) => (typeof x === 'string' ? x : x.url);
     const cache = { put: async (req, res) => { shelf.set(keyOf(req), res); }, keys: async () => [] };
     vm.runInNewContext(source('service-worker.js').replace('__GCQ_PRECACHE_MANIFEST__', '[]'), {
         Request, Response, URL, AbortController, setTimeout, clearTimeout,
         caches: { open: async () => cache, keys: async () => [], match: async (req) => shelf.get(keyOf(req))?.clone() },
         fetch: async (req) => { asked.push(req); if (!online) throw new TypeError('offline'); return new Response('fresh'); },
-        self: { registration: { scope }, location: { origin }, skipWaiting: () => { skipped++; }, addEventListener: (k, h) => { events[k] = h; } },
+        self: { registration: { scope }, location: { origin }, skipWaiting: () => { skipped++; return activation; }, addEventListener: (k, h) => { events[k] = h; } },
     });
     const get = async (url, { navigate = false, method = 'GET' } = {}) => {
         const request = new Request(url, { method }), tasks = [];
@@ -47,7 +48,9 @@ test('pages and settings come from the school site first, and from this version\
     assert.equal(asked.length, before, 'left to the browser');
 
     assert.equal(skipped, 0, 'a new version waits to be asked');
-    events.message({ data: { type: 'SKIP_WAITING' } });
+    let held;
+    events.message({ data: { type: 'SKIP_WAITING' }, waitUntil: p => { held = p; } });
+    assert.equal(held, activation, 'the waiting worker stays alive through activation');
     assert.equal(skipped, 1);
 });
 
@@ -137,7 +140,7 @@ function world(family) {
     vm.runInNewContext(source('ui/appUpdate.js').replace(/^import .*?;\n/gm, '').replace(/^export /gm, '') +
         '\nthis.start = startAppUpdates; this.hooks = setUpdateHooks;', sandbox);
     sandbox.hooks({ scene: (...arg) => scene?.(...arg), session: () => user });
-    return { env, sw, doc, field, start: sandbox.start, setLive: v => { live = v; }, setFamily: v => { family = v; },
+    return { env, sw, doc, field, registration, start: sandbox.start, setLive: v => { live = v; }, setFamily: v => { family = v; },
         setUser: v => { user = v; }, setScene: v => { scene = v; }, setPending: p => { pendingUpdate = p; },
         get loads() { return loads; }, get asks() { return asks; }, get gift() { return gift; },
         hide() { visible = false; doc.fire('visibilitychange'); }, show() { visible = true; doc.fire('visibilitychange'); },
@@ -148,6 +151,24 @@ function world(family) {
         } now = end; await flush(); }
     };
 }
+
+test('a refresh joins an update already installing even if updatefound was missed', async () => {
+    const w = world(false), worker = Object.assign(bus(), { state: 'installing' });
+    // The browser started the update before this page attached listeners.
+    w.registration.installing = worker;
+    w.registration.active = null;
+    await w.start();
+    w.registration.installing = null;
+    let invited = 0;
+    worker.state = 'installed';
+    worker.postMessage = ({ type }) => { assert.equal(type, 'SKIP_WAITING'); invited++; worker.state = 'activating'; };
+    w.registration.waiting = worker;
+    worker.fire('statechange');
+    await flush();
+    assert.equal(invited, 1, 'same build: hand off immediately, without a poll');
+    assert.equal(w.loads, 0);
+    assert.equal(w.gift, undefined);
+});
 
 test('family queue rechecks hidden audience, account, and drafts before requesting a reload', async () => {
     for (const change of ['teacher', 'account', 'draft', 'pending-save']) {

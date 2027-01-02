@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { absentIdsOn, clearAllPendingAttendance, confirmAttendancePending, markAttendancePending, settleAttendancePending, withPendingAttendance } from '../features/attendancePending.mjs';
 import { buildRegister, describeDay, markKey, parseDay, pickDay, withMarks } from '../features/attendanceRegisterCore.mjs';
 import { crossesMonth, describeLessonChange, dmyToIso, findMakeupFor, isLessonAhead, isoToDmy, LESSON_CHANGE_REASONS, lessonDayLabel, lessonsAwaitingMakeup, lessonShortLabel, monthKeyOfDmy, monthsTouchedByLessonChange, overridesAfterLessonChange } from '../features/lessonChangesCore.mjs';
+import * as lessonRules from '../features/lessonChangesCore.mjs';
+import { moveTestInHistory } from '../features/scheduledTestsCore.mjs';
 import { quizLessonWindow } from '../features/quizLessonWindow.mjs';
 import * as core from '../features/rescue/rescueCore.mjs';
 import * as dates from '../features/rescue/rescueDates.mjs';
@@ -281,6 +283,75 @@ test('the slip can show the goal change before saving', () => {
     assert.equal(after.filter((o) => o.makeupFor === '23-11-2026').length, 1);
     assert.equal(after.find((o) => o.makeupFor === '23-11-2026').date, '02-12-2026');
     assert.deepEqual(monthsTouchedByLessonChange(overrides, { classId: 'c1', missedDate: '23-11-2026', makeupDate: '02-12-2026' }), ['2026-11', '2026-12']);
+});
+
+// Exercise the real slip preview/save entry points with an in-memory batch.
+function slipWorld(initial) {
+    const rows = new Map(initial.map(o => [o.id, { ...o }]));
+    const otherClass = { ...other, id: 'outside' };
+    const tables = { allSchoolClasses: [cls, otherClass], allStudents: [{ classId: cls.id }], currentUserId: 'owner',
+        allAttendanceRecords: [{ classId: cls.id, id: 'mine', date: makeup.date, markedBy: { uid: 'owner' } },
+            { classId: cls.id, id: 'not-mine', date: makeup.date, markedBy: { uid: 'someone' } }],
+        allQuestAssignments: [{ id: 'test-on-wed', classId: cls.id, createdBy: { uid: 'owner' }, testData: { title: 'Unit 3', date: '2026-11-25' } }] };
+    const written = [], deleted = [];
+    let commits = 0, ids = 0;
+    const state = { get: k => k === 'allScheduleOverrides' ? [...rows.values()] : tables[k],
+        getActiveSchoolYearKey: () => '2026', setAllQuestAssignments: v => { tables.allQuestAssignments = v; } };
+    const deps = { ...lessonRules, ...utils, moveTestInHistory, state, db: {}, PUBLIC_DATA_PATH: 'fixture',
+        withSchoolYear: v => v, serverTimestamp: () => 1, showToast() {}, collection: (_, p) => p,
+        doc: (a, path, id) => ({ path: path || a, id: id || 'new-' + (++ids) }),
+        writeBatch: () => ({ set: (ref, data) => written.push({ ...ref, data }), delete: ref => deleted.push(ref),
+            commit: async () => { commits++;
+                for (const ref of deleted) if (ref.path.endsWith('/schedule_overrides')) rows.delete(ref.id);
+                for (const ref of written) if (ref.path.endsWith('/schedule_overrides')) rows.set(ref.id, { ...ref.data, id: ref.id });
+            } }) };
+    const src = readFileSync(new URL('../db/actions/lessonChanges.js', import.meta.url), 'utf8');
+    const api = Function(...Object.keys(deps), src.replace(/^import .*?;$/gm, '').replace(/^export /gm, '') +
+        '\nreturn { previewLessonChange, saveLessonChange };')(...Object.values(deps));
+    return { ...api, rows, deleted, written, tables, get commits() { return commits; } };
+}
+
+test('select the make-up as missed: the original keeps exactly one replacement, including across months', async () => {
+    for (const to of ['27-11-2026', '02-12-2026']) {
+        const original = { ...missed, note: 'original reason', createdBy: { uid: 'someone' } };
+        const unrelated = { ...makeup, id: 'other-class', classId: 'outside' };
+        const w = slipWorld([original, { ...makeup, createdBy: { uid: 'owner' } }, unrelated]);
+        const input = { classId: cls.id, missedDate: makeup.date, makeup: { date: to, timeStart: '18:30' } };
+        const preview = w.previewLessonChange(input);
+        assert.equal(preview.test.id, 'test-on-wed');
+        await w.saveLessonChange(input);
+        const after = [...w.rows.values()];
+        assert.equal(w.commits, 1);
+        assert.deepEqual(w.rows.get(missed.id), original);
+        assert.deepEqual(w.rows.get(unrelated.id), unrelated);
+        assert.equal(describeLessonChange(cls.id, makeup.date, after), null);
+        assert.equal(describeLessonChange(cls.id, missed.date, after).makeupDate, to);
+        assert.equal(describeLessonChange(cls.id, to, after).makeupFor, missed.date);
+        assert.equal(after.filter(o => o.classId === cls.id && o.makeupFor === missed.date).length, 1);
+        assert.deepEqual(w.deleted.filter(o => o.path.endsWith('/attendance')).map(o => o.id), ['mine']);
+        assert.deepEqual(w.tables.allQuestAssignments.map(o => o.testData.date), [dmyToIso(to)]);
+        assert.deepEqual(preview.goals.map(g => g.monthKey), to === '02-12-2026' ? ['2026-11', '2026-12'] : ['2026-11']);
+        for (const g of preview.goals) {
+            const m = new Date(g.monthKey + '-01T12:00:00');
+            assert.equal(g.lessonsAfter, getMonthlyLessonBalanceForDate(cls, [], after, m).ran);
+        }
+        assert.equal(familyLessons.familyLessonChangesFrom(after.filter(o => o.classId === cls.id), new Date(2026, 10, 23))
+            .find(o => o.date === dmyToIso(missed.date)).makeupDate, dmyToIso(to));
+    }
+});
+
+test('moving an existing make-up rejects a foreign booking, self-link, or occupied day before writing', async () => {
+    const day = '27-11-2026';
+    for (const [source, dest, target] of [
+        [{ ...makeup, createdBy: { uid: 'someone' } }, [], day],
+        [makeup, [], missed.date],
+        [makeup, [{ id: 'occupied', classId: cls.id, date: day, type: 'one-time' }], day],
+        [makeup, [{ id: 'closed', classId: cls.id, date: day, type: 'cancelled', createdBy: { uid: 'someone' } }], day],
+    ]) {
+        const w = slipWorld([missed, source, ...dest]);
+        await assert.rejects(w.saveLessonChange({ classId: cls.id, missedDate: makeup.date, makeup: { date: target } }));
+        assert.equal(w.commits, 0); assert.equal(w.written.length + w.deleted.length, 0);
+    }
 });
 
 const { familyLessonChangesFrom } = familyLessons;

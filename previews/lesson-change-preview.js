@@ -52,3 +52,27 @@ if (params.get('open') === 'makeup') openLessonChange({ classId: 'c1', makeupDat
 // ?open=late: the last lesson of November didn't happen; book its make-up in December.
 state.set('allStudents', Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, classId: 'c1', name: `Hero ${i}` })));
 if (params.get('open') === 'late') openLessonChange({ classId: 'c1', missedDate: '30-11-2026' });
+// ?open=planner&date=DD-MM-YYYY : the Day Planner's Schedule, with an extra lesson on Wed 25 Nov,
+// a make-up on Tue 24 Nov for Mon 16 Nov, and a coming lesson called off on Thu 26 Nov.
+if (params.get('open') === 'planner') {
+    const by = { uid: 't1', name: 'Nasos' };
+    state.set('allScheduleOverrides', [
+        { id: 'o1', classId: 'c1', date: '25-11-2026', type: 'one-time', createdBy: by },
+        { id: 'o2', classId: 'c1', date: '16-11-2026', type: 'cancelled', reason: 'teacher', createdBy: by },
+        { id: 'o3', classId: 'c1', date: '24-11-2026', type: 'one-time', makeupFor: '16-11-2026', timeStart: '17:00', timeEnd: '18:30', createdBy: by },
+        { id: 'o4', classId: 'c1', date: '26-11-2026', type: 'cancelled', reason: 'teacher', createdBy: by },
+    ]);
+    state.setSchoolHolidayRanges([]);
+    const { plannerModalHTML } = await import('../templates/modals/planner.js');
+    const planner = await import('../ui/modals/planner.js');
+    const { baseModalsHTML } = await import('../templates/modals/base.js');
+    document.body.insertAdjacentHTML('beforeend', `${plannerModalHTML}${baseModalsHTML}<div id="toast-container" aria-live="polite"></div>`);
+    // &marks=1 : stars and an absence are already written for the extra lesson, so its x asks first.
+    if (params.has('marks')) {
+        state.set('allAwardLogs', [{ id: 'l1', classId: 'c1', studentId: 's1', date: '25-11-2026', stars: 1 }]);
+        state.set('allAttendanceRecords', [{ id: 'a2', classId: 'c1', studentId: 's2', date: '25-11-2026', markedBy: { uid: 't1' } }]);
+    }
+    planner.openDayPlannerModal(params.get('date') || '25-11-2026', null, { tab: 'schedule' });
+    const apply = window.__lcApply;
+    window.__lcApply = (ops) => { apply(ops); planner.refreshOpenDayPlanner(); };
+}

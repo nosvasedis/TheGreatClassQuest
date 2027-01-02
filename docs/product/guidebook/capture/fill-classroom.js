@@ -107,7 +107,7 @@ export function showAwardStarsTab() {
       guideCloudCard({ id: 'alex', name: 'Alex', cloud: 'a', guildId: 'dragon_flame', title: 'Sentinel', aura: '#16a34a', today: 2, month: 18, total: 86, gold: 42, reason: 'teamwork', locked: true, attendanceMode: 'none' }, 0),
       guideCloudCard({ id: 'maria', name: 'Maria', cloud: 'b', guildId: 'owl_wisdom', title: 'Squire', aura: '#7c3aed', today: 1, month: 22, total: 91, gold: 55, reason: 'creativity', locked: true, attendanceMode: 'none', honours: { heroOfDay: true } }, 1),
       guideCloudCard({ id: 'nikos', name: 'Nikos', cloud: 'c', guildId: 'grizzly_might', title: 'Scout', aura: '#b45309', month: 14, total: 70, gold: 31, reason: 'respect', starsVisible: true }, 2),
-      guideCloudCard({ id: 'eleni', name: 'Eleni', cloud: 'd', guildId: 'phoenix_rising', title: 'Novice', aura: '#db2777', month: 11, total: 48, gold: 19, honours: { prodigy: true, prodigyMonth: 'August' }, boon: { eligible: false } }, 3)
+      guideCloudCard({ id: 'eleni', name: 'Eleni', cloud: 'd', guildId: 'phoenix_rising', title: 'Novice', aura: '#db2777', month: 11, total: 48, gold: 19, honours: { prodigy: true, prodigyMonth: 'May' }, boon: { eligible: false } }, 3)
     ].join('');
     markGuideActive(list);
   }
@@ -187,7 +187,7 @@ const HC_EARLIER = { maria: 17, alex: 18, nikos: 14, eleni: 7, sofia: 9, yannis:
 const HC_EARLIER_ORDER = ['alex', 'maria', 'nikos', 'sofia', 'eleni', 'dimitra', 'yannis'];
 
 function hcSections(view) {
-  const star = (n) => ({ icon: 'star', tone: 'gold', value: String(n), label: 'stars in August' });
+  const star = (n) => ({ icon: 'star', tone: 'gold', value: String(n), label: 'stars in May' });
   if (view === 'league') {
     const all = HC_CLASSES.flatMap((c) => c.heroes.map((h) => ({ ...h, className: c.title, classLogo: c.logo })));
     all.sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name));
@@ -219,7 +219,7 @@ export function showHerosChallenge(mode = 'class') {
   tab.classList.remove('hidden');
   tab.classList.add('capture-hc');
   const month = document.getElementById('hero-month-name');
-  setQuestHeaderMonth(month, 'August', monthSprigSvg('summer'));
+  setQuestHeaderMonth(month, 'May', monthSprigSvg('may'));
   const leagueBtn = document.getElementById('student-leaderboard-league-picker-btn');
   const nameEl = leagueBtn?.querySelector('.league-bar__pick-name');
   if (nameEl) nameEl.textContent = 'Junior';
@@ -249,7 +249,7 @@ export function showHerosChallenge(mode = 'class') {
   const moved = annotateStandingsChanges(sections, earlier, mode === 'replay' ? earlier : null);
   list.className = 'hcs-list';
   const board = (shown) => renderStandingsHeraldHtml(sections, { byClass: view === 'class' })
-    + shown.map((sec) => renderStandingsSectionHtml(sec, { monthName: 'August', metric: 'monthly' })).join('');
+    + shown.map((sec) => renderStandingsSectionHtml(sec, { monthName: 'May', metric: 'monthly' })).join('');
   if (mode === 'replay' && moved) {
     list.innerHTML = earlierBoardHtml(board(earlierStandings(sections)), sections);
     enterStandings(list, { quick: true, next: board(sections) });
@@ -269,7 +269,7 @@ export function showTeamQuest() {
   tab.classList.remove('hidden');
   tab.classList.add('capture-tq');
   const month = document.getElementById('quest-month-name');
-  setQuestHeaderMonth(month, 'August', monthSprigSvg('summer'));
+  setQuestHeaderMonth(month, 'May', monthSprigSvg('may'));
   const leagueBtn = document.getElementById('leaderboard-league-picker-btn');
   if (leagueBtn) {
     const span = leagueBtn.querySelector('.league-bar__pick-name');
@@ -292,7 +292,7 @@ export function showTeamQuest() {
       party('junior-c', 3, 'Junior C', '🌟', 61, 139, [['Eleni', 9]], { topSkill: 'creativity', weeklyStars: 4, totalGold: 120, adventureCount: 1 })
     ];
     list.innerHTML = `<div class="tq-board">${renderTeamQuestPhoneHtml(entries, {
-      monthName: 'August',
+      monthName: 'May',
       leagueName: 'Junior',
       activeClassId: 'junior-b',
       openIds: new Set(['junior-b']),

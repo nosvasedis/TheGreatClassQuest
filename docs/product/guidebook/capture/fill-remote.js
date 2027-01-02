@@ -42,15 +42,16 @@ function sampleForge() {
     ],
     rules: { style: 'buzz', goal: 'points', goalN: 10, clock: 20, autoClock: true, streak: true, underdog: false, hotseat: true, deck: 'words', mode: 'race', lives: 3, tugN: 5 },
     words: {
-      books: [{ id: 'yeti-2', label: 'Yeti 2', on: true }, { id: 'primary-path-2', label: 'Primary Path 2', on: false }],
-      reached: 5,
-      units: [1, 2, 3, 4, 5, 6].map((n) => ({ n, title: 'Unit ' + n, on: n >= 3 && n <= 5 })),
+      leagues: [{ id: 'Junior B', label: 'Junior B', on: true }, { id: 'Junior A', label: 'Junior A', on: false }],
+      topics: ['Animals', 'Food', 'Family', 'School', 'Colours', 'Toys'].map((label, n) => ({
+        n, label, icon: ['🐾', '🍎', '🏡', '📚', '🎨', '🧸'][n], on: n < 3
+      })),
       kinds: [
         { key: 'meaning', label: 'Meanings', hint: 'Greek both ways', on: true },
         { key: 'gap', label: 'Gap-fill', hint: 'From the book’s sentences', on: true },
         { key: 'spell', label: 'Spelling', hint: 'Which is spelled right', on: false }
       ],
-      summary: ['Unit 3', 'Unit 4', 'Unit 5']
+      summary: ['Animals', 'Food', 'Family']
     }
   };
 }
@@ -150,7 +151,7 @@ export async function showProjectorRemote(view = 'bind') {
       const { renderQrSvg } = await import('../../../../features/familyAccessKit.js');
       qr = await renderQrSvg('https://greatclassquest.gr/#wand=wguidebook0000', { color: '#1e1b4b', accent: '#d97706', title: 'Quest Remote', emblem: true });
     } catch { /* the circle still shows */ }
-    mount(`<div class="qr-bind is-open" style="position:relative;inset:auto;width:1100px;height:820px">${landHtml({ lite: true })}${bindingHtml({ qrSvg: qr, code: 'KM4R' })}</div>`, 'capture-qr');
+    mount(`<div class="qr-bind is-open" style="position:relative;inset:auto;width:1440px;height:980px">${landHtml({ lite: true })}${bindingHtml({ qrSvg: qr, code: 'KM4R' })}</div>`, 'capture-qr');
     return;
   }
   if (view === 'ribbon') {

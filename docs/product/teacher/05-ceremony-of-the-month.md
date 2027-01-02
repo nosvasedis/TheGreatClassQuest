@@ -51,7 +51,7 @@ Only the lessons a child attended count, and recorded absences are left out. If 
 - That month is one where school actually meets. **August never has a Ceremony of the Month** — schools are closed then, so Home does not show an August badge and the ritual cannot start for August. September is the start of the year, not a leftover-summer ceremony; the first ceremony of a year is **October**, celebrating **September**.
 - The class existed by the end of that month.
 - This class has not already marked that month’s ceremony complete.
-- Home shows a glowing reminder pill; the Home nav can show a star ring.
+- Home shows a glowing reminder. Look for a golden crown on the Home cloud for a regular ceremony or a pink flower for the Growth Festival.
 
 Run it once per class per month, early in the new month, with the projector on if you can.
 
@@ -102,7 +102,7 @@ The ceremony checks how fast the computer is. On a slower laptop it keeps the sc
 ## What you do (teacher)
 
 1. Select the class in the header. The **class half** is the whole **Quest League**. The **student half** is only the class you selected.
-2. Open the ceremony from the glowing reminder pill on Home (the Home button in the dock wears a star ring while a ceremony is waiting).
+2. Open the ceremony from the glowing reminder pill on Home (a golden crown, or a flower for the Growth Festival, rises behind the Home cloud in the dock while one is waiting; rest the mouse on the cloud to read which).
 3. Intro splash → **Start Ceremony** (Classic Arena) or **Enter the Garden 🌸** (Growth Festival).
 4. The first load quietly prepares and saves the month’s result; the ceremony then uses that same result from start to finish.
 5. In Classic Arena, pace **Team Quest** yourself: Next through the ranks, then the League Duel.

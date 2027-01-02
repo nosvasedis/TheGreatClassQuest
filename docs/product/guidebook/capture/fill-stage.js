@@ -1,3 +1,7 @@
+import { lightArena } from '../../../../ui/ceremonyArt.js';
+import { ceremonyMonthTheme, ceremonyMonthThemeStyle, ceremonyDriftHtml } from '../../../../features/ceremonyMonthTheme.js';
+const monthKey = '2026-05';
+const theme = ceremonyMonthTheme(monthKey);
 /** Guidebook capture stage: the ceremonies and the Attendance Chronicle, drawn with the live view builders. */
 
 import {
@@ -59,6 +63,10 @@ function captureScreen(id) {
   if (!screen) return null;
   screen.classList.remove('hidden');
   screen.classList.add('capture-ceremony', 'is-open');
+  if (id === 'ceremony-screen') {
+    screen.dataset.month = theme.id;
+    screen.style.cssText = ceremonyMonthThemeStyle(theme);
+  }
   screen.dataset.tier = 'full';
   return screen;
 }
@@ -115,7 +123,7 @@ function mountArena(scene, realm) {
   screen.dataset.ladder = 'off';
   const backdrop = document.getElementById('ceremony-backdrop');
   if (backdrop && backdrop.dataset.mode !== 'arena') {
-    backdrop.innerHTML = arenaBackdropHtml();
+    backdrop.innerHTML = arenaBackdropHtml({ monthKey });
     backdrop.dataset.mode = 'arena';
   }
   document.getElementById('gdn-bed-row')?.replaceChildren();
@@ -131,7 +139,7 @@ function mountGarden(scene, realm = 'day') {
   screen.dataset.ladder = 'off';
   const backdrop = document.getElementById('ceremony-backdrop');
   if (backdrop && backdrop.dataset.mode !== 'garden') {
-    backdrop.innerHTML = gardenBackdropHtml();
+    backdrop.innerHTML = gardenBackdropHtml() + ceremonyDriftHtml({ ...theme, drift: 'blossom', driftColors: ['#ffffff', '#fce7f3', '#fbcfe8'] });
     backdrop.dataset.mode = 'garden';
   }
   return document.getElementById('ceremony-stage-area');
@@ -164,9 +172,9 @@ export function attendanceChronicleInnerHtml() {
 export function showCeremony(mode) {
   if (mode === 'intro') {
     const stage = mountArena('intro', 'ember');
-    stage.innerHTML = arenaIntroHtml({ monthName: 'May', league: 'Junior B', className: 'Junior B Owls', classLogo: '🦉' });
+    stage.innerHTML = arenaIntroHtml({ monthKey, monthName: 'May', league: 'Junior B', className: 'Junior B Owls', classLogo: '🦉' });
     setCeremonyChrome({ herald: 'The scrolls are sealed. The arena awaits…', action: 'Start Ceremony' });
-    return;
+    return lightArena(document.getElementById('ceremony-backdrop'), theme);
   }
   if (mode === 'team') {
     const stage = mountArena('classes', 'ember');

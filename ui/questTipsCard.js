@@ -71,13 +71,14 @@ const FA_CHARMS = { 'fa-trophy': 'crown', 'fa-seedling': 'sprout' };
 
 function charmImg(name) {
     if (name === 'sprout') sproutSrc ||= draw(SPROUT);
-    const src = name === 'sprout' ? sproutSrc : charmSrc(name);
+    const src = name === 'sprout' ? sproutSrc : name.startsWith('data:') ? name : charmSrc(name);
     return src ? `<img src="${src}" alt="" draggable="false">` : '';
 }
 
 /** The picture in the seal: what the element names, else its own drawn icon, else the place's charm. */
 function sealFor(target, look) {
-    const { gtipIcon: icon = '', gtipCharm: charm = '' } = target.dataset;
+    const { gtipIcon: icon = '', gtipCharm: charm = '', gtipSignCharm: sign = '' } = target.dataset;
+    if (sign) return charmImg(sign);
     const named = navIconSvg(icon) || charmImg(charm || FA_CHARMS[icon] || '')
         || (/^fa-[\w-]+$/.test(icon) ? `<i class="fas ${icon}"></i>` : '');
     if (named) return named;
@@ -110,7 +111,9 @@ function parts(text) {
 }
 
 /** The element's words: a title box ("Name: what it does") or data-tip-title + data-tip. */
-function wordsOf({ gtip, tipTitle = '', tip = '' }) {
+function wordsOf({ gtip, gtipSign, tipTitle = '', tip = '' }) {
+    // Something waits in this tab (ui/cloudSigns.js): that comes before the tab's own story.
+    if (gtipSign) return parts(gtipSign);
     if (gtip) return parts(gtip);
     return tipTitle ? { head: tipTitle, body: tip, key: '' } : { head: '', body: tip, key: '' };
 }
@@ -167,7 +170,9 @@ function hostFor(el) {
 function place(tip, target, look) {
     const r = target.getBoundingClientRect();
     const margin = 6;
-    const gap = look === 'cloud' ? 9 : 3;
+    // A cloud with a sign on it (ui/cloudSigns.js): the tip opens above the sign.
+    const sign = look === 'cloud' ? target.querySelector(':scope > .cloud-sign img') : null;
+    const gap = (look === 'cloud' ? 9 : 3) + (sign ? Math.max(0, r.top - sign.getBoundingClientRect().top - 6) : 0);
     tip.classList.remove('is-below');
     tip.style.left = '0px';
     tip.style.top = '0px';

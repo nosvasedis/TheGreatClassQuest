@@ -586,9 +586,8 @@
     const target = want
       ? $$('.prose > h3, .prose > h4, .prose > h5', box).find((h) => headingKey(h.textContent) === want)
       : null;
-    const el = target || wrap;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    try { history.replaceState(null, '', `#${wrap.id}`); } catch (_) {}
+    navigate(wrap.id);
+    if (target) target.scrollIntoView({ behavior: 'instant', block: 'start' });
     if (target) {
       target.classList.remove('yj-flash');
       void target.offsetWidth;
@@ -609,14 +608,18 @@
       e.preventDefault();
       const wrap = termBtn.closest('.chapter-wrap');
       openTerm(termBtn.getAttribute('data-term'), wrap?.id || currentChapter);
-      if (e.target.closest('#rail')) $('#rail')?.classList.remove('open');
+      if (e.target.closest('#rail')) toggleRail(false);
       return;
     }
-    if (e.target.closest('#rail a')) $('#rail')?.classList.remove('open');
+    const link = e.target.closest('a[href^="#"]');
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && pages.some(p => p.id === link.hash.slice(1))) {
+      e.preventDefault();
+      navigate(link.hash.slice(1));
+    }
     if (e.target.closest('[data-term-close]') || e.target === $('#term-modal')) closeTerm();
     if (e.target.closest('#term-modal a')) closeTerm();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTerm(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTerm(); toggleRail(false); } });
 
   $('#search')?.addEventListener('input', (e) => runSearch(e.target.value));
   $('#search')?.addEventListener('focus', () => {
@@ -624,26 +627,82 @@
   });
 
   $$('.lang-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyLang(btn.getAttribute('data-lang')));
+    btn.addEventListener('click', () => {
+      applyLang(btn.dataset.lang);
+      showPage(false);
+    });
   });
 
-  $('#menu-btn')?.addEventListener('click', () => $('#rail')?.classList.toggle('open'));
-
-  const links = $$('.nav-link');
-  const wraps = $$('.chapter-wrap');
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      currentChapter = entry.target.id;
-      links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+  const rail = $('#rail');
+  const menu = $('#menu-btn');
+  const pages = [$('#cover'), ...$$('.chapter-wrap')];
+  const picker = $('.section-picker');
+  const mobile = matchMedia('(max-width: 980px)');
+  function toggleRail(open) {
+    rail.classList.toggle('open', open);
+    rail.inert = mobile.matches && !open;
+    menu.setAttribute('aria-expanded', String(open));
+  }
+  menu.setAttribute('aria-controls', 'rail');
+  menu.addEventListener('click', () => toggleRail(!rail.classList.contains('open')));
+  mobile.addEventListener('change', () => toggleRail(false));
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#rail, #menu-btn')) toggleRail(false);
+  });
+  function navigate(id) {
+    toggleRail(false);
+    if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    showPage(true);
+  }
+  function showPage(reset) {
+    const index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    const page = pages[index];
+    currentChapter = page.id;
+    pages.forEach(p => p.toggleAttribute('data-closed', p !== page));
+    $$('.page-tools, .page-turn').forEach(bar => { bar.hidden = !index; });
+    $$('.nav-link, .rail-brand').forEach(link => {
+      const active = link.hash === '#' + page.id;
+      link.classList.toggle('active', active);
+      if (active) {
+        link.setAttribute('aria-current', 'page');
+        const rect = link.getBoundingClientRect();
+        if (rect.top < 10 || rect.bottom > innerHeight - 20) rail.scrollTop += rect.top - innerHeight / 2;
+      } else link.removeAttribute('aria-current');
     });
-  }, { rootMargin: '-40% 0px -50% 0px', threshold: 0 });
-  wraps.forEach((c) => io.observe(c));
-  currentChapter = (location.hash || '').replace('#', '') || 'why-we-quest';
-
+    if (index) {
+      $('.page-count').textContent = index + ' / ' + (pages.length - 1);
+      const headings = $$('.chapter-lang:not([hidden]) .prose > :is(h3,h4)', page);
+      picker.replaceChildren(new Option(t('onPage'), ''), ...headings.map((h,i) => new Option(h.textContent.trim(), i)));
+      picker.disabled = !headings.length;
+      picker.setAttribute('aria-label', t('onPage'));
+      picker.onchange = () => {
+        if (picker.value !== '') headings[Number(picker.value)].scrollIntoView({behavior: 'instant'});
+        picker.selectedIndex = 0;
+      };
+      for (const [direction, offset] of [['prev', -1], ['next', 1]]) {
+        const dest = pages[index + offset] || pages[0];
+        const title = dest === pages[0] ? t('backCover') : $('.chapter-lang:not([hidden]) h2', dest).textContent;
+        const label = (offset < 0 ? t('previousPage') : t('nextPage')) + ' · ' + title;
+        $$('.page-' + direction).forEach(a => {
+          a.href = '#' + dest.id;
+          a.setAttribute('aria-label', label);
+          a.title = label;
+          if (a.closest('.page-turn')) a.textContent = offset < 0 ? '← ' + title : title + ' →';
+        });
+      }
+    }
+    if (reset) {
+      page.tabIndex = -1;
+      page.focus({preventScroll:true});
+      window.scrollTo({top:0, behavior:'instant'});
+    }
+  }
+  window.addEventListener('hashchange', () => showPage(true));
+  toggleRail(false);
   bindPlanExplorer();
   bindYearJourney();
   let start = 'en';
   try { start = localStorage.getItem('gcq-guidebook-lang') || 'en'; } catch (_) {}
   applyLang(start);
+  showPage(true);
 })();

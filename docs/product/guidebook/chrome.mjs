@@ -405,7 +405,28 @@ export function mobileDockHtml() {
   </div>`;
 }
 
-export function ethosHtml() {
+export function ethosHtml(lang = 'en') {
+  if (lang === 'el') {
+    const pillars = [
+      ['master', 'hat-wizard', 'Quest Master', 'Εσύ αποφασίζεις πότε θα δώσεις αστέρια. Η τεχνητή νοημοσύνη σε βοηθά στη διατύπωση.'],
+      ['see', 'eye', 'Ορατή πρόοδος', 'Τα παιδιά βλέπουν ποια προσπάθεια αναγνώρισες και πόσο έχουν προχωρήσει.'],
+      ['gold', 'coins', 'Αστέρια και Gold', 'Τα παιδιά ξοδεύουν Gold στο Market. Τα αστέρια τους μένουν και η θέση τους στην κατάταξη δεν αλλάζει.'],
+      ['peak', 'mountain-sun', 'Τρεις διακρίσεις', 'Ήρωας στο τέλος του μαθήματος, Prodigy στο τέλος του μήνα και νικήτρια συντεχνία τον Ιούνιο.']
+    ];
+    const skills = [
+      ['users', 'Teamwork', 'Ακούω και βοηθώ το ζευγάρι μου.'],
+      ['lightbulb', 'Creativity', 'Δοκιμάζω μια πρωτότυπη φράση.'],
+      ['hands-helping', 'Respect', 'Μιλάω με ευγένεια.'],
+      ['brain', 'Focus', 'Επιμένω όταν δυσκολεύομαι.']
+    ];
+    return `<div class="ethos-banner"><img class="ethos-banner__logo" src="media/logo.svg" alt="" />
+      <p class="ethos-banner__line">Εσύ διδάσκεις αγγλικά. Το Quest δίνει στα παιδιά έναν κόσμο όπου βλέπουν την πρόοδό τους.</p></div>
+      <div class="ethos-pillars">${pillars.map(([theme, icon, title, body]) =>
+        `<article class="ethos-card ethos-card--${theme}"><i class="fas fa-${icon}"></i><h4>${title}</h4><p>${body}</p></article>`).join('')}</div>
+      <div class="ethos-skills">${skills.map(([icon, title, body]) =>
+        `<article><h4><i class="fas fa-${icon}" aria-hidden="true"></i> ${title}</h4><p>${body}</p></article>`).join('')}</div>
+      <p class="ethos-next">Στο επόμενο κεφάλαιο θα γνωρίσεις τις οθόνες και τα εργαλεία της τάξης. <a href="#the-quest">Πρώτα βήματα</a></p>`;
+  }
   return `
     <div class="ethos-banner">
       <img class="ethos-banner__logo" src="media/logo.svg" alt="" />

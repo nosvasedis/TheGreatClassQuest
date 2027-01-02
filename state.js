@@ -412,9 +412,11 @@ export function setAllAdventureLogs(logs) {
 }
 export function setAllQuestEvents(events) {
     state.allQuestEvents = events;
+    _notify("allQuestEvents");
 }
 export function setAllQuestAssignments(assignments) {
     state.allQuestAssignments = assignments;
+    _notify("allQuestAssignments");
 }
 export function setAllWrittenScores(scores) {
     state.allWrittenScores = scores;

@@ -8,8 +8,9 @@ import { treasureNameFor } from '../../features/dayTreasureCore.mjs';
 import { treasureDayNear, treasureForSpecial, lessonClassIdsOn, eventWindow, isTreasureOpened, shortDay } from '../../features/dayTreasureDays.js';
 import * as state from '../../state.js';
 import * as utils from '../../utils.js';
-import { showAnimatedModal, hideModal, setCurrentlySelectedDayCell, getCurrentlySelectedDayCell } from './base.js';
-import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
+import { showToast } from '../effects.js';
+import { showModal, showAnimatedModal, hideModal, setCurrentlySelectedDayCell, getCurrentlySelectedDayCell } from './base.js';
+import { describeLessonChange, isLessonAhead, lessonDayLabel } from '../../features/lessonChangesCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
 import { QUEST_DEFINITIONS, normalizeQuestType, isSchoolWideModifierType } from '../../features/specialQuestEngine.js';
 import { getDayAgenda } from '../../utils/calendarDay.js';
@@ -541,9 +542,7 @@ function renderScheduleManagerList(dateString) {
                 ...events.map(e => `<span class="schedule-tag schedule-tag--event">${dayCharmHtml(e.type === 'day_treasure' ? (e.details?.icon || '🎁') : '✨')} ${escapeHtml(e.details?.title || 'Quest Event')}</span>`),
             ].filter(Boolean).join('');
             const action = isMine
-                ? `<button type="button" class="cancel-lesson-btn schedule-lesson-cancel" data-class-id="${escapeHtml(c.id)}" title="This lesson didn't (or won't) happen: mark it and book a make-up">
-                    <i class="fas fa-calendar-xmark" aria-hidden="true"></i><span>Didn't happen</span>
-                   </button>`
+                ? lessonActionsHtml(c, dateString)
                 : `<div class="schedule-lesson-foreign"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> ${escapeHtml(c.createdBy?.name || 'Another teacher')}</div>`;
             return `
                 <article data-tone="${escapeHtml(String(color.bg || '').replace(/^bg-|-100$/g, ''))}" class="schedule-lesson-card${isMine ? ' schedule-lesson-card--mine' : ''}${phase ? ` schedule-lesson-card--${phase}` : ''}${c.makeupFor ? ' schedule-lesson-card--makeup' : ''}">
@@ -587,11 +586,67 @@ function renderScheduleManagerList(dateString) {
     renderOnetimeLessonChips();
 
     listEl.querySelectorAll('.cancel-lesson-btn, [data-lesson-change]').forEach(btn => {
-        btn.onclick = () => {
-            // A make-up that falls through is a lesson that didn't happen too; the slip handles both.
-            openLessonChangeSlip({ classId: btn.dataset.classId, missedDate: dateString });
-        };
+        // Moving a make-up opens the lesson it makes up, so the link between the two stays.
+        btn.onclick = () => openLessonChangeSlip({ classId: btn.dataset.classId, missedDate: btn.dataset.makeupFor || dateString });
     });
+    listEl.querySelectorAll('[data-lesson-remove]').forEach(btn => {
+        btn.onclick = () => cancelOneTimeLesson(btn, dateString);
+    });
+}
+
+/** Would the class meet on this day without its one-time lesson? */
+function meetsAnyway(classId, dateString) {
+    const overrides = (state.get('allScheduleOverrides') || []).filter((o) => !(o.classId === classId && o.date === dateString));
+    return utils.getClassesOnDay(dateString, state.get('allSchoolClasses') || [], overrides,
+        state.get('teacherSettings')?.schoolYearSettings?.classEndDates || {}).some((c) => c.id === classId);
+}
+
+/**
+ * What you can do with one of your lessons. A lesson of the timetable still to come is moved or
+ * called off; one whose time has come may not have happened. An extra lesson was added by hand,
+ * so a small x takes it off; a make-up can also move to another day.
+ */
+function lessonActionsHtml(c, dateString) {
+    const id = escapeHtml(c.id);
+    const change = describeLessonChange(c.id, dateString, state.get('allScheduleOverrides') || []);
+    const button = (icon, label, tip, data = '') => `<button type="button" class="cancel-lesson-btn schedule-lesson-cancel${data ? ' schedule-lesson-cancel--move' : ''}" data-class-id="${id}"${data} title="${escapeHtml(tip)}" aria-label="${escapeHtml(`${label}: ${c.name}`)}">
+        <i class="fas ${icon}" aria-hidden="true"></i><span>${label}</span></button>`;
+    const isMakeup = change?.kind === 'makeup';
+    if (isMakeup || (change?.kind === 'extra' && !meetsAnyway(c.id, dateString))) {
+        const what = isMakeup ? 'Cancel this make-up' : 'Cancel this extra lesson';
+        return `<div class="schedule-lesson-actions">
+            ${isMakeup ? button('fa-calendar-day', 'Move', 'Move this make-up to another day', ` data-makeup-for="${escapeHtml(change.makeupFor)}"`) : ''}
+            <button type="button" class="schedule-lesson-x" data-lesson-remove="${isMakeup ? 'makeup' : 'extra'}" data-class-id="${id}" title="${what}" aria-label="${escapeHtml(`${what}: ${c.name}`)}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+        </div>`;
+    }
+    return isLessonAhead(dateString, c.timeStart)
+        ? button('fa-calendar-day', "Can't make it?", 'Move this lesson to another day, or call it off')
+        : button('fa-calendar-xmark', "Didn't happen", "This lesson didn't happen: mark it and book a make-up");
+}
+
+/** The small x: off at once with an Undo, unless stars or absences are already written for that lesson. */
+async function cancelOneTimeLesson(btn, dateString) {
+    const classId = btn.dataset.classId;
+    btn.disabled = true;
+    try {
+        const { marksOnLesson, removeOneTimeLesson } = await import('../../db/actions/lessonChanges.js');
+        const remove = () => removeOneTimeLesson(classId, dateString).then((ok) => { if (!ok) btn.disabled = false; }).catch(failed);
+        const { stars, absences } = marksOnLesson(classId, dateString);
+        if (!stars && !absences) { await remove(); return; }
+        btn.disabled = false;
+        const written = [
+            stars ? `${stars} star award${stars === 1 ? '' : 's'}, which will stay in the log` : '',
+            absences ? `${absences} absence mark${absences === 1 ? '' : 's'}, which will be cleared` : '',
+        ].filter(Boolean).join(', and ');
+        showModal('Cancel this lesson?', `<p>${escapeHtml(lessonDayLabel(dateString))} already has ${escapeHtml(written)}.</p>`, remove, 'Cancel the lesson', 'Keep it');
+    } catch (error) {
+        failed(error);
+    }
+    function failed(error) {
+        console.error('Cancelling the one-time lesson failed:', error);
+        btn.disabled = false;
+        showToast('Could not cancel the lesson. Try again.', 'error');
+    }
 }
 
 /** Lazy: the Lesson Change slip (ui/modals/lessonChange.js). */
@@ -609,13 +664,14 @@ function lessonChangeTag(classId, dateString) {
     return '';
 }
 
-/** Your lessons that didn't happen on this day: torn tickets with their route to the make-up. */
+/** Your lessons that didn't (or won't) happen on this day: torn tickets with their route to the make-up. */
 function cancelledLessonsHtml(dateString) {
     const overrides = state.get('allScheduleOverrides') || [];
     const mine = state.get('allTeachersClasses') || [];
     const rows = mine.map((c) => ({ c, change: describeLessonChange(c.id, dateString, overrides) })).filter((r) => r.change?.kind === 'cancelled');
     if (!rows.length) return '';
-    return `<p class="schedule-group-label schedule-group-label--cancelled"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> Didn't happen</p>
+    const ahead = ({ c }) => isLessonAhead(dateString, c.timeStart);
+    return `<p class="schedule-group-label schedule-group-label--cancelled"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> ${rows.every(ahead) ? 'Called off' : "Didn't happen"}</p>
         ${rows.map(({ c, change }) => {
             const time = change.makeup ? [change.makeup.timeStart || c.timeStart, change.makeup.timeEnd || c.timeEnd].filter(Boolean).join('–') : '';
             const school = change.reason === 'school';
@@ -624,7 +680,7 @@ function cancelledLessonsHtml(dateString) {
                 <span class="lcx-ticket__logo" aria-hidden="true">${escapeHtml(c.logo || '🏫')}</span>
                 <div class="lcx-ticket__body">
                     <h4 class="lcx-ticket__name">${escapeHtml(c.name)}</h4>
-                    ${lessonReasonHtml(change.reason)}
+                    ${lessonReasonHtml(change.reason, { ahead: ahead({ c }) })}
                     ${lessonRouteHtml({ from: dateString, to: change.makeupDate, time, school })}
                 </div>
                 ${noLessonStampHtml('No lesson')}

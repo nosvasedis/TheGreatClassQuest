@@ -6,10 +6,12 @@ import { chromium } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../../..');
-const OUT = path.join(__dirname, 'media', 'ui');
+const TARGET = path.join(__dirname, 'media', 'ui');
+const OUT = fs.mkdtempSync(path.join(__dirname, '.capture-'));
+const failures = [];
 const PORTS = [4178, 4179, 4180];
 
-fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(TARGET, { recursive: true });
 
 async function startVite() {
   let lastErr;
@@ -19,7 +21,7 @@ async function startVite() {
         configFile: path.join(ROOT, 'vite.config.mjs'),
         root: ROOT,
         base: '/',
-        server: { port, strictPort: true, host: '127.0.0.1' }
+        server: { hmr: false, port, strictPort: true, host: '127.0.0.1' }
       });
       await vite.listen();
       return { vite, port };
@@ -61,6 +63,15 @@ async function waitForBgImages(page, selector) {
 }
 
 async function shot(locator, file) {
+  await locator.evaluate(async (root) => {
+    await document.fonts.ready;
+    root.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
+    const visible = [...root.querySelectorAll('img')].filter(img => img.getClientRects().length && img.getAttribute("src"));
+    await Promise.all(visible.map(img => img.decode().catch(() => {
+      if (!img.naturalWidth) throw new Error('Broken image: ' + img.currentSrc.slice(0, 140));
+    })));
+  });
+  console.log('Capturing', file);
   await locator.screenshot({
     path: path.join(OUT, file),
     animations: 'disabled',
@@ -75,6 +86,11 @@ try {
     viewport: { width: 1440, height: 980 },
     deviceScaleFactor: 2
   });
+  // The Office example must never request the real school's staff list.
+  await page.route('**/listSchoolTeachers', route => route.fulfill({
+    json: { result: { teachers: [{ uid: 'guide-teacher', name: 'Ms Eleftheriou' }] } }
+  }));
+  await page.clock.setFixedTime(new Date(2026, 8, 28, 10, 15));
   await page.goto(`http://127.0.0.1:${port}/docs/product/guidebook/capture/stage.html`, {
     waitUntil: 'load',
     timeout: 90000
@@ -117,6 +133,7 @@ try {
     await page.waitForTimeout(900);
     await page.screenshot({ path: path.join(OUT, 'hero-of-the-day.png') });
   } catch (err) {
+    failures.push(err);
     console.warn('Hero of the Day capture skipped:', err.message);
   }
 
@@ -124,11 +141,13 @@ try {
     const hcdModal = document.getElementById('hero-celebration-modal');
     hcdModal?.classList.add('hidden');
     window.__gcqCapture.hideAttendanceChronicle();
-    window.__gcqCapture.showCeremony('intro');
+    return window.__gcqCapture.showCeremony('intro');
   });
   try {
     await page.locator('#ceremony-screen.capture-ceremony').waitFor({ state: 'attached', timeout: 8000 });
     await page.waitForTimeout(200);
+    await page.waitForSelector('.cer-stands.is-painted canvas', { state: 'attached' });
+    await waitForBgImages(page, '#ceremony-screen');
     await shot(page.locator('#ceremony-screen'), 'ceremony-intro.png');
     const ceremonyShots = [
       ['team', 'ceremony-team-quest.png'],
@@ -158,6 +177,7 @@ try {
       await shot(page.locator('#grand-guild-ceremony-screen'), `grand-ceremony-${mode}.png`);
     }
   } catch (err) {
+    failures.push(err);
     console.warn('Ceremony capture skipped:', err.message);
   }
 
@@ -171,6 +191,7 @@ try {
     await ac.waitFor({ state: 'visible', timeout: 8000 });
     await shot(ac, 'attendance-chronicle.png');
   } catch (err) {
+    failures.push(err);
     console.warn('Attendance Chronicle capture skipped:', err.message);
   }
 
@@ -192,23 +213,18 @@ try {
         const detail = await page.locator('vite-error-overlay').innerText();
         throw new Error(`Vite error overlay during ${label}:\n${detail.slice(0, 800)}`);
       }
+      await page.evaluate(() => window.scrollTo(0, 0));
       await page.evaluate(run);
       const el = page.locator(locator);
       await el.waitFor({ state: 'visible', timeout: 12000 });
       if (file === 'award-stars-tab.png' || file === 'award-cloud.png') {
         await waitForCloudArt(page);
       }
-      if (file === 'special-quest-runner.png' || file === 'special-quest-projector.png' || REDESIGN_SHOTS.has(file)) {
-        await page.evaluate(async () => {
-          await Promise.all([...document.images].map((img) => (img.complete ? Promise.resolve() : new Promise((resolve) => {
-            img.onload = img.onerror = resolve;
-          }))));
-        });
-      }
       if (REDESIGN_SHOTS.has(file)) await waitForBgImages(page, locator);
       await page.waitForTimeout(file === 'fortune-ledger.png' || file === 'award-stars-tab.png' || file === 'projector.png' || file === 'home-tab.png' || file === 'special-quest-projector.png' || file === 'special-quest-runner.png' || file === 'campfire-scene.png' || file === 'campfire-words.png' || file === 'ember-oaths.png' || file === 'campfire-entry.png' ? 400 : 220);
       await shot(el, file);
     } catch (err) {
+      failures.push(err);
       console.warn(`${label} capture skipped:`, err.message);
     }
   }
@@ -219,7 +235,7 @@ try {
   await captureExtra("Fortune's Wheel", () => window.__gcqCapture.showFortuneWheel(), '#fortunes-wheel-modal.capture-fw .fw-card', 'fortunes-wheel.png');
   await captureExtra('Skill Tree', () => window.__gcqCapture.showSkillTree(), '#skill-tree-modal.capture-skill #skill-tree-modal-panel', 'skill-tree.png');
   await captureExtra('Hall of Heroes', () => window.__gcqCapture.showHallOfHeroes(), '#history-modal.capture-hoh #history-modal-panel', 'hall-of-heroes.png');
-  await captureExtra('Quiz of the Week', () => window.__gcqCapture.showQuiz(), '#capture-quiz-host.capture-quiz .weather-card', 'quiz-of-the-week.png');
+  await captureExtra('Quiz of the Week', () => window.__gcqCapture.showQuiz(), '#capture-quiz-host.capture-quiz .quiz-week-btn-wrap', 'quiz-of-the-week.png');
   await captureExtra('Bulk trial', () => window.__gcqCapture.showBulkTrial('dictation'), '#bulk-trial-modal.capture-bulk #bulk-trial-shell', 'scroll-bulk.png');
   await captureExtra('Bulk trial test', () => window.__gcqCapture.showBulkTrial('test'), '#bulk-trial-modal.capture-bulk #bulk-trial-shell', 'scroll-bulk-test.png');
   await captureExtra('Starfall', () => window.__gcqCapture.showStarfall(), '#starfall-modal.capture-starfall #starfall-modal-content', 'starfall.png');
@@ -263,9 +279,6 @@ try {
   await captureExtra('Campfire word embers', () => window.__gcqCapture.showCampfireScene('words'), '#hero-campfire-scene.capture-cf', 'campfire-words.png');
   await captureExtra('Campfire oath circle', () => window.__gcqCapture.showCampfireScene('circle'), '#hero-campfire-scene.capture-cf', 'campfire-scene.png');
 
-  // From here on "today" is Monday 28 September 2026, 10:15: the diary, the Teacher Boon window
-  // (last 7 days of the month), the bounty bell and the office greeting all read the clock.
-  await page.clock.setFixedTime(new Date(2026, 8, 28, 10, 15));
   await captureExtra('Adventure Log', () => window.__gcqCapture.showAdventureLog(), '#adventure-log-tab.capture-log', 'adventure-log.png');
   await captureExtra('Adventure Log campfire', () => window.__gcqCapture.showAdventureLog('gather'), '#adventure-log-tab.capture-log', 'campfire-entry.png');
   await captureExtra('Post a Bounty: Star Hunt', () => window.__gcqCapture.showBountyPoster('standard'), '#create-bounty-modal.capture-bp', 'bounty-poster.png');
@@ -301,22 +314,32 @@ try {
   try {
     const mapPage = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 2 });
     // Living Heroes: the Maker as teachers see it, with an invented child.
-    await mapPage.goto(`http://127.0.0.1:${port}/living-heroes-preview.html?view=forge&hero=princess`, { waitUntil: 'load', timeout: 90000 });
+    await mapPage.goto(`http://127.0.0.1:${port}/previews/living-heroes-preview.html?view=forge&hero=princess`, { waitUntil: 'load', timeout: 90000 });
+    await mapPage.waitForSelector('living-hero');
     await mapPage.waitForTimeout(5000);
     await mapPage.screenshot({ path: path.join(OUT, 'living-heroes.png'), type: 'png' });
-    await mapPage.goto(`http://127.0.0.1:${port}/quest-travel-preview.html?race=0&light=morning&weather=partly&mine=books&month=5`, { waitUntil: 'load', timeout: 90000 });
+    await mapPage.goto(`http://127.0.0.1:${port}/previews/quest-travel-preview.html?race=0&light=morning&weather=partly&mine=books&month=5`, { waitUntil: 'load', timeout: 90000 });
     await mapPage.waitForSelector('.tv.is-underway', { timeout: 60000 });
+    await mapPage.evaluate(async () => {
+      const { setQuestHeaderMonth } = await import('/ui/tabs/questHeader.mjs');
+      const { monthSprigSvg } = await import('/features/questArt/mapTitle.mjs');
+      setQuestHeaderMonth(document.getElementById('quest-month-name'), 'May', monthSprigSvg('may'));
+    });
     await mapPage.mouse.move(0, 0);
     // The heroes take their seats round the fires and the fine painting arrives.
     await mapPage.waitForTimeout(7000);
     await mapPage.locator('[data-travel]').first().screenshot({ path: path.join(OUT, 'quest-world.png'), type: 'png' });
     await mapPage.close();
   } catch (err) {
+    failures.push(err);
     console.warn('Quest World capture skipped:', err.message);
   }
 
 
-  console.log('Captured UI chrome into', OUT);
+  if (failures.length) throw new AggregateError(failures, 'Incomplete capture. Kept previous images. Review ' + OUT);
+  fs.cpSync(OUT, TARGET, { recursive: true });
+  fs.rmSync(OUT, { recursive: true });
+  console.log('Captured UI chrome into', TARGET);
 } finally {
   await browser.close();
   await vite.close();

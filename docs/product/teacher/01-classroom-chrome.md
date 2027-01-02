@@ -51,6 +51,23 @@ The ten tabs live in a **cloud dock** along the bottom edge of the screen: one s
 
 On a PC with a mouse, the clouds **sink out of sight** a few seconds after the pointer leaves the bottom of the screen, so the lesson has the whole display. Move the pointer to the **bottom edge** and they float back up. On a touch screen they never hide, and a touch near the bottom or keyboard focus on a cloud always brings them back. Projector Mode uses the same dock.
 
+### When something is waiting
+
+A small object sometimes rises from behind a cloud and lights it softly. It means something is waiting in that tab. Rest the mouse on the cloud to read what. When the job is done, the object sinks away by itself.
+
+| You see | On | It means |
+|---|---|---|
+| A treasure chest | Home | This class can open a Day Treasure now |
+| A little wheel | Guild Hall | It is the week's last lesson and Fortune's Wheel has not been spun |
+| A fallen star | Scholar's Scroll | A Starfall is ready for this lesson |
+| A golden crown or a pink flower | Home | A Ceremony of the Month or a Growth Festival is waiting |
+| A quill | Adventure Log | Today's hero is crowned but the page is still blank |
+| A striped awning | Mystic Market | The Festival Stall closes before this class's next lesson. It goes away after one visit |
+| A test paper | Scholar's Scroll | A test from the last two weeks has no marks yet |
+| A small pennant | Team Quest | The other classes have travelled on since this class last watched the race |
+
+You never see more than two at once. The list is in order, so the most urgent come first. The pennant is the quietest: it appears only during the class's own lesson, never because of the class's own stars, and not again that day once they have watched. When the clouds are resting, a cloud with something waiting keeps its top in view; the pennant does not. On a phone the object sits on the tab's icon, or on **More**. The pennant appears only on the computer.
+
 Whichever tab you open, it always starts **at the top** — never halfway down where the last tab was scrolled.
 
 ## Tab titles
@@ -215,7 +232,7 @@ Do not try to award stars *on* the wallpaper. Come back to Award Stars for that.
 
 Weather is not a toy. It ties the classroom to the real morning outside.
 
-- The **Home** weather card is a small window onto the same sky: its own clouds and rain or snow, an illustrated weather icon (with tonight’s real moon phase at night), temperature and conditions, today’s high / low, the **wind** (speed and where it blows from), and the **next hours** with a chance of rain.
+- On **Home**, clouds and rain or snow move across the village. The weather panel shows an illustrated icon (with tonight’s real moon phase at night), temperature and conditions, today’s high / low, the **wind** (speed and where it blows from), and the **next hours** with a chance of rain.
 - The **header**, the **Award Stars** sky and the **Projector** share one sky: the number of clouds follows the real cloud cover, the wind sets their speed, direction and the slant of the rain, and the light changes through dawn, day, golden hour, twilight and night.
 - The weather refreshes every few minutes while the app is open, so a shower that starts mid-lesson reaches the sky.
 - The weather location is set once for the whole school in the School Office (School Details, Elite). If it has not been set, the sky still changes between day and night by the clock.

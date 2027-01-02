@@ -1,0 +1,123 @@
+/* The gentle signs of the cloud dock (ui/cloudSigns.js, pictures in ui/cloudSignsView.mjs).
+   Something waits in a tab: a small thing rises from behind its cloud, like the sun behind a hill,
+   and its light falls on the cloud. It stands still; now and then it stirs once. While the dock
+   sleeps, that one cloud keeps its top above the edge with the sign on it.
+   Only transform and opacity move. */
+
+.cloud-sign {
+    --sign-light: 255, 205, 92;
+    position: absolute;
+    pointer-events: none;
+}
+.cloud-sign--festival { --sign-light: 255, 158, 196; }
+.cloud-sign--starfall { --sign-light: 255, 214, 110; }
+.cloud-sign--page { --sign-light: 150, 200, 255; }
+.cloud-sign--paper { --sign-light: 255, 226, 176; }
+.cloud-sign--stall { --sign-light: 255, 178, 120; }
+.cloud-sign--race { --sign-light: 196, 176, 255; }
+
+.cloud-sign__light,
+.cloud-sign__rise { position: absolute; }
+.cloud-sign__light {
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(var(--sign-light), 0.62), rgba(var(--sign-light), 0.3) 36%, rgba(var(--sign-light), 0.09) 68%, rgba(var(--sign-light), 0));
+    animation: csg-dawn 1200ms ease-out backwards;
+}
+.cloud-sign__rise { transform-origin: 50% 100%; animation: csg-rise 1000ms cubic-bezier(0.3, 1.35, 0.5, 1) 120ms backwards; }
+.cloud-sign--starfall .cloud-sign__rise { animation: csg-fall 900ms cubic-bezier(0.45, 0, 0.6, 1) 120ms backwards; }
+.cloud-sign img { display: block; width: 100%; height: auto; transform-origin: 50% 90%; animation: csg-stir 13s ease-in-out 5s infinite; }
+
+/* Two glints: they answer the stir, and are out of sight the rest of the time. */
+.cloud-sign i {
+    position: absolute;
+    left: 16%;
+    top: 20%;
+    width: 0.62rem;
+    height: 0.62rem;
+    background: #fffdf0;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    opacity: 0;
+    animation: csg-glint 13s ease-in-out 5.3s infinite;
+}
+.cloud-sign i + i { left: 72%; top: 44%; width: 0.46rem; height: 0.46rem; animation-delay: 5.75s; }
+
+.cloud-sign.is-sinking .cloud-sign__rise { transform: translateY(75%); opacity: 0; transition: transform 440ms cubic-bezier(0.5, 0, 0.8, 0.4), opacity 200ms ease 220ms; animation: none; }
+.cloud-sign.is-sinking .cloud-sign__light { opacity: 0; transition: opacity 400ms ease; animation: none; }
+
+@keyframes csg-dawn { from { opacity: 0; transform: scale(0.5); } }
+@keyframes csg-rise { from { opacity: 0; transform: translateY(80%) scale(0.8); } 30% { opacity: 1; } }
+@keyframes csg-fall {
+    0% { opacity: 0; transform: translate(var(--fall-x, 4.5rem), var(--fall-y, -5rem)) scale(0.5); }
+    18% { opacity: 1; }
+    62% { transform: translate(0, 0.5rem) scale(1.06, 0.92); animation-timing-function: ease-out; }
+    82% { transform: translate(0, -0.22rem); animation-timing-function: ease-in; }
+}
+@keyframes csg-stir {
+    0%, 12%, 100% { transform: none; }
+    3% { transform: translateY(-5%) rotate(-4deg); }
+    6% { transform: translateY(-3%) rotate(3deg); }
+    9% { transform: rotate(-1deg); }
+}
+@keyframes csg-glint {
+    0%, 11%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+    4% { opacity: 1; transform: scale(1) rotate(40deg); }
+    8% { opacity: 0.5; transform: scale(0.6) rotate(70deg); }
+}
+
+/* ── The cloud dock ── */
+#bottom-nav-bar .cloud-sign { left: 50%; top: 0; z-index: -1; width: 0; height: 0; }
+#bottom-nav-bar .cloud-sign__light { left: -4.2rem; top: -3.3rem; width: 8.4rem; height: 6.6rem; }
+#bottom-nav-bar .cloud-sign__rise { left: -1.6rem; top: -1.62rem; width: 3.2rem; transition: translate 320ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+#bottom-nav-bar .cloud-sign--festival .cloud-sign__rise { left: -1.5rem; top: -1.8rem; width: 3rem; }
+#bottom-nav-bar .cloud-sign--starfall .cloud-sign__rise { left: -1.35rem; top: -2.5rem; width: 3.5rem; }
+#bottom-nav-bar .cloud-sign--treasure .cloud-sign__rise { left: -1.55rem; top: -2.15rem; width: 3.1rem; }
+#bottom-nav-bar .cloud-sign--wheel .cloud-sign__rise { left: -1.65rem; top: -2rem; width: 3.3rem; }
+#bottom-nav-bar .cloud-sign--page .cloud-sign__rise { left: -1.5rem; top: -2.1rem; width: 3.1rem; }
+#bottom-nav-bar .cloud-sign--paper .cloud-sign__rise { left: -1.45rem; top: -1.75rem; width: 2.9rem; }
+#bottom-nav-bar .cloud-sign--stall .cloud-sign__rise { left: -1.65rem; top: -1.9rem; width: 3.3rem; }
+/* Pointing at the sign is pointing at its cloud: it wakes a sleeping dock and opens the tab. */
+#bottom-nav-bar .cloud-sign__rise { pointer-events: auto; }
+#bottom-nav-bar .nav-button:is(:hover, :focus-visible) .cloud-sign__rise { translate: 0 -0.2rem; }
+
+/* Its light on the cloud: a warm rim, and a glow that fades down the dome. */
+#bottom-nav-bar .nav-button.has-cloud-sign:not([data-cloud-sign="race"]) .nav-cloud::before { background: linear-gradient(to bottom, #fffbe8 0%, #ffe09a 42%, rgba(255, 224, 154, 0) 78%); opacity: 1; }
+#bottom-nav-bar .nav-button.has-cloud-sign[data-cloud-sign="festival"] .nav-cloud::before { background: linear-gradient(to bottom, #fff6fa 0%, #ffc4da 42%, rgba(255, 196, 218, 0) 78%); }
+#bottom-nav-bar .nav-button.has-cloud-sign:not([data-cloud-sign="race"]) .nav-cloud::after {
+    transform: none;
+    background: radial-gradient(ellipse 44% 46% at 50% 4%, rgba(255, 226, 150, 0.9), rgba(255, 226, 150, 0));
+}
+#bottom-nav-bar .nav-button.has-cloud-sign[data-cloud-sign="festival"] .nav-cloud::after { background: radial-gradient(ellipse 44% 46% at 50% 4%, rgba(255, 190, 214, 0.9), rgba(255, 190, 214, 0)); }
+
+/* The race is the quietest of all: a small pennant on the cloud's far shoulder, in a breath of light.
+   It warms no cloud, flutters rarely, and goes to rest with the sleeping dock. */
+#bottom-nav-bar .cloud-sign--race .cloud-sign__light { left: -0.3rem; top: -2.3rem; width: 4.2rem; height: 3.6rem; opacity: 0.55; }
+#bottom-nav-bar .cloud-sign--race .cloud-sign__rise { left: 0.75rem; top: -0.95rem; width: 2rem; }
+.cloud-sign--race img { transform-origin: 25% 100%; animation-duration: 26s; }
+.cloud-sign--race i { display: none; }
+
+/* The dock sleeps: a puff of this cloud stays at the edge with the sign on it, without its name. */
+#bottom-nav-bar.cloud-dock--asleep .nav-button.has-cloud-sign:not([data-cloud-sign="race"]) {
+    top: 3.75rem;
+    opacity: 1;
+    pointer-events: auto;
+    transition: transform 300ms ease, opacity 300ms ease, top 720ms cubic-bezier(0.4, 0, 0.3, 1) 120ms, filter 300ms ease;
+}
+#bottom-nav-bar.cloud-dock--asleep .nav-button.has-cloud-sign.qr-summoned { top: 0; }
+#bottom-nav-bar .nav-button.has-cloud-sign :is(.icon, .text, .nav-glints) { transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 260ms ease; }
+#bottom-nav-bar.cloud-dock--asleep .nav-button.has-cloud-sign:not([data-cloud-sign="race"]):not(.qr-summoned) :is(.icon, .text, .nav-glints) { opacity: 0; }
+
+/* ── The phone: the sign sits on the icon's shoulder ── */
+body.gcq-mobile .m-dock .cloud-sign { left: calc(50% + 0.95rem); top: 0.1rem; z-index: 3; width: 0; height: 0; }
+body.gcq-mobile .cloud-sign__light { left: -1.25rem; top: -1.25rem; width: 2.5rem; height: 2.5rem; }
+body.gcq-mobile .cloud-sign__rise { left: -0.75rem; top: -0.62rem; width: 1.5rem; }
+body.gcq-mobile .cloud-sign--starfall .cloud-sign__rise { --fall-x: 0.9rem; --fall-y: -1.1rem; left: -0.8rem; top: -1rem; width: 1.9rem; }
+body.gcq-mobile .cloud-sign i { width: 0.4rem; height: 0.4rem; }
+body.gcq-mobile .m-more-item .cloud-sign { left: calc(50% + 1.3rem); top: 1rem; z-index: 3; width: 0; height: 0; }
+
+/* ── Calm ── */
+body.gcq-lite .cloud-sign :is(img, i) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .cloud-sign :is(.cloud-sign__light, .cloud-sign__rise, img, i) { animation: none !important; transition: none !important; }
+    #bottom-nav-bar.cloud-dock--asleep .nav-button.has-cloud-sign:not([data-cloud-sign="race"]) { top: 3.75rem; }
+}

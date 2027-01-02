@@ -1,3 +1,4 @@
+import { quizLaunchButtonHtml } from '../../../../ui/modals/quizStageMarkup.js';
 /** Live Home tab, Projector wallpaper, certificates, and Hero Path assignment. */
 
 import { homeTabHTML } from '../../../../templates/app/tabs/home.js';
@@ -10,7 +11,6 @@ import { HERO_SKILL_TREE } from '../../../../features/heroSkillTree.js';
 import { GUILDS, getGuildEmblemUrl } from '../../../../features/guilds.js';
 import { buildCertificateModel, certificateScene, certificateStyleVars, honourPicture, renderCertificateInner, CERTIFICATE_WIDTH } from '../../../../features/certificateCore.mjs';
 import { honourIconHtml } from '../../../../ui/honourIcons.mjs';
-import { villagePicture } from '../../../../features/homeVillage.mjs';
 import { familiarArtSvg } from '../../../../features/familiars.js';
 import { hideAppScreen, hideExtras, captureWeatherCardHtml } from './fill-extras.js';
 import { getDayRingEmblemHtml } from '../../../../features/homeSundial.js';
@@ -18,7 +18,7 @@ import { buildVillageHeroesHtml, buildClassVirtueHtml } from '../../../../featur
 import { buildRoadPlaqueHtml } from '../../../../features/homeQuestRoadCard.mjs';
 import { homePageHtml } from '../../../../features/homePage.js';
 import { noteHtml, nameRibbonHtml } from '../../../../features/homeNotes.mjs';
-import { villageLandHtml } from '../../../../features/homeVillage.mjs';
+import { villagePicture, villageLandHtml, villageEarthHtml } from '../../../../features/homeVillage.mjs';
 import { villageSrc } from '../../../../features/homeVillageArt.js';
 import { nextStepHtml, toolEdgesHtml, awardStarsTool, soonCardHtml, storyCardHtml } from '../../../../features/homeVillageView.mjs';
 import { getHomeClassActions } from '../../../../features/homeGlobalTools.mjs';
@@ -79,11 +79,12 @@ function homeDashboardHtml() {
     kind: 'class', part: 'morning', ringHtml: greetingRingHtml(),
     greeting: { key: 'guide', hello: 'Good Morning', name: 'Junior B', line: 'A fresh page. What will you write on it?', icon: 'fa-sun' },
     landHtml: villageLandHtml(villageSrc('wide', 'september-day'), 'september-day'),
+    earthHtml: villageEarthHtml(villageSrc('foot', 'september-day'), 'september-day', villageSrc('glade', 'september-day'), 4),
     ribbonHtml: nameRibbonHtml('Your School', 'Ms Elena'),
     weatherHtml: captureWeatherCardHtml(),
     notesHtml: noteHtml({ tone: 'rose', emoji: '🎂', title: 'Happy birthday, Maria!', line: 'Today', today: true })
-      + noteHtml({ tone: 'gold', icon: 'fa-trophy', title: 'July Ceremony', line: 'Everything is ready. Begin!', extraClass: 'hv-note--ceremony', tagName: 'button' }),
-    words: buildRoadPlaqueHtml({ stars: 86, goal: 138, logo: '📚' }),
+      + noteHtml({ tone: 'gold', icon: 'fa-trophy', title: 'September Ceremony', line: 'Everything is ready. Begin!', extraClass: 'hv-note--ceremony', tagName: 'button' }),
+    words: buildRoadPlaqueHtml({ stars: 86, goal: 138, logo: '📚' }) + '<div class="hv-do">' + nextStepHtml({ kind: 'stars', lead: 'The lesson is on, 30 minutes left', button: 'Award stars', act: 'stars' }) + '<div class="hv-quiz">' + quizLaunchButtonHtml({ questionCount: 8 }) + '</div></div>',
     stage: buildVillageHeroesHtml({ students: sampleHeroes(), absentIds: ['guide-6'] }),
     ...edges,
     cards: `${soonCardHtml([{ icon: '🎂', title: "Maria's birthday", when: 'today', inDays: 0 }, { icon: '📜', title: 'Unit 1 test', when: 'in 3 days', inDays: 3 }])}
@@ -141,13 +142,15 @@ function fillAnalogueClock() {
   if (second) second.style.transform = 'rotate(0deg)';
 }
 
-export function showProjector() {
+export async function showProjector() {
   startShow();
   const wall = document.getElementById('dynamic-wallpaper-screen');
   if (!wall) return;
   wall.classList.remove('hidden', 'wallpaper-exit');
   wall.classList.add('capture-wall');
   wall.classList.remove('wallpaper-enter');
+  const { syncVillage } = await import('../../../../features/homeScene.js');
+  await syncVillage();
 
   const timeEl = document.getElementById('wall-time');
   const dateEl = document.getElementById('wall-date');
@@ -156,7 +159,7 @@ export function showProjector() {
   const quote = document.getElementById('wall-quote-text');
   const quoteBox = document.getElementById('wall-quote-container');
   if (timeEl) timeEl.textContent = '09:15';
-  if (dateEl) dateEl.textContent = 'Sunday 30 August';
+  if (dateEl) dateEl.textContent = 'Monday 28 September';
   if (className) className.innerHTML = '<span class="sky-hub__logo" aria-hidden="true">📚</span><span class="sky-hub__name">Junior B</span>';
   if (classLevel) classLevel.textContent = 'Quest League · Junior B';
   if (quote) quote.textContent = 'Courage is a star you can share.';

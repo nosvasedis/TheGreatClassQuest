@@ -2,6 +2,15 @@ name: Deploy Guidebook to Cloudflare Pages
 
 on:
   workflow_dispatch:
+    inputs:
+      live_id:
+        description: Current Pages deployment UUID reviewed before release
+        required: true
+        type: string
+      approved_digest:
+        description: Reviewed reader and print digest from the build summary
+        required: true
+        type: string
   push:
     branches: [main]
     paths:
@@ -16,14 +25,15 @@ on:
       - '.github/workflows/deploy-guidebook-pages.yml'
 
 concurrency:
-  group: guidebook-pages
-  cancel-in-progress: true
+  group: guidebook-pages-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: read
 
 jobs:
-  deploy:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,9 +59,50 @@ jobs:
           GCQ_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.GCQ_FIREBASE_MESSAGING_SENDER_ID }}
           GCQ_FIREBASE_PROJECT_ID: ${{ secrets.GCQ_FIREBASE_PROJECT_ID }}
           GCQ_FIREBASE_STORAGE_BUCKET: ${{ secrets.GCQ_FIREBASE_STORAGE_BUCKET }}
-        run: npm run guidebook:site
+        run: npm run guidebook
+
+      - name: Identify the candidate without publishing it
+        id: candidate
+        working-directory: docs/product/guidebook
+        run: |
+          digest=$(sha256sum index.html print.html guidebook.css print.css guidebook.js | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Reader and print digest for $GITHUB_SHA is $digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check approved content and stage with the live comparison guard
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          APPROVED: ${{ inputs.approved_digest }}
+          CANDIDATE: ${{ steps.candidate.outputs.digest }}
+        run: |
+          test "$APPROVED" = "$CANDIDATE"
+          cd docs/product/guidebook
+          for font in Fredoka Comfortaa Nunito Commissioner; do
+            grep -Fq "\"$font\"" guidebook.css
+          done
+          for term in day-planner lesson-change living-hero hero-seal great-rescue; do
+            grep -Fq "data-term=\"$term\"" index.html
+          done
+          grep -Fq 'guidebook.greatclassquest.gr' stage-site.mjs
+          node stage-site.mjs
+          for file in index.html print.html guidebook.css print.css guidebook.js; do
+            cmp "$file" "../../../.guidebook-dist/$file"
+          done
+
+      - name: Reject stale commits and changed production deployments
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED: ${{ inputs.live_id }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          url="https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/pages/projects/gcq-guidebook"
+          current=$(curl -fsS -H "Authorization: Bearer $TOKEN" "$url" | jq -er '.result.canonical_deployment.id')
+          test "$current" = "$EXPECTED"
 
       - name: Deploy to Cloudflare Pages
+        if: github.event_name == 'workflow_dispatch'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

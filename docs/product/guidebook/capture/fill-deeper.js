@@ -1,3 +1,4 @@
+import { dressTheatre } from '../../../../ui/modals/quizTheatreArt.js';
 /** Extra live chrome: Scroll bulk, Starfall, Training Grounds, Settings, Guild Quiz, Guild Hall, Calendar, Quiz play. */
 
 import { prepareStarfall } from '../../../../ui/modals/starfall.js';
@@ -34,7 +35,7 @@ import { hideRedesign, seedSchool } from './fill-redesign.js';
 import { QUIZ_TYPES, describeQuizWeek, pickChipsHtml, planSummaryText, planTicketHtml, quizFactsHtml, quizHistoryHtml, quizTrackHtml, topicTilesHtml, weekRangeLabel } from '../../../../ui/tabs/quizSetupView.mjs';
 import { buildQuizPlan } from '../../../../features/quizPlan.mjs';
 import { leagueGrammar, leagueWordTopics } from '../../../../features/leagueTopics/index.mjs';
-import { quizIntroHtml as stageIntroHtml, quizResultsHtml as stageResultsHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from '../../../../ui/modals/quizStageMarkup.js';
+import { CURTAIN_CLOSED, quizIntroHtml as stageIntroHtml, quizResultsHtml as stageResultsHtml, quizStageShellHtml, quizTurnHtml, quizVerdictHtml } from '../../../../ui/modals/quizStageMarkup.js';
 
 function quizPlayShellHtml() {
   return quizStageShellHtml();
@@ -225,18 +226,12 @@ function activateOptionsSection(key) {
 }
 
 function fillStudentTools() {
-  const starSelect = document.getElementById('star-manager-student-select');
-  if (starSelect) {
-    starSelect.innerHTML = '<option value="alex" selected>Alex</option><option value="maria">Maria</option>';
-    starSelect.disabled = false;
-  }
-  const date = document.getElementById('star-manager-date');
-  if (date) {
-    date.value = '2026-08-30';
-    date.disabled = false;
-  }
-  const stars = document.getElementById('star-manager-stars-to-add');
-  if (stars) stars.disabled = false;
+  document.querySelector('#options-tab .ts-tools').dataset.tsMend = 'gold';
+  document.querySelectorAll('#options-tab .ts-mend__btn').forEach(button => {
+    const active = button.dataset.tsMend === 'gold';
+    button.setAttribute('aria-selected', String(active));
+    button.classList.toggle('is-active', active);
+  });
   const purse = document.getElementById('economy-student-select');
   if (purse) purse.innerHTML = '<option value="alex" selected>Alex</option><option value="maria">Maria</option>';
   const gold = document.getElementById('economy-gold-input');
@@ -446,65 +441,25 @@ export function hideSettings() {
   tab?.classList.remove('capture-settings');
 }
 
-function rosterRow({ name, initial, hero, title, guildId, pending, unsorted }, index = 0) {
-  const guild = GUILDS[guildId];
-  const badge = getGuildBadgeHtml(guildId, 'w-7 h-7').replace('./assets/', '/assets/');
-  const tool = (tone, icon, label, extra = '') =>
-    `<button type="button" class="roster-tool roster-tool--${tone}${extra}"><span class="roster-tool__icon">${icon}</span><span class="roster-tool__label">${label}</span></button>`;
-  const fa = (n) => `<i class="fas ${n}"></i>`;
-  const heroTool = unsorted
-    ? tool('class', fa('fa-shield-halved'), 'Class', ' is-todo')
-    : `<button type="button" class="roster-tool roster-tool--class is-set${title ? ' is-ranked' : ''}"${title ? ' style="--rank-color:#16a34a;"' : ''}><span class="roster-tool__icon"><span class="roster-tool__emoji">${hero.split(' ')[0]}</span></span><span class="roster-tool__label">${hero.split(' ').slice(1).join(' ')}</span>${title ? `<span class="roster-tool__rank">${title.replace(/^\S+\s/, '')}</span>` : ''}</button>`;
-  return `
-        <article class="roster-row" style="--row-i:${index};${guild ? `--roster-accent:${guild.primary};` : ''}">
-            <div class="roster-hero">
-                <div class="roster-hero__avatar"><div class="w-11 h-11 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 text-white font-title flex items-center justify-center">${initial}</div></div>
-                <div class="roster-hero__text">
-                    <p class="roster-hero__name">${name}</p>
-                </div>
-            </div>
-            <div class="roster-tools">
-                <div class="roster-group roster-group--hero"><span class="roster-group__caption"><i class="fas fa-shield-halved"></i> Hero path</span><div class="roster-group__tools">
-                    <span class="roster-tool roster-tool--guild is-set"><span class="roster-tool__icon"><span class="guild-badge-wrap">${badge}</span></span><span class="roster-tool__label">Guild</span></span>
-                    ${heroTool}
-                    ${tool('skills', fa('fa-sitemap') + (pending ? '<span class="roster-tool__ping"></span>' : ''), 'Skills', pending ? ' is-ready' : '')}
-                </div></div>
-                <div class="roster-group roster-group--records"><span class="roster-group__caption"><i class="fas fa-book-open"></i> Records</span><div class="roster-group__tools">
-                    ${tool('chronicle', fa('fa-book-reader'), 'Chronicle')}${tool('parents', fa('fa-user-shield'), 'Parents')}${tool('avatar', fa('fa-user-astronaut'), 'Avatar')}${tool('certificate', fa('fa-award'), 'Certificate')}
-                </div></div>
-                <div class="roster-group roster-group--admin"><span class="roster-group__caption"><i class="fas fa-sliders-h"></i> Manage</span><div class="roster-group__tools">
-                    ${tool('edit', fa('fa-pencil-alt'), 'Edit')}${tool('delete', fa('fa-trash-alt'), 'Delete')}
-                </div></div>
-            </div>
-        </article>`;
-}
-
-export function showRoster() {
+export async function showRoster() {
   startShow();
   hideSettings();
   const tab = document.getElementById('manage-students-tab');
-  if (!tab) return;
   tab.classList.remove('hidden');
   tab.classList.add('capture-roster');
-  const name = document.getElementById('manage-class-name');
-  if (name) name.textContent = 'Junior B';
-  const badge = document.getElementById('student-count-badge');
-  const num = document.getElementById('student-count-number');
-  if (num) num.textContent = '2';
-  badge?.classList.remove('hidden');
-  const todo = document.getElementById('roster-todo');
-  if (todo) {
-    todo.innerHTML = '<span class="roster-todo__label">Waiting for you:</span>'
-      + '<span class="roster-todo__chip roster-todo__chip--skills"><i class="fas fa-wand-sparkles"></i>1 new skill to choose</span>'
-      + '<span class="roster-todo__chip roster-todo__chip--class"><i class="fas fa-shield-halved"></i>1 without a Hero Class</span>';
-    todo.classList.remove('hidden');
-  }
-  const list = document.getElementById('student-list');
-  if (list) {
-    list.innerHTML = [
-      rosterRow({ name: 'Alex', initial: 'A', hero: '🛡️ Guardian', title: '🛡️ Sentinel', guildId: 'dragon_flame', pending: true }, 0),
-      rosterRow({ name: 'Maria', initial: 'M', unsorted: true, guildId: 'grizzly_might', pending: false }, 1)
-    ].join('');
+  const { renderManageStudentsTab } = await import('../../../../ui/tabs/classes.js');
+  const id = 'guide-jb';
+  const keys = ['allTeachersClasses', 'currentManagingClassId', 'allStudents'];
+  const saved = keys.map(key => state.get(key));
+  try {
+    state.set('allTeachersClasses', [{ id, name: 'Junior B', logo: '📚' }]);
+    state.set('currentManagingClassId', id);
+    state.set('allStudents', ['Alex', 'Maria', 'Nikos', 'Eleni', 'Sofia'].map((name, i) => ({
+      id: 'guide-' + i, name, classId: id, guildId: i % 2 ? 'grizzly_might' : 'dragon_flame'
+    })));
+    renderManageStudentsTab();
+  } finally {
+    keys.forEach((key, i) => state.set(key, saved[i]));
   }
 }
 
@@ -671,79 +626,7 @@ export function hideGuildHall() {
   }
 }
 
-function lessonChipHtml() {
-  return `
-                <div class="relative text-xs px-2 py-1.5 rounded-xl bg-sky-100 text-sky-800 border-l-4 border-sky-300 shadow-sm mb-1">
-                    <div class="flex items-center justify-between mb-0.5">
-                        <span class="font-black block text-[9px] opacity-60 tracking-wider">17:00-18:30</span>
-                    </div>
-                    <span class="truncate block font-bold text-[11px]">📚 Junior B</span>
-                </div>`;
-}
-
-function starDayBannerHtml() {
-  return `
-                <div class="relative w-full mb-1.5 p-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 shadow-amber-500/30 text-white shadow-md border border-white/25 flex items-center z-20">
-                    <div class="flex items-center gap-1.5 overflow-hidden">
-                        <span class="text-[9px] font-black bg-white/30 px-1.5 py-0.5 rounded-lg backdrop-blur-sm shadow-inner">⭐ x2</span>
-                        <span class="font-title text-[10px] font-bold truncate leading-tight tracking-tight">2× Star Day</span>
-                    </div>
-                </div>`;
-}
-
-function holidayCellHtml(day) {
-  return `
-            <div class="calendar-day-cell calendar-holiday-cell holiday-theme-christmas relative overflow-hidden flex flex-col">
-                <div class="font-bold text-right text-gray-400 opacity-40 z-10 relative pr-2 pt-2">${day}</div>
-                <div class="absolute inset-0 flex flex-col items-center justify-center opacity-80 pointer-events-none">
-                    <span class="text-3xl mb-1 drop-shadow-sm">❄️</span>
-                    <span class="font-title text-[10px] uppercase tracking-wider font-bold text-gray-500 text-center leading-tight px-2">Winter Break</span>
-                </div>
-            </div>`;
-}
-
-function lessonCellHtml(day, stars, withEvent) {
-  const starHtml = stars
-    ? `<div class="calendar-star-count text-center text-amber-600 font-bold -mt-5 mb-2 text-sm relative z-10 filter drop-shadow-sm"><i class="fas fa-star mr-1"></i>${stars}</div>`
-    : '';
-  return `
-            <div class="calendar-day-cell flex flex-col min-h-0 bg-white/80">
-                <div class="font-bold text-right text-gray-500 text-sm mb-1 pr-2 pt-1 opacity-70">${day}</div>
-                ${starHtml}
-                <div class="px-1.5 pb-2 flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden">
-                    <div class="flex flex-col shrink-0">${withEvent ? starDayBannerHtml() : ''}</div>
-                    <div class="flex flex-col gap-1 mt-1 min-h-0 flex-1 min-w-0 overflow-hidden">
-                        ${lessonChipHtml()}
-                    </div>
-                </div>
-            </div>`;
-}
-
-function emptyDayHtml(day) {
-  return `
-            <div class="calendar-day-cell flex flex-col min-h-0 bg-white/80">
-                <div class="font-bold text-right text-gray-500 text-sm mb-1 pr-2 pt-1 opacity-70">${day}</div>
-            </div>`;
-}
-
-function fillCalendarMonth() {
-  const title = document.getElementById('calendar-month-year');
-  if (title) title.textContent = 'December 2025';
-  const grid = document.getElementById('calendar-grid');
-  if (!grid) return;
-  document.getElementById('calendar-loader')?.classList.add('hidden');
-  const headers = Array.from(grid.children).filter((el) => el.id !== 'calendar-loader' && !el.classList.contains('calendar-day-cell'));
-  const lessons = { 1: 18, 3: 24, 8: 12, 10: 36, 15: 21, 17: 15 };
-  const days = [];
-  for (let i = 1; i <= 31; i++) {
-    if (i >= 22) days.push(holidayCellHtml(i));
-    else if (lessons[i]) days.push(lessonCellHtml(i, lessons[i], i === 10));
-    else days.push(emptyDayHtml(i));
-  }
-  grid.innerHTML = `${headers.map((el) => el.outerHTML).join('')}${days.join('')}`;
-}
-
-export function showCalendar() {
+export async function showCalendar() {
   startShow();
   hideDayPlanner();
   hideQuizPlay();
@@ -751,7 +634,19 @@ export function showCalendar() {
   if (!tab) return;
   tab.classList.remove('hidden');
   tab.classList.add('capture-calendar');
-  fillCalendarMonth();
+  const { renderCalendarTab } = await import('../../../../ui/tabs/selectors.js');
+  const cls = { id: 'guide-jb', name: 'Junior B', logo: '📚', scheduleDays: ['1','3'], timeStart: '17:00', timeEnd: '18:30' };
+  const sample = {
+    allSchoolClasses: [cls], allTeachersClasses: [cls], calendarCurrentDate: new Date(2026, 11, 1),
+    schoolHolidayRanges: [{ start: '2026-12-24', end: '2027-01-06', name: 'Christmas' }]
+  };
+  const saved = Object.keys(sample).map(key => [key, state.get(key)]);
+  try {
+    Object.entries(sample).forEach(([key, value]) => state.set(key, value));
+    renderCalendarTab([], { quick: true });
+  } finally {
+    saved.forEach(([key, value]) => state.set(key, value));
+  }
 }
 
 export function hideCalendar() {
@@ -786,7 +681,7 @@ export function showDayPlanner(tabName = 'schedule', eventKind = 'standard') {
   modal.classList.remove('hidden');
   modal.classList.add('capture-planner');
   const title = document.getElementById('day-planner-title');
-  if (title) title.textContent = 'Monday, 8 December 2025';
+  if (title) title.textContent = 'Monday, 7 December 2026';
   const list = document.getElementById('schedule-manager-list');
   if (list) {
     list.innerHTML = `
@@ -1042,6 +937,10 @@ export function showQuizPlay(screen = 'intro') {
   if (!modal || !content) return;
   modal.classList.remove('hidden');
   modal.classList.add('capture-quiz-play');
+  const stage = modal.querySelector('#quiz-modal-inner');
+  stage.dataset.screen = screen;
+  stage.dataset.curtain = CURTAIN_CLOSED.has(screen) ? 'closed' : 'open';
+  dressTheatre(stage);
   content.innerHTML = screen === 'question' ? quizQuestionHtml() : screen === 'results' ? quizResultsHtml() : quizIntroHtml();
 }
 

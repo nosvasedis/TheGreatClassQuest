@@ -4,10 +4,6 @@
 html.cer-open { overflow: hidden; }
 html.cer-open #app-screen { visibility: hidden; }
 
-/* The Home button's "a ceremony awaits" beacon lives in ceremony_beacon.css (lazy, features/ceremonyStatus.js).
-   Its markup stays out of sight until that file arrives. */
-.cer-beacon { display: none; }
-
 /* Day Planner Modal Tabs */
 .day-planner-tab-btn {
     transition: all 150ms ease-in-out;

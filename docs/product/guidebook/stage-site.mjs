@@ -7,13 +7,13 @@ const GUIDEBOOK = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(GUIDEBOOK, '../../..');
 const OUT = path.join(ROOT, '.guidebook-dist');
 
-// Reviewed production 326e8021. Compare text across Windows and CI
+// Reviewed production 662cdfd0. Compare text across Windows and CI
 // without treating checkout line endings as content changes.
 const reviewed = {
-  'index.html': 'aad03f17d1f96dd6730053853d7b7bbca3786e59a87dad175534357be477e69a',
+  'index.html': '59988dea55f4dc644f87e5d66a664cfa47a456b2f60c17d37b62f057fc80de0a',
   'print.html': 'dae237cc5105fceffb3eff1f4acccf71a3333022ea5279beedc4c882db8dae3e',
-  'guidebook.css': 'b16b98d7eb5316002a23c764447285037a7883798c1352c035fc5f170b1dabce',
-  'guidebook.js': '8fe1be11ff7d0445a4ad84b6d6216f24696b64c48eed0d95d710dddffd763ac4',
+  'guidebook.css': '53327f89e010ab36202ef1209f8dd7a811855f07efcf822100bd738a6395ccf1',
+  'guidebook.js': '6aa153ba101f000705c556cd1abd54b756a8dfd9a89d1ed0aea0a63d0ed4c0ef',
   'print.css': 'b8525bc31b52caa4475aa8543c490f933c490928084b2e632dafca8c15a14d2b'
 };
 const digest = text => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');

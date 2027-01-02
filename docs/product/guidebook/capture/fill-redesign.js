@@ -203,8 +203,8 @@ export async function showPassport() {
 
 export async function showAvatarForge() {
   startShow();
-  const { openAvatarMaker } = await import('../../../../features/avatar.js');
-  openAvatarMaker('guide-nikos');
+  const { openEnchantedPortraits } = await import('../../../../features/avatar.js');
+  openEnchantedPortraits('guide-nikos');
   const modal = frame('avatar-maker-modal', 'capture-af');
   const wrapper = document.getElementById('avatar-maker-options-wrapper');
   if (wrapper) wrapper.scrollTop = 0;
@@ -342,9 +342,8 @@ export async function showOffice(view = 'home') {
 export async function showOfficeClassFile() {
   startShow();
   const { openClassWizard } = await import('../../../../features/classWizard.js');
-  // Opens at once; the teacher list (a server read the stage cannot make) fills in later, below the frame.
-  void openClassWizard({ classId: CLASS_ID });
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  // The capture browser supplies the sample teacher locally.
+  await openClassWizard({ classId: CLASS_ID });
   frame('class-desk-wizard', 'capture-desk');
   await settleFocus();
 }
@@ -377,11 +376,11 @@ export async function showAdventureLogDiary(entry = 'oaths') {
   if (!tab) return;
   state.set('allAdventureLogs', DIARY_PAGES.map((p) => ({ ...p })));
   state.set('todaysStars', { 'guide-maria': { stars: 3 }, 'guide-alex': { stars: 2 } });
-  state.set('currentLogFilter', { classId: CLASS_ID, month: '' });
+  state.set('currentLogFilter', { classId: CLASS_ID, month: '09-2026' });
   tab.classList.remove('hidden');
   tab.classList.add('capture-log');
   const month = document.getElementById('adventure-log-month-filter');
-  if (month) month.innerHTML = '';
+  if (month) month.innerHTML = '<option value="09-2026">September 2026</option>';
   const { renderAdventureLogTab } = await import('../../../../ui/tabs/log.js');
   await renderAdventureLogTab();
   tab.querySelectorAll('.diary-page.pop-in-start').forEach((page) => page.classList.remove('pop-in-start'));

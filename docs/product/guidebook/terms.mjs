@@ -2,6 +2,78 @@
 
 export const TERMS = [
   {
+    id: 'day-planner', chapter: 'quest-calendar', widget: 'none',
+    names: { en: 'Day Planner', el: 'Day Planner' },
+    aliases: [],
+    def: {
+      en: 'Open Quest Calendar and select a date. Check which classes meet, then choose the lesson you want to change or add a one-time lesson.',
+      el: 'Στο Quest Calendar πάτησε την ημερομηνία που σε ενδιαφέρει. Δες ποια τμήματα έχουν μάθημα και διάλεξε το μάθημα που θέλεις να αλλάξεις ή πρόσθεσε ένα έκτακτο μάθημα.'
+    }
+  },
+  {
+    id: 'lesson-change', chapter: 'quest-calendar', widget: 'none',
+    names: { en: 'Lesson change', el: 'Lesson change' },
+    aliases: [],
+    def: {
+      en: 'For an upcoming lesson, choose Can’t make it? to move or cancel it. If the lesson time has arrived, choose Didn’t happen. Read the summary before saving, especially if you plan to make up the lesson.',
+      el: 'Για μάθημα που έρχεται, πάτησε Can’t make it? για αλλαγή ημέρας ή ακύρωση. Αν έχει φτάσει η ώρα του μαθήματος, πάτησε Didn’t happen. Πριν αποθηκεύσεις, έλεγξε τη σύνοψη και δες αν έχεις δηλώσει αναπλήρωση.'
+    }
+  },
+  {
+    id: 'living-hero', chapter: 'settings', widget: 'none',
+    names: { en: 'Living Hero', el: 'Living Hero' },
+    aliases: ["living heroes"],
+    def: {
+      en: 'On Elite, open the child’s Adventurer’s Passport and choose Portrait. The Living Hero is the child’s animated character. Its picture also serves as the child’s portrait.',
+      el: 'Στο Elite, άνοιξε το Adventurer’s Passport του παιδιού και πάτησε Portrait. Το Living Hero είναι ο χαρακτήρας του παιδιού. Κινείται μέσα στην εφαρμογή και η εικόνα του χρησιμεύει ως πορτρέτο.'
+    }
+  },
+  {
+    id: 'hero-seal', chapter: 'heros-challenge', widget: 'none',
+    names: { en: 'Hero Seal', el: 'Hero Seal' },
+    aliases: ["hero seals","seal book"],
+    def: {
+      en: 'A wax seal marks a milestone for one child. Open Scholar’s Folio → Seals to see what the child has earned and how to earn the next seal. Seals carry no stars or Gold.',
+      el: 'Κάθε κέρινη σφραγίδα δείχνει ένα επίτευγμα του παιδιού. Στο Scholar’s Folio → Seals βλέπεις ποιες σφραγίδες έχει κερδίσει και τι χρειάζεται για την επόμενη. Οι σφραγίδες δεν δίνουν αστέρια ή Gold.'
+    }
+  },
+  {
+    id: 'great-rescue', chapter: 'home', widget: 'none',
+    names: { en: 'The Great Rescue', el: 'The Great Rescue' },
+    aliases: ["winter rescue","carnival rescue","summer rescue"],
+    def: {
+      en: 'Three times a year, the whole school works towards one goal. Each class contributes a piece by speaking English. Complete at least eight out of every ten pieces by Friday to win together.',
+      el: 'Τρεις φορές τον χρόνο όλα τα τμήματα συνεργάζονται για έναν κοινό στόχο. Κάθε τμήμα φτιάχνει ένα κομμάτι μιλώντας αγγλικά. Αν μέχρι την Παρασκευή ολοκληρωθούν τουλάχιστον οκτώ στα δέκα κομμάτια, κερδίζει όλο το σχολείο.'
+    }
+  },
+  {
+    id: 'unmarked', chapter: 'scholars-scroll', widget: 'none',
+    names: { en: 'Could not be marked', el: 'Could not be marked' },
+    aliases: [],
+    def: {
+      en: 'If you cannot give a score, tap the violet ? beside the grades. The entry counts as reviewed and stays out of averages. Enter a score later to replace the question mark.',
+      el: 'Αν δεν μπορείς να βαθμολογήσεις το γραπτό, πάτησε το μοβ ερωτηματικό δίπλα στους βαθμούς. Η καταχώριση μετρά ως ελεγμένη και μένει έξω από τον μέσο όρο. Μόλις βάλεις βαθμό, το ερωτηματικό φεύγει.'
+    }
+  },
+  {
+    id: 'growth-starfall', chapter: 'scholars-scroll', widget: 'none',
+    names: { en: 'Growth Starfall', el: 'Growth Starfall' },
+    aliases: [],
+    def: {
+      en: 'Look for the sprout beside a child’s name in Starfall. It marks a jump of at least 15 percentage points above their recent average. Press Catch to award the half-star bonus, available once a month.',
+      el: 'Στο Starfall αναζήτησε το βλαστάρι δίπλα στο όνομα του παιδιού. Δείχνει βελτίωση τουλάχιστον 15 ποσοστιαίων μονάδων πάνω από τον πρόσφατο μέσο όρο του. Πάτησε Catch για να δώσεις μισό αστέρι. Το παιδί μπορεί να πάρει αυτό το μπόνους μία φορά τον μήνα.'
+    }
+  },
+  {
+    id: 'oath-forge', chapter: 'hero-campfire', widget: 'none',
+    names: { en: 'Oath Forge', el: 'Oath Forge' },
+    aliases: ["oath fire"],
+    def: {
+      en: 'Use Oath Forge to prepare promises for children to choose from. When it is time for the class to choose, show Oath Fire on the projector.',
+      el: 'Στο Oath Forge ετοιμάζεις τις υποσχέσεις που θα προτείνεις στα παιδιά. Όταν έρθει η ώρα να διαλέξουν, πρόβαλε το Oath Fire στην τάξη.'
+    }
+  },
+  {
     id: 'award-stars',
     chapter: 'award-stars',
     widget: 'virtues',
@@ -45,8 +117,8 @@ export const TERMS = [
     names: { en: 'Ceremony of the Month', el: 'Ceremony of the Month' },
     aliases: ['ceremony of the month', 'monthly ceremony', 'monthly ritual', 'dual ceremony'],
     def: {
-      en: 'The monthly ceremony chooses its gentle or competitive style automatically: Pre-Junior uses Growth Festival (Enter the Garden); every other valid league uses Classic Arena (Start Ceremony). Then move through it with the labelled next button. Run it once per class per month.',
-      el: 'Η μηνιαία τελετή διαλέγει μόνη της το ήρεμο ή το ανταγωνιστικό της ύφος: το Pre-Junior χρησιμοποιεί Growth Festival (Enter the Garden)· οι υπόλοιπες έγκυρες leagues Classic Arena (Start Ceremony). Μετά προχώρα με το επώνυμο επόμενο κουμπί. Μία φορά ανά τμήμα τον μήνα.'
+      en: 'Run this ceremony once a month for each class. For Pre-Junior, choose Enter the Garden to begin Growth Festival. For other leagues, choose Start Ceremony to begin Classic Arena. The app selects the format for you.',
+      el: 'Κάνε την τελετή μία φορά τον μήνα για κάθε τμήμα. Στο Pre-Junior πάτησε Enter the Garden για να ξεκινήσει το Growth Festival. Στις υπόλοιπες κατηγορίες πάτησε Start Ceremony για το Classic Arena. Η εφαρμογή επιλέγει αυτόματα τη μορφή της τελετής.'
     },
     confuse: { en: 'Grand Guild Ceremony (June, houses), Hero of the Day (each logged lesson)', el: 'Grand Guild Ceremony (Ιούνιος, σπίτια), Hero of the Day (κάθε καταγεγραμμένο μάθημα)' }
   },
@@ -381,8 +453,8 @@ export const TERMS = [
     names: { en: 'Starfall', el: 'Starfall' },
     aliases: ['starfall bonus'],
     def: {
-      en: 'Bonus stars you confirm after a very high test (95% or more → +1) or a run of strong dictations (above 85%, with a few conditions). They are recorded as Scholar’s Bonus, not as a fifth Award Stars virtue. Lives on Scholar’s Scroll.',
-      el: 'Έξτρα αστέρια που επιβεβαιώνεις μετά από πολύ υψηλό διαγώνισμα (95% ή περισσότερο → +1) ή σειρά δυνατών ορθογραφιών. Καταγράφονται ως Scholar’s Bonus — όχι πέμπτη αρετή στο Award Stars. Ζει στο Scholar’s Scroll.'
+      en: 'In Scholar’s Scroll, a test score of 95% or higher qualifies for one bonus star. A dictation above 85% can earn half a star once the child has three high dictation scores that month, up to twice a month. Press Catch to confirm the award.',
+      el: 'Στο Scholar’s Scroll, με βαθμό τουλάχιστον 95% σε διαγώνισμα το παιδί δικαιούται ένα αστέρι. Με πάνω από 85% στην ορθογραφία μπορεί να κερδίσει μισό αστέρι, εφόσον έχει ήδη τρεις υψηλές επιδόσεις στην ορθογραφία αυτόν τον μήνα. Το μπόνους ορθογραφίας δίνεται έως δύο φορές τον μήνα. Πάτησε Catch για επιβεβαίωση.'
     },
     confuse: { en: 'Award Stars virtue buttons', el: 'Κουμπιά αρετών στο Award Stars' }
   },
@@ -894,6 +966,14 @@ export const TERMS = [
 
 /** Font Awesome icons that match the classroom UI for guidebook term chips. */
 export const TERM_ICONS = {
+  'day-planner': 'fa-calendar-day',
+  'lesson-change': 'fa-calendar-check',
+  'living-hero': 'fa-user-astronaut',
+  'hero-seal': 'fa-certificate',
+  'great-rescue': 'fa-hands-helping',
+  'unmarked': 'fa-question-circle',
+  'growth-starfall': 'fa-seedling',
+  'oath-forge': 'fa-fire',
   'award-stars': 'fa-star',
   'team-quest': 'fa-route',
   'heros-challenge': 'fa-user-graduate',

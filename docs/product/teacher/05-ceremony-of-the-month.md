@@ -51,7 +51,7 @@ Only the lessons a child attended count, and recorded absences are left out. If 
 - That month is one where school actually meets. **August never has a Ceremony of the Month** — schools are closed then, so Home does not show an August badge and the ritual cannot start for August. September is the start of the year, not a leftover-summer ceremony; the first ceremony of a year is **October**, celebrating **September**.
 - The class existed by the end of that month.
 - This class has not already marked that month’s ceremony complete.
-- Home shows a glowing reminder pill; the Home nav can show a star ring.
+- Home shows a glowing reminder. Look for a golden crown on the Home cloud for a regular ceremony or a pink flower for the Growth Festival.
 
 Run it once per class per month, early in the new month, with the projector on if you can.
 

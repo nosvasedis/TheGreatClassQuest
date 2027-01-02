@@ -27,7 +27,7 @@ For a past day the book opens on its **log**: your lessons, the day in stars (ho
 
 - List of classes that meet this day
 - **Can’t make it?** beside a coming lesson of your class moves it to another day or calls it off
-- **Didn’t happen** beside a lesson whose time has come opens the **Lesson change** slip: which lesson, what happened, and whether you make it up. It tells you what the app will do before you save. A lesson that is not made up lowers that month’s Team Quest goal
+- **Didn’t happen** beside a lesson whose time has come opens the **Lesson change** slip: which lesson, what happened, and whether you make it up. It tells you what the app will do before you save. A lesson that is not made up lowers that month’s  Team Quest goal
 - **Add a one-time lesson** — pick a class, then **Extra lesson**, or **It’s a make-up** for a lesson that didn’t happen
 - The small **x** beside an extra lesson or a make-up cancels it, with **Undo**. If stars or absences are already written for it, the app asks first. **Move** takes a make-up to another day
 - **The school is closed unexpectedly?** opens **Mark as School Holiday** for a single closure

@@ -3,10 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="/" />
   <title>GCQ guidebook UI capture</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Fredoka+One&family=Open+Sans:wght@400;600;700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@600;700&family=Cinzel+Decorative:wght@700&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&amp;display=swap" />
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/styles/league_controls.css" />
   <style>
@@ -172,11 +174,10 @@
       min-height: 28rem;
       background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #f8fafc 100%);
     }
-    #capture-quiz-host .weather-card--capture {
+    #capture-quiz-host .quiz-week-btn-wrap {
       position: relative;
       width: min(28rem, 100%);
-      min-height: 16rem;
-      overflow: hidden;
+      padding: 1rem;
     }
     #bulk-trial-modal.capture-bulk,
     #starfall-modal.capture-starfall,
@@ -254,6 +255,8 @@
     }
     #calendar-tab.capture-calendar {
       display: block !important;
+      margin: 0 !important;
+      width: 100% !important;
       position: relative;
       padding: 1.5rem 1.25rem 2rem;
       background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 45%, #f8fafc 100%);
@@ -262,8 +265,10 @@
     #calendar-tab.capture-calendar * {
       animation: none !important;
     }
-    #day-planner-modal.capture-planner,
-    #quiz-of-week-modal.capture-quiz-play {
+    #day-planner-modal.capture-planner {
+      height: auto !important;
+      max-height: none !important;
+      align-items: flex-start !important;
       position: relative !important;
       inset: auto !important;
       display: flex !important;
@@ -271,8 +276,7 @@
       padding: 1.5rem;
       background: rgba(15, 23, 42, 0.42) !important;
     }
-    #day-planner-modal.capture-planner > div,
-    #quiz-of-week-modal.capture-quiz-play #quiz-modal-inner {
+    #day-planner-modal.capture-planner > div {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
@@ -289,17 +293,8 @@
     #quiz-of-week-modal.capture-quiz-play * {
       animation: none !important;
     }
-    #quiz-of-week-modal.capture-quiz-play #quiz-modal-inner {
-      width: min(64rem, 100%);
-      min-height: 40rem;
-    }
-    #quiz-of-week-modal.capture-quiz-play .qs-stage__content {
-      height: auto !important;
-      min-height: 40rem;
-    }
-    #quiz-of-week-modal.capture-quiz-play .qs-body {
-      overflow: visible !important;
-    }
+    #quiz-of-week-modal.capture-quiz-play { display: flex !important; }
+    #quiz-of-week-modal.capture-quiz-play * { transition: none !important; }
     #award-stars-tab.capture-award,
     #student-leaderboard-tab.capture-hc,
     #class-leaderboard-tab.capture-tq,
@@ -324,6 +319,8 @@
       background: linear-gradient(180deg, #f3e8ff 0%, #faf5ff 45%, #f8fafc 100%);
       padding-bottom: 5.5rem;
     }
+    /* The lazy Home sheet also sizes .hv-charm. Keep the header's own icon size. */
+    :is(.capture-tq, .capture-hc) .qh__quiet .qh-charm { width: 1.35rem; height: 1.35rem; }
     #class-leaderboard-tab.capture-tq {
       background: linear-gradient(180deg, #fff7ed 0%, #fffbeb 45%, #f8fafc 100%);
     }
@@ -617,8 +614,7 @@
     #secretary-screen.capture-office {
       position: relative !important;
       inset: auto !important;
-      display: flex !important;
-      flex-direction: column !important;
+      display: grid !important;
       align-items: stretch !important;
       justify-content: flex-start !important;
       flex-shrink: 0 !important;
@@ -644,6 +640,6 @@
 </head>
 <body class="flex flex-col h-screen">
   <div id="app-root" class="contents"></div>
-  <script type="module" src="./stage.js"></script>
+  <script type="module" src="/docs/product/guidebook/capture/stage.js"></script>
 </body>
 </html>

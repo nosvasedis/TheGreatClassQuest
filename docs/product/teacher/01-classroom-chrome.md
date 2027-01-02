@@ -232,7 +232,7 @@ Do not try to award stars *on* the wallpaper. Come back to Award Stars for that.
 
 Weather is not a toy. It ties the classroom to the real morning outside.
 
-- The **Home** weather card is a small window onto the same sky: its own clouds and rain or snow, an illustrated weather icon (with tonight’s real moon phase at night), temperature and conditions, today’s high / low, the **wind** (speed and where it blows from), and the **next hours** with a chance of rain.
+- On **Home**, clouds and rain or snow move across the village. The weather panel shows an illustrated icon (with tonight’s real moon phase at night), temperature and conditions, today’s high / low, the **wind** (speed and where it blows from), and the **next hours** with a chance of rain.
 - The **header**, the **Award Stars** sky and the **Projector** share one sky: the number of clouds follows the real cloud cover, the wind sets their speed, direction and the slant of the rain, and the light changes through dawn, day, golden hour, twilight and night.
 - The weather refreshes every few minutes while the app is open, so a shower that starts mid-lesson reaches the sky.
 - The weather location is set once for the whole school in the School Office (School Details, Elite). If it has not been set, the sky still changes between day and night by the clock.

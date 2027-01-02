@@ -14,7 +14,7 @@ The class logo (or 🏫 in General view) sits inside a **day/night ring**, a 24-
 
 Chips under the greeting show the school and either the selected class and league, or how many classes meet today (and how many are yours). Notes on the right all look alike: an icon, a small label, a title and a “when” tag. On a special day with a planned **Day Treasure**, that day's badge carries a small rattling chest: tap it in the class's lesson to open the treasure (see the Quest Calendar chapter).
 
-The **weather card** is a small window onto the real sky: drifting clouds with rain, snow or lightning when the weather has them, an icon (the moon in its real phase at night), a small analogue clock, the temperature and conditions, today’s high and low, the wind, and the next four hours with the chance of rain. When there is no live weather yet, it says **Look outside!** until the reading comes back.
+Clouds, rain, snow and lightning appear over the village as the weather changes. The **weather panel** shows an icon (the moon in its real phase at night), the temperature and conditions, today’s high and low, the wind, and the next four hours with the chance of rain. When there is no live weather yet, it says **Look outside!** until the reading comes back.
 
 ### What Home shows, and when
 
@@ -80,7 +80,7 @@ You are looking at **this group**:
 - **Class virtue**: a crest for the virtue that has earned the class the most stars (or **Ready to Quest!** before the first stars), and a ribbon showing how the stars split between virtues.
 - **The Chronicle** — latest homework, Training Grounds wins, or Adventure Log sentence
 - **Class actions** — the same launcher tiles as Global Tools, for this class only and never a repeat of the bottom bar: **Roll Call** (shows who is away today), **Team Maker** (shows today's teams, or how many are here to split), **Fair Picker** (shows how many are still waiting for a turn this round), **Hero Duels** (a projector game where heroes face off a few at a time; not on the phone's home, but the Wand can run it), **Class Roster** (heroes, stars and Gold), **Class Report** (AI progress report), **Edit Class** and **Prodigies** (past Prodigies of the Month). In the last week of the month **Teacher Boon** comes first and shows who received it.
-- **Quiz of the Week** on the weather card when the class is eligible (Elite)
+- **Quiz of the Week** beside the next step on class Home when the class is eligible (Elite)
 
 **Calm refreshes.** When another teacher awards a star, someone is marked present or the school’s settings change, Home updates only the card that changed. The other cards, the weather window and the sky stay still instead of replaying their entrance, so the page no longer flashes while you teach. Opening the Home tab still plays the entrance.
 
@@ -204,10 +204,10 @@ Every question is still answered with A, B, C or D, so the show plays the same w
 
 ### When it appears on Home
 
-A lit **Quiz of the Week** ticket (with the number of questions and **Play**) shows on the weather card of the **class Home** when:
+A lit **Quiz of the Week** ticket (with the number of questions and **Raise the curtain**) appears beside the next step on **class Home** when:
 
 - this school is on **Elite**,
-- a quiz exists for this week and is **ready**,
+- a quiz exists for this week and is **ready** or already active,
 - it is the class’s **first lesson day of this week**,
 - you are **inside lesson time**,
 - and there are students to pick.

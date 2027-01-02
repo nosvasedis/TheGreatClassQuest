@@ -12,7 +12,7 @@ You should not have to go back to the keyboard to praise a child. With the Wand 
 2. A golden rune circle with a QR code opens over the village. Point your phone's camera at it.
 3. Your phone opens the app, signed in as you, and binds. The runes light up, a beam rises on the projector and your phone vibrates.
 
-**No camera?** On your phone, open **More › Quest Remote**. It lists your projectors that are awake. Match the four runes shown under the circle.
+**No camera?** On your phone, open **More › Quest Remote**. It lists your projectors that are awake. Match the four runes shown beside the circle.
 
 The header wand is the Wand's status light. A turning lilac ring means it is waiting for your phone. A gold wand with a gentle glow means your phone is bound. Click it at any time to see the circle again, or to **put the Wand to sleep**. If the classroom computer reloads the page, the session comes back by itself.
 

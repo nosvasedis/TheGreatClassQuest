@@ -1,5 +1,18 @@
+import '../../../../styles/home_village.css';
+import '../../../../styles/home_sundial.css';
+import '../../../../styles/home_cards.css';
+import '../../../../styles/wallpaper_tower.css';
+import '../../../../styles/wallpaper_cards.css';
+import '../../../../styles/wallpaper_deck.css';
+import '../../../../styles/wallpaper_card_art.css';
+import '../../../../styles/wallpaper_quest_cards.css';
+import '../../../../styles/hero_seals.css';
+import '../../../../styles/fortunes_wheel_stage.css';
 import '../../../../styles/ceremony_arena.css';
 import '../../../../styles/ceremony_garden.css';
+import '../../../../styles/ceremony_months.css';
+import '../../../../styles/ceremony_art.css';
+import '../../../../styles/ceremony_cards.css';
 // Feature sheets that load with their modules in the app (no longer in style.css).
 import '../../../../styles/fortunes_wheel.css';
 import '../../../../styles/plan_screen.css';

@@ -1,9 +1,13 @@
 # Glossary
 
-Use these names exactly, in the classroom and when you talk to parents. Mixing them up confuses children and parents alike.
+Looking for a button or explaining a reward to a family? Find its name below. In the online Guidebook, select a highlighted term to see how it works.
 
 | Say this | Means this | Do not confuse with |
 |----------|------------|---------------------|
+| **Day Planner** | Select a date in Quest Calendar to see lessons and plan changes. | My Planning |
+| **Lesson change** | Move or cancel a lesson, or record one that did not take place. | Adding an extra lesson |
+| **Could not be marked** | Use the violet **?** when a paper has no score. It stays out of the average. | A zero or an absence |
+| **Oath Forge** | Prepare promises here. Show **Oath Fire** when children choose. | The closing Campfire |
 | **Award Stars** | The lesson tab with clouds and four virtues | Scholar’s Scroll |
 | **Gold** | Spendable this school year; **Treasury** is the live total. Finishing the year archives last year's Gold. | Stars (rank never drops when they shop) |
 | **Team Quest** | Class vs class **this month** on the map | Guild Hall (year-long houses) |

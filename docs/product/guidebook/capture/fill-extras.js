@@ -1,3 +1,4 @@
+import { quizLaunchButtonHtml } from '../../../../ui/modals/quizStageMarkup.js';
 /** Live Market, Fortune's Wheel, Skill Tree, and related chrome for guidebook capture. */
 
 import { getWeatherCardHtml } from '../../../../features/weatherCard.js';
@@ -141,7 +142,7 @@ function hallModalHtml() {
 function quizHostHtml() {
   return `
     <div id="capture-quiz-host" class="hidden capture-quiz-host">
-      ${captureWeatherCardHtml({ extraClass: 'weather-card--capture' })}
+      ${quizLaunchButtonHtml({ questionCount: 8 })}
     </div>`;
 }
 
@@ -253,7 +254,8 @@ export async function showFortuneWheel() {
   modal.classList.add('capture-fw');
   // Staged mid-ceremony: the idle phase hides the guild roster panel
   const card = modal.querySelector('.fw-card');
-  if (card) card.dataset.phase = 'ready';
+  card.classList.remove('fw-card--waking', 'fw-card--waking-instant');
+  card.dataset.phase = 'ready';
 
   const guild = getGuildById('dragon_flame');
   const header = document.getElementById('fw-guild-header');
@@ -349,7 +351,7 @@ export async function showFortuneWheel() {
       drawWheel(canvas, segments, -Math.PI / 2, guild, null);
     }
   } catch (err) {
-    console.warn('Fortune wheel canvas skipped:', err);
+    throw new Error('Fortune wheel did not render', { cause: err });
   }
 }
 

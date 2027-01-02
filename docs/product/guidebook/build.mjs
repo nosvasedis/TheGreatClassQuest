@@ -89,8 +89,9 @@ function termButton(id, m) {
   return `<button type="button" class="term" data-term="${id}">${mark}${m}</button>`;
 }
 
-function linkTerms(html) {
+function prepareTermLinks() {
   const needles = [];
+  const seen = new Set();
   for (const term of TERMS) {
     const names = [term.names.en, term.names.el, ...(term.aliases || [])];
     for (const raw of names) {
@@ -99,10 +100,22 @@ function linkTerms(html) {
       const official = n === term.names.en || n === term.names.el;
       if (official && n.length < 4) continue;
       if (!official && n.length < 6) continue;
+      const key = n.toLowerCase().replaceAll('’', "'");
+      if (seen.has(key)) continue;
+      seen.add(key);
       needles.push({ n, id: term.id });
     }
   }
   needles.sort((a, b) => b.n.length - a.n.length);
+  return needles.map(({ n, id }) => {
+    const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");
+    return { id, re: new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'giu') };
+  });
+}
+
+const termLinks = prepareTermLinks();
+
+function linkTerms(html) {
   const skipOpen = /<(code|button|a|script|pre|svg|h1|h2)\b/i;
   const skipClose = /<\/(code|button|a|script|pre|svg|h1|h2)>/i;
   const parts = html.split(/(<[^>]+>)/);
@@ -117,9 +130,7 @@ function linkTerms(html) {
       if (skip) return part;
       const held = [];
       let text = part;
-      for (const { n, id } of needles) {
-        const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, "['’]");
-        const re = new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'giu');
+      for (const { re, id } of termLinks) {
         text = text.replace(re, (m) => {
           const key = `\u0000${held.length}\u0000`;
           held.push(termButton(id, m));
@@ -483,14 +494,14 @@ function mdToHtml(md, opts = {}) {
 
 function uiShot(file, caption, variant = '') {
   const abs = path.join(__dirname, 'media', 'ui', file);
-  if (!fs.existsSync(abs)) return '';
+  if (!fs.existsSync(abs)) throw new Error(`Missing guidebook screenshot: ${file}. Run npm run guidebook.`);
   const klass = variant ? `ui-shot ${variant}` : 'ui-shot';
   return `<figure class="${klass}"><img src="media/ui/${file}" alt="${escapeHtml(caption)}" /><figcaption>${decorateStarCounts(escapeHtml(caption))}</figcaption></figure>`;
 }
 
-function widgets(id, print = false) {
+function widgets(id, print = false, lang = 'en') {
   if (id === 'why-we-quest') {
-    return ethosHtml();
+    return ethosHtml(lang);
   }
   if (id === 'the-quest') {
     return `
@@ -525,9 +536,7 @@ function widgets(id, print = false) {
     return '';
   }
   if (id === 'team-quest') {
-    const map = fs.existsSync(path.join(__dirname, 'media', 'ui', 'quest-world.png'))
-      ? mapStageHtml()
-      : '';
+    const map = mapStageHtml();
     return `
       ${map}
       <div class="live-demo">
@@ -665,7 +674,7 @@ function headingWidgets(id, lang = 'en', print = false) {
       ${uiShot('ceremony-standings.png', 'Final Standings: the Roll of Honour with every hero’s monthly stars and strengths. The gift marks a Teacher Boon. Finish Ceremony closes the month.')}`;
   const fourReasons = `
       ${starAwardBtnsHtml()}
-      ${uiShot('award-cloud.png', 'A student cloud: portrait, Gold purse, Hero Path ribbon, the Sun, Moon and Star tallies, the virtue gems, and Spark, Shine and Supernova after you pick Teamwork.', 'ui-shot-portrait')}
+      ${uiShot('award-cloud.png', 'A student cloud: portrait, Gold purse, Hero Path ribbon, the daily, monthly and total star counts, the virtue gems, and Spark, Shine and Supernova after you pick Teamwork.', 'ui-shot-portrait')}
       <div class="virtues">
         <article class="virtue v-teamwork"><i class="fas fa-users"></i><h4>Teamwork</h4><p>Helping, pairing, listening to a classmate.</p></article>
         <article class="virtue v-creativity"><i class="fas fa-lightbulb"></i><h4>Creativity</h4><p>A new idea, a surprising sentence, playful English.</p></article>
@@ -691,31 +700,31 @@ function headingWidgets(id, lang = 'en', print = false) {
       { match: ['What you see (desktop header)', 'Τι βλέπεις (κεφαλίδα'], html: `${uiShot('header-day.png', 'The classroom header by day: title, daily quote, class picker, Adventurer’s Guide (i), Projector (TV), Settings and log out. On Pro the Quest Remote wand joins them, and the Quiet Dragon button appears when you turn it on in Profile.')}${uiShot('header-night.png', 'The same header after sunset — the sky turns to night for your school’s location.')}` },
       { match: ['The Adventurer’s Guide (i)'], html: uiShot('adventurers-guide.png', 'The Adventurer’s Guide on an Elite school: an open storybook in Home’s painted village, with the chapters on the left, Quest Master and For the class, the search box, and the picture pages of The three races.') },
       { match: ['The cloud dock', 'Το cloud dock'], html: uiShot('nav-dock.png', 'The cloud dock awake: the active tab’s cloud glows and shows its name. On a mouse PC the dock sinks away when idle and floats back at the bottom edge.') },
-      { match: ['Projector Mode'], html: uiShot('projector.png', 'Projector Mode on the classroom PC: living sky over the realm’s hills, the day arc and huge digital clock, the lesson ring on the analogue dial (“Lesson ends in 45 min”), the Junior B banner, a bounty countdown, two Sky Cards (Sky Watch “Tonight’s stars” and a Mind & Heart “Would you rather…”), the wisdom ribbon, and the projector remote.') },
+      { match: ['Projector Mode'], html: uiShot('projector.png', 'Projector Mode on the classroom PC: the clock tower above the village, the day arc and digital clock, the lesson ring on the analogue dial (“Lesson ends in 45 min”), the Junior B banner, a Star sprint countdown, two Sky Cards (Sky Watch “Tonight’s stars” and a Mind & Heart “Would you rather…”), the wisdom ribbon, and the projector remote.') },
       { match: ['Mobile teacher layout', 'Κινητό'], html: mobileDockHtml() }
     ];
   }
   if (id === 'home') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('home-tab.png', 'Class Home: the greeting for the time of day, the Bounty button, weather with Quiz of the Week, reminder pills, the Quest Progress road, the class virtue and class photo, Chronicle, and class actions.') },
+      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('home-tab.png', 'Class Home: the greeting, weather, reminders, Quest progress, quiz ticket, class heroes and shortcuts around the village.') },
       { match: ['Before the lesson', 'Πριν το μάθημα'], html: uiShot('settings-quiz.png', 'Quiz setup in Teacher Settings: tap the topics and words on the left, and the ticket on the right shows what the quiz is about.') },
-      { match: ['When it appears', 'Όταν εμφανίζεται'], html: uiShot('quiz-of-the-week.png', 'When the quiz is ready, a lit Quiz of the Week ticket appears on the Home weather card: first lesson of the week, during lesson time. After the show it reads See the results.') },
+      { match: ['When it appears', 'Όταν εμφανίζεται'], html: uiShot('quiz-of-the-week.png', 'Quiz of the Week on class Home. Raise the curtain opens the quiz. After the show, choose See the results.') },
       { match: ['How play feels', 'Πώς παίζεται'], html: `${uiShot('quiz-play-intro.png', 'The quiz stage opens: the questions, the heroes on stage today, the three rules, then Raise the curtain.')}${uiShot('quiz-play-question.png', 'A question in play: the spotlight has passed it to Sofia, the answer already tried is crossed out, and the lights at the top show how each question went.')}${uiShot('quiz-play-results.png', 'The curtain call: the tier medal, first-try accuracy, stars and Team Quest bonus, the stars of the show, Glory for the guilds, any treasure, and a recap of every question.')}` },
       { match: ['Posting a Quest Bounty', 'Quest Bounty'], html: `${uiShot('bounty-poster.png', 'The bounty poster, Star Hunt: pick the quest, the star target (Quick win, Fair fight or Heroic) and the reward. The line at the bottom reads the whole bounty back before you pin it.')}${uiShot('bounty-poster-timer.png', 'Race the Clock: choose 5 to 30 minutes, your own minutes, or Until the bell, and see the time the sand runs out.')}` }
     ];
   }
   if (id === 'award-stars') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('award-stars-tab.png', 'The Award Stars tab: the star-medal title, the rose-gold Teacher Boon seal (last 7 days of the month only), the sky summary, and the student clouds. Alex and Maria are sealed for today; Maria is Hero of the Day on the gold cloud; Nikos has picked Respect; Eleni is last month’s Prodigy of the Month on the mint cloud.') },
+      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('award-stars-tab.png', 'The Award Stars tab: the night-sky star board, the Teacher Boon button (last 7 days of the month only), the sky summary, and the student clouds. Alex and Maria are sealed for today; Maria is Hero of the Day on the gold cloud; Nikos has picked Respect; Eleni is last month’s Prodigy of the Month on the mint cloud.') },
       { match: ['The four reasons', 'Τέσσερις αρετές'], html: fourReasons },
       { match: ['Welcome Back'], html: welcomeBackHtml() },
-      { match: ['Hero’s Boon', "Hero's Boon"], html: `<div class="live-strip">${liveHeroBoon()}</div>` },
+      { match: ['Hero’s Boon', "Hero's Boon"], html: `<div class="live-strip">${liveHeroBoon()}</div>${uiShot('heros-boon-modal.png', 'Hero’s Boon: a student spends Gold to give a classmate half a star.')}` },
       { match: ['Teacher Boon'], html: `<div class="live-strip">${liveTeacherBoon()}</div>${uiShot('teacher-boon-modal.png', 'The Teacher Boon: the chosen hero stands on the hill, the reason shines above as a constellation, and two stars wait to come down. Once per class, in the last week of the month.')}` }
     ];
   }
   if (id === 'team-quest') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('team-quest.png', 'Team Quest class cards: stars collected, average per hero, YOU on your class, and the Bronze → Crystal trail.') }
+      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('team-quest.png', 'Team Quest: each class’s progress towards its goal, the gap to the leader and the party travelling for your class.') }
     ];
   }
   if (id === 'heros-challenge') {
@@ -775,7 +784,7 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'quest-calendar') {
     return [
-      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('calendar-month.png', 'Quest Calendar month grid: lesson chips and star totals on teaching days, an amber 2× Star Day banner, and Winter Break holiday cells with the Christmas theme.') },
+      { match: ['What you see', 'Τι βλέπεις'], html: uiShot('calendar-month.png', 'Quest Calendar: December’s winter scene above the month grid, with lessons, holidays and the days off for Christmas.') },
       { match: ['Day Planner'], html: uiShot('calendar-planner.png', 'Day Planner · Schedule: the lessons of this day, a one-time lesson, and what to do when the school closes unexpectedly.') },
       { match: ['Quest Event'], html: `${uiShot('calendar-planner-event.png', 'Day Planner · Quest Event: choose 2× Star Day or Reason Bonus Day as a card, pick classes, then Summon Event.')}${uiShot('calendar-planner-special.png', 'The same Quest Event tab with Vocabulary Vault selected: goal, completion bonus Stars as 0.5–2 chips, instructions, and an optional projector prompt.')}` },
       { match: ['The five Quest shapes', 'Τα πέντε σχήματα'], html: `${uiShot('special-quest-runner.png', 'Special Quest runner: themed Vocabulary Vault banner with a Projector toggle, Active, +1 Stars / +1 Gold per recipient, 7 / 10 vault gems. Add Word Gem fills the vault. Complete Quest stays off until the goal. Recipients come from today’s attendance.')}${uiShot('special-quest-projector.png', 'Class-facing Special Quest preview: badge, title, optional prompt, and the class progress bar. No teacher buttons. Open it from Projector in the runner — not the header TV wallpaper.')}` }
@@ -783,13 +792,13 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'settings') {
     return [
-      { match: ['Student Tools', 'Εργαλεία μαθητών'], html: uiShot('settings-tools.png', 'Student Tools: Star Manager, Coin Purse, and (on Elite) Familiar Sprite Forge — repair tools, not today’s lesson.') },
+      { match: ['Student Tools', 'Εργαλεία μαθητών'], html: uiShot('settings-tools.png', 'Star and gold fixes: choose Gold, pick a student and enter the correct balance.') },
       { match: ['My Classes', 'Τα τμήματά μου'], html: `${uiShot('settings-classes.png', 'My Classes: each class is an index card with its emblem, Quest League, days and times, an Edit class and a Delete class pill, then a tray of tools: Roster and Ember Oaths in class, Class Chronicle and Weekly report as insight. Add New Class opens the class charter.')}${uiShot('class-charter.png', 'Add New Class is a class charter: name, emblem, Quest League, meeting days and times, then Create Class.')}${uiShot('class-emblem-case.png', 'Tap the emblem to open the emblem case: search or browse hundreds of class logos by drawer.')}` },
-      { match: ['Profile', 'Προφίλ'], html: uiShot('settings-profile.png', 'Profile: your display name, the Quest Master name on logs. The staff badge shows it as you type.') },
-      { match: ['Manage Students', 'Manage Students'], html: uiShot('settings-roster.png', 'Manage Students: the teal class banner, a key to the button signs and a Waiting for you line, then each hero with the same coloured tools on every row in three groups: Hero path (Sort, Class, Skills), Records (Chronicle, Parents, Avatar, Certificate) and Manage (Move, Edit, Delete). Rest the mouse on a tool, or press and hold it, to see what it does.') },
+      { match: ['My profile', 'Προφίλ'], html: uiShot('settings-profile.png', 'Profile: your display name, the Quest Master name on logs. The staff badge shows it as you type.') },
+      { match: ['Manage Students', 'Manage Students'], html: uiShot('settings-roster.png', 'The student album: search the names on the left and select a student to open their page and tools on the right.') },
       { match: ["Hero’s Chronicle", "Hero's Chronicle"], html: uiShot('settings-chronicle.png', "Hero’s Chronicle: the hero’s bound book. Notes holds the History of Deeds and Write an entry; Oaths and The Oracle are the other page tabs. Only an Oracle summary you Publish to Parent Portal reaches families.") },
       { match: ['My Planning', 'Ο προγραμματισμός μου'], html: uiShot('settings-planning.png', 'My Planning: the last lesson day for the class in the header, shown on a tear-off calendar leaf. Holidays belong to the Secretary.') },
-      { match: ['Class Grading', 'Βαθμολόγηση τμήματος'], html: uiShot('settings-grading.png', 'Class Grading: My classes, Tests or Dictations, then the School picture.') },
+      { match: ['Class Grading', 'Βαθμολόγηση τμήματος'], html: uiShot('settings-grading.png', 'Class Grading: My classes, Tests or Dictations, then School rules.') },
       { match: ['Family Access'], html: uiShot('settings-family.png', 'Family Access: pick a student; the key tag shows whether a parent login exists. One username and password per child.') },
       { match: ['Adventurer’s Passport', "Adventurer's Passport"], html: uiShot('adventurers-passport.png', 'The Adventurer’s Passport from Edit on the roster: portrait and identity, quest record, Birthday and Nameday stamps, the Hero path visa, and shortcuts to Chronicle, Certificate, Avatar Forge and more.') },
       { match: ['Living Heroes'], html: uiShot('living-heroes.png', 'Living Heroes (Elite): the hero on the left moves while you choose; the tabs change the body, hair, eyes, clothes, magic and more.') },
@@ -813,9 +822,9 @@ function headingWidgets(id, lang = 'en', print = false) {
   }
   if (id === 'quest-remote') {
     return [
-      { match: ['Waking the Wand', 'Ξυπνώντας το Ραβδί'], html: uiShot('quest-remote-bind.png', 'The rune circle on the projector. Scan it with your phone’s camera; the four runes underneath are for phones without a camera.') },
-      { match: ['The five modes on your phone', 'Οι πέντε λειτουργίες στο κινητό'], html: `<div class="ui-shot-row">${uiShot('wand-stars.png', 'Stars: the class as hero orbs. Gold rings shine today; the moon marks a hero who is away. The strip on top shows what the class sees.', 'ui-shot-portrait')}${uiShot('wand-award.png', 'Choose the virtue, then flick the star up to the screen. Faster flick, more stars.', 'ui-shot-portrait')}${uiShot('wand-several.png', 'Several: tap the heroes who earned it together, then give them all the same star.', 'ui-shot-portrait')}${uiShot('wand-stage.png', 'Screen: the projector’s own clouds to switch screens, then the buttons of whatever is on screen.', 'ui-shot-portrait')}${uiShot('wand-controls.png', 'Every kind of control comes across: on the Training Grounds, the game tabs, a switch, the word box (type on your phone, Send) and the buttons, coloured like the real ones.', 'ui-shot-portrait')}${uiShot('wand-magic.png', 'Magic: hold the crown, the wheel lever, the Fair Picker, Quiet Dragon, Projector Mode and the sound charms.', 'ui-shot-portrait')}${uiShot('wand-lesson.png', 'Lesson: timers (Think, Pair, Share, 2 and 5 minutes, or your own), Eyes on me, and Look here, a tap map of the projector.', 'ui-shot-portrait')}</div>${uiShot('quest-remote-ribbon.png', 'A star given while Projector Mode or a show covers the screen: a golden ribbon drops in with the hero, and the star is saved on their cloud underneath.')}${uiShot('quest-remote-timer.png', 'A timer started from the phone: an ember ring in the corner of the projector.')}` },
-      { match: ['Showdown Arena'], html: `${uiShot('wand-forge.png', 'The Team Forge: split the class, choose the game, the rules and where the questions come from. Nothing is saved until you start.', 'ui-shot-portrait')}${uiShot('quest-remote-showdown.png', 'The Showdown Arena on the projector: bars leap when you give a point, a flame shows a streak, and the clock counts down.')}${uiShot('wand-show.png', 'The same Showdown on your phone: one big button per team.', 'ui-shot-portrait')}` }
+      { match: ['Waking the Wand', 'Ξυπνώντας το Ραβδί'], html: uiShot('quest-remote-bind.png', 'The rune circle on the projector. Scan it with your phone’s camera; the four runes beside it are for phones without a camera.') },
+      { match: ['The five modes on your phone', 'Οι πέντε λειτουργίες στο κινητό'], html: `<div class="ui-shot-row">${uiShot('wand-stars.png', 'Stars: the class as hero orbs. Gold rings shine today; the moon marks a hero who is away. The strip on top shows what the class sees.', 'ui-shot-portrait')}${uiShot('wand-award.png', 'Choose the virtue, then flick the star up to the screen. Faster flick, more stars.', 'ui-shot-portrait')}${uiShot('wand-several.png', 'Several: tap the heroes who earned it together, then give them all the same star.', 'ui-shot-portrait')}${uiShot('wand-stage.png', 'Screen: the projector’s own clouds to switch screens, then the buttons of whatever is on screen.', 'ui-shot-portrait')}${uiShot('wand-controls.png', 'Every kind of control comes across: on the Training Grounds, the game tabs, a switch, the word box (type on your phone, Send) and the buttons, coloured like the real ones.', 'ui-shot-portrait')}${uiShot('wand-magic.png', 'Magic: hold the crown, the wheel lever, the Fair Picker, Quiet Dragon, Projector Mode and the sound charms.', 'ui-shot-portrait')}${uiShot('wand-lesson.png', 'Lesson: timers (Think, Pair, Share, 2 and 5 minutes, or your own), Eyes on me, and Look here, a tap map of the projector.', 'ui-shot-portrait')}</div>${uiShot('quest-remote-ribbon.png', 'A star given while Projector Mode or a show covers the screen: a golden ribbon drops in with the hero, and the star is saved on their cloud underneath.')}${uiShot('quest-remote-timer.png', 'A timer started from the phone: a golden pocket watch with pause, extra time and stop controls.')}` },
+      { match: ['Showdown Arena'], html: `${uiShot('wand-forge.png', 'The Team Forge: split the class, choose the game, the rules and where the questions come from. Nothing is saved until you start.', 'ui-shot-portrait')}${uiShot('quest-remote-showdown.png', 'The Showdown Arena on the projector: each team rides in a balloon. Scores and places change as you award points.')}${uiShot('wand-show.png', 'Showdown on your phone: use the team controls to award points.', 'ui-shot-portrait')}` }
     ];
   }
   if (id === 'hero-campfire') {
@@ -853,10 +862,7 @@ function navHtml() {
 }
 
 function chapterHtml(ch, print = false, lang = 'en', withId = false) {
-  const src =
-    lang === 'el' && EL_CHAPTERS[ch.file]
-      ? EL_CHAPTERS[ch.file]
-      : fs.readFileSync(path.join(PRODUCT, ch.file), 'utf8');
+  const src = chapterSource(ch, lang);
   const title = (src.match(/^# (.+)$/m) || [, ch.kicker])[1];
   const body = badgePlans(linkTerms(mdToHtml(src, {
     planVariant: ch.file.startsWith('secretary') ? 'office' : ch.file.startsWith('parent') ? 'family' : 'teacher'
@@ -875,7 +881,7 @@ function chapterHtml(ch, print = false, lang = 'en', withId = false) {
           <h2>${escapeHtml(title)}</h2>
         </div>
       </header>
-      ${badgePlans(widgets(ch.id, print))}
+      ${badgePlans(widgets(ch.id, print, lang))}
       <div class="prose">${injectAfterHeadings(body, headingWidgets(ch.id, lang, print).map((inj) => ({ ...inj, html: badgePlans(inj.html) })))}</div>
     </article>`;
 }
@@ -958,13 +964,13 @@ function page(chaptersHtml, payload) {
   <a class="skip" href="#cover" data-i18n="skip">Skip to guidebook</a>
   <button class="menu-btn" type="button" id="menu-btn"><i class="fas fa-bars"></i> <span data-i18n="chapters">Chapters</span></button>
   <aside class="rail" id="rail">
-    <div class="rail-brand">
+    <a class="rail-brand" href="#cover">
       <img src="media/guidebook-logo.png" alt="The Great Class Quest Guidebook logo" />
       <div>
-        <h1>The Quest Master's Guidebook</h1>
+        <h1 data-i18n="coverTitle">The Quest Master's Guidebook</h1>
         <p data-i18n="brandSub">Teacher-first handbook</p>
       </div>
-    </div>
+    </a>
     <div class="lang-switch" role="group" aria-label="Language">
       <button type="button" class="lang-btn is-on" data-lang="en">EN</button>
       <button type="button" class="lang-btn" data-lang="el">ΕΛ</button>
@@ -982,14 +988,26 @@ function page(chaptersHtml, payload) {
       <img class="cover-cloud c1" src="media/cloud-a.png" alt="" />
       <img class="cover-cloud c2" src="media/cloud-c.png" alt="" />
       <img class="cover-cloud c3" src="media/cloud-a.png" alt="" />
+      <div class="cover-art" aria-hidden="true"><img class="cover-logo" src="media/guidebook-logo.png" alt="" /></div>
       <div class="cover-inner">
-        <img class="cover-logo" src="media/guidebook-logo.png" alt="" />
         <span class="eyebrow" data-i18n="coverEyebrow">The Great Class Quest</span>
         <h2 data-i18n="coverTitle">The Quest Master's Guidebook</h2>
-        <p class="lede" data-i18n="coverLede">Start with the classroom philosophy, then the map of every tab, ritual, economy rule, and ceremony — written for practising English-school teachers, with shorter chapters for the School Office and families.</p>
+        <p class="lede" data-i18n="coverLede">Find your way around the classroom, plan a lesson or look up a rule while you teach.</p>
+        <a class="open-book" href="#why-we-quest"><span data-i18n="beginBook">Open the book</span> <i class="fas fa-arrow-right"></i></a>
+        <div class="cover-links">
+          <a href="#year-journey"><i class="fas fa-calendar-alt"></i> <span data-i18n="yearBook">Your school year</span></a>
+          <a href="#glossary"><i class="fas fa-book-open"></i> <span data-i18n="lookupBook">Glossary</span></a>
+        </div>
       </div>
     </header>
+    <div class="page-tools" hidden>
+      <a class="page-prev"><i class="fas fa-chevron-left"></i></a>
+      <span class="page-count"></span>
+      <select class="section-picker"></select>
+      <a class="page-next"><i class="fas fa-chevron-right"></i></a>
+    </div>
     ${chaptersHtml}
+    <nav class="page-turn" hidden><a class="page-prev"></a><a class="page-next"></a></nav>
   </div>
   <div id="term-modal" class="term-modal" aria-hidden="true">
     <div class="term-card" role="dialog" aria-modal="true" aria-labelledby="term-modal-title">
@@ -1037,8 +1055,13 @@ if (yearLinkProblems.length) {
 }
 const chaptersHtml = CHAPTERS.map(chapterPair).join('\n');
 const printChaptersHtml = CHAPTERS.map((ch) => chapterHtml(ch, true, 'en', true)).join('\n');
-fs.writeFileSync(path.join(__dirname, 'index.html'), page(chaptersHtml, buildPayload()), 'utf8');
-fs.writeFileSync(path.join(__dirname, 'print.html'), printPage(printChaptersHtml), 'utf8');
+const reader = page(chaptersHtml, buildPayload());
+const printable = printPage(printChaptersHtml);
+for (const [, src] of (reader + printable).matchAll(/<img\b[^>]*\bsrc="(media\/[^"]+)"/g)) {
+  if (!fs.existsSync(path.join(__dirname, src))) throw new Error(`Missing guidebook image: ${src}`);
+}
+fs.writeFileSync(path.join(__dirname, 'index.html'), reader, 'utf8');
+fs.writeFileSync(path.join(__dirname, 'print.html'), printable, 'utf8');
 console.log('Wrote', path.join(__dirname, 'index.html'));
 console.log('Wrote', path.join(__dirname, 'print.html'));
 

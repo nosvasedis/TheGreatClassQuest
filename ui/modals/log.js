@@ -16,7 +16,7 @@ import { isTrainingAwardLog } from '../../features/trainingGroundsCore.mjs';
 import { showAnimatedModal, hideModal } from './base.js';
 import { fetchLogsForDate } from '../../db/queries.js';
 import { filterDocsForActiveYear } from '../../utils/schoolYear.js';
-import { describeLessonChange } from '../../features/lessonChangesCore.mjs';
+import { describeLessonChange, isLessonAhead } from '../../features/lessonChangesCore.mjs';
 import { classUsesTests, getClassAssessmentUsage } from '../../features/assessmentConfig.js';
 import { resolveCalendarTestForClass } from '../../features/scheduledTestsCore.mjs';
 import { lessonReasonHtml, lessonRouteHtml, noLessonStampHtml, makeupTagHtml, extraTagHtml } from '../lessonChangeMarks.js';
@@ -110,7 +110,7 @@ function logbookLessonsStripHtml(dateString) {
                 <span class="lcx-ticket__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
                 <div class="lcx-ticket__body">
                     <h4 class="lcx-ticket__name">${escapeLogText(c.name)}</h4>
-                    ${lessonReasonHtml(change.reason)}
+                    ${lessonReasonHtml(change.reason, { ahead: isLessonAhead(dateString, c.timeStart) })}
                     ${lessonRouteHtml({ from: dateString, to: change.makeupDate, time, school })}
                 </div>
                 ${noLessonStampHtml('No lesson')}
@@ -139,7 +139,7 @@ function logbookLessonsStripHtml(dateString) {
             <span class="qc-log-lesson__logo" aria-hidden="true">${classLogoHtml(c.logo || '🏫')}</span>
             <span class="qc-log-lesson__name">${escapeLogText(c.name)}</span>
             ${tag}${testTag}${logTestBtn}
-            <button type="button" class="qc-log-lesson__btn" data-log-lesson="${escapeLogText(c.id)}"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> Didn't happen?</button>
+            <button type="button" class="qc-log-lesson__btn" data-log-lesson="${escapeLogText(c.id)}"><i class="fas fa-calendar-xmark" aria-hidden="true"></i> ${isLessonAhead(dateString, lesson.timeStart) ? "Can't make it?" : "Didn't happen?"}</button>
         </div>` };
     }).filter(Boolean).sort((a, b) => String(a.t).localeCompare(String(b.t)));
     if (!rows.length) return '';

@@ -15,10 +15,16 @@ const REASON_LINES = {
     school: 'The school was closed',
 };
 
-/** "You couldn't hold it" with its icon, or a plain line for older cancellations. */
-export function lessonReasonHtml(reason) {
+const REASON_LINES_AHEAD = {
+    teacher: "You can't hold it",
+    class: "The class can't come",
+    school: 'The school will be closed',
+};
+
+/** "You couldn't hold it" ("You can't hold it" for a lesson still `ahead`) with its icon, or a plain line for older cancellations. */
+export function lessonReasonHtml(reason, { ahead = false } = {}) {
     const info = reasonInfo(reason);
-    return `<span class="lcx-reason"><i class="fas ${info?.icon || 'fa-calendar-xmark'}" aria-hidden="true"></i>${esc(REASON_LINES[reason] || 'Cancelled')}</span>`;
+    return `<span class="lcx-reason"><i class="fas ${info?.icon || 'fa-calendar-xmark'}" aria-hidden="true"></i>${esc((ahead ? REASON_LINES_AHEAD : REASON_LINES)[reason] || 'Cancelled')}</span>`;
 }
 
 /**

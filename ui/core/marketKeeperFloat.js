@@ -52,7 +52,7 @@ function placeFloat() {
     const deskDock = document.getElementById('bottom-nav-bar');
     const dock = mobileDock || (deskDock && !deskDock.classList.contains('cloud-dock--asleep') ? deskDock : null);
     if (dock && getComputedStyle(dock).display !== 'none') {
-        const top = Math.min(...[...dock.querySelectorAll('.nav-button, .m-dock-btn')]
+        const top = Math.min(...[...dock.querySelectorAll('.nav-button, .m-dock-btn, .cloud-sign img')]
             .map(btn => btn.getBoundingClientRect().top)
             .filter(t => t > 0), dock.getBoundingClientRect().top || window.innerHeight);
         floor = Math.max(floor, window.innerHeight - top);

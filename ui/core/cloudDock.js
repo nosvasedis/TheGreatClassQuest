@@ -61,7 +61,9 @@ export function setupCloudDock() {
 
     document.addEventListener('mousemove', (e) => {
         if (!canAutoHide()) return;
-        const atBottomEdge = e.clientY >= window.innerHeight - WAKE_EDGE_PX;
+        // The one cloud that stays up with a sign on it (ui/cloudSigns.js) wakes the others too.
+        const atBottomEdge = e.clientY >= window.innerHeight - WAKE_EDGE_PX
+            || (isAsleep() && dock.contains(e.target));
         pointerNearDock = atBottomEdge || (!isAsleep() && e.clientY >= dockTop());
         if (atBottomEdge) {
             wake();

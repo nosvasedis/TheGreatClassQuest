@@ -682,15 +682,6 @@ body.night-mode:not(.projector-mode) #bottom-nav-bar .nav-burst i { background: 
     filter: grayscale(1) drop-shadow(0 0 1px var(--cloud-halo)) drop-shadow(0 4px 5px var(--cloud-shadow));
 }
 
-/* Ceremony-day glow: a golden halo around the Home cloud instead of the old box glow. */
-#bottom-nav-bar .nav-button.ceremony-star-ring {
-    animation: none;
-    filter:
-        drop-shadow(0 0 1.5px #fff)
-        drop-shadow(0 0 8px rgba(251, 191, 36, 0.7))
-        drop-shadow(0 4px 5px var(--cloud-shadow));
-}
-
 /* Asleep: the clouds sink below the page edge in a wave and wait there. */
 #bottom-nav-bar.cloud-dock--asleep::before {
     opacity: 0;

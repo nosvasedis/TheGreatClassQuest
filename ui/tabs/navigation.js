@@ -294,6 +294,8 @@ function moveAwardSky(tabId) {
  */
 export async function applyTabPrimaryRefresh(tabId, opts = {}) {
     if (!tabId) return;
+    // The bottom clouds' gentle signs follow the open tab (features/dockReminders.js).
+    window.dispatchEvent(new CustomEvent('gcq:tab-opened', { detail: { tabId } }));
 
     const { activateDataFeature, deactivateDataFeature } = await import('../../db/listeners.js');
     if (tabId !== 'about-tab') {

@@ -1353,6 +1353,12 @@ function setupAuthListeners() {
                                 if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 30000 });
                                 else run();
                             }, 26000);
+                            // The gentle signs on the bottom clouds: what waits in the other tabs, on idle.
+                            setTimeout(() => {
+                                const run = () => { if (isCurrentSession()) import('./features/dockReminders.js').then((m) => m.startDockReminders()).catch(quietly('app.js')); };
+                                if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 8000 });
+                                else run();
+                            }, 6000);
                             // The weekly deep reading of Chronicle notes (Elite): a quiet check, once a day, on idle.
                             setTimeout(() => {
                                 const run = () => { if (isCurrentSession()) import('./ui/modals/noteAiReader.js').then((m) => m.maybeRunReadingRound()).catch(quietly('app.js')); };

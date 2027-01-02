@@ -102,7 +102,7 @@ The ceremony checks how fast the computer is. On a slower laptop it keeps the sc
 ## What you do (teacher)
 
 1. Select the class in the header. The **class half** is the whole **Quest League**. The **student half** is only the class you selected.
-2. Open the ceremony from the glowing reminder pill on Home (the Home button in the dock wears a star ring while a ceremony is waiting).
+2. Open the ceremony from the glowing reminder pill on Home (a golden crown, or a flower for the Growth Festival, rises behind the Home cloud in the dock while one is waiting; rest the mouse on the cloud to read which).
 3. Intro splash → **Start Ceremony** (Classic Arena) or **Enter the Garden 🌸** (Growth Festival).
 4. The first load quietly prepares and saves the month’s result; the ceremony then uses that same result from start to finish.
 5. In Classic Arena, pace **Team Quest** yourself: Next through the ranks, then the League Duel.

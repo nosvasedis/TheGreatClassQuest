@@ -91,6 +91,8 @@ function _hasSpunCached(classId) {
 
 function _rememberSpun(classId) {
     if (classId) _spunCache.set(classId, { key: _spunKey(), at: Date.now(), value: true, promise: Promise.resolve(true) });
+    // The little wheel on the Guild Hall's cloud sinks (features/dockReminders.js).
+    if (classId) globalThis.dispatchEvent?.(new CustomEvent('gcq:wheel-spun', { detail: { classId } }));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

@@ -1,6 +1,6 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    STARFALL CALL — a Starfall that waited for the lesson (features/pendingStarfall.js).
-   The Scholar's Scroll call, the nav star, the summon over the whole app and the notice.
+   The Scholar's Scroll call, the summon over the whole app and the notice.
    Weak-laptop rules: only transform and opacity animate; no blur, no animated filters.
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
@@ -259,32 +259,6 @@
     .ssf-call--asleep .ssf-call__ghost { margin-left: 3.35rem; }
 }
 
-/* ── The nav star: a Starfall is ready in the class's lesson ───────────── */
-.nav-button.has-starfall:not(.nav-button-locked)::after {
-    content: '★';
-    position: absolute;
-    top: -0.45rem;
-    right: -0.3rem;
-    z-index: 3;
-    display: grid;
-    place-items: center;
-    width: 1.45rem;
-    height: 1.45rem;
-    border-radius: 50%;
-    font-size: 0.85rem;
-    line-height: 1;
-    color: #7c2d12;
-    background: radial-gradient(circle at 35% 30%, #fff6cf, #ffd54f 55%, #f59e0b);
-    box-shadow: 0 0 0 2px #fff, 0 3px 10px rgba(245, 158, 11, 0.6);
-    text-shadow: none;
-    animation: ssf-nav-star 1.8s ease-in-out infinite;
-    pointer-events: none;
-}
-@keyframes ssf-nav-star {
-    0%, 100% { transform: scale(1) rotate(0deg); }
-    50%      { transform: scale(1.18) rotate(16deg); }
-}
-
 /* ── The summon: night falls over the app, meteors, the star flies to the centre ── */
 .ssf-summon {
     position: fixed;
@@ -374,7 +348,6 @@
     .ssf-jar,
     .ssf-call__btn-star,
     .ssf-call__btn-shine,
-    .ssf-call--ready::after,
-    .nav-button.has-starfall::after { animation: none !important; }
+    .ssf-call--ready::after { animation: none !important; }
     .ssf-call__sky i { display: none; }
 }

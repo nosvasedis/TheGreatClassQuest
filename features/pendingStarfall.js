@@ -8,6 +8,7 @@ import * as state from '../state.js';
 import * as utils from '../utils.js';
 import { db, doc, runTransaction } from '../firebase.js';
 import { dataPath } from '../utils/tenant.mjs';
+import { canUseFeature } from '../utils/subscription.js';
 import { notify, showToast, showUndoToast } from '../ui/effects.js';
 import {
     lessonTimingFor,
@@ -18,6 +19,7 @@ import {
     mergePendingStarfalls,
     takePendingStarfalls
 } from './pendingStarfallCore.mjs';
+import { setCloudSign } from '../ui/cloudSigns.js';
 import { starfallCallHtml, playStarfallSummon, formatStars, firstName } from '../ui/starfallCall.js';
 
 function classById(classId) {
@@ -279,13 +281,9 @@ export function refreshStarfallCues() {
     wireCues();
     const mine = state.get('allTeachersClasses') || [];
     const anyWaiting = mine.some((c) => Array.isArray(c.pendingStarfalls) && c.pendingStarfalls.length);
-    const ready = anyWaiting && mine.some((c) => Array.isArray(c.pendingStarfalls) && c.pendingStarfalls.length
+    const ready = !anyWaiting ? [] : mine.filter((c) => Array.isArray(c.pendingStarfalls) && c.pendingStarfalls.length
         && getPendingStarfalls(c.id).length && classLessonTiming(c.id).inLesson);
-    document.querySelectorAll('[data-tab="scholars-scroll-tab"]').forEach((btn) => {
-        btn.classList.toggle('has-starfall', ready);
-        if (ready) btn.dataset.starfallHint = 'A Starfall is waiting';
-        else delete btn.dataset.starfallHint;
-    });
+    setCloudSign('starfall', ready.length && canUseFeature('scholarScroll') ? { classNames: ready.map((c) => c.name).filter(Boolean) } : null);
 
     const tab = document.getElementById('scholars-scroll-tab');
     if (tab && !tab.classList.contains('hidden')) {

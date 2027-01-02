@@ -1,10 +1,11 @@
 // Dev-only preview of the bottom cloud dock, its press animations and the tab cloud, no sign-in.
-// /cloud-dock-preview.html?night=1&phone=1&open=shop-tab
+// /cloud-dock-preview.html?night=1&phone=1&open=shop-tab&signs=ceremony,starfall (kinds: ui/cloudSignOrder.mjs; two show at most)&asleep=1
 import { navHTML, NAV_TABS } from '../templates/app/nav.js';
-import { chooseCloud } from '../ui/core/cloudDock.js';
+import { chooseCloud, setupCloudDock } from '../ui/core/cloudDock.js';
 import { playTabCloud, prepareTabCloud } from '../ui/tabCloud.js';
 import { cloudSide } from '../ui/tabCloudCore.mjs';
 import { setupQuestTips } from '../ui/questTips.js';
+import { setCloudSign } from '../ui/cloudSigns.js';
 
 const params = new URLSearchParams(location.search);
 const phone = params.get('phone') === '1';
@@ -44,6 +45,14 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 's') go('options-tab'); });
 
 setupQuestTips();
+setupCloudDock();
 mark(open);
 prepareTabCloud();
-window.__pv = { go, mark, NAV_TABS };
+const SIGN_FACTS = {
+    ceremony: { monthName: 'December' }, festival: { monthName: 'December' }, starfall: { classNames: ['Star Riders'] },
+    treasure: { name: 'the Epiphany Chest' }, wheel: {}, page: { classNames: ['Star Riders'] },
+    paper: { title: 'Unit 7', classNames: ['Star Riders'] }, stall: { festivalName: 'Christmas' }, race: { className: 'Star Riders' }
+};
+for (const kind of (params.get('signs') || '').split(',')) if (SIGN_FACTS[kind]) setCloudSign(kind, SIGN_FACTS[kind]);
+document.getElementById('bottom-nav-bar').classList.toggle('cloud-dock--asleep', params.get('asleep') === '1');
+window.__pv = { go, mark, NAV_TABS, setCloudSign, SIGN_FACTS };
